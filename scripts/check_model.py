@@ -27,6 +27,11 @@ Checks
      sled sheds boards down to the Thunderbolt port's 15 W (power_plan.py).
   9. Keep-out envelopes are clear: SMA nut driver and mating plug, USB-C plugs
      at the sled, plugs in the Mac's own ports, and the lid's swing.
+ 11. The antenna blade folds from upright to flat along the right side without
+     hitting the sled, the SMA jacks, the mount or the Mac, in 1.5 deg steps.
+ 12. The blade's elements fit on its element board without overlapping, every
+     blade feed has exactly one element, and MIMO / diversity pairs are far
+     enough apart.
 """
 import itertools
 import json
@@ -41,13 +46,14 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import (  # noqa: E402
-    BASE_T, D, HEAT_PIPES, HP_W, KRAKEN_LENGTH_TOL, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, PEDESTALS, PEDESTALS_PLATE_ONLY, TOP_Z0,
+    BASE_T, BLADE, BLADE_COLUMNS, BLADE_ELEMENTS, BLADE_FEEDS, BLADE_MIN_SPACING, D, HEAT_PIPES, HP_W, KRAKEN_LENGTH_TOL, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, PEDESTALS, PEDESTALS_PLATE_ONLY, TOP_Z0,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 MM = 0.001
 EPS = 0.03  # mm
-CHECKED = ["Sled chassis", "Thermal", "Boards", "RF pigtails", "Top plate", "Fasteners", "Mount", "Bridge", "USB wiring"]
+CHECKED = ["Sled chassis", "Thermal", "Boards", "RF pigtails", "Top plate", "Fasteners", "Mount", "Bridge", "USB wiring",
+           "Antenna blade"]
 RF_PREFIXES = ("Pigtail", "MHF4", "SMA bulkhead", "FFC")
 
 bpy.ops.wm.open_mainfile(filepath=str(ROOT / "model/osint_sled.blend"))
@@ -335,6 +341,76 @@ import power_plan  # noqa: E402
 for msg in power_plan.problems():
     fail(f"power: {msg}")
 print("10. power plan:\n" + power_plan.table())
+
+# 11: the antenna blade folds flat without hitting anything
+radome = next(p for p in parts if p.name == "Antenna blade radome")
+fold_static = [p for p in parts + mac if p is not radome and p.name != "Antenna blade hinge base"]
+axis_pt = mathutils.Vector((0, BLADE["hinge_y"] * MM, BLADE["hinge_z"] * MM))
+hits11 = set()
+STEP = 1.5
+a = 0.0
+while a <= 90.0 + 1e-6:
+    rot = mathutils.Matrix.Rotation(math.radians(a), 3, "X")
+    rv = [rot @ (v - axis_pt) + axis_pt for v in radome.verts]
+    rn = [rot @ n for n in radome.normals]
+    bvh, lo, hi = shrunk_bvh(rv, radome.tris, rn)
+    for s_ in fold_static:
+        if any(lo[i] > s_.hi[i] or s_.lo[i] > hi[i] for i in range(3)):
+            continue
+        if bvh.overlap(s_.bvh):
+            hits11.add((s_.name, round(a, 1)))
+    if abs(a - 90.0) < 1e-6:
+        folded_lo, folded_hi = lo / MM, hi / MM
+    a += STEP
+for sname, aa in sorted(hits11, key=lambda h: h[1])[:20]:
+    fail(f"folding the antenna blade: hits {sname} at {aa} deg")
+print(f"11. antenna blade fold: 0-90 deg in {STEP} deg steps, {len(hits11)} hits; folded it spans "
+      f"x {folded_lo.x:.1f}-{folded_hi.x:.1f}, y {folded_lo.y:.1f}-{folded_hi.y:.1f}, z {folded_lo.z:.1f}-{folded_hi.z:.1f} mm")
+if folded_lo.z < -4.0 + 0.3:
+    fail(f"folded blade reaches z={folded_lo.z:.1f} mm, too close to the table (sled feet at -4 mm)")
+
+# 12: blade element layout
+names = [e[0] for e in BLADE_ELEMENTS]
+for feed in BLADE_FEEDS:
+    if names.count(feed) != 1:
+        fail(f"blade feed {feed} has {names.count(feed)} elements")
+for e in BLADE_ELEMENTS:
+    if e[0] not in BLADE_FEEDS:
+        fail(f"blade element {e[0]} has no feed")
+    if e[2] < BLADE["drum_r"] + 3 or e[3] > BLADE["length"] - 1.5:
+        fail(f"blade element {e[0]} ({e[2]}-{e[3]} mm) runs into the hinge or past the tip")
+for col in BLADE_COLUMNS:
+    es = sorted((e for e in BLADE_ELEMENTS if e[1] == col), key=lambda e: e[2])
+    for e1, e2 in zip(es, es[1:]):
+        if e2[2] - e1[3] < 2.0:
+            fail(f"blade elements {e1[0]} and {e2[0]} are {e2[2] - e1[3]:.1f} mm apart (need 2 mm)")
+# every element's footprint has to fit inside the radome shell, including where
+# the stadium profile rounds off at the tip (and at the hinge end)
+r_in = BLADE["width"] / 2 - BLADE["wall"]
+L = BLADE["length"]
+
+
+def inner_half_width(s):
+    """Half-width of the radome interior at distance s from the hinge axis."""
+    d = max(0.0, s - (L - BLADE["width"] / 2), -s)    # distance into a rounded end
+    return math.sqrt(max(0.0, r_in * r_in - d * d))
+
+
+for e in BLADE_ELEMENTS:
+    c0, c1 = BLADE_COLUMNS[e[1]]
+    across = max(abs(c0 - BLADE["width"] / 2), abs(c1 - BLADE["width"] / 2))
+    for s in (e[2], e[3]):
+        if across > inner_half_width(s) + 1e-6:
+            fail(f"blade element {e[0]} at s={s} mm reaches {across:.2f} mm off the centreline; "
+                 f"the radome interior is only {inner_half_width(s):.2f} mm there")
+centre = {e[0]: (e[2] + e[3]) / 2 for e in BLADE_ELEMENTS}
+for (n1, n2), need in BLADE_MIN_SPACING.items():
+    got = abs(centre[n1] - centre[n2])
+    if got < need:
+        fail(f"blade elements {n1} and {n2} are {got:.0f} mm apart, need {need:.0f} mm")
+    else:
+        print(f"     {n1} / {n2}: {got:.0f} mm apart (need {need:.0f})")
+print(f"12. blade elements: {len(BLADE_ELEMENTS)} elements for {len(BLADE_FEEDS)} feeds")
 
 if failures:
     print(f"\n{len(failures)} check(s) failed")
