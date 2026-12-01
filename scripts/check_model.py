@@ -384,8 +384,25 @@ for col in BLADE_COLUMNS:
     for e1, e2 in zip(es, es[1:]):
         if e2[2] - e1[3] < 2.0:
             fail(f"blade elements {e1[0]} and {e2[0]} are {e2[2] - e1[3]:.1f} mm apart (need 2 mm)")
-if max(c[1] for c in BLADE_COLUMNS.values()) > BLADE["width"] - 0.0 + 1e-6:
-    fail("blade element columns are wider than the blade")
+# every element's footprint has to fit inside the radome shell, including where
+# the stadium profile rounds off at the tip (and at the hinge end)
+r_in = BLADE["width"] / 2 - BLADE["wall"]
+L = BLADE["length"]
+
+
+def inner_half_width(s):
+    """Half-width of the radome interior at distance s from the hinge axis."""
+    d = max(0.0, s - (L - BLADE["width"] / 2), -s)    # distance into a rounded end
+    return math.sqrt(max(0.0, r_in * r_in - d * d))
+
+
+for e in BLADE_ELEMENTS:
+    c0, c1 = BLADE_COLUMNS[e[1]]
+    across = max(abs(c0 - BLADE["width"] / 2), abs(c1 - BLADE["width"] / 2))
+    for s in (e[2], e[3]):
+        if across > inner_half_width(s) + 1e-6:
+            fail(f"blade element {e[0]} at s={s} mm reaches {across:.2f} mm off the centreline; "
+                 f"the radome interior is only {inner_half_width(s):.2f} mm there")
 centre = {e[0]: (e[2] + e[3]) / 2 for e in BLADE_ELEMENTS}
 for (n1, n2), need in BLADE_MIN_SPACING.items():
     got = abs(centre[n1] - centre[n2])

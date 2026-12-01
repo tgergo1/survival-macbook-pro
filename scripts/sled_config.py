@@ -188,6 +188,7 @@ BLADE = dict(
     t=6.5,                   # radome thickness (2 x 1.2 mm PC/ABS shell, 0.8 mm FR4 element board, air)
     width=16.0,              # folded, it spans z = hinge_z +/- 8: above the table, below the Mac's side vents
     length=236.0,            # hinge axis to tip
+    wall=1.2,                # radome shell: the element board sits inside it
     hinge_y=D + 4.5,
     hinge_z=5.0,
     base=(318.5, D + 0.3, -2.0, W + 2.0, D + 10.5, 11.8),   # hinge base block (x0, y0, z0, x1, y1, z1)
@@ -210,20 +211,22 @@ BLADE_FEEDS = {
     "LoRa": (127.5, 321.0),
 }
 # Elements printed on the blade's element board: (feed, column, s0, s1, what).
-# s is measured along the blade from the hinge axis; column A is the 10 mm
-# strip on the leading edge, B the 6 mm strip behind it. Sizes follow typical
+# s is measured along the blade from the hinge axis; columns are measured across
+# the blade's 16 mm width. Column A is the 7.2 mm strip on the leading edge, B the
+# 5.3 mm strip behind it; both stay inside the shell, and the elements at the tip
+# stop where the radome's rounded end (radius 8 mm, 6.8 mm inside) narrows. Sizes follow typical
 # flexible-PCB antennas for each band; tune each one on a VNA inside the radome.
 BLADE_ELEMENTS = [
     ("Flipper One LTE div", "A", 12, 92, "LTE 698-2690 MHz wideband, diversity"),
     ("LoRa", "A", 96, 150, "868/915 MHz meander dipole"),
-    ("Flipper One LTE", "A", 154, 234, "LTE 698-2690 MHz wideband, main (top: best clearance)"),
+    ("Flipper One LTE", "A", 153, 229.5, "LTE 698-2690 MHz wideband, main (top: best clearance)"),
     ("Wi-Fi A", "B", 14, 44, "2.4/5 GHz dual-band"),
     ("BLE", "B", 56, 86, "2.4 GHz"),
     ("Wi-Fi B", "B", 98, 128, "2.4/5 GHz dual-band"),
     ("Flipper Zero Sub-GHz", "B", 138, 198, "315/433/868 MHz meander (CC1101)"),
-    ("Flipper One GNSS", "B", 212, 232, "GNSS L1 chip element at the tip, the highest point"),
+    ("Flipper One GNSS", "B", 210, 229.5, "GNSS L1 chip element at the tip, the highest point"),
 ]
-BLADE_COLUMNS = {"A": (0.0, 10.0), "B": (10.5, 16.0)}
+BLADE_COLUMNS = {"A": (1.5, 8.7), "B": (9.2, 14.5)}
 BLADE_MIN_SPACING = {   # centre-to-centre, for useful MIMO / diversity gain (mm)
     ("Flipper One LTE", "Flipper One LTE div"): 300e3 / 698 / 4,   # lambda/4 at the lowest LTE band
     ("Wi-Fi A", "Wi-Fi B"): 300e3 / 2400 / 2,                      # lambda/2 at 2.4 GHz
