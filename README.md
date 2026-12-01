@@ -1,17 +1,20 @@
 # Survival MacBook Pro: caseless OSINT sled
 
-A ~12 mm machined-aluminium sled that sits under a 16" MacBook Pro and holds a full RF/SIGINT kit as **bare boards, chips facing down into shielded pockets and onto heat-piped pedestals**: KrakenSDR, HackRF, Airspy HF+, Flipper One, Flipper Zero, Proxmark3, Wi-Fi, BLE and LoRa. All 15 antenna ports come out as SMA bulkheads on the right and front-right edges, and **one USB-C charger cable powers and charges everything**. The Mac is bolted to the sled through four of its own bottom-case screw holes, using stud screws that replace the stock screws without going any deeper into the Mac.
+A ~12 mm machined-aluminium sled that sits under a 16" MacBook Pro and holds a full RF/SIGINT kit as **bare boards, chips facing down into shielded pockets and onto heat-piped pedestals**: KrakenSDR, HackRF, Airspy HF+, Flipper One, Flipper Zero, Proxmark3, Wi-Fi, BLE and LoRa. Every fixed-antenna radio shares **one fold-flat antenna blade** at the rear-right corner; only the KrakenSDR, HackRF and Airspy keep SMA jacks (7, all on the right edge). And **one USB-C charger cable powers and charges everything**. The Mac is bolted to the sled through four of its own bottom-case screw holes, using stud screws that replace the stock screws without going any deeper into the Mac.
 
 ![Assembled: MacBook Pro 16 on the sled](renders/render_hero.png)
 
-> **Status: concept model.** Nothing here has been built or tested. Board geometry is real where open-hardware files exist; everything else is modelled from published dimensions or is a sized placeholder (see [Geometry sources](#geometry-sources)). Every screw, connector and mount part is modelled from its standard or datasheet dimensions. `scripts/check_model.py` verifies the model is physically consistent: no parts collide, every screw lands in its tapped hole with enough thread engaged, the jaw liners are preloaded against the Mac, the Mac lowers in and lifts out freely, the one-cable power budget holds for every charger size, the ports, SMA nuts and lid have room, and the KrakenSDR cables are phase matched. It does not verify that the electronics work. The MacBook's foot, port and edge-radius positions are estimates, because Apple publishes no dimensioned drawing of the 16" MacBook Pro (see [MacBook mount](#macbook-mount)).
+> **Status: concept model.** Nothing here has been built or tested. Board geometry is real where open-hardware files exist; everything else is modelled from published dimensions or is a sized placeholder (see [Geometry sources](#geometry-sources)). Every screw, connector and mount part is modelled from its standard or datasheet dimensions. `scripts/check_model.py` verifies the model is physically consistent: no parts collide, every screw lands in its tapped hole with enough thread engaged, the jaw liners are preloaded against the Mac, the Mac lowers in and lifts out freely, the one-cable power budget holds for every charger size, the ports, SMA nuts and lid have room, the antenna blade folds flat without hitting anything, and the KrakenSDR cables are phase matched. It does not verify that the electronics work. The MacBook's foot, port and edge-radius positions are estimates, because Apple publishes no dimensioned drawing of the 16" MacBook Pro (see [MacBook mount](#macbook-mount)).
 
 ---
 
 ## Renders
 
-### Every radio on its own antenna: 11 SMA bulkheads on the right edge, 4 on the front-right edge
-![Antennas fitted](renders/render_antennas.png)
+### Antennas deployed: the blade up, the HackRF whip, the KrakenSDR harness on one gang plug, the HF loop cable
+![Antennas deployed](renders/render_antennas.png)
+
+### Travelling: the blade folds flat along the right side and covers the SMA jacks
+![Antenna blade folded](renders/render_antennas_stowed.png)
 
 ### Seen from the left: the one charger cable and the rigid bridge to the Mac's MagSafe and Thunderbolt ports
 ![Left side with the bridge](renders/render_hero_left.png)
@@ -32,7 +35,7 @@ A ~12 mm machined-aluminium sled that sits under a 16" MacBook Pro and holds a f
 ![Exploded view](renders/render_exploded.png)
 
 ### Top view with the top plate removed
-Rear edge (hinge side) is at the top, the SMA bulkheads are on the right and the USB-C ports on the left. The red pigtails are the five phase-matched KrakenSDR cables.
+Rear edge (hinge side) is at the top, the SMA bulkheads are on the right and the USB-C ports on the left. The red pigtails are the five phase-matched KrakenSDR cables. The eight grey pigtails that end in a column along the right and run out at the rear-right corner feed the antenna blade.
 ![Top-down layout](renders/render_layout.png)
 
 | Position | Board |
@@ -79,22 +82,29 @@ Every dimension lives in [`scripts/sled_config.py`](scripts/sled_config.py).
 - **Pedestals on heat pipes.** Shield cans and hot ICs press onto aluminium pedestals through 0.5 mm thermal pads. `build_sled.py` sizes each pedestal from the actual chip depth it measures in the model. The KrakenSDR's five tuner cans share **one isothermal bar**, so all five tuners sit at the same temperature (temperature differences between tuners cause phase drift).
 - **Heat path.** Three flattened 6 × 1.7 mm heat pipes sit flush in base-plate grooves: KrakenSDR bar, both HackRF hot spots, and the Flipper One SoC. They carry heat to a fin stack along the rear edge. A 52 × 52 × 6.5 mm blower draws air through a grille in the base plate (4 mm feet) and through louvres in the right-hand wall (so it still breathes on a lap or a soft surface). It blows through an open plenum into the fins. An angled deflector turns the exhaust down and away from the underside of the Mac.
 - **USB wiring.** Every board gets USB 2.0 over a 6-way, 0.5 mm-pitch flat-flex cable (VBUS, D+, D−, three grounds; 3.5 × 0.1 mm), bonded to the underside of the top plate. Runs along x use the upper layer and runs along y the lower one, so crossings never stack on one layer. At each end the cable drops into a 0.9 mm-high back-flip FPC connector on the board's back. The dock feeds the KrakenSDR, the HackRF and the USB hub directly. The hub feeds the Airspy, the Wi-Fi adapter, the Proxmark, both Flippers, the BLE dongle and the LoRa node. The design check treats each run like any other part.
-- **Antennas.** Every radio has its own SMA bulkhead (15 in total), because nothing radiates from inside the shielded sled:
+- **Antennas.** Nothing radiates from inside the shielded sled, so every radio needs an antenna outside it. Earlier versions gave each radio its own SMA jack and whip (15 jacks, 9 whips, a GNSS puck and a bundle of cables). Now every radio that only needs a fixed antenna shares **one antenna blade**, and only the three SDRs, which need antennas you swap per job, keep SMA jacks:
 
-  | Port | Edge | Antenna (antennas render) |
+  | Radio | Where it goes now | Antenna |
   |---|---|---|
-  | KrakenSDR CH0 to CH4 | right | KrakenTenna set: 5 length-matched coax runs to the array |
-  | HackRF | right | ANT500 telescopic (75 MHz to 1 GHz) |
-  | Airspy HF+ | right | HF loop or long wire on a coax run |
-  | Wi-Fi A, Wi-Fi B | right, front | 2.4/5 GHz dual-band dipoles (2 × 2 MIMO) |
-  | Flipper One LTE main, LTE diversity | right, front | LTE wideband dipoles |
-  | Flipper One GNSS | right | active GNSS patch on a cable |
-  | LoRa | right | 868/915 MHz dipole |
-  | BLE (nRF52840 Dongle, PCB antenna re-worked to a pigtail) | front | 2.4 GHz dipole |
-  | Flipper Zero Sub-GHz (CC1101) | front | 433 MHz dipole |
+  | Flipper One LTE main, LTE diversity | blade | two LTE wideband elements (698 to 2690 MHz), 142 mm apart for diversity |
+  | Flipper One GNSS | blade | GNSS L1 element at the tip, the highest point |
+  | Wi-Fi A, Wi-Fi B | blade | two 2.4/5 GHz elements, 84 mm apart (2 × 2 MIMO) |
+  | BLE (nRF52840 Dongle, PCB antenna re-worked to a pigtail) | blade | 2.4 GHz element |
+  | LoRa | blade | 868/915 MHz meander element |
+  | Flipper Zero Sub-GHz (CC1101) | blade | 315/433/868 MHz meander element |
+  | KrakenSDR CH0 to CH4 | 5 SMA jacks, right edge | KrakenTenna array on **one 5-way gang plug and one sleeved, phase-matched harness** |
+  | HackRF | SMA jack, right edge | ANT500 telescopic (75 MHz to 1 GHz), or any SMA antenna |
+  | Airspy HF+ | SMA jack, right edge | HF loop or long wire on a coax run |
+
+  **The blade** is a 236 × 16 × 6.5 mm PC/ABS radome on a friction hinge behind the rear-right corner. Upright, it stands beside the open lid, clear of the Mac's ports and the lid's swing. Folded forward, it lies flat along the right side of the sled, 0.9 mm outside the SMA barrels, so it also covers the connectors in a bag. It never needs unplugging or packing separately. Its 8 elements sit on one FR4 element board in two strips (layout in `BLADE_ELEMENTS` in `sled_config.py`). Their sizes follow typical flexible-PCB antennas for each band, and each one has to be tuned on a VNA inside the radome. Its 8 micro-coax cables run inside the sled to a notch in the rear wall, into the hinge base and up through the hollow hinge pin. The design check folds the blade from upright to flat in 1.5° steps and checks it hits nothing on the way. It also checks that the elements don't overlap and that the two LTE and the two Wi-Fi elements are far enough apart for diversity.
+
+  **What changed for each radio:**
+  - **Fewer things sticking out:** 9 whips, a GNSS puck and 7 cables became one blade and one whip. The Kraken harness and the HF loop are only plugged in when you use them. The front-wall jacks are gone, and the right edge has 7 jacks instead of 11.
+  - **Trade-offs:** blade elements are smaller than the separate dipoles they replace. Expect roughly 1 to 3 dB less gain on the low LTE bands (700 to 900 MHz) and at 433 MHz, where the Flipper Zero element is much shorter than a quarter wave. The elements are closer together than separate whips, so Wi-Fi, BLE and LTE's 2.4 GHz band need filtering and some isolation testing. The blade feeds also run longer inside the sled (165 to 380 mm of 1.13 mm coax, about 1 dB at 2.4 GHz). If one radio needs more range, its feed can still be moved back to an SMA jack.
+  - **One handling rule:** unplug anything in the Mac's right-hand ports before you fold the blade, because it swings past them. Folded or upright, the ports are free.
 
   The Proxmark3 and the Flipper Zero's NFC and 125 kHz coils read through polycarbonate windows in the base plate.
-- **RF routing.** All RF runs on MHF4 pigtails (1.2 mm mated height, so they fit under the top plate) to 15 rear-mount SMA bulkhead jacks on the right and front-right edges. Each pigtail runs along y on an upper layer, makes one 5 mm-radius bend, then runs along x on a lower layer, and finishes with an S-bend down into the jack's crimp ferrule. No two cables share a lane, so every crossing is one cable over another and never through it. Board mounting screws are placed so that no cable runs over a screw head.
+- **RF routing.** All RF runs on MHF4 pigtails (1.2 mm mated height, so they fit under the top plate), either to 7 rear-mount SMA bulkhead jacks on the right edge or to the antenna blade. Each pigtail runs along y on an upper layer, makes one 5 mm-radius bend, then runs along x on a lower layer, and finishes with an S-bend down into the jack's crimp ferrule. The blade's 8 pigtails make one more bend: after their x run they climb back to the upper layer and run side by side along y, over the blower, to the rear-wall notch. No two cables share a lane, so every crossing is one cable over another and never through it. Board mounting screws are placed so that no cable runs over a screw head.
 - **Phase-matched KrakenSDR.** The KrakenSDR's bulkheads are spaced at the same 27.9 mm pitch as its channels (from KrakenRF's drawing). Because of that, all five Kraken pigtails have exactly the same routed length (360.7 mm in the current model, MHF4 plug to SMA crimp ferrule) with no slack loops. Order them as a phase-matched set.
 - **USB with enough bandwidth.** One USB 2.0 bus carries 480 Mbit/s, but the HackRF alone can use about 320 Mbit/s and the KrakenSDR about 200 Mbit/s. The dock board therefore uses a Thunderbolt device controller with a PCIe downstream (Intel JHL7440 class) feeding two extra xHCI controllers, so each of these gets a USB root of its own:
 
@@ -131,7 +141,7 @@ The screw positions are **measured** from Apple's own photo of the underside (se
 | 2 front stops | A spring-loaded POM pawl in an anodised block in front of each front corner, 2.5 mm above the Mac's bottom face. A compression spring (Ø2.6 × 0.3 mm wire) holds it up and a Ø1 × 8 mm ISO 2338 pin in a slot keeps it in. Each block is held by two ISO 4762 M2×8 screws into the sled's front wall. Pressing both pawls down lets the Mac slide out forward instead of being lifted. |
 | 2 silicone pads | The Mac's feet (Ø19 mm, 1.9 mm tall, measured) sit on these 0.7 mm pads, leaving a 2.6 mm air gap for its intake. |
 
-**Fitting the Mac.** Swap the four corner screws (10.3 mm in from the sides, 10.4 mm from the front and 10.8 mm from the rear) for the stud screws, lower the Mac straight down between the jaws (the check lifts it 40 mm and back without a collision), and fit the four M2 bolts from underneath. With the mount, the sled's outline grows to 362.0 × 257.9 mm (jaws 3.15 mm per side, front stops 6.5 mm at the front, corner stops 3.3 mm at the back).
+**Fitting the Mac.** Swap the four corner screws (10.3 mm in from the sides, 10.4 mm from the front and 10.8 mm from the rear) for the stud screws, lower the Mac straight down between the jaws (the check lifts it 40 mm and back without a collision), and fit the four M2 bolts from underneath. With the mount, the sled's outline grows to 362.0 × 257.9 mm (jaws 3.15 mm per side, front stops 6.5 mm at the front, corner stops 3.3 mm at the back). With the antenna blade folded it is 372.9 × 267.1 mm: the folded blade adds 14 mm on the right and its hinge 12.5 mm at the back.
 
 **Real MacBook Pro dimensions.** Apple publishes only the envelope (355.7 × 248.1 × 16.8 mm) and no dimensioned drawing for the 16" model; its [dimensional drawings page](https://developer.apple.com/accessories/dimensional-drawings/) lists only the MacBook Neo. Everything else was **measured from Apple's own straight-on photos**, scaled to the published envelope (about ±0.5 mm). That covers the bottom-case screw positions, the feet, the corner radius, the side intake vents and the port positions. The method and every number are in [docs/mac_measurements.md](docs/mac_measurements.md). The front jaws stop short of the Mac's side intake vents (25.5 to 150.5 mm from the front), and the check keeps the air path to those vents clear. Only the edge fillets and the plug overmould sizes are still estimates.
 
@@ -147,7 +157,7 @@ The screw positions are **measured** from Apple's own photo of the underside (se
 | Stud screw | Custom, A2; stock MacBook thread and length, M2 female | 4 | Replace the Mac's four corner bottom-case screws |
 | M2 washer | DIN 433 | 4 | HackRF (its mounting holes are 2.75 mm) |
 | Ø1 × 8 parallel pin | ISO 2338 m6 | 2 | Latch pawl retainers |
-| SMA jack, rear-mount bulkhead, for 1.13 mm coax | 1/4-36 UNS, 5/16" nut, D-flat | 11 | Right wall, 6.5 mm D-holes |
+| SMA jack, rear-mount bulkhead, for 1.13 mm coax | 1/4-36 UNS, 5/16" nut, D-flat | 7 | Right wall, 6.5 mm D-holes |
 | MHF4 receptacle and plug | I-PEX MHF4 (0.6 mm / 1.2 mm mated) | 11 | Board RF ports |
 | USB Type-C receptacle, mid-mount | USB Type-C spec | 3 | Dock board: PD 3.1 input, EPR output to MagSafe 3, Thunderbolt to Mac |
 
@@ -228,10 +238,11 @@ scripts/build_sled.py          Builds the whole scene from sled_config.py
 scripts/parts.py               Standard parts: ISO screws, washers, pins, SMA, MHF4, USB-C, springs
 scripts/geom.py                Mesh helpers (boxes, lathe, prisms, booleans, filleted slabs)
 scripts/check_model.py         Design-rule check: collisions, thread engagement, Mac fit and insertion,
-                               keep-outs, heat pipes, Kraken phase matching, power plan
+                               keep-outs, heat pipes, Kraken phase matching, power plan,
+                               antenna blade fold path and element layout
 scripts/power_plan.py          One-cable power sharing and load shedding per charger size
 scripts/render_views.py        Renders a view (Cycles, studio HDRI): hero | hero_left | insert | exploded |
-                               layout | wiring | antennas | thermal | latch | rear_stop | sma | fasteners | reference
+                               layout | wiring | antennas | antennas_stowed | thermal | latch | rear_stop | sma | fasteners | reference
 scripts/fetch_assets.sh        Re-downloads the sources and regenerates model/assets/
 scripts/patch_hackrf_models.py Adds standard KiCad 3D models to the HackRF footprints
 ```
@@ -264,7 +275,7 @@ To edit it by hand, open `model/osint_sled.blend`. To change the design, edit `s
 - **Transmit.** Keep the HackRF's hardware TX-disable on while the receivers are listening. Transmitting without a licence, and acting on intercepted communications, is illegal in most jurisdictions.
 - **Flipper One** isn't in mass production yet, and its published dimensions may change.
 - **MacBook dimensions are measured from photos, not a drawing** (±0.5 mm). See [docs/mac_measurements.md](docs/mac_measurements.md). Plug overmould sizes are typical values.
-- **The nRF52840 Dongle's PCB antenna** has to be re-worked to the MHF4 pigtail its front-edge SMA expects (or swap to a module with an RF connector). The RAK4631 uses a u.FL-class connector, not MHF4, which needs a 2.5 mm mated height; the model shows MHF4.
+- **The nRF52840 Dongle's PCB antenna** has to be re-worked to the MHF4 pigtail that feeds its blade element (or swap to a module with an RF connector). The RAK4631 uses a u.FL-class connector, not MHF4, which needs a 2.5 mm mated height; the model shows MHF4.
 
 ## Credits and licences
 
