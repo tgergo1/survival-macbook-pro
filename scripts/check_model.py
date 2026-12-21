@@ -34,7 +34,7 @@ Checks
  12. Blade antennas: one element per feed, spaced from ALL its neighbours, clear
      of the Mac's metal, long enough for its band (Chu limit), MIMO pair apart.
  13. USB power: no FPC contact carries more than its derated current, and every
-     board still gets a good 5 V at the end of its cable.
+     board still gets a good 5 V at the end of its cable. Every cable is one piece.
  14. Tolerances: every stud can sit MOUNT_TOL off in any direction and the bridge's
      plugs can move by their float, without anything touching.
  15. Cooling estimate (fan curve, duct loss, plate): a sanity bound, not a simulation.
@@ -470,6 +470,22 @@ for (n1, n2), need in BLADE_MIN_SPACING.items():
         if got < need:
             fail(f"blade elements {n1} and {n2} are {got:.0f} mm apart, need {need:.0f} mm")
 
+def pieces(part):
+    """Number of separate pieces in a part's mesh (points closer than 1 um count as joined)."""
+    ids = {}
+    vid = [ids.setdefault(tuple(round(c * 1e6) for c in v), len(ids)) for v in part.verts]
+    root = list(range(len(ids)))
+
+    def find(i):
+        while root[i] != i:
+            i = root[i]
+        return i
+    for t in part.tris:
+        for k in t[1:]:
+            root[find(vid[k])] = find(vid[t[0]])
+    return len({find(i) for i in set(vid)})
+
+
 # 13: USB power over the flex cables
 print("13. USB power:")
 F = FFC
@@ -489,6 +505,10 @@ for name, pts, n5, loads, parent in FFC_ROUTES:
         fail(f"USB flex {name}: only {v_end[name]:.2f} V arrives (needs {F['min_v']} V)")
     if not any(p.name == f"FFC ({name})" for p in parts):
         fail(f"USB flex {name} is not in the model")
+    else:
+        n_pieces = pieces(next(p for p in parts if p.name == f"FFC ({name})"))
+        if n_pieces != 1:
+            fail(f"USB flex {name} is in {n_pieces} separate pieces")
     for k in loads:
         fed[k] = fed.get(k, 0) + 1
     print(f"     {name:20s} {amps:4.2f} A over {n5} contacts ({per:.2f} A each), {v_end[name]:.2f} V at the end")

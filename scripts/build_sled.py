@@ -623,43 +623,51 @@ def ffc_route(name, pts, n5v):
     for end, (cx, cy), (dx, dy) in (("A", pts[0], unit[0]), ("B", pts[-1], unit[-1])):
         w2, d2 = (cd / 2, cw / 2) if abs(dx) > abs(dy) else (cw / 2, cd / 2)
         rbox(f"FFC connector {end} ({name})", cx - w2, cy - d2, PCB_TOP, cx + w2, cy + d2, PCB_TOP + ch, M["fpc_conn"], C_FFC, bevel=0.1)
-    (x0, y0), (dx0, dy0) = pts[0], unit[0]
-    path = [(x0, y0, Z_FPC), (x0 + dx0 * FFC["drop"], y0 + dy0 * FFC["drop"], Z_FFC[lay[0]])]
-    for k in range(1, len(pts) - 1):
-        (cx, cy), (dx, dy) = pts[k], unit[k]
-        e = width / 2          # overlap the two layers over the full width at the fold
-        px_, py_ = unit[k - 1]
-        path += [(cx + px_ * e, cy + py_ * e, Z_FFC[lay[k - 1]]), None, (cx - dx * e, cy - dy * e, Z_FFC[lay[k]])]
-    (xn, yn), (dxn, dyn) = pts[-1], unit[-1]
-    path += [(xn - dxn * FFC["drop"], yn - dyn * FFC["drop"], Z_FFC[lay[-1]]), (xn, yn, Z_FPC)]
-    # flat ribbon: one thin slab per segment, width kept horizontal, so it never twists
-    slabs = []
-    for A, B_ in zip(path, path[1:]):
-        if A is None or B_ is None:
-            continue
-        (xa, ya, za), (xb, yb, zb) = A, B_
-        L = math.hypot(xb - xa, yb - ya)
-        px, py = -(yb - ya) / L * width / 2, (xb - xa) / L * width / 2
-        h = FFC["t"] / 2
-        bm = bmesh.new()
-        q = [(xa + px, ya + py), (xa - px, ya - py), (xb - px, yb - py), (xb + px, yb + py)]
-        zs = [za, za, zb, zb]
-        lo = [bm.verts.new(((x) * MM, (y) * MM, (z - h) * MM)) for (x, y), z in zip(q, zs)]
-        hi = [bm.verts.new(((x) * MM, (y) * MM, (z + h) * MM)) for (x, y), z in zip(q, zs)]
-        bm.faces.new(lo[::-1])
-        bm.faces.new(hi)
-        for i in range(4):
-            j = (i + 1) % 4
-            bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        me = bpy.data.meshes.new("ffc")
-        bm.to_mesh(me)
-        bm.free()
-        ob = bpy.data.objects.new("ffc", me)
-        C_FFC.objects.link(ob)
-        slabs.append(ob)
-    ffc = join(slabs, f"FFC ({name})")
-    ffc.data.materials.append(M["ffc"])
+    # One continuous strip cut to an L at every corner (never folded, so the ground plane keeps facing
+    # the top plate). A corner stays on its first leg's layer; the strip changes layer just after it.
+    e, drop = width / 2, FFC["drop"]
+    bm = bmesh.new()
+
+    def piece(a, za, b, zb, d):
+        """Slab from a to b (plan points) along the unit direction d."""
+        px, py, h = -d[1] * e, d[0] * e, FFC["t"] / 2
+        q = [(a[0] + px, a[1] + py, za), (a[0] - px, a[1] - py, za), (b[0] - px, b[1] - py, zb), (b[0] + px, b[1] + py, zb)]
+        lo = [bm.verts.new((x * MM, y * MM, (z - h) * MM)) for x, y, z in q]
+        hi = [bm.verts.new((x * MM, y * MM, (z + h) * MM)) for x, y, z in q]
+        for f in (lo[::-1], hi, *[(lo[k], lo[(k + 1) % 4], hi[(k + 1) % 4], hi[k]) for k in range(4)]):
+            bm.faces.new(f)
+
+    def along(p, d, t):
+        return p[0] + d[0] * t, p[1] + d[1] * t
+
+    here, z = pts[0], Z_FPC
+    for k, d in enumerate(unit):
+        zl, last = Z_FFC[lay[k]], k == len(unit) - 1
+        end = pts[-1] if last else along(pts[k + 1], d, -e)          # the leg stops where the corner square begins
+        room = math.dist(here, end)
+        if last and room < 2 * drop:                                 # short last leg: straight down into the connector
+            piece(here, z, end, Z_FPC, d)
+            break
+        ramp = along(here, d, drop)
+        piece(here, z, ramp, zl, d)
+        if last:
+            piece(ramp, zl, along(end, d, -drop), zl, d)
+            piece(along(end, d, -drop), zl, end, Z_FPC, d)
+        else:
+            piece(ramp, zl, end, zl, d)
+            piece(end, zl, along(pts[k + 1], d, e), zl, d)           # corner square
+            here, z = along(pts[k + 1], unit[k + 1], e), zl
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    seen = {}
+    for f in bm.faces:
+        seen.setdefault(frozenset(f.verts), []).append(f)
+    bmesh.ops.delete(bm, geom=[f for fs in seen.values() if len(fs) > 1 for f in fs], context="FACES_ONLY")   # inner walls between pieces
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new(f"FFC ({name})")
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(M["ffc"])
+    C_FFC.objects.link(bpy.data.objects.new(f"FFC ({name})", me))
 
 
 for rname, rpts, n5v, _, _ in FFC_ROUTES:

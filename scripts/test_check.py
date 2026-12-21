@@ -16,7 +16,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import bpy
+import bpy  # must be imported before bmesh/mathutils
+import bmesh
 import mathutils
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,6 +73,20 @@ def shift_real_holes():
     ob["real_holes"] = json.dumps([(x, y + 1.5, d) for x, y, d in json.loads(ob["real_holes"])])
 
 
+def tear(prefix):
+    """Cut a cable in two: drop every face that crosses the middle of its bounding box."""
+    def f():
+        for o in objs(prefix):
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            y = [v.co.y for v in bm.verts]
+            mid = (min(y) + max(y)) / 2
+            bmesh.ops.delete(bm, geom=[g for g in bm.faces if min(v.co.y for v in g.verts) < mid < max(v.co.y for v in g.verts)], context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
+    return f
+
+
 def config(old, new):
     return (old, new)
 
@@ -90,6 +105,7 @@ FAULTS = [   # name, what to break, text the check must print
     ("Mac stud 0.9 mm off", move("Stud screw (front left)", dx=0.9), "FAIL"),
     ("jaw liner 0.2 mm too far out", move("Jaw FL TPU liner", dx=-0.2), "Jaw FL TPU liner"),
     ("USB cable for the HackRF missing", delete("FFC (Dock -> HackRF)"), "Dock -> HackRF"),
+    ("USB cable for the hub torn in two", tear("FFC (Dock -> USB hub)"), "separate pieces"),
     ("one 5 V contact for the KrakenSDR", config('"Dock -> KrakenSDR", ', None), "A per 5 V contact"),
     ("antenna elements 5 mm apart", move("Antenna element (BLE)", dz=-6), "from its neighbour"),
     ("LoRa element far too short", shrink("Antenna element (LoRa)", 0.35), "is too short for"),
