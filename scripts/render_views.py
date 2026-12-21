@@ -1,7 +1,7 @@
 """Render a view of model/osint_sled.blend with Cycles (GPU when available).
 
 usage: blender -b --factory-startup --python scripts/render_views.py -- <view> <draft|final>
-views: hero | hero_left | antennas | antennas_stowed | insert | wiring | exploded | layout | thermal | latch | rear_stop | sma | fasteners | reference
+views: hero | hero_left | antennas | antennas_stowed | insert | wiring | exploded | layout | thermal | latch | rear_stop | sma | hinge | underside | fasteners | reference
 
 The studio HDRI (Poly Haven, CC0) is downloaded to build/hdri on first use.
 Set EXPO to override the exposure."""
@@ -17,7 +17,7 @@ import mathutils
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import D, LANES, MAC_Z, W, Z_SMA  # noqa: E402
 
-VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed", "insert", "wiring", "exploded", "layout", "thermal", "latch", "rear_stop", "sma", "fasteners", "reference")
+VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed", "insert", "wiring", "exploded", "layout", "thermal", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "reference")
 ROOT = Path(__file__).resolve().parents[1]
 HDRI = ROOT / "build/hdri/studio_small_09_2k.hdr"
 HDRI_URL = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_09_2k.hdr"
@@ -135,7 +135,7 @@ elif view == "wiring":
     for o in col("Fasteners").objects:
         if "top plate" in o.name or "countersunk" in o.name or "bridge" in o.name:
             o.hide_render = True
-    camera((420, -160, 300), (170, 110, 8), lens=38, fstop=11)
+    camera((400, -230, 370), (180, 115, 0), lens=38, fstop=11)
 elif view == "exploded":
     hide("MacBook Pro 16")
     hide("External cables")
@@ -154,6 +154,10 @@ elif view == "exploded":
             o.location.z += 168 * MM
         elif "bridge" in o.name:
             o.location.x -= 95 * MM
+        elif "stud bolt" in o.name:            # these come up from below (see the underside view)
+            pass
+        elif "antenna hinge" in o.name:
+            o.location.y += 45 * MM
         elif "latch" in o.name:
             o.location.y -= 62 * MM
         else:
@@ -188,6 +192,36 @@ elif view == "sma":
     blade(0)                   # blade up: the connectors it covers when folded
     mid = (LANES["Kraken CH0"] + LANES["Kraken CH2"]) / 2
     camera((W + 85, mid - 95, 42), (W + 2, mid + 8, Z_SMA + 2), lens=70, fstop=6.3)
+elif view == "hinge":
+    # the radome is made see-through: coax out of the rear wall, through the hollow pin, up behind the element board
+    hide("External cables")
+    hide("Top plate")
+    hide("MacBook Pro 16")
+    hide("Mount")
+    blade(0)
+    for n in ("Antenna blade radome", "Antenna blade hinge base"):
+        ghost = bpy.data.materials.new("ghost")
+        gb = next(x for x in ghost.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
+        gb.inputs["Base Color"].default_value = (0.10, 0.16, 0.24, 1)
+        gb.inputs["Alpha"].default_value = 0.22
+        ob = bpy.data.objects[n]
+        ob.data.materials.clear()
+        ob.data.materials.append(ghost)
+    camera((W + 95, D + 120, 75), (W - 8, D + 5, 16), lens=60, fstop=16)
+elif view == "underside":
+    # seen from below: the four floating stud bolts, the RFID windows and the feet
+    hide("External cables")
+    hide("Stage")
+    scene.world.cycles_visibility.camera = False
+    hide("MacBook Pro 16")
+    ld = bpy.data.lights.new("Below light", "AREA")
+    ld.energy, ld.size = 9, 0.5
+    lo = bpy.data.objects.new("Below light", ld)
+    scene.collection.objects.link(lo)
+    lo.location = (0.0, -0.25, -0.55)
+    lo.rotation_euler = (mathutils.Vector((0.18, 0.12, 0)) - lo.location).to_track_quat("-Z", "Y").to_euler()
+    bg.inputs["Strength"].default_value = 1.6
+    camera((400, -240, -430), (185, 120, 0), lens=42, fstop=16)
 elif view == "fasteners":
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):
         hide(c)
@@ -219,7 +253,7 @@ try:
             continue
 except KeyError:
     pass
-scene.cycles.samples = 48 if quality == "draft" else 512
+scene.cycles.samples = int(os.environ.get("SAMPLES", 0)) or 48 if quality == "draft" else 512
 scene.cycles.use_adaptive_sampling = True
 scene.cycles.adaptive_threshold = 0.01
 scene.cycles.use_denoising = True
@@ -228,10 +262,11 @@ scene.cycles.glossy_bounces = 6
 scene.cycles.transmission_bounces = 8
 scene.render.resolution_x = 1200 if quality == "draft" else 2400
 scene.render.resolution_y = 750 if quality == "draft" else 1500
+scene.render.resolution_percentage = int(os.environ.get("PERCENT", "100"))
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
-scene.view_settings.exposure = float(os.environ.get("EXPO", "-0.6"))
+scene.view_settings.exposure = float(os.environ.get("EXPO", {"hinge": "-1.3", "wiring": "-1.1"}.get(view, "-0.6")))
 scene.render.filepath = str(ROOT / f"renders/render_{view}{'_draft' if quality == 'draft' else ''}.png")
 bpy.ops.render.render(write_still=True)
 print("wrote", scene.render.filepath)

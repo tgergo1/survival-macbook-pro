@@ -26,7 +26,7 @@ PAN = {"M2": dict(dk=4.0, k=1.6, A=1.75, drive="T6"), "M2.5": dict(dk=5.0, k=2.0
 # ISO 14581 countersunk head (90 deg), hexalobular socket
 CSK = {"M2": dict(dk=3.8, k=1.2, A=1.75, drive="T6")}
 # ISO 4762 socket head cap screw
-SHCS = {"M2": dict(dk=3.8, k=2.0, s=1.5)}
+SHCS = {"M2": dict(dk=3.8, k=2.0, s=1.5), "M2.5": dict(dk=4.5, k=2.5, s=2.0)}
 # DIN 433 small washers: inner, outer, thickness
 WASHER = {"M2": (2.2, 4.0, 0.3), "M2.5": (2.7, 5.0, 0.5)}
 
@@ -89,11 +89,11 @@ def screw(kind, size, length, at, axis, c, name, materials, stage, into=None, gr
     return ob
 
 
-def washer(size, at, axis, c, name, materials):
-    di, do, s = WASHER[size]
+def washer(size, at, axis, c, name, materials, dims=None, standard="DIN 433"):
+    di, do, s = dims or WASHER[size]
     ob = lathe(name, [(di / 2, 0), (do / 2, 0), (do / 2, s), (di / 2, s)], materials["screw"], c, seg=32, closed=True)
     place(ob, at, axis)
-    ob["standard"] = f"DIN 433 {size}"
+    ob["standard"] = f"{standard} {size}"
     return ob
 
 
@@ -236,7 +236,7 @@ def _axis_vec(axis):
 
 
 # ------------------------------------------------------------------ I-PEX MHF4
-MHF4 = dict(base=2.0, base_t=0.15, ring_od=1.6, ring_id=1.25, h=0.6, mated=1.2, plug_od=2.0)
+MHF4 = dict(base=2.0, base_t=0.15, ring_od=1.6, ring_id=1.25, h=0.6, mated=1.4, plug_od=2.0)   # MHF 4L, 1.4 mm type
 
 
 def mhf4_receptacle(name, x, y, z, c, materials):
@@ -339,15 +339,6 @@ def stud_screw(name, x, y, z_plate, z_mac, stud, stock, c, materials, stage):
         boolean(ob, cu)
     ob.data.transform(mathutils.Matrix.Translation((x * MM, y * MM, 0)))
     ob["part"] = "Stud screw: stock MacBook thread and length, M2 female, A2 stainless"
-    return ob
-
-
-def magsafe_plug(name, at, c, materials):
-    """MagSafe 3 plug in the Mac's left side (`at` = centre of the port)."""
-    head = prism(name + " head", rounded_rect(-6.0, -2.5, 6.0, 2.5, 2.4, 8), 0, 16.0, materials["rubber"], c)
-    tip = prism(name + " tip", rounded_rect(-4.6, -1.3, 4.6, 1.3, 1.25, 8), -0.6, 0.0, materials["steel"], c)
-    ob = join([head, tip], name)
-    place(ob, at, "-X", spin=math.pi / 2)
     return ob
 
 

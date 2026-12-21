@@ -11,11 +11,11 @@ Source: KrakenRF's official enclosure drawing, `drawings/KrakenSDR.Enclosure.Dra
 | Body | 167.2 × 104.5 × 21.5 mm (113.5 deep with the SMAs) | |
 | SMA centres | −57.5, −29.6, −1.7, +26.3, +54.2 mm from the centre line (CH4 … CH0) | uniform 27.9 mm pitch; MHF4 receptacles at the same x |
 | Channel LEDs | 9.2 mm left of each SMA | |
-| Board screws | 162.6 × 88.8 mm pattern, four per side (21.5 and 45.7 mm steps), "3 mm × 12" screws | 8 holes; M2 with DIN 433 washers into bosses |
+| Board screws | 162.6 × 88.8 mm pattern, four per side (21.5 and 45.7 mm steps), "3 mm × 12" screws | not used; six slotted edge clamps hold the board, so it can be a few mm different |
 | USB-C (power, data) | −62.9 and −32.0 mm from the centre line | handled by the USB flat-flex instead |
-| Board | not stated | 168.6 × 94.8 mm: the screw pattern plus 3 mm margins |
+| Board | not stated | 162 × 94.8 mm. The 162.6 mm screw pattern belongs to the case: a board drilled on it with margins would be 168.6 mm wide, wider than the 167.2 mm case it comes out of. |
 
-The five Kraken pigtails stay phase-matched with the corrected 27.9 mm pitch: each is 360.7 mm.
+The five Kraken pigtails stay phase-matched with the corrected 27.9 mm pitch: each is 347.5 mm.
 
 ## Airspy HF+ Discovery
 
@@ -32,9 +32,9 @@ Source: [RigPix](https://rigpix.com/miscrx/airspy_hfplusdiscovery.htm) inside ph
 
 A generic MediaTek MT7612U dual-band 2 × 2 adapter, for example the ALFA AWUS036ACM (FCC ID 2AB877612). Its FCC internal photos would size it, but the FCC mirrors (fcc.report, fccid.io) and the FCC's own exhibit server all refused automated access. It stays a 70 × 25 mm placeholder with two MHF4 outputs (both MIMO chains).
 
-## Flipper One
+## LTE + GNSS modem
 
-Flipper's Altium 365 space has the Flipper One debug probe and an SDIO-JTAG adapter, but not the mainboard (checked 2026-11-17). The bay is sized from the official B.1 enclosure STEP ([flipperone-mechanics](https://github.com/flipperdevices/flipperone-mechanics), 154.9 × 67.1 × 49.3 mm).
+This replaces the Flipper One, which isn't in production and whose official enclosure (154.9 × 67.1 mm) never fitted the bay it was given. The [Quectel EG25-G](https://www.quectel.com/product/lte-eg25-g) is a 29 × 32 × 2.4 mm USB 2.0 LTE Cat 4 module with GNSS. Its 50 × 44 mm carrier board (SIM, 5 V to 3.8 V converter, two MHF 4L connectors) is a placeholder to be designed.
 
 ## Others
 
@@ -43,4 +43,4 @@ Flipper's Altium 365 space has the Flipper One debug probe and an SDIO-JTAG adap
 | Proxmark3 RDV4 | Lab401 spec | 87 × 54 mm |
 | nRF52840 Dongle (PCA10059) | Nordic / distributors | 46 × 15.24 mm |
 | RAK4631 + RAK19003 | RAKwireless datasheets | 20 × 30 mm core on a 35 × 30 mm base |
-| HackRF One | Great Scott Gadgets KiCad files | real board |
+| HackRF One | Great Scott Gadgets KiCad files | real board; its antenna jack is on the left short edge in the model, which is where the pigtail starts |

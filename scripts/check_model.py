@@ -15,7 +15,7 @@ Checks
   4. Every pedestal sits on a heat pipe, except ones marked plate-only.
   5. The five KrakenSDR pigtails are the same length within tolerance.
   6. Every screw engages at least MIN_ENGAGEMENT x d of thread in metal,
-     measured on the geometry (not taken from the config).
+     measured on the geometry (not taken from the config), and every listed screw is there.
   7. The Mac is held: every side liner is compressed by the design squeeze
      (LINER_SQUEEZE, measured as the liner's depth into the Mac) and still
      would be on a Mac at the narrow end of MAC_WIDTH_TOL; both rear stops
@@ -27,11 +27,19 @@ Checks
      sled sheds boards down to the Thunderbolt port's 15 W (power_plan.py).
   9. Keep-out envelopes are clear: SMA nut driver and mating plug, USB-C plugs
      at the sled, plugs in the Mac's own ports, and the lid's swing.
+  1b. No part is buried inside another one (surfaces that never cross).
  11. The antenna blade folds from upright to flat along the right side without
      hitting the sled, the SMA jacks, the mount or the Mac, in 1.5 deg steps.
- 12. The blade's elements fit on its element board without overlapping, every
-     blade feed has exactly one element, and MIMO / diversity pairs are far
-     enough apart.
+ 12. Blade antennas: one element per feed, spaced from ALL its neighbours, clear
+     of the Mac's metal, long enough for its band (Chu limit), MIMO pair apart.
+ 13. USB power: no FPC contact carries more than its derated current, and every
+     board still gets a good 5 V at the end of its cable.
+ 14. Tolerances: every stud can sit MOUNT_TOL off in any direction and the bridge's
+     plugs can move by their float, without anything touching.
+ 15. Cooling estimate (fan curve, duct loss, plate): a sanity bound, not a simulation.
+     Heat pipes have the section and bend radius a real pipe can have.
+ 16. Every required part exists and is connected to the base plate, and every part
+     that needs screws has them through it.
 """
 import itertools
 import json
@@ -46,7 +54,11 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import (  # noqa: E402
-    BASE_T, BLADE, BLADE_COLUMNS, BLADE_ELEMENTS, BLADE_FEEDS, BLADE_MIN_SPACING, D, HEAT_PIPES, HP_W, KRAKEN_LENGTH_TOL, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, PEDESTALS, PEDESTALS_PLATE_ONLY, TOP_Z0,
+    BASE_T, BLADE, BLADE_BW_MARGIN, BLADE_ELEMENTS, BLADE_FEEDS, BLADE_METAL_CLEAR, BLADE_MIN_GAP, BLADE_MIN_SPACING, BLOWER, BLOWER_REAR_OUTLET, BRIDGE,
+    COAX_MIN_BEND,
+    COLUMN_HOLE_R, FFC, FFC_ROUTES, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE_W, KRAKEN_LENGTH_TOL,
+    KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, PLENUM, POWER_W,
+    REQUIRED, RFID, RFID_RIM_CLEAR, SCREWED, STUD_CBORE, STUD_WASHER, THERMAL, TOP_Z0, chu_bandwidth, rounded_path,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +66,7 @@ MM = 0.001
 EPS = 0.03  # mm
 CHECKED = ["Sled chassis", "Thermal", "Boards", "RF pigtails", "Top plate", "Fasteners", "Mount", "Bridge", "USB wiring",
            "Antenna blade"]
-RF_PREFIXES = ("Pigtail", "MHF4", "SMA bulkhead", "FFC")
+RF_PREFIXES = ("Pigtail", "MHF4", "SMA bulkhead", "FFC", "Hinge coax", "Blade coax", "Antenna element")
 
 bpy.ops.wm.open_mainfile(filepath=str(ROOT / "model/osint_sled.blend"))
 dg = bpy.context.evaluated_depsgraph_get()
@@ -145,6 +157,22 @@ def boxes_apart(a, b):
     return any(a.lo[i] > b.hi[i] or b.lo[i] > a.hi[i] for i in range(3))
 
 
+def is_inside(p, solid):
+    """Point in solid, by the parity of surface crossings along three skew rays (majority)."""
+    votes = 0
+    for d in ((0.531, 0.713, 0.458), (-0.622, 0.377, 0.686), (0.283, -0.804, 0.523)):
+        d = mathutils.Vector(d).normalized()
+        q, n = p.copy(), 0
+        while n < 200:
+            hit = solid.exact.ray_cast(q, d)
+            if hit[0] is None:
+                break
+            n += 1
+            q = hit[0] + d * 1e-7
+        votes += n % 2
+    return votes >= 2
+
+
 # 1: collisions
 n_pairs = 0
 for a, b in itertools.combinations(parts + mac, 2):
@@ -158,6 +186,14 @@ for a, b in itertools.combinations(parts + mac, 2):
     hits = a.bvh.overlap(b.bvh)
     if hits:
         fail(f"collision: {a.name}  <->  {b.name}  ({len(hits)} triangle pairs)")
+        continue
+    # 1b: a part completely inside another never crosses its surface
+    for inner, outer in ((a, b), (b, a)):
+        if all(inner.lo[i] >= outer.lo[i] and inner.hi[i] <= outer.hi[i] for i in range(3)) and not outer.ob.get("imported"):
+            n_ = len(inner.verts)
+            probe = [inner.verts[k] - inner.normals[k] * (EPS * MM) for k in (0, n_ // 3, n_ // 2, 2 * n_ // 3, n_ - 1)]
+            if all(is_inside(q, outer) for q in probe):
+                fail(f"buried: {inner.name} is completely inside {outer.name}")
 print(f"1. collision check: {len(parts) + len(mac)} parts, {n_pairs} close pairs tested")
 
 # 2: envelope (parts that live inside the sled)
@@ -189,7 +225,7 @@ def seg_hits_rect(p, q, rect, half_w):
 
 
 for pname, *rect in PEDESTALS:
-    on_pipe = any(seg_hits_rect(p, q, rect, -HP_W / 4) for _, pts in HEAT_PIPES for p, q in zip(pts, pts[1:]))
+    on_pipe = any(seg_hits_rect(p, q, rect, -HP_W / 4) for _, pts in HEAT_PIPES for p, q in zip(rounded_path(pts), rounded_path(pts)[1:]))
     if not on_pipe and pname not in PEDESTALS_PLATE_ONLY:
         fail(f"pedestal {pname} is not on a heat pipe")
 print("3-4. heat pipes and pedestals checked")
@@ -217,6 +253,17 @@ AXIS = {"+Z": (0, 0, 1), "-Z": (0, 0, -1), "+X": (1, 0, 0), "-X": (-1, 0, 0), "+
 metal = [p for p in parts if p.coll in ("Sled chassis", "Mount") and not p.name.startswith(("Sled foot", "Proxmark", "SMA"))]
 metal += [m for m in mac if m.name.startswith("Stud screw")]
 fasteners = json.loads(bpy.context.scene["fasteners"])
+by_name = {p.name: p for p in parts}
+for f in list(fasteners):                      # the list is only a claim: the screw must be there, where it says
+    p = by_name.get(f["name"])
+    head = mathutils.Vector(f["at"]) * MM
+    if p is None:
+        fail(f"screw missing: {f['name']} is listed but not in the model")
+    elif not all(p.lo[i] - 0.1 * MM <= head[i] <= p.hi[i] + 0.1 * MM for i in range(3)):
+        fail(f"{f['name']} is not where the fastener list says")
+    else:
+        continue
+    fasteners.remove(f)
 worst = None
 per_type = {}
 for f in fasteners:
@@ -301,7 +348,7 @@ print(f"7. Mac held: {len(side_liners)} liners preloaded, {len(stops)} stops and
 # the pawls are pushed down and the side liners stay compressed while the Mac slides (checked in 7)
 static = [p for p in parts if p.coll in ("Mount", "Top plate", "Fasteners", "Sled chassis")
           and "pawl" not in p.name and not p.name.endswith("TPU liner") and "stud bolt" not in p.name
-          and "bridge" not in p.name]
+          and "bridge" not in p.name and "stud bolt" not in p.name]
 # (the stud bolts come out from below and the bridge comes off before the Mac is lifted)
 movers = [(m, m.verts, m.tris, m.normals) for m in mac]
 LIFT = 40.0
@@ -330,7 +377,7 @@ for k in keepouts:
             continue
         if p in mac and ("Mac plug" in k.name or "lid" in k.name or "vent" in k.name):
             continue
-        if p.coll == "Bridge" and ("MagSafe 3" in k.name or "Thunderbolt 4 L2" in k.name):
+        if p.coll == "Bridge" and "Thunderbolt 4 L2" in k.name:
             continue                # the ports the bridge plugs into
         if k.bvh.overlap(p.bvh):
             fail(f"{p.name} is inside {k.name}")
@@ -343,74 +390,218 @@ for msg in power_plan.problems():
 print("10. power plan:\n" + power_plan.table())
 
 # 11: the antenna blade folds flat without hitting anything
-radome = next(p for p in parts if p.name == "Antenna blade radome")
-fold_static = [p for p in parts + mac if p is not radome and p.name != "Antenna blade hinge base"]
+MOVING = ("Antenna blade radome", "Antenna blade element board", "Antenna element", "Blade coax")
+moving = [p for p in parts if p.name.startswith(MOVING)]
+radome = next((p for p in parts if p.name == "Antenna blade radome"), None)
 axis_pt = mathutils.Vector((0, BLADE["hinge_y"] * MM, BLADE["hinge_z"] * MM))
-hits11 = set()
-STEP = 1.5
-a = 0.0
-while a <= 90.0 + 1e-6:
-    rot = mathutils.Matrix.Rotation(math.radians(a), 3, "X")
-    rv = [rot @ (v - axis_pt) + axis_pt for v in radome.verts]
-    rn = [rot @ n for n in radome.normals]
-    bvh, lo, hi = shrunk_bvh(rv, radome.tris, rn)
-    for s_ in fold_static:
-        if any(lo[i] > s_.hi[i] or s_.lo[i] > hi[i] for i in range(3)):
-            continue
-        if bvh.overlap(s_.bvh):
-            hits11.add((s_.name, round(a, 1)))
-    if abs(a - 90.0) < 1e-6:
-        folded_lo, folded_hi = lo / MM, hi / MM
-    a += STEP
-for sname, aa in sorted(hits11, key=lambda h: h[1])[:20]:
-    fail(f"folding the antenna blade: hits {sname} at {aa} deg")
-print(f"11. antenna blade fold: 0-90 deg in {STEP} deg steps, {len(hits11)} hits; folded it spans "
-      f"x {folded_lo.x:.1f}-{folded_hi.x:.1f}, y {folded_lo.y:.1f}-{folded_hi.y:.1f}, z {folded_lo.z:.1f}-{folded_hi.z:.1f} mm")
-if folded_lo.z < -4.0 + 0.3:
-    fail(f"folded blade reaches z={folded_lo.z:.1f} mm, too close to the table (sled feet at -4 mm)")
+if radome:
+    # the hinge pin turns in the radome's bore, and the coax runs through it
+    fold_static = [p for p in parts + mac if p not in moving and not p.name.startswith(("Hinge pin", "Hinge coax"))]
+    hits11 = set()
+    STEP = 1.5
+    a = 0.0
+    while a <= 90.0 + 1e-6:
+        rot = mathutils.Matrix.Rotation(math.radians(a), 3, "X")
+        rv = [rot @ (v - axis_pt) + axis_pt for v in radome.verts]
+        rn = [rot @ n for n in radome.normals]
+        bvh, lo, hi = shrunk_bvh(rv, radome.tris, rn)
+        for s_ in fold_static:
+            if any(lo[i] > s_.hi[i] or s_.lo[i] > hi[i] for i in range(3)):
+                continue
+            if bvh.overlap(s_.bvh):
+                hits11.add((s_.name, round(a, 1)))
+        if abs(a - 90.0) < 1e-6:
+            folded_lo, folded_hi = lo / MM, hi / MM
+        a += STEP
+    for sname, aa in sorted(hits11, key=lambda h: h[1])[:20]:
+        fail(f"folding the antenna blade: hits {sname} at {aa} deg")
+    print(f"11. antenna blade fold: 0-90 deg in {STEP} deg steps, {len(hits11)} hits; folded it spans "
+          f"x {folded_lo.x:.1f}-{folded_hi.x:.1f}, y {folded_lo.y:.1f}-{folded_hi.y:.1f}, z {folded_lo.z:.1f}-{folded_hi.z:.1f} mm")
+    if folded_lo.z < -4.0 + 0.3:
+        fail(f"folded blade reaches z={folded_lo.z:.1f} mm, too close to the table (sled feet at -4 mm)")
 
-# 12: blade element layout
-names = [e[0] for e in BLADE_ELEMENTS]
-for feed in BLADE_FEEDS:
-    if names.count(feed) != 1:
-        fail(f"blade feed {feed} has {names.count(feed)} elements")
-for e in BLADE_ELEMENTS:
-    if e[0] not in BLADE_FEEDS:
-        fail(f"blade element {e[0]} has no feed")
-    if e[2] < BLADE["drum_r"] + 3 or e[3] > BLADE["length"] - 1.5:
-        fail(f"blade element {e[0]} ({e[2]}-{e[3]} mm) runs into the hinge or past the tip")
-for col in BLADE_COLUMNS:
-    es = sorted((e for e in BLADE_ELEMENTS if e[1] == col), key=lambda e: e[2])
-    for e1, e2 in zip(es, es[1:]):
-        if e2[2] - e1[3] < 2.0:
-            fail(f"blade elements {e1[0]} and {e2[0]} are {e2[2] - e1[3]:.1f} mm apart (need 2 mm)")
-# every element's footprint has to fit inside the radome shell, including where
-# the stadium profile rounds off at the tip (and at the hinge end)
-r_in = BLADE["width"] / 2 - BLADE["wall"]
-L = BLADE["length"]
-
-
-def inner_half_width(s):
-    """Half-width of the radome interior at distance s from the hinge axis."""
-    d = max(0.0, s - (L - BLADE["width"] / 2), -s)    # distance into a rounded end
-    return math.sqrt(max(0.0, r_in * r_in - d * d))
-
-
-for e in BLADE_ELEMENTS:
-    c0, c1 = BLADE_COLUMNS[e[1]]
-    across = max(abs(c0 - BLADE["width"] / 2), abs(c1 - BLADE["width"] / 2))
-    for s in (e[2], e[3]):
-        if across > inner_half_width(s) + 1e-6:
-            fail(f"blade element {e[0]} at s={s} mm reaches {across:.2f} mm off the centreline; "
-                 f"the radome interior is only {inner_half_width(s):.2f} mm there")
-centre = {e[0]: (e[2] + e[3]) / 2 for e in BLADE_ELEMENTS}
+# 12: blade antennas
+el = {p.name[len("Antenna element ("):-1]: p for p in parts if p.name.startswith("Antenna element (")}
+if set(el) != set(BLADE_FEEDS):
+    fail(f"blade elements {sorted(el)} do not match the feeds {sorted(BLADE_FEEDS)}")
+mac_metal = mac + collect(["MacBook Pro 16"], lambda o: o.name == "MacBook lid")
+print("12. blade antennas:")
+for e in sorted(BLADE_ELEMENTS, key=lambda e: e[1]):
+    p = el.get(e[0])
+    if p is None:
+        continue
+    length = max(p.hi[i] - p.lo[i] for i in range(3)) / MM + 2 * EPS
+    gaps = [math.sqrt(sum(max(0.0, p.lo[i] - q.hi[i], q.lo[i] - p.hi[i]) ** 2 for i in range(3))) / MM for q in el.values() if q is not p]
+    if gaps and min(gaps) < BLADE_MIN_GAP - 0.1:
+        fail(f"blade element {e[0]} is {min(gaps):.1f} mm from its neighbour (needs {BLADE_MIN_GAP:.0f} mm)")
+    metal = 1e9
+    for t in range(9):
+        q = p.lo + (p.hi - p.lo) * (t / 8)
+        for m in mac_metal:
+            loc, _, _, d = m.exact.find_nearest(q)
+            if loc is not None:
+                metal = min(metal, d / MM)
+    if metal < BLADE_METAL_CLEAR:
+        fail(f"blade element {e[0]} is {metal:.1f} mm from the Mac's metal (needs {BLADE_METAL_CLEAR:.0f} mm)")
+    need = 2 * (e[4] - e[3]) / (e[4] + e[3])
+    best = chu_bandwidth(length, e[3])
+    if best < need * BLADE_BW_MARGIN:
+        fail(f"blade element {e[0]}: {length:.0f} mm is too short for {e[3]}-{e[4]} MHz "
+             f"(best possible bandwidth {100 * best:.1f} %, needs {100 * need * BLADE_BW_MARGIN:.1f} %)")
+    print(f"     {e[0]:8s} {length:5.1f} mm long, {min(gaps):4.1f} mm to the next, {metal:4.1f} mm to the Mac, "
+          f"bandwidth limit {100 * best:4.1f} % for a {100 * need:.1f} % band")
+bend = bpy.context.scene.get("hinge_min_bend_mm", 0.0)
+if bend < COAX_MIN_BEND:
+    fail(f"coax in the hinge bends to {bend} mm radius (needs {COAX_MIN_BEND} mm)")
 for (n1, n2), need in BLADE_MIN_SPACING.items():
-    got = abs(centre[n1] - centre[n2])
-    if got < need:
-        fail(f"blade elements {n1} and {n2} are {got:.0f} mm apart, need {need:.0f} mm")
-    else:
-        print(f"     {n1} / {n2}: {got:.0f} mm apart (need {need:.0f})")
-print(f"12. blade elements: {len(BLADE_ELEMENTS)} elements for {len(BLADE_FEEDS)} feeds")
+    if n1 in el and n2 in el:
+        got = ((el[n1].lo + el[n1].hi) / 2 - (el[n2].lo + el[n2].hi) / 2).length / MM
+        if got < need:
+            fail(f"blade elements {n1} and {n2} are {got:.0f} mm apart, need {need:.0f} mm")
+
+# 13: USB power over the flex cables
+print("13. USB power:")
+F = FFC
+rho = 1.72e-8 / (F["trace_w"] * F["copper"] * 1e-6)          # ohm per metre of one trace
+v_end = {}
+fed = {}
+for name, pts, n5, loads, parent in FFC_ROUTES:
+    amps = sum(POWER_W[k] for k in loads) / 5.0
+    per = amps / n5
+    limit = F["contact_a"] * F["derate"]
+    if per > limit + 1e-9:
+        fail(f"USB flex {name}: {per:.2f} A per 5 V contact, limit {limit:.2f} A ({n5} contacts for {amps:.2f} A)")
+    length = sum(math.dist(p, q) for p, q in zip(pts, pts[1:])) / 1000
+    drop = 2 * amps * (rho * length + 2 * F["contact_ohm"]) / n5          # out and back
+    v_end[name] = (v_end[parent] if parent else F["supply_v"]) - drop
+    if v_end[name] < F["min_v"]:
+        fail(f"USB flex {name}: only {v_end[name]:.2f} V arrives (needs {F['min_v']} V)")
+    if not any(p.name == f"FFC ({name})" for p in parts):
+        fail(f"USB flex {name} is not in the model")
+    for k in loads:
+        fed[k] = fed.get(k, 0) + 1
+    print(f"     {name:20s} {amps:4.2f} A over {n5} contacts ({per:.2f} A each), {v_end[name]:.2f} V at the end")
+for k in POWER_W:
+    if k not in fed and not k.startswith(("Dock board", "Blower")):
+        fail(f"no USB flex feeds {k}")
+
+# 14: tolerances
+base_like = [p for p in parts if p.name.startswith(("Base plate", "Side walls", "Top plate ("))]
+hits14 = set()
+clear14 = (COLUMN_HOLE_R - 1.0, STUD_CBORE[0] - STUD_WASHER[1] / 2, STUD_WASHER[1] / 2 - COLUMN_HOLE_R - 0.2)
+if min(clear14) < MOUNT_TOL - 1e-9:
+    fail(f"stud bolts float only {min(clear14):.2f} mm, need {MOUNT_TOL} mm")
+bolts = [p for p in parts if "stud bolt" in p.name] + [m for m in mac if m.name.startswith("Stud screw")]
+for p in bolts:
+    for k in range(8):
+        o = (MOUNT_TOL * math.cos(k * math.pi / 4) * MM, MOUNT_TOL * math.sin(k * math.pi / 4) * MM, 0)
+        bvh, lo, hi = shrunk_bvh(p.verts, p.tris, p.normals, o)
+        for s_ in base_like:
+            if bvh.overlap(s_.bvh):
+                hits14.add((p.name, s_.name))
+shell = next((p for p in parts if p.name.startswith("Bridge (")), None)
+for p in [p for p in parts if p.name.startswith("Bridge plug")]:
+    for k in range(8):
+        c, s2 = math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)
+        m_ = max(abs(c), abs(s2))
+        o = (0, BRIDGE["float"] * c / m_ * MM, BRIDGE["float"] * s2 / m_ * MM)
+        bvh, _, _ = shrunk_bvh(p.verts, p.tris, p.normals, o)
+        if shell and bvh.overlap(shell.bvh):
+            hits14.add((p.name, shell.name))
+for h in sorted(hits14):
+    fail(f"tolerance: {h[0]} hits {h[1]} within its allowed position error")
+if KRAKEN_RECT[2] - KRAKEN_RECT[0] >= KRAKEN_CASE_W:
+    fail("the KrakenSDR board is wider than the case it comes out of")
+for rname, w, c in RFID:
+    rim = min(c[0] - w[0], c[1] - w[1], w[2] - c[2], w[3] - c[3])
+    if rim < RFID_RIM_CLEAR:
+        fail(f"RFID coil board {rname} is {rim:.1f} mm from the metal rim of its window (needs {RFID_RIM_CLEAR} mm)")
+print(f"14. tolerances: studs +-{MOUNT_TOL} mm, bridge plugs +-{BRIDGE['float']} mm, {len(hits14)} hits")
+
+# 15: cooling
+flat_w = (math.pi * HP_ROUND_D - math.pi * HP_T) / 2 + HP_T
+if abs(flat_w - HP_W) > 0.15:
+    fail(f"a {HP_ROUND_D} mm pipe flattened to {HP_T} mm is {flat_w:.1f} mm wide, not {HP_W} mm")
+if HP_BEND_R < 3 * HP_ROUND_D - 1e-9:
+    fail(f"heat pipe bend radius {HP_BEND_R} mm is below 3 x the pipe diameter")
+for name, pts in HEAT_PIPES:
+    legs = [math.dist(p, q) for p, q in zip(pts, pts[1:])]
+    for k, leg in enumerate(legs):
+        need = HP_BEND_R * ((k > 0) + (k < len(legs) - 1))
+        if leg < need - 1e-9:
+            fail(f"{name}: a {leg:.1f} mm straight cannot hold its bends (needs {need:.1f} mm)")
+T_ = THERMAL
+duct = ((PLENUM["y1"] - PLENUM["y0"] - 2) * (TOP_Z0 - BASE_T - 1.2)                # m2: the plenum plus the direct rear outlet
+        + (BLOWER_REAR_OUTLET[1] - BLOWER_REAR_OUTLET[0]) * (BLOWER["h"] - 1.2)) * 1e-6
+lo_q, hi_q = 0.0, T_["fan_q_max"]
+for _ in range(60):
+    q = (lo_q + hi_q) / 2
+    fan = T_["fan_p_max"] * (1 - q / T_["fan_q_max"])
+    loss = T_["loss_k"] * 0.59 * (q / duct) ** 2
+    lo_q, hi_q = (q, hi_q) if fan > loss else (lo_q, q)
+heat = sum(POWER_W.values()) + 140 * (1 / 0.97 - 1) + sum(POWER_W.values()) * (1 / 0.92 - 1)
+ua_air = q * 1.18 * 1005 * T_["fin_effectiveness"]
+rise = heat / (ua_air + T_["plate_ua"])
+print(f"15. cooling estimate: {heat:.0f} W, {q * 1000:.2f} L/s at {q / duct:.1f} m/s in the duct, plate about {rise:.0f} K above ambient "
+      f"(fan stopped: {heat / T_['plate_ua']:.0f} K)")
+if rise > T_["max_rise"]:
+    fail(f"cooling: plate {rise:.0f} K above ambient, limit {T_['max_rise']:.0f} K")
+
+# 16: everything is there and held
+for r_ in REQUIRED:
+    if not any(p.name.startswith(r_) for p in parts):
+        fail(f"required part missing: {r_}")
+TOUCH = 0.08 * MM            # contact, including the 0.05 mm pad compression allowance
+
+
+def touching(a, b):
+    if any(a.lo[i] > b.hi[i] + TOUCH * 2 or b.lo[i] > a.hi[i] + TOUCH * 2 for i in range(3)):
+        return False
+    if a.exact.overlap(b.exact):
+        return True
+    for p, q in ((a, b), (b, a)):
+        lo = q.lo - mathutils.Vector((TOUCH * 2,) * 3)
+        hi = q.hi + mathutils.Vector((TOUCH * 2,) * 3)
+        for v in p.verts:
+            if all(lo[i] <= v[i] <= hi[i] for i in range(3)) and q.exact.find_nearest(v, TOUCH)[0] is not None:
+                return True
+    return False
+
+
+root = next((p for p in parts if p.name.startswith("Base plate")), None)
+held, todo = {root}, [root]
+rest = [p for p in parts if p is not root]
+while todo:
+    cur = todo.pop()
+    new = [p for p in rest if touching(cur, p)]
+    rest = [p for p in rest if p not in new]
+    todo += new
+FREE = ("Blower impeller", "Bridge plug", "Latch spring")        # turn or float inside their housings
+for p in rest:
+    if not p.name.startswith(FREE):
+        fail(f"not attached: {p.name} touches nothing that leads to the base plate")
+HEAD_R = {"pan": 1.6, "shcs": 1.6, "csk": 1.6}
+for prefix, need in SCREWED.items():
+    for p in [p for p in parts if p.name.startswith(prefix)]:
+        n = 0
+        for f in fasteners:
+            ax = mathutils.Vector(AXIS[f["axis"]])
+            e1 = ax.orthogonal().normalized()
+            e2 = ax.cross(e1)
+            ok = 0
+            for depth in (0.15, 0.5, 0.9, 1.5):
+                c = mathutils.Vector(f["at"]) - ax * depth
+                pts_ = [(c + (e1 * math.cos(t * math.pi / 4) + e2 * math.sin(t * math.pi / 4)) * HEAD_R[f["kind"]]) * MM for t in range(8)]
+                if p.ob.get("imported"):
+                    k_in = sum(all(p.lo[i] <= v[i] <= p.hi[i] for i in range(3)) for v in pts_)
+                else:
+                    k_in = sum(is_inside(v, p) for v in pts_ if all(p.lo[i] <= v[i] <= p.hi[i] for i in range(3)))
+                ok = max(ok, k_in)
+            n += ok >= 4
+        if n < need:
+            fail(f"{p.name} is held by {n} screw(s), needs {need}")
+print(f"16. attachment: {len(parts) - len(rest)} of {len(parts)} parts connected to the base plate, {len(SCREWED)} screw rules, "
+      f"{len(JOINTS)} bonded or soldered joints")
 
 if failures:
     print(f"\n{len(failures)} check(s) failed")
