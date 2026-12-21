@@ -7,6 +7,7 @@ buried, or a wrong number in sled_config.py), runs check_model.py on the broken
 copy and expects it to fail for the right reason. The untouched model must pass.
 A check that never fails proves nothing. Works on copies in a temporary folder.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -65,6 +66,12 @@ def cube(x, y, z, size):
     return f
 
 
+def shift_real_holes():
+    """As if the screw positions had been read off the board 1.5 mm wrong."""
+    ob = objs("HackRF One PCB (real KiCad design)")[0]
+    ob["real_holes"] = json.dumps([(x, y + 1.5, d) for x, y, d in json.loads(ob["real_holes"])])
+
+
 def config(old, new):
     return (old, new)
 
@@ -90,6 +97,7 @@ FAULTS = [   # name, what to break, text the check must print
     ("fan with a fifth of the airflow", config("fan_q_max", None), "above ambient"),
     ("stud holes without float", config("MOUNT_TOL = 0.7", "MOUNT_TOL = 1.5"), "stud bolts float only"),
     ("HackRF drawing 40 W", config('"HackRF (RX)": ', None), "A per 5 V contact"),
+    ("HackRF screws off the real holes", shift_real_holes, "real mounting hole"),
     ("one screw shifted 2 mm", move("Screw M2x4 (top plate #1)", dy=2), "FAIL"),
 ]
 

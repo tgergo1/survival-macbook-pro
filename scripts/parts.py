@@ -28,7 +28,7 @@ CSK = {"M2": dict(dk=3.8, k=1.2, A=1.75, drive="T6")}
 # ISO 4762 socket head cap screw
 SHCS = {"M2": dict(dk=3.8, k=2.0, s=1.5), "M2.5": dict(dk=4.5, k=2.5, s=2.0)}
 # DIN 433 small washers: inner, outer, thickness
-WASHER = {"M2": (2.2, 4.0, 0.3), "M2.5": (2.7, 5.0, 0.5)}
+WASHER = {"M2": (2.2, 4.5, 0.3), "M2.5": (2.7, 5.0, 0.5)}
 
 FASTENERS = []          # filled as screws are placed; stored in the .blend for the check
 _PROTO = {}

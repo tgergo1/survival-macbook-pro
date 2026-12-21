@@ -136,13 +136,13 @@ BOARDS = [
     # Airspy HF+ Discovery: board measured from RigPix's inside photos, scaled by the
     # ATSAM3U1C's 14 x 14 mm LQFP-100 body: about 58 x 42 mm, four ~3.2 mm corner holes
     # ~4.5 mm in, SMA on a short edge (fits the published 60 x 45 x 10 mm case).
-    dict(name="Airspy HF+ Discovery (bare)", rect=(180, 64, 238, 106), hole_washer=True, retermination=True,
-         holes=[(184.5, 68.5), (233.5, 68.5), (184.5, 101.5), (233.5, 101.5)],
-         chips=[(221, 80, 14, 14, 1.4)], cans=[(201, 87, 26, 24, 2.0)], ufl={"Airspy HF+": (188, 85)}),
+    dict(name="Airspy HF+ Discovery (bare)", rect=(181, 64, 239, 106), hole_washer=True, retermination=True,
+         holes=[(185.5, 68.5), (234.5, 68.5), (185.5, 101.5), (234.5, 101.5)],
+         chips=[(222, 80, 14, 14, 1.4)], cans=[(202, 87, 26, 24, 2.0)], ufl={"Airspy HF+": (189, 85)}),
     dict(name="Wi-Fi adapter (bare)", rect=(240, 80, 310, 105),
          chips=[(270, 92, 8, 8, 0.9)], ufl={"Wi-Fi A": (285, 98), "Wi-Fi B": (300, 103)}),
     # Proxmark3 RDV4: 87 x 54 mm board (Lab401 spec)
-    dict(name="Proxmark3 RDV4 (bare)", rect=(180, 6, 266, 60), mat="pcb_black", holes=[(183, 9), (263, 9), (184.75, 57.6), (263, 57)],
+    dict(name="Proxmark3 RDV4 (bare)", rect=(180, 6, 266, 60), mat="pcb_black", holes=[(183, 9), (263, 9), (185.75, 57.6), (263, 57)],
          chips=[(210, 50, 14, 8, 1.4), (245, 50, 8, 8, 1.0)]),
     dict(name="Flipper Zero (bare-board bay)", rect=(269, 18, BOARD_MAX_X, 54), holes=[(272, 24.5), (333, 24.5), (272, 48), (333, 48)], retermination=True,
          chips=[(296, 36, 10, 10, 1.0), (326, 36, 6, 6, 1.0)], ufl={"Flipper Zero Sub-GHz": (277, 37)}),
@@ -177,7 +177,7 @@ BOARDS = [
                 (126, 52.5, 2, 2, 0.6), (131, 52.5, 2, 2, 0.6)]),
 ]
 
-HACKRF = dict(center=(235, 177.5), ufl={"HackRF": (181.5, 201)})     # at the board's own antenna SMA (left edge, y = 201 in the KiCad file)
+HACKRF = dict(center=(235, 177.5), ufl={"HackRF": (182.5, 201)})     # at the board's own antenna SMA (left edge, y = 201 in the KiCad file)
 HACKRF_KEEP_X = (0.0595, 0.1805)   # metres in the imported glTF: drops edge SMAs + micro-USB
 
 # USB-C receptacles on the left wall (mid-mount, centred in the dock PCB)
@@ -370,8 +370,9 @@ TOP_SCREWS = [               # ISO 14583 M2x4 pan head through the top plate int
 ]
 BOSS_R = 2.2                 # board standoff bosses (milled), tapped M2 / M2.5
 HOLE_INSET = 3.0             # default board hole inset from each corner
-# HackRF One mounting holes, measured from the KiCad board in the model (world mm)
-HACKRF_HOLES = [(178.78, 142.13), (291.26, 142.15), (291.22, 212.86), (180.49, 210.71)]
+# HackRF One corner mounting holes (world mm): 3.2 mm, 4 mm in from each edge in the KiCad design.
+# check_model.py compares them with the holes found in the original board.
+HACKRF_HOLES = [(179.0, 144.0), (291.0, 144.0), (291.0, 211.0), (179.0, 211.0)]
 MIN_ENGAGEMENT = 1.5         # x nominal diameter of thread engaged in aluminium
 
 # ------------------------------------------------------------------ bolting the sled to the Mac
@@ -467,7 +468,7 @@ _HUB = ["LTE + GNSS modem (est., LTE active)", "Airspy HF+ Discovery", "Wi-Fi ad
         "LoRa node (RX)", "BLE sniffer"]
 FFC_ROUTES = [   # name, plan polyline (upstream ... downstream connector), 5 V contacts, loads it carries, fed by
     ("Dock -> KrakenSDR", [(25, 25.5), (25, 128)], 8, ["KrakenSDR (5 tuners, onboard hub)"], None),
-    ("Dock -> HackRF", [(45, 25.5), (45, 157), (186, 157)], 3, ["HackRF (RX)"], None),
+    ("Dock -> HackRF", [(45, 25.5), (45, 157), (188, 157)], 3, ["HackRF (RX)"], None),
     ("Dock -> USB hub", [(65, 25.5), (65, 109), (190, 109), (190, 116.5)], 8, _HUB, None),
     ("Hub -> Airspy HF+", [(199.5, 128), (199.5, 89)], 2, ["Airspy HF+ Discovery"], "Dock -> USB hub"),
     ("Hub -> LTE modem", [(212, 128), (212, 75), (90, 75)], 4, ["LTE + GNSS modem (est., LTE active)"], "Dock -> USB hub"),

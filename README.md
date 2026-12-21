@@ -4,7 +4,7 @@ A ~12 mm machined-aluminium sled that sits under a 16" MacBook Pro and holds a f
 
 ![Assembled: MacBook Pro 16 on the sled](renders/render_hero.png)
 
-> **Status: concept model.** Nothing here has been built or measured on a bench. Board geometry is real where open-hardware files exist; everything else is modelled from published dimensions or is a sized placeholder (see [Geometry sources](#geometry-sources)). `scripts/check_model.py` checks the geometry (collisions, buried or loose parts, screws, tolerances, the Mac's fit, the blade's fold) and does first-order sums for antenna size, USB power, cooling and the charger budget. `scripts/test_check.py` breaks the model in 21 ways and confirms the check notices each one. None of this proves the electronics work: see [What is calculated, what is estimated](#what-is-calculated-what-is-estimated).
+> **Status: concept model.** Nothing here has been built or measured on a bench. Board geometry is real where open-hardware files exist; everything else is modelled from published dimensions or is a sized placeholder (see [Geometry sources](#geometry-sources)). `scripts/check_model.py` checks the geometry (collisions, buried or loose parts, screws, tolerances, the Mac's fit, the blade's fold) and does first-order sums for antenna size, USB power, cooling and the charger budget. `scripts/test_check.py` breaks the model in 22 ways and confirms the check notices each one. None of this proves the electronics work: see [What is calculated, what is estimated](#what-is-calculated-what-is-estimated).
 
 **Which Mac.** Drawn for the regular early-2026 16" MacBook Pro (355.7 × 248.1 × 16.8 mm, [Apple](https://support.apple.com/en-us/126319)). The one-cable bridge needs a 16" model from [November 2023 or later](https://support.apple.com/102378), because older ones only take 140 W over MagSafe. The OLED touchscreen model has a different body (355.5 × 244.2 × 16.0 mm, [Apple](https://support.apple.com/en-us/148302)) and does not fit.
 
@@ -161,7 +161,7 @@ The screw positions are **measured** from Apple's own photo of the underside (se
 | M2.5×12 socket head | ISO 4762, A2 | 2 | Antenna hinge into bosses in the rear wall (6.5 mm engaged) |
 | M2×12 pan head + wide washer | ISO 14583 + DIN 9021, A2 | 4 | From under the sled into the Mac's stud screws (2.3 mm engaged) |
 | Stud screw | Custom, A2; stock MacBook thread and length, M2 female | 4 | Replace the Mac's four corner bottom-case screws |
-| M2 washer | DIN 433 | 8 | HackRF and Airspy (their mounting holes are larger than M2) |
+| M2 washer | DIN 433 | 8 | HackRF and Airspy (their mounting holes are 3.2 mm) |
 | Ø1.5 locating pin | Steel, pressed | 2 | Front jaws |
 | Ø1 × 8 parallel pin | ISO 2338 m6 | 2 | Latch pawl retainers |
 | SMA jack, rear-mount bulkhead, for 1.13 mm coax | 1/4-36 UNS, 5/16" nut, D-flat | 9 | Right wall, 6.5 mm D-holes |
@@ -247,7 +247,7 @@ scripts/geom.py                Mesh helpers (boxes, lathe, prisms, booleans, fil
 scripts/check_model.py         Design-rule check: collisions, buried and loose parts, screws, Mac fit and insertion,
                                tolerances, keep-outs, heat pipes, cooling, USB and charger power,
                                Kraken phase matching, antenna size and spacing, blade fold path
-scripts/test_check.py          Breaks the model in 21 ways and confirms the check catches each one
+scripts/test_check.py          Breaks the model in 22 ways and confirms the check catches each one
 scripts/power_plan.py          One-cable power sharing and load shedding per charger size
 scripts/render_views.py        Renders a view (Cycles, studio HDRI): hero | hero_left | insert | exploded |
                                layout | wiring | antennas | antennas_stowed | thermal | latch | rear_stop | sma | hinge | underside | fasteners | reference

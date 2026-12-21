@@ -438,26 +438,37 @@ print(f"HackRF extents mm: {hw:.1f} {hd:.1f} {(max(zs) - min(zs)) / MM:.2f}")
 me.transform(mathutils.Matrix.Translation((-(min(xs) + max(xs)) / 2, -(min(ys) + max(ys)) / 2, -max(zs))))
 hcx, hcy = HACKRF["center"]
 hack.location = (hcx * MM, hcy * MM, PCB_TOP * MM)
-# the STEP export fills the plated mounting holes with copper-layer faces; open them up
-# (split the long tessellation triangles near each hole first, so the cut stays round)
-bm = bmesh.new()
-bm.from_mesh(me)
-for _ in range(6):
-    near = [e for e in bm.edges if e.calc_length() > 0.25 * MM and
-            any(min(math.hypot(v.co.x / MM + hcx - hx, v.co.y / MM + hcy - hy) for v in e.verts) < 3.0
-                for hx, hy in HACKRF_HOLES)]
-    if not near:
-        break
-    bmesh.ops.subdivide_edges(bm, edges=near, cuts=1, use_grid_fill=False)
-    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
-doomed = [f for f in bm.faces
-          if any(math.hypot(v.co.x / MM + hcx - hx, v.co.y / MM + hcy - hy) < 1.25 for v in f.verts for hx, hy in HACKRF_HOLES)
-          or any(math.hypot(f.calc_center_median().x / MM + hcx - hx, f.calc_center_median().y / MM + hcy - hy) < 1.25
-                 for hx, hy in HACKRF_HOLES)]
-bmesh.ops.delete(bm, geom=doomed, context="FACES")
-bm.to_mesh(me)
-bm.free()
-print(f"HackRF: opened {len(HACKRF_HOLES)} mounting holes ({len(doomed)} faces)")
+
+
+def real_holes(me, dmin=2.0, dmax=6.0):
+    """Round holes in the original board, before anything is cut: [(x, y, diameter)], world mm."""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    sides = {f for f in bm.faces if abs(f.normal.z) < 0.1 and any(v.co.z > -PCB_T * 0.5 * MM for v in f.verts)}
+    out = []
+    while sides:
+        stack, vs = [sides.pop()], set()
+        while stack:
+            f = stack.pop()
+            vs |= set(f.verts)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g in sides:
+                        sides.remove(g)
+                        stack.append(g)
+        x, y = [v.co.x / MM for v in vs], [v.co.y / MM for v in vs]
+        dx, dy = max(x) - min(x), max(y) - min(y)
+        if dmin < dx < dmax and abs(dx - dy) < 0.1:
+            cx, cy = (max(x) + min(x)) / 2, (max(y) + min(y)) / 2
+            if max(abs(math.hypot(a - cx, b - cy) - dx / 2) for a, b in zip(x, y)) < 0.05:     # round
+                out.append((round(cx + hcx, 2), round(cy + hcy, 2), round(dx, 2)))
+    bm.free()
+    return out
+
+
+hack["real_holes"] = json.dumps(real_holes(me))
+print("HackRF: holes in the original board:", hack["real_holes"])
 ref_h = hack.copy()
 ref_h.data = hack.data.copy()
 C_REF.objects.link(ref_h)
@@ -471,7 +482,7 @@ bpy.context.view_layer.update()
 hrect = (hcx - hw / 2, hcy - hd / 2, hcx + hw / 2, hcy + hd / 2)
 pocket_wall("HackRF", *hrect, HACKRF_HOLES, notches=edge_notches(hack, hrect))
 for k, (hx, hy) in enumerate(HACKRF_HOLES):
-    ws = parts.WASHER["M2"][2]      # HackRF holes are 2.75 mm: M2 with a DIN 433 washer
+    ws = parts.WASHER["M2"][2]      # HackRF holes are 3.2 mm: M2 with a DIN 433 washer
     parts.washer("M2", (hx, hy, PCB_TOP), "+Z", C_FAST, f"Washer DIN 433 M2 (HackRF #{k + 1})", M)
     screw("pan", "M2", 5, (hx, hy, PCB_TOP + ws), "+Z", C_FAST, f"Screw M2x5 (HackRF #{k + 1})",
           into="boss", grip=PCB_T + ws)

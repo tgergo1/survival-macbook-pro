@@ -49,6 +49,13 @@ def objs(cname, prefix=None, contains=None):
             if (prefix is None or o.name.startswith(prefix)) and (contains is None or contains in o.name)]
 
 
+def hide_screws(*words):
+    """Hide fasteners whose part is hidden in this view."""
+    for o in col("Fasteners").objects:
+        if any(w in o.name for w in words):
+            o.hide_render = True
+
+
 def camera(loc, target, lens=50, ortho=None, fstop=None):
     cd = bpy.data.cameras.new("cam")
     cd.lens = lens
@@ -115,6 +122,7 @@ elif view == "insert":
     # the Mac lifted off: its four stud screws line up with the holes in the top plate
     hide("External cables")
     hide("Bridge")
+    hide_screws("bridge")
     move(col("MacBook Pro 16").objects, dz=38)
     bpy.data.objects["Lid hinge"].rotation_euler = (0, 0, 0)    # lid closed
     camera((-95, -120, 34), (30, 25, 17), lens=50, fstop=8)
@@ -132,9 +140,7 @@ elif view == "wiring":
     # top plate off: the USB flat-flex runs (stuck to its underside) over the boards and the RF pigtails
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):
         hide(c)
-    for o in col("Fasteners").objects:
-        if "top plate" in o.name or "countersunk" in o.name or "bridge" in o.name:
-            o.hide_render = True
+    hide_screws("top plate", "countersunk", "bridge", "latch")
     camera((400, -230, 370), (180, 115, 0), lens=38, fstop=11)
 elif view == "exploded":
     hide("MacBook Pro 16")
@@ -164,24 +170,25 @@ elif view == "exploded":
             o.location.z += 72 * MM
     move(col("Boards").objects, dz=55)
     move(col("RF pigtails").objects, dz=55)
-    camera((-30, -400, 420), (180, 160, 70), lens=34)
+    camera((-30, -400, 420), (180, 150, 60), lens=32)
 elif view == "layout":
     hide("MacBook Pro 16")
     hide("Top plate")
     hide("Mount")
     hide("External cables")
     hide("Bridge")
-    for o in col("Fasteners").objects:
-        if "top plate" in o.name or "countersunk" in o.name or "bridge" in o.name:
-            o.hide_render = True
-    camera((W / 2, D / 2, 800), (W / 2, D / 2, 0), ortho=0.40)
+    hide_screws("top plate", "countersunk", "bridge", "latch")
+    camera((W / 2, D / 2, 800), (W / 2, D / 2, 0), ortho=0.43)
 elif view == "thermal":
-    for c in ("MacBook Pro 16", "Top plate", "Boards", "RF pigtails", "Mount", "External cables", "Fasteners", "Bridge"):
+    for c in ("MacBook Pro 16", "Top plate", "Boards", "RF pigtails", "Mount", "External cables", "Fasteners", "Bridge", "USB wiring", "Antenna blade"):
         hide(c)
-    camera((560, 520, 300), (170, 110, 0), lens=44)
+    camera((520, 540, 380), (178, 122, 0), lens=44)
+    for n in ("Key light", "Fill light", "Rim light"):      # bare aluminium: soft light, or it burns out
+        bpy.data.objects[n].data.energy *= 0.15
 elif view == "latch":
     hide("External cables")
     hide("Bridge")
+    hide_screws("bridge")
     camera((-45, -95, 62), (18, 0, 12), lens=70, fstop=8)
 elif view == "rear_stop":
     bpy.data.objects["Lid hinge"].rotation_euler = (0, 0, 0)    # lid closed
@@ -221,20 +228,20 @@ elif view == "underside":
     lo.location = (0.0, -0.25, -0.55)
     lo.rotation_euler = (mathutils.Vector((0.18, 0.12, 0)) - lo.location).to_track_quat("-Z", "Y").to_euler()
     bg.inputs["Strength"].default_value = 1.6
-    camera((400, -240, -430), (185, 120, 0), lens=42, fstop=16)
+    camera((400, -260, -500), (182, 124, 0), lens=42, fstop=16)
 elif view == "fasteners":
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):
         hide(c)
-    for o in col("Fasteners").objects:
-        if "top plate" in o.name or "countersunk" in o.name or "bridge" in o.name:
-            o.hide_render = True
+    hide_screws("top plate", "countersunk", "bridge", "latch")
     camera((318, 112, 34), (291.2, 142.2, 9), lens=90, fstop=11)
 elif view == "reference":
     for c in bpy.data.collections:
         if c.name not in ("Reference - real assets", "Stage"):
             hide(c.name)
     hide("Reference - real assets", False)
-    camera((-110, -170, 300), (-110, 80, 0), lens=35)
+    camera((-115, -190, 250), (-115, 108, 22), lens=50)
+    for n in ("Key light", "Fill light", "Rim light"):
+        bpy.data.objects[n].data.energy *= 0.3
 
 scene.render.engine = "CYCLES"
 try:
@@ -266,7 +273,7 @@ scene.render.resolution_percentage = int(os.environ.get("PERCENT", "100"))
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
-scene.view_settings.exposure = float(os.environ.get("EXPO", {"hinge": "-1.3", "wiring": "-1.1"}.get(view, "-0.6")))
+scene.view_settings.exposure = float(os.environ.get("EXPO", {"hinge": "-1.3", "wiring": "-1.1", "thermal": "-1.0", "reference": "-1.0"}.get(view, "-0.6")))
 scene.render.filepath = str(ROOT / f"renders/render_{view}{'_draft' if quality == 'draft' else ''}.png")
 bpy.ops.render.render(write_still=True)
 print("wrote", scene.render.filepath)

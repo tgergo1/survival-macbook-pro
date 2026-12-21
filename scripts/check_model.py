@@ -15,7 +15,8 @@ Checks
   4. Every pedestal sits on a heat pipe, except ones marked plate-only.
   5. The five KrakenSDR pigtails are the same length within tolerance.
   6. Every screw engages at least MIN_ENGAGEMENT x d of thread in metal,
-     measured on the geometry (not taken from the config), and every listed screw is there.
+     measured on the geometry (not taken from the config), and every listed screw is there. The HackRF's
+     screws sit on the mounting holes of its original KiCad board.
   7. The Mac is held: every side liner is compressed by the design squeeze
      (LINER_SQUEEZE, measured as the liner's depth into the Mac) and still
      would be on a Mac at the narrow end of MAC_WIDTH_TOL; both rear stops
@@ -302,6 +303,16 @@ for f in fasteners:
 print(f"6. thread engagement: {len(fasteners)} screws, tightest {worst[0]} with {worst[1]:.1f} mm (needs {worst[2]:.1f})")
 for key, es in sorted(per_type.items()):
     print(f"     {key:14s} x{len(es):3d}  engaged {min(es):.1f}-{max(es):.1f} mm")
+
+# the HackRF is the one real board file: its screws must be on its own holes, not on holes the build cut
+hack_ = next((p for p in parts if p.name.startswith("HackRF One PCB")), None)
+real = json.loads(hack_.ob.get("real_holes", "[]")) if hack_ else []
+on_board = [f for f in fasteners if "(HackRF #" in f["name"]]
+for f in on_board:
+    off = min((math.hypot(f["at"][0] - x, f["at"][1] - y) for x, y, _ in real), default=99.0)
+    if off > 0.2:
+        fail(f"{f['name']} is {off:.1f} mm from the nearest real mounting hole of the board")
+print(f"     HackRF: {len(on_board)} screws against {len(real)} holes in the original KiCad board")
 
 
 # 7: the Mac is held
