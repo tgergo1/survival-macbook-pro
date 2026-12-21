@@ -96,7 +96,8 @@ def rounded_path(pts, r=HP_BEND_R, n=10):
 # and plate convection, to catch a cooling path that cannot work at all.
 THERMAL = dict(
     fan_q_max=1.6e-3, fan_p_max=200.0,     # typical 50 mm laptop blower: free flow (m3/s), shut-off pressure (Pa)
-    loss_k=3.0,                            # grille + entry + turn + fins, in velocity heads of the plenum
+    loss_k=5.0,                            # grille + entry + turn + fins, plus 2 for the five blade cables that
+                                           # cross the fan's top inlet; in velocity heads of the plenum
     fin_effectiveness=0.8,
     plate_ua=0.6,                          # W/K from the outside of the base and walls (natural convection + radiation)
     max_rise=25.0,                         # K, plate above ambient
