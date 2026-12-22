@@ -17,7 +17,7 @@ python sim/run_all.py          # about 80 s on four cores; "s04 s07" runs only t
 | `s03_antennas.py` | Do the blade's elements work beside the lid, and how strongly do they couple? | NEC2 with a wire-grid Mac |
 | `s04_interference.py` | Which transmitter can harm which receiver? | s03 couplings, measured pigtail lengths, s01 ripple |
 | `s05_receivers.py` | Do signals decode? | Synthetic signals into dump1090, rtl_433, multimon-ng and gpsdecode; own chains for direction finding, GPS and LoRa |
-| `s06_software.py`, `dock_fw.py` | Does the dock's logic keep every limit when things go wrong? What runs on macOS? | Proposed control logic against 420 random fault runs |
+| `s06_software.py`, `dock_fw.py` | Does the dock's logic keep every limit when things go wrong? What runs on macOS? | Proposed control logic against 900 random fault runs |
 | `s07_thermal.py` | How hot does each part get? | 3-layer finite-volume model |
 | `s08_mechanics.py` | Does it bend, break or shake? | CalculiX shells, hand formulas |
 | `s09_rfid.py` | What does the aluminium do to the RFID coils? | Eddy-current panels with ferrite tiles |

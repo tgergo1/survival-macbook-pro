@@ -11,7 +11,7 @@
   },
   {
    "verdict": "OK",
-   "what": "proposed order: shrink the Mac's share, wait, then add one board",
+   "what": "proposed order, modem locked to LTE: shrink the Mac's share, wait, then add one board",
    "result": "overdrawn in 0 of 240 runs",
    "limit": "never",
    "note": ""
@@ -22,6 +22,20 @@
    "result": "0 of 240 runs, longest 0 ms",
    "limit": "never",
    "note": "needs 10 % headroom on the Mac's port as well; without it (power_plan.py as it is) 27 of 120 runs overdraw it"
+  },
+  {
+   "verdict": "RISK",
+   "what": "same logic if the modem falls back to 2G: bursts overdraw",
+   "result": "charger 0, battery 19 of 240 runs, up to 130 % of the limit",
+   "limit": "never",
+   "note": "0.6 ms peaks of 8.4 W against 4 W budgeted; lock the modem to LTE, or budget for the peak"
+  },
+  {
+   "verdict": "OK",
+   "what": "2G allowed, its burst peak reserved in the budget",
+   "result": "charger 0, battery 0 of 240 runs",
+   "limit": "never",
+   "note": ""
   },
   {
    "verdict": "FAULT",
@@ -105,7 +119,9 @@
   "runs": {
    "good": 240,
    "naive": 120,
-   "nolock": 60
+   "nolock": 60,
+   "gsm": 240,
+   "gsm_reserved": 240
   }
  }
 }

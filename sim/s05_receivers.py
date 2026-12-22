@@ -169,30 +169,32 @@ def ca_code(prn_taps=(2, 6)):
     return 1 - 2 * np.array(out)
 
 
-def acquire(cn0, coh_ms, noncoh, trials=40, seed=6):
-    """Chance of finding a GPS satellite: parallel code search, 41 Doppler bins."""
+def acquire(cn0, coh_ms, noncoh, trials=40, seed=6, span=5000):
+    """Chance of finding a GPS satellite anywhere within +-span Hz of Doppler, whatever the listening time.
+    Parallel code search; Doppler bins are 1/(2 T) apart, so a longer coherent time needs more of them.
+    Left out: navigation bit flips and the code's own Doppler drift, which a receiver corrects for."""
     rng = np.random.default_rng(seed)
     c = np.repeat(ca_code(), 2)
-    N, fs = len(c), 2.046e6
+    N, fs = len(c), 2.046e6                               # N is exactly 1 ms, so 1 kHz is one FFT bin
     C_ = np.fft.fft(c).conj()
-    t = np.arange(N) / fs
+    t = np.arange(coh_ms * N) / fs
     amp = math.sqrt(10 ** (cn0 / 10) / fs)
     step = 500 / coh_ms
+    fine = np.arange(2 * coh_ms) * step                   # offsets inside 1 kHz; the rest are FFT shifts
+    wipe = np.exp(-2j * np.pi * fine[:, None] * t)
+    shifts = np.arange(-span // 1000, span // 1000 + 1)
+    idx = (np.arange(N) + shifts[:, None]) % N
     ok = 0
     for _ in range(trials):
-        dop, lag = rng.integers(-3, 4) * step + rng.uniform(-step / 4, step / 4), rng.integers(N)
-        acc = {b: np.zeros(N) for b in range(-3, 4)}
+        dop, lag = rng.uniform(-span, span), rng.integers(N)
+        code = np.tile(np.roll(c, lag), coh_ms)
+        acc = np.zeros((len(fine), len(shifts), N))
         for k in range(noncoh):
-            sig = np.zeros((7, N), complex)
-            for m in range(coh_ms):
-                t0 = (k * coh_ms + m) * 1e-3
-                x = amp * np.roll(c, lag) * np.exp(2j * np.pi * dop * (t + t0)) + (rng.normal(size=N) + 1j * rng.normal(size=N)) / math.sqrt(2)
-                for i, b in enumerate(range(-3, 4)):
-                    sig[i] += np.fft.ifft(np.fft.fft(x * np.exp(-2j * np.pi * b * step * (t + t0))) * C_)
-            for i, b in enumerate(range(-3, 4)):
-                acc[b] += abs(sig[i]) ** 2
-        A = np.array([acc[b] for b in range(-3, 4)])
-        ok += abs((np.argmax(A) % N) - lag) <= 1
+            x = amp * code * np.exp(2j * np.pi * dop * (t + k * coh_ms * 1e-3))
+            x = x + (rng.normal(size=t.size) + 1j * rng.normal(size=t.size)) / math.sqrt(2)
+            X = np.fft.fft((wipe * x).reshape(len(fine), coh_ms, N).sum(1), axis=1)
+            acc += abs(np.fft.ifft(X[:, idx] * C_, axis=2)) ** 2
+        ok += abs((np.argmax(acc) % N) - lag) <= 1
     return ok / trials
 
 
@@ -272,7 +274,7 @@ def main():
     with ThreadPoolExecutor(3) as ex:
         pr = list(ex.map(lambda q: acquire(cn0, *q, trials=16 if q[1] == 40 else 24), grid))
     r.add("OK" if pr[1] > .9 else ("RISK" if pr[2] > .9 else "FAULT"), f"GPS satellite found at {cn0:.0f} dB-Hz (no amplifier)",
-          f"{pr[0] * 100:.0f} % in 10 ms, {pr[1] * 100:.0f} % in 0.1 s, {pr[2] * 100:.0f} % in 0.4 s of listening", "90 %", "open sky; slower start than a normal receiver")
+          f"{pr[0] * 100:.0f} % in 10 ms, {pr[1] * 100:.0f} % in 0.1 s, {pr[2] * 100:.0f} % in 0.4 s of listening", "90 %", "open sky, any Doppler within 5 kHz; navigation bit flips left out")
 
     mism = [0, .5, 1, 2, 5, 10]
     curves = {f: [doa(f, s) for s in mism] for f in (433, 868, 1700)}

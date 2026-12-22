@@ -42,7 +42,7 @@
    "what": "GPS satellite found at 31 dB-Hz (no amplifier)",
    "result": "17 % in 10 ms, 100 % in 0.1 s, 100 % in 0.4 s of listening",
    "limit": "90 %",
-   "note": "open sky; slower start than a normal receiver"
+   "note": "open sky, any Doppler within 5 kHz; navigation bit flips left out"
   },
   {
    "verdict": "OK",
