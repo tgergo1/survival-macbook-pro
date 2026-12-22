@@ -1,0 +1,120 @@
+{
+ "title": "Software",
+ "tool": "scripts/dock_logic.py against a simulated plant; macOS support from the makers' and Apple's pages, nothing tried on a Mac",
+ "findings": [
+  {
+   "verdict": "OK",
+   "what": "dock logic with chargers swapped and pulled at random: charger overdrawn",
+   "result": "0 of 240 runs",
+   "limit": "never",
+   "note": "it shrinks the Mac's share, waits, then adds one board; doing all at once overdraws in 3 of 120 runs, up to 119 %"
+  },
+  {
+   "verdict": "OK",
+   "what": "on the Mac's battery: more than 15 W drawn from its port",
+   "result": "0 of 240 runs",
+   "limit": "never",
+   "note": "without headroom on that port 19 of 120 runs overdraw it"
+  },
+  {
+   "verdict": "OK",
+   "what": "charger pulled, aged hold-up cells: sled goes dark",
+   "result": "0 of 240 runs, 234 pulls",
+   "limit": "never",
+   "note": "lowest converter input 7.6 V, needs 4.5 V"
+  },
+  {
+   "verdict": "INFO",
+   "what": "why the dock locks the modem to LTE: in 2G its bursts would overdraw",
+   "result": "charger 0, battery 18 of 240 runs, up to 123 % of the limit",
+   "limit": "never",
+   "note": "0.6 ms peaks of 8.4 W against 4 W budgeted"
+  },
+  {
+   "verdict": "OK",
+   "what": "2G allowed after all, its burst peak reserved in the budget",
+   "result": "charger 0, battery 0 of 240 runs",
+   "limit": "never",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "transmit lock: a neighbour transmits while the HackRF listens",
+   "result": "0 of 240 runs",
+   "limit": "never",
+   "note": "without the lock 27 of 60 runs; the HackRF's input guard (s04) is there for a lock that fails"
+  },
+  {
+   "verdict": "OK",
+   "what": "all fans fail at random",
+   "result": "plate peaks at 53 C in 32 runs, shedding boards",
+   "limit": "75 C",
+   "note": "lumped plate; s07 has the detailed map"
+  },
+  {
+   "verdict": "OK",
+   "what": "on macOS: HackRF tools, SoapySDR, GQRX",
+   "result": "native, through libusb",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "on macOS: Airspy HF+ library, SDR++",
+   "result": "native; the maker lists Mac",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "on macOS: Proxmark3 and Flipper Zero clients, LoRa node",
+   "result": "USB serial, driver built into macOS",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "on macOS: nRF52840 sniffer in Wireshark",
+   "result": "USB serial and a Python plug-in",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "on macOS: modem: AT commands and GNSS position",
+   "result": "USB serial through the FTDI bridge on the modem's main UART: macOS has had a driver for these chips since 10.9; the position comes by AT command (AT+QGPS, AT+QGPSLOC)",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "RISK",
+   "what": "on macOS: LTE data",
+   "result": "no Quectel driver for macOS; works as a USB network card in ECM mode, set once through the same serial port",
+   "limit": "",
+   "note": "try it on the Mac: AT+QCFG=\"usbnet\",1"
+  },
+  {
+   "verdict": "RISK",
+   "what": "on macOS: KrakenSDR direction finding",
+   "result": "Linux only: the maker offers Raspberry Pi images, a VirtualBox image and Linux scripts",
+   "limit": "",
+   "note": "a Linux machine on the Mac with USB passed through (OrbStack 2.2 or later); not tried with five tuners"
+  },
+  {
+   "verdict": "RISK",
+   "what": "on macOS: Wi-Fi adapter (MT7612U)",
+   "result": "no macOS driver and none can be added by us; the driver is in the Linux kernel",
+   "limit": "",
+   "note": "the same Linux machine; reported to work with another MediaTek adapter in monitor mode, not tried with this one"
+  }
+ ],
+ "values": {
+  "runs": {
+   "good": 240,
+   "naive": 120,
+   "nolock": 60,
+   "gsm": 240,
+   "gsm_reserved": 240
+  }
+ }
+}

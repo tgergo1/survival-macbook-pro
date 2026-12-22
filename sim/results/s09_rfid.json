@@ -1,0 +1,82 @@
+{
+ "title": "RFID and NFC coils",
+ "tool": "stream-function eddy-current model with ferrite tiles",
+ "findings": [
+  {
+   "verdict": "OK",
+   "what": "Proxmark3: field 30 mm below the coil against the same coil in open air",
+   "result": "70 %",
+   "limit": "70 %",
+   "note": "with the coil level with the plate, as before: 55 %; without the ferrite: 59 %"
+  },
+  {
+   "verdict": "OK",
+   "what": "Flipper Zero: field 30 mm below the coil against the same coil in open air",
+   "result": "70 %",
+   "limit": "70 %",
+   "note": "with the coil level with the plate, as before: 57 %; without the ferrite: 60 %"
+  }
+ ],
+ "values": {
+  "Proxmark3": {
+   "z_mm": [
+    10.0,
+    20.0,
+    30.0,
+    40.0,
+    50.0
+   ],
+   "designed": [
+    0.7596313960238037,
+    0.7392313169282403,
+    0.7040936854066504,
+    0.6716050756028047,
+    0.6430898151437383
+   ],
+   "level_with_plate": [
+    0.5768944566807265,
+    0.5803962877682322,
+    0.5544998721388585,
+    0.5288507197190425,
+    0.5063231550371234
+   ],
+   "no_ferrite": [
+    0.6288859562145318,
+    0.6118571136759914,
+    0.5858189170889164,
+    0.5618727153032295,
+    0.5408571514905702
+   ]
+  },
+  "Flipper Zero": {
+   "z_mm": [
+    10.0,
+    20.0,
+    30.0,
+    40.0,
+    50.0
+   ],
+   "designed": [
+    0.6904973426721541,
+    0.7105830140343519,
+    0.7026843927222147,
+    0.683275957124035,
+    0.6619250043261844
+   ],
+   "level_with_plate": [
+    0.5432832471666,
+    0.5687110887462472,
+    0.5709574847689909,
+    0.5604803065419727,
+    0.5470711911674799
+   ],
+   "no_ferrite": [
+    0.5945051671707753,
+    0.610478412398435,
+    0.6048933255242973,
+    0.5911505736350864,
+    0.5759610784021382
+   ]
+  }
+ }
+}

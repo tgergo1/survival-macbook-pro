@@ -1,0 +1,210 @@
+{
+ "title": "Power and converters",
+ "tool": "ngspice 42, switching and averaged circuits",
+ "findings": [
+  {
+   "verdict": "OK",
+   "what": "5.2 V rail ripple at full load, 48 V charger",
+   "result": "10 mV peak to peak",
+   "limit": "50 mV",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "5.2 V converter inductor peak current",
+   "result": "6.9 A",
+   "limit": "12.0 A saturation",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "lowest board voltage on charger power",
+   "result": "5.01 V at LTE + GNSS modem",
+   "limit": "4.75 V design, 4.4 V USB minimum",
+   "note": "the converter senses behind the load switches"
+  },
+  {
+   "verdict": "OK",
+   "what": "voltage at the modem during a 2 A burst in 2G",
+   "result": "4.85 V",
+   "limit": "4.75 V",
+   "note": "the dock locks the modem to LTE, so this is the case where the lock is not set"
+  },
+  {
+   "verdict": "OK",
+   "what": "lowest neighbour voltage during the burst",
+   "result": "4.95 V at Wi-Fi adapter",
+   "limit": "4.75 V",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "on the Mac's battery, Mac port at 4.75 V",
+   "result": "5.10 V at Wi-Fi adapter, 2.64 A from the port",
+   "limit": "4.75 V design, 3 A from the port",
+   "note": "KrakenSDR and modem shed; the converter lifts the Mac's 5 V to 5.2 V"
+  },
+  {
+   "verdict": "OK",
+   "what": "on the Mac's battery, Mac port at 5.0 V",
+   "result": "5.10 V at Wi-Fi adapter, 2.49 A from the port",
+   "limit": "4.75 V design, 3 A from the port",
+   "note": "KrakenSDR and modem shed; the converter lifts the Mac's 5 V to 5.2 V"
+  },
+  {
+   "verdict": "OK",
+   "what": "on the Mac's battery, Mac port at 5.25 V",
+   "result": "5.10 V at Wi-Fi adapter, 2.37 A from the port",
+   "limit": "4.75 V design, 3 A from the port",
+   "note": "KrakenSDR and modem shed; the converter lifts the Mac's 5 V to 5.2 V"
+  },
+  {
+   "verdict": "OK",
+   "what": "charger pulled, Mac's port takes 1.3 s to turn round, new cells",
+   "result": "5.2 V rail never below 5.20 V; the store ends at 9.1 V",
+   "limit": "4.4 V",
+   "note": "the store lasts 5.0 s by the energy sum"
+  },
+  {
+   "verdict": "OK",
+   "what": "charger pulled, Mac's port takes 1.3 s to turn round, cells at the end of their life",
+   "result": "5.2 V rail never below 5.20 V; the store ends at 8.7 V",
+   "limit": "4.4 V",
+   "note": "the store lasts 2.8 s by the energy sum"
+  },
+  {
+   "verdict": "RISK",
+   "what": "what the store cannot save: the USB link to the Mac",
+   "result": "boards stay powered, but the Mac may drop and find them again",
+   "limit": "",
+   "note": "without fast role swap in the Mac's port, a pulled charger can restart the Thunderbolt link; must be tried on the real Mac"
+  },
+  {
+   "verdict": "OK",
+   "what": "240 W charger, 48.0 V in (nominal): 28 V 5 A for the Mac",
+   "result": "27.93 V, 17 mV ripple, coil peaks at 7.0 A",
+   "limit": "28 V +-5 %, 10.0 A",
+   "note": "steps down"
+  },
+  {
+   "verdict": "OK",
+   "what": "240 W charger, 45.6 V in (5 % low): 28 V 5 A for the Mac",
+   "result": "27.93 V, 16 mV ripple, coil peaks at 6.9 A",
+   "limit": "28 V +-5 %, 10.0 A",
+   "note": "steps down"
+  },
+  {
+   "verdict": "OK",
+   "what": "140 W charger, 28.0 V in (nominal): 28 V 3.2 A for the Mac",
+   "result": "27.95 V, 57 mV ripple, coil peaks at 4.2 A",
+   "limit": "28 V +-5 %, 10.0 A",
+   "note": "steps up and down"
+  },
+  {
+   "verdict": "OK",
+   "what": "140 W charger, 26.6 V in (5 % low): 28 V 3.2 A for the Mac",
+   "result": "27.95 V, 36 mV ripple, coil peaks at 4.5 A",
+   "limit": "28 V +-5 %, 10.0 A",
+   "note": "steps up and down"
+  },
+  {
+   "verdict": "OK",
+   "what": "100 W charger, 20.0 V in (nominal): 20 V 2.75 A for the Mac",
+   "result": "19.96 V, 37 mV ripple, coil peaks at 3.6 A",
+   "limit": "20 V +-5 %, 10.0 A",
+   "note": "steps up and down"
+  },
+  {
+   "verdict": "OK",
+   "what": "100 W charger, 19.0 V in (5 % low): 20 V 2.75 A for the Mac",
+   "result": "19.96 V, 48 mV ripple, coil peaks at 3.8 A",
+   "limit": "20 V +-5 %, 10.0 A",
+   "note": "steps up and down"
+  },
+  {
+   "verdict": "OK",
+   "what": "65 W charger, 20.0 V in (nominal): 20 V 1.2 A for the Mac",
+   "result": "19.98 V, 18 mV ripple, coil peaks at 1.7 A",
+   "limit": "20 V +-5 %, 10.0 A",
+   "note": "steps up and down"
+  },
+  {
+   "verdict": "OK",
+   "what": "65 W charger, 19.0 V in (5 % low): 20 V 1.2 A for the Mac",
+   "result": "19.98 V, 9 mV ripple, coil peaks at 1.9 A",
+   "limit": "20 V +-5 %, 10.0 A",
+   "note": "steps up and down"
+  }
+ ],
+ "values": {
+  "board_voltage_charger": {
+   "KrakenSDR": 5.10619604,
+   "HackRF": 5.11146281,
+   "Airspy HF+ Discovery": 5.04418749,
+   "LTE + GNSS modem": 5.00931306,
+   "Proxmark3 RDV4": 5.05288007,
+   "LoRa node": 5.06890354,
+   "Wi-Fi adapter": 5.03498843,
+   "Flipper Zero": 5.06523435,
+   "BLE sniffer": 5.07453555
+  },
+  "harmonics_rail_v": {
+   "1": 0.00243477631504562,
+   "2": 0.0012466532105144927,
+   "3": 0.000892200271815315,
+   "4": 0.0006797270245856948,
+   "5": 0.0005076577986420466,
+   "6": 0.0003541531294162905,
+   "7": 0.0002161438706443142,
+   "8": 9.62059922636262e-05,
+   "9": 3.082318216979998e-06,
+   "10": 7.752612705720235e-05,
+   "11": 0.0001275953988273418,
+   "12": 0.00015333959030820835,
+   "13": 0.00015700946536199265,
+   "14": 0.00014228603795153863,
+   "15": 0.00011381558477731825,
+   "16": 7.691087526974468e-05,
+   "17": 3.677763758645965e-05,
+   "18": 3.2254158100207545e-06,
+   "19": 3.4926308248558044e-05,
+   "20": 5.937676604834983e-05,
+   "21": 7.38792260463871e-05,
+   "22": 7.800846123901033e-05,
+   "23": 7.269474343991243e-05,
+   "24": 5.964284988294331e-05,
+   "25": 4.133560942786106e-05
+  },
+  "harmonics_airspy_v": {
+   "1": 4.246866591982153e-07,
+   "2": 1.35362453807323e-07,
+   "3": 4.414031932683084e-08,
+   "4": 1.731259192838383e-08,
+   "5": 7.8533776620135e-09,
+   "6": 3.6552435635503155e-09,
+   "7": 1.5664194326568518e-09,
+   "8": 5.020587318582498e-10,
+   "9": 5.5048561551920776e-11,
+   "10": 2.155124633458818e-10,
+   "11": 3.480195727741321e-10,
+   "12": 3.281249220412801e-10,
+   "13": 2.8312932031580815e-10,
+   "14": 2.579816416023063e-10,
+   "15": 1.849605205609078e-10,
+   "16": 1.3319317209434564e-10,
+   "17": 1.0367314957487393e-10,
+   "18": 4.303564480192518e-11,
+   "19": 4.6097963652879455e-11,
+   "20": 3.810649347155445e-11,
+   "21": 2.4743070473992888e-11,
+   "22": 3.025702195224239e-11,
+   "23": 4.030441190290781e-11,
+   "24": 2.4241124080560155e-11,
+   "25": 6.051123762853132e-11
+  },
+  "holdup_s": {
+   "new": 5.008000000000007,
+   "aged": 2.759999999999807
+  }
+ }
+}

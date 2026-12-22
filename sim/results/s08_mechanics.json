@@ -1,0 +1,84 @@
+{
+ "title": "Strength",
+ "tool": "CalculiX shells; hand formulas for the blade and fasteners",
+ "findings": [
+  {
+   "verdict": "INFO",
+   "what": "sled mass",
+   "result": "1.28 kg, 3.43 kg with the Mac",
+   "limit": "",
+   "note": "volumes from the model"
+  },
+  {
+   "verdict": "OK",
+   "what": "picked up by one front corner with the Mac bolted on",
+   "result": "11 MPa, far corner sags 1.0 mm",
+   "limit": "120 MPa",
+   "note": "finer mesh: 14 MPa, 1.1 mm; the Mac's own stiffness is left out, so the truth is better"
+  },
+  {
+   "verdict": "OK",
+   "what": "held by one side",
+   "result": "13 MPa, 1.3 mm",
+   "limit": "120 MPa",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "bumped down on its feet at 60 g",
+   "result": "127 MPa, 5.7 mm",
+   "limit": "240 MPa",
+   "note": "the RFID tubs, 1.1 mm above the desk, touch it first and take part of the blow"
+  },
+  {
+   "verdict": "OK",
+   "what": "lowest natural frequency on its feet",
+   "result": "65 Hz without the Mac",
+   "limit": "40 Hz",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "stud bolt load at 60 g",
+   "result": "316 N each",
+   "limit": "745 N",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "the Mac's own screw threads in that bump",
+   "result": "316 N on a thread that strips at about 786 N",
+   "limit": "393 N (half)",
+   "note": "thread size measured from photos, 130 MPa shear assumed"
+  },
+  {
+   "verdict": "INFO",
+   "what": "tightening torque for the M2 stud bolts",
+   "result": "0.22 N m",
+   "limit": "",
+   "note": "hold the stud's flats, or this torque reaches the Mac's thread"
+  },
+  {
+   "verdict": "OK",
+   "what": "sled 25 K warmer than the Mac",
+   "result": "grows 0.21 mm across its width",
+   "limit": "1.4 mm of float",
+   "note": "both are aluminium"
+  },
+  {
+   "verdict": "RISK",
+   "what": "sideways push at the blade's tip that starts to break the radome",
+   "result": "41 N (4.2 kg)",
+   "limit": "",
+   "note": "a 5 N nudge bends the tip 18 mm; fold it before travelling"
+  },
+  {
+   "verdict": "OK",
+   "what": "hinge screws at that load",
+   "result": "812 N each",
+   "limit": "1220 N",
+   "note": "the radome gives way first"
+  }
+ ],
+ "values": {}
+}

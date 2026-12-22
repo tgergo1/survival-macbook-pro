@@ -58,21 +58,40 @@ HP_BEND_R = 15.0             # centre-line bend radius, 3 x the round diameter
 PAD_T = 0.5                  # thermal pad between chip and pedestal
 PAD_GAP = 0.05               # compression allowance
 
-BLOWER = dict(x0=296.0, y0=182.0, size=50.0, h=6.5, r=5.0)   # 50 x 50 x 6.5 mm laptop blower
-BLOWER_C = (BLOWER["x0"] + BLOWER["size"] / 2, BLOWER["y0"] + BLOWER["size"] / 2)
-PLENUM = dict(x0=16.0, x1=BLOWER["x0"], y0=217.6, y1=233.0)    # blower -> fins duct
-FINS = dict(x0=16.0, x1=316.0, y0=233.0, y1=D - WALL_T - 0.1, pitch=1.35, t=0.3)
-SIDE_INTAKE = dict(y0=192.0, y1=232.0)                         # louvre in the right wall
-EXHAUST = dict(x0=16.0, x1=316.0)
-BLOWER_REAR_OUTLET = (298.0, 316.0)     # x range: the blower also blows straight back into the fins behind it                               # opening in the rear wall
+# Three bought blowers, all 5 V with a PWM input. Free flow and shut-off pressure are the makers' figures.
+# rect: x0, y0, x1, y1; out: the side the air leaves; inlets on both faces, the lower one through a grille.
+CFM = 4.7195e-4              # m3/s
+FANS = [
+    dict(name="Front blower", part="Sunon EG50040S1-CG61-S9A", rect=(121.5, 57.6, 174.25, 118.88), h=5.55, inlet_r=17.0,
+         q_max=2.7 * CFM, p_max=201.8, watts=2.0, out="-Y", outlet=(132.6, 173.0)),       # cools the dock: heat pipe 4 and the front fins
+    dict(name="Rear blower", part="Delta ND35B00", rect=(289.0, 215.05, 319.0, 245.05), h=4.75, inlet_r=9.5,
+         q_max=1.05 * CFM, p_max=102.0, watts=0.5, out="-X", outlet=(218.0, 243.0)),      # the long rear fins: KrakenSDR, HackRF, modem
+    dict(name="Right blower", part="Delta ND35B00", rect=(297.0, 183.0, 327.0, 213.0), h=4.75, inlet_r=9.5,
+         q_max=1.05 * CFM, p_max=102.0, watts=0.5, out="+X", outlet=(185.5, 210.5)),      # the short right-hand fins: HackRF, Wi-Fi, LoRa
+]
+# Fin blocks, full height between the plates. run: air direction through the channels.
+FINS = [
+    dict(name="Fin stack (front)", x0=133.4, x1=178.4, y0=6.5, y1=55.0, run="Y", pitch=1.3, t=0.3, fan="Front blower"),
+    dict(name="Fin stack (rear)", x0=16.0, x1=287.0, y0=233.0, y1=D - WALL_T - 0.1, run="Y", pitch=1.35, t=0.3, fan="Rear blower"),
+    dict(name="Fin stack (right)", x0=329.5, x1=351.5, y0=184.0, y1=212.0, run="X", pitch=1.3, t=0.3, fan="Right blower"),
+]
+LTE_CABLE_SLOT = 1.6         # the LTE pigtail crosses the front fins in a slot this wide
+PLENUM = dict(x0=16.0, x1=287.0, y0=217.6, y1=233.0)           # rear blower -> rear fins
+FRONT_DUCT = dict(x0=132.0, x1=179.2, y0=3.1, y1=57.4, t=0.5)   # sheet walls from the front blower to the front wall
+EXHAUST = dict(x0=16.0, x1=287.0)                              # opening in the rear wall
+EXHAUST_FRONT = dict(x0=133.4, x1=178.4)                       # opening in the front wall
+EXHAUST_RIGHT = dict(y0=184.0, y1=212.0)                       # louvre in the right wall
+SIDE_INTAKE = dict(y0=216.0, y1=232.0)                         # louvre in the right wall, works on a soft surface too
 
 # Heat pipes run in grooves in the base plate (top flush with BASE_T), from
 # the hot spots to the fin stack. Corner points in plan view; every corner is
 # rounded to HP_BEND_R.
 HEAT_PIPES = [
     ("Heat pipe 1 (KrakenSDR bar)", [(150, 200), (28, 200), (28, 235.7), (170, 235.7)]),
-    ("Heat pipe 2 (HackRF)", [(205, 169), (242, 169), (242, 242.9), (314, 242.9)]),
+    ("Heat pipe 2 (HackRF)", [(205, 169), (242, 169), (242, 242.9), (180, 242.9)]),
     ("Heat pipe 3 (LTE modem)", [(100, 84), (16, 84), (16, 242.9), (60, 242.9)]),
+    ("Heat pipe 4 (dock)", [(27, 31), (176, 31)]),
+    ("Heat pipe 5 (dock, second)", [(34, 45), (176, 45)]),      # shares the load of pipe 4
 ]
 
 
@@ -95,13 +114,53 @@ def rounded_path(pts, r=HP_BEND_R, n=10):
 # Thermal estimate (check 15). Not a simulation: a lumped fan curve, duct loss
 # and plate convection, to catch a cooling path that cannot work at all.
 THERMAL = dict(
-    fan_q_max=1.6e-3, fan_p_max=200.0,     # typical 50 mm laptop blower: free flow (m3/s), shut-off pressure (Pa)
-    loss_k=5.0,                            # grille + entry + turn + fins, plus 2 for the five blade cables that
-                                           # cross the fan's top inlet; in velocity heads of the plenum
-    fin_effectiveness=0.8,
+    entry_k=1.5,                           # losses in velocity heads of each fin block's open area: grille, entry, turn, exit
+    turn_k=2.0,                            # more for the blade cables over the right blower and the rear plenum's long turn
+    fin_eta=0.9,                           # fin efficiency
+    recirc_k=2.0,                          # K, exhaust air drawn back in under the sled
     plate_ua=0.6,                          # W/K from the outside of the base and walls (natural convection + radiation)
     max_rise=25.0,                         # K, plate above ambient
 )
+
+
+def fin_block(f):
+    """Channels of a fin block: open area (m2), length along the air (m), wetted area (m2), gap (m)."""
+    across, along = (f["x1"] - f["x0"], f["y1"] - f["y0"])[::1 if f["run"] == "Y" else -1]
+    n, gap, h = int(across / f["pitch"]), f["pitch"] - f["t"], TOP_Z0 - BASE_T
+    return n * gap * h * 1e-6, along / 1000, 2 * n * h * along * 1e-6, gap / 1000
+
+
+def fan_flow(fan, speed=1.0, loss=1.0):
+    """Operating point (m3/s) of a blower on its own fin block: straight fan line against laminar channel
+    friction plus turbulent losses."""
+    if speed <= 0:
+        return 0.0
+    f = next(q for q in FINS if q["fan"] == fan["name"])
+    area, length, _, gap = fin_block(f)
+    if f["name"] == "Fin stack (rear)":                              # the plenum, not the fins, is the tight spot
+        duct = (PLENUM["y1"] - PLENUM["y0"] - 2) * (TOP_Z0 - BASE_T - 1.2) * 1e-6
+    else:
+        duct = (fan["outlet"][1] - fan["outlet"][0]) * (fan["h"] - 1.2) * 1e-6
+    k = THERMAL["entry_k"] + (0 if fan["name"] == "Front blower" else THERMAL["turn_k"])
+    lo, hi = 0.0, fan["q_max"] * speed
+    for _ in range(50):
+        q = (lo + hi) / 2
+        have = fan["p_max"] * speed ** 2 * (1 - q / (fan["q_max"] * speed))
+        need = 12 * 1.9e-5 * q / area * length / gap ** 2 + loss * 0.59 * k * (q / duct) ** 2
+        lo, hi = (q, hi) if have > need else (lo, q)
+    return q
+
+
+def fin_conductance(f, q):
+    """W/K from the base under a fin block to the incoming air, for a flow q."""
+    import math
+    if q <= 0:
+        return 0.0
+    _, _, wet, gap = fin_block(f)
+    ua = 7.54 * 0.027 / (2 * gap) * wet * THERMAL["fin_eta"]
+    mc = q * 1.18 * 1005
+    return mc * (1 - math.exp(-ua / mc))
+
 
 # ------------------------------------------------------------------ boards
 # KrakenSDR: from KrakenRF's official enclosure drawing
@@ -128,12 +187,14 @@ BOARDS = [
          chips=[(87, 150, 9, 9, 1.0), (40, 140, 6, 6, 1.0), (140, 140, 5, 5, 1.0)],
          cans=[(x, 203, 21, 19, 3.4) for x in KX],
          ufl={f"Kraken CH{i}": (x, KRAKEN_UFL_Y) for i, x in enumerate(KX)}),
+    # The third chip is the coil of a filter in the Airspy's 5 V: it keeps the converters' ripple out of the HF receiver.
     dict(name="USB 2.0 hub (low-rate devices)", rect=(175, 114, 288, 134), holes=[(177.6, 117), (272, 117), (186, 131), (258, 131)],
-         chips=[(205, 124, 7, 7, 0.9), (255, 124, 5, 5, 0.9)]),
+         chips=[(205, 124, 7, 7, 0.9), (255, 124, 5, 5, 0.9), (194, 124, 4, 4, 1.8)]),
     # LTE + GNSS modem: Quectel EG25-G, a 29 x 32 x 2.4 mm solder-down LTE Cat 4 module (USB 2.0) on a
-    # small carrier of our own. It replaces the Flipper One, which is 40 mm thick and cannot go inside.
+    # small carrier of our own, with a 2-port USB hub and a USB-serial bridge on the modem's main UART:
+    # macOS has a driver for the bridge but none for the modem's own ports. It replaces the Flipper One, which is 40 mm thick and cannot go inside.
     dict(name="LTE + GNSS modem (EG25-G carrier)", rect=(60, 62, 110, 106), mat="pcb_purple",
-         chips=[(80, 85, 29, 32, 2.4)], ufl={"LTE": (100, 68), "GNSS": (100, 98)}),
+         chips=[(80, 85, 29, 32, 2.4), (103, 79, 4, 4, 0.9), (103, 87, 4, 4, 0.9)], ufl={"LTE": (100, 68), "GNSS": (100, 98)}),
     # Airspy HF+ Discovery: board measured from RigPix's inside photos, scaled by the
     # ATSAM3U1C's 14 x 14 mm LQFP-100 body: about 58 x 42 mm, four ~3.2 mm corner holes
     # ~4.5 mm in, SMA on a short edge (fits the published 60 x 45 x 10 mm case).
@@ -158,27 +219,46 @@ BOARDS = [
          chips=[(318, 155, 20, 14, 2.0)], ufl={"LoRa": (309, 157)}),
     # Dock board: Thunderbolt device controller with PCIe out to two extra xHCI
     # controllers, so the HackRF and the KrakenSDR each get their own USB 2.0
-    # root (480 Mbit/s each), plus the single-cable power path (see POWER):
-    # EPR sink on the input, 48->28 V EPR source on the Mac port, 48->5 V
-    # buck for the sled, ideal-diode OR with the Mac's Thunderbolt port and one
-    # load switch per board for load shedding.
-    dict(name="Dock board (TB controller, 2x xHCI, power path)", rect=(4, 16.5, 150, 56.5),
-         holes=[(11, 19.5), (147, 19.5), (11, 54.5), (140, 49.5)],
-         chips=[(62, 28.5, 12, 12, 1.2), (98, 28.5, 7, 7, 0.9), (122, 28.5, 7, 7, 0.9), (138, 28.5, 6, 6, 1.0),
-                (15, 23.5, 4, 4, 0.9),             # USB PD 3.1 EPR sink controller (input)
-                (15, 37.5, 4, 4, 0.9),             # USB PD 3.1 EPR source controller (Mac port, 140 W)
-                (22, 49.5, 4, 4, 0.9),             # 5 V back-feed switch (Mac -> sled, 15 W)
-                (34, 25.5, 7, 7, 3.0),             # 48 -> 5 V buck inductor
-                (34, 36.5, 5, 5, 0.9),             # 48 -> 5 V buck controller
-                (80, 47.5, 10, 10, 4.0),           # 48 -> 28 V buck inductor (140 W)
-                (95, 47.5, 5, 6, 1.0),             # 48 -> 28 V buck MOSFETs
-                (108, 47.5, 3, 3, 0.9),            # ideal-diode OR controller (5 V rail)
-                (116, 47.5, 2, 2, 0.6), (121, 47.5, 2, 2, 0.6), (126, 47.5, 2, 2, 0.6),   # load switches
-                (131, 47.5, 2, 2, 0.6), (116, 52.5, 2, 2, 0.6), (121, 52.5, 2, 2, 0.6),
-                (126, 52.5, 2, 2, 0.6), (131, 52.5, 2, 2, 0.6)]),
+    # root (480 Mbit/s each), plus the single-cable power path (see POWER). Two
+    # four-switch buck-boost converters (TI LM5177) make the sled's 5.2 V rail and
+    # the Mac's 5 to 28 V, so either can come from any charger voltage. All the hot
+    # parts stand in one row over heat pipe 4.
+    dict(name="Dock board (TB controller, 2x xHCI, power path)", rect=(4, 16.5, 131.5, 56.5),
+         holes=[(11, 19.5), (128.5, 19.5), (11, 54.5), (128.5, 53.5)],
+         chips=[(15, 26, 4, 4, 0.9),               # TPS26750: PD 3.1 EPR sink (input, up to 48 V)
+                (15, 40, 4, 4, 0.9),               # TPS26750: PD 3.1 EPR source, dual role (Mac port)
+                (34, 31, 8.5, 7.5, 1.0),           # 5.2 V converter: four 3.3 mm MOSFETs
+                (47, 31, 10, 10, 3.0),             # 5.2 V converter: inductor
+                (62, 31, 8.5, 7.5, 1.0),           # Mac converter: four 3.3 mm MOSFETs
+                (75, 31, 10, 10, 3.0),             # Mac converter: inductor
+                (92, 31, 12, 12, 1.2),             # Thunderbolt controller
+                (107, 31, 7, 7, 0.9), (118, 31, 7, 7, 0.9),              # two xHCI controllers
+                (38, 47.5, 9.7, 6.4, 1.2), (66, 47.5, 9.7, 6.4, 1.2),    # LM5177 controllers
+                (24, 47.5, 4, 4, 1.0),             # ideal-diode OR: charger, hold-up store or Mac, highest wins
+                (84, 47.5, 7, 7, 1.0),             # dock microcontroller (runs dock_logic.py)
+                (96, 46.5, 2, 2, 0.6), (101, 46.5, 2, 2, 0.6), (106, 46.5, 2, 2, 0.6), (111, 46.5, 2, 2, 0.6),   # load switches
+                (96, 51.5, 2, 2, 0.6), (101, 51.5, 2, 2, 0.6), (106, 51.5, 2, 2, 0.6), (111, 51.5, 2, 2, 0.6)]),
+    # Hold-up store: eight 4 F cells, two strings of four in parallel (2 F at 10 V), keep the 5.2 V rail
+    # up while the Mac takes over from a charger that was pulled out. The cells lie in two windows of
+    # the board, in shallow troughs in the base plate.
+    dict(name="Hold-up board (8 supercapacitors)", rect=(17, 57.2, 59, 120.5), holes=[(19.6, 87), (56, 87), (19.6, 117.8), (56, 117.8)],
+         windows=[(19.9, 59.2, 55.5, 80.2), (19.9, 94.1, 55.5, 115.1)],
+         chips=[(29, 87, 4, 4, 0.9), (38, 87, 5, 5, 2.0), (47, 87, 3, 3, 0.9)]),     # 10 V charger, its inductor, cell balancer
+    # HackRF input guard, in the HackRF's own pigtail. Receive path: a limiter (Skyworks SKY16602), and a
+    # detector (ADL5904, 12 ns) that opens the two RF switches (HMC849A) when more than GUARD["trip_dbm"]
+    # arrives. Transmit path: the switches bypass the limiter, on the dock's command. It runs off the
+    # HackRF's antenna-port supply. How well an unpowered HMC849A isolates is not in its data sheet: measure it.
+    dict(name="HackRF input guard", rect=(268.5, 55.5, 294, 67.5), holes=[],
+         chips=[(277, 60.5, 4, 4, 0.9), (281.2, 58.6, 2.3, 2.3, 0.8), (281.2, 63.4, 3, 3, 0.8), (285.4, 60.5, 4, 4, 0.9)],
+         ufl={"Guard radio": (272.5, 60.3), "HackRF": (290.0, 62.5)}),
 ]
 
-HACKRF = dict(center=(235, 177.5), ufl={"HackRF": (182.5, 201)})     # at the board's own antenna SMA (left edge, y = 201 in the KiCad file)
+# Eaton HVH0820-2R7405-R, 8 x 20 mm, 4 F, 2.7 V, 0.15 ohm; run at 2.5 V. End of life: 70 % of the capacitance, twice the resistance.
+HOLDUP_CELLS = dict(x0=20.6, pitch=8.7, series=4, strings_y0=(59.7, 94.6), d=8.0, length=20.0, trough=0.5,
+                    farad=4.0, ohm=0.15, volts=2.5, aged_c=0.7, aged_r=2.0)
+GUARD = dict(trip_dbm=-6.0, trip_ns=12.0, switch_ns=150.0, isolation_db=50.0, leak_dbm=6.0, loss_db=2.3)   # makers' figures; loss: two switches, limiter, coupler
+
+HACKRF = dict(center=(235, 177.5), ufl={"HackRF radio": (182.5, 201)})     # at the board's own antenna SMA (left edge, y = 201 in the KiCad file)
 HACKRF_KEEP_X = (0.0595, 0.1805)   # metres in the imported glTF: drops edge SMAs + micro-USB
 
 # USB-C receptacles on the left wall (mid-mount, centred in the dock PCB)
@@ -193,10 +273,15 @@ PEDESTALS = [
     ("LTE modem", 65, 68.5, 95, 101.5),
     ("HackRF CPLD/MCU", 196, 160, 214, 178),
     ("HackRF RF front end", 232, 168, 252, 188),
-    ("Dock TB controller", 55, 21.5, 69, 35.5),       # spreads into the base plate
-    ("Dock 28 V buck MOSFETs", 92, 44.5, 98, 50.5),   # about 4 W at 140 W out
+    ("Dock 5 V MOSFETs", 29.5, 27, 38.5, 35),
+    ("Dock 5 V inductor", 41.5, 25.5, 52.5, 36.5),
+    ("Dock Mac MOSFETs", 57.5, 27, 66.5, 35),
+    ("Dock Mac inductor", 69.5, 25.5, 80.5, 36.5),
+    ("Dock TB controller", 85.5, 24.5, 98.5, 37.5),
+    ("KrakenSDR hub", 82, 145, 92, 155),              # spreads into the base plate
+    ("Wi-Fi chip", 265.5, 87.5, 274.5, 96.5),
 ]
-PEDESTALS_PLATE_ONLY = {"Dock TB controller", "Dock 28 V buck MOSFETs"}     # allowed without a heat pipe
+PEDESTALS_PLATE_ONLY = {"KrakenSDR hub", "Wi-Fi chip"}     # allowed without a heat pipe
 
 # ------------------------------------------------------------------ RF routing
 # Each pigtail runs along y first (upper layer, Z_HIGH), turns once, then runs
@@ -212,6 +297,8 @@ LANES.update({               # the other bulkheads sit in front of the Kraken gr
     "Airspy HF+": 42.5,
     "HackRF": 53.5,
 })
+
+INNER_LINKS = [("HackRF radio", "Guard radio", 60.3, 4.0)]     # board-to-board pigtails: from, to, lane, corner radius
 
 # ------------------------------------------------------------------ antenna blade
 # Wi-Fi x2, BLE, LoRa and GNSS share one fold-flat blade at the rear-right
@@ -252,13 +339,20 @@ BLADE_FEEDS = {
 }
 # Elements on the blade's element board, one above the other in a single column:
 # (feed, s0, s1, lowest MHz, highest MHz, what). s = distance from the hinge axis.
+# The two Wi-Fi elements sit low, the BLE sniffer at the tip, as far from them as the blade allows,
+# with the 868 MHz element between. The GNSS element carries its amplifier (Skyworks SKY65943-11, with
+# SAW filters) at its feed, so the neighbours cannot block it and the long coax costs nothing.
+LORA_REGION = "EU868"        # or "US915": one element cannot cover both bands
+LORA_BANDS = {"EU868": (863, 870), "US915": (902, 928)}
+LORA_TX_DBM = {"EU868": 16, "US915": 22}       # setting for the SX1262: about 14 dBm radiated is the limit in most EU 868 MHz channels
 BLADE_ELEMENTS = [
-    ("Wi-Fi A", 24, 50, 2400, 2483.5, "2.4/5 GHz dual-band"),
-    ("LoRa", 61, 131, 863, 928, "868/915 MHz meander dipole"),
-    ("BLE", 142, 164, 2400, 2483.5, "2.4 GHz"),
-    ("Wi-Fi B", 175, 197, 2400, 2483.5, "2.4/5 GHz dual-band"),
-    ("GNSS", 208, 229.5, 1565, 1586, "GNSS L1, at the tip"),
+    ("Wi-Fi A", 24, 52, 2400, 2483.5, "2.4/5 GHz dual-band"),
+    ("GNSS", 62, 92, 1565, 1586, "GNSS L1 with amplifier"),
+    ("Wi-Fi B", 102, 124, 2400, 2483.5, "2.4/5 GHz dual-band"),
+    ("LoRa", 134, 198, *LORA_BANDS[LORA_REGION], f"{LORA_REGION} meander dipole"),
+    ("BLE", 208, 229.5, 2400, 2483.5, "2.4 GHz, at the tip"),
 ]
+GNSS_LNA = dict(gain=15.0, nf=2.0, max_dbm=10.0, reject=75.0, size=(2.5, 2.5, 1.0))   # SKY65943-11, worst case of the data sheet
 BLADE_ELEMENT_W = 11.0       # element width across the blade
 BLADE_MIN_GAP = 10.0         # mm between neighbouring elements
 BLADE_METAL_CLEAR = 10.0     # mm from any element to the Mac's metal, blade upright (Taoglas flex-antenna guidance)
@@ -280,11 +374,11 @@ KRAKEN_LENGTH_TOL = 0.5      # mm, max spread across the 5 Kraken pigtails
 POWER_W = {
     "KrakenSDR (5 tuners, onboard hub)": 11.0,
     "LTE + GNSS modem (est., LTE active)": 4.0,
-    "Dock board (TB controller, 2x xHCI, hub)": 4.0,
+    "Dock board (TB controller, 2x xHCI)": 4.0,
     "HackRF (RX)": 2.5,
     "Wi-Fi adapter": 2.0,
     "Airspy HF+ Discovery": 1.0,
-    "Blower (PWM)": 1.0,
+    "Fans (PWM)": 3.0,
     "Proxmark3 RDV4": 0.8,
     "Flipper Zero": 0.3,
     "LoRa node (RX)": 0.2,
@@ -366,7 +460,7 @@ SILICONE_RAILS = [(16.0, 42.0), (W - 42.0, W - 16.0)]       # x ranges; the Mac'
 WALL_BOSS_R = 2.0            # bosses milled inside the perimeter wall, tapped M2
 TOP_SCREWS = [               # ISO 14583 M2x4 pan head through the top plate into wall bosses
     (4.0, 100.0), (4.0, 150.0),
-    (60.0, 4.0), (120.0, 4.0), (172.0, 4.0), (222.0, 4.0), (293.0, 4.0),
+    (60.0, 4.0), (125.0, 4.0), (185.0, 4.0), (222.0, 4.0), (293.0, 4.0),
     (W - 4.0, 59.5), (W - 4.0, 107.35), (W - 4.0, 135.25), (W - 4.0, 163.15),
 ]
 BOSS_R = 2.2                 # board standoff bosses (milled), tapped M2 / M2.5
@@ -417,25 +511,33 @@ SLED_FEET = [(26.0, 14.0), (W - 26.0, 14.0), (26.0, D - 14.0), (W - 26.0, D - 14
 MIN_ENGAGEMENT_STEEL = 1.0   # x d, thread engaged in a stainless female thread
 
 # ------------------------------------------------------------------ one-cable power
-# One USB-C PD 3.1 charger plugs into the sled. The dock board takes up to
-# 240 W (48 V, 5 A EPR), runs the sled from a 48 -> 5 V buck and feeds the Mac
-# through a 48 -> 28 V EPR source on the same Thunderbolt port that carries the
-# data: 16" models from November 2023 on take 140 W over USB-C (2021-22 models
-# only over MagSafe). With no charger that port back-feeds the sled from the Mac
-# (Apple's ports source 15 W), with load shedding. The dock re-advertises the Mac's power whenever the sled's load or
-# the charger changes, so the charger is never overdrawn.
+# One USB-C PD 3.1 charger plugs into the sled. The dock board takes up to 240 W (48 V, 5 A EPR). Two
+# four-switch buck-boost converters (TI LM5177, 3.5 to 60 V in) hang on it: one makes the sled's 5.2 V, the other
+# the Mac's voltage on the Thunderbolt port that also carries the data: 16" models from November 2023 on take
+# 140 W over USB-C (2021-22 models only over MagSafe). A buck-boost makes its voltage from any input, higher or
+# lower, so a 28 V charger can feed the Mac 28 V and a 20 V one 20 V.
+# The 5.2 V converter takes its input from whichever is highest: the charger, the hold-up store (10 V), or the
+# Mac's 5 V when there is no charger (Apple's ports source 15 W), with load shedding. So a pulled charger costs
+# nothing: the store carries the sled until the Mac's port has turned round. The dock re-advertises the Mac's
+# power whenever the sled's load or the charger changes, so the charger is never overdrawn.
 POWER = dict(
-    eff_5v=0.92,             # 48 -> 5 V buck (estimate)
-    eff_mac=0.97,            # 48 -> 28/20 V buck to the Mac (estimate)
+    eff_5v=0.91,             # any input -> 5.2 V, buck-boost (estimate)
+    eff_mac=0.97,            # any input -> 28/20 V to the Mac (estimate)
+    vin_min=4.5,             # lowest converter input the dock allows itself (LM5177 runs down to 3.5 V)
+    vin_max=60.0,            # LM5177 input range
+    gap_s=1.3,               # longest time without VBUS while the port's role turns round (USB PD: tSrcRecover 1.0 s + tSrcTurnOn 0.275 s)
+    fan_battery=0.69,        # fan speed limit on the Mac's battery: power goes with the cube, so a third
     overhead_w=1.0,          # PD controllers, OR-ing, quiescent
     headroom=0.10,           # keep 10 % of the charger's rating unused
     mac_max_w=140.0,         # 16" MacBook Pro, late 2023 or newer
     mac_tb_source_w=15.0,    # what a Mac Thunderbolt port supplies (5 V 3 A)
-    eff_backfeed=0.95,       # Mac's 5 V -> sled 5 V rail (OR-ing and switch losses)
+    eff_backfeed=0.93,       # Mac's 5 V -> 5.2 V (estimate, almost 1:1)
+    lte_2g_peak_w=8.4,       # what the modem draws for 0.6 ms at a time in 2G; the dock locks it to LTE (AT+QCFG="nwscanmode",3)
     # fixed PD source voltages the dock can offer the Mac, current set in 50 mA steps;
     # 28 V (EPR) only from a >= 140 W charger
     mac_voltages=[28, 20, 15, 9, 5],
     chargers_w=[240, 140, 100, 65, 0],
+    charger_volts={240: 48, 140: 28, 100: 20, 65: 20},
     # shed in this order when the budget is short (first = first to go)
     shed_order=["KrakenSDR (5 tuners, onboard hub)", "LTE + GNSS modem (est., LTE active)", "HackRF (RX)",
                 "Wi-Fi adapter", "Airspy HF+ Discovery", "Proxmark3 RDV4"],
@@ -463,16 +565,17 @@ BRIDGE = dict(
 # Runs along x sit on the upper layer and runs along y on the lower one, so crossings
 # never stack. At each end the flex drops into a 1 mm-high back-flip FPC connector.
 FFC = dict(t=0.15, pitch=0.5, conn=(2.5, 4.0, 1.0), drop=4.0,       # conn: extra width, depth, height
-           contact_a=0.5, derate=0.7, contact_ohm=0.03, trace_w=0.3, copper=0.035,
-           supply_v=5.1, min_v=4.75)
+           contact_a=0.5, derate=0.7, contact_ohm=0.03, copper=0.035,
+           data_w=0.10, power_w=0.45,           # the pair is 90 ohm at 0.1 mm; 5 V and ground are poured solid across their contacts
+           supply_v=5.2, min_v=4.75)             # the converter senses the voltage behind the load switches
 _HUB = ["LTE + GNSS modem (est., LTE active)", "Airspy HF+ Discovery", "Wi-Fi adapter", "Proxmark3 RDV4", "Flipper Zero",
         "LoRa node (RX)", "BLE sniffer"]
 FFC_ROUTES = [   # name, plan polyline (upstream ... downstream connector), 5 V contacts, loads it carries, fed by
     ("Dock -> KrakenSDR", [(25, 25.5), (25, 128)], 8, ["KrakenSDR (5 tuners, onboard hub)"], None),
-    ("Dock -> HackRF", [(45, 25.5), (45, 157), (188, 157)], 3, ["HackRF (RX)"], None),
+    ("Dock -> HackRF", [(45, 25.5), (45, 157), (188, 157)], 4, ["HackRF (RX)"], None),
     ("Dock -> USB hub", [(65, 25.5), (65, 109), (190, 109), (190, 116.5)], 8, _HUB, None),
     ("Hub -> Airspy HF+", [(199.5, 128), (199.5, 89)], 2, ["Airspy HF+ Discovery"], "Dock -> USB hub"),
-    ("Hub -> LTE modem", [(212, 128), (212, 75), (90, 75)], 4, ["LTE + GNSS modem (est., LTE active)"], "Dock -> USB hub"),
+    ("Hub -> LTE modem", [(212, 128), (212, 75), (90, 75)], 6, ["LTE + GNSS modem (est., LTE active)"], "Dock -> USB hub"),
     ("Hub -> Proxmark3", [(221, 128), (221, 48)], 2, ["Proxmark3 RDV4"], "Dock -> USB hub"),
     ("Hub -> LoRa", [(233, 128), (233, 165), (311, 165)], 2, ["LoRa node (RX)"], "Dock -> USB hub"),
     ("Hub -> Wi-Fi", [(250, 128), (250, 88)], 2, ["Wi-Fi adapter"], "Dock -> USB hub"),
@@ -499,28 +602,33 @@ ANTENNAS = {
     "HackRF": ("whip", 200.0, "Great Scott Gadgets ANT500 telescopic, 75 MHz-1 GHz (collapsed), or any SMA antenna"),
     "Airspy HF+": ("cable", "HF loop or long wire (e.g. YouLoop) on a coax run"),
 }
-# RFID / NFC: each coil is its own thin antenna board lying INSIDE the base window, right
-# behind the polycarbonate, with a ferrite sheet between it and the metal above it.
+# RFID / NFC: each coil is its own thin antenna board in a polycarbonate tub that hangs through a window
+# of the base plate, so the coil lies BELOW the metal, with a 1 mm ferrite sheet between them. The window's rim
+# is a closed ring that would otherwise cancel half of the field. 1.1 mm stays free above the table.
 RFID = [   # name, window rect in the base plate, coil board rect
-    ("Proxmark3", (187.0, 10.0, 259.0, 56.0), (193.0, 16.0, 253.0, 50.0)),
-    ("Flipper Zero", (276.0, 26.0, 326.0, 51.0), (281.0, 30.5, 321.0, 46.5)),
+    ("Proxmark3", (186.0, 8.0, 260.0, 55.2), (193.0, 14.5, 253.0, 48.5)),
+    ("Flipper Zero", (275.0, 20.0, 330.0, 52.0), (282.5, 28.0, 322.5, 44.0)),
 ]
-RFID_Z = dict(window=(0.2, 1.0), coil=(1.0, 1.6), ferrite=(1.6, 2.1))     # z of each layer
+RFID_Z = dict(window=(-2.9, 1.0), floor=0.6, wall=0.8, coil=(-2.3, -1.7), ferrite=(-1.7, -0.7))     # z of each layer
+RFID_FERRITE_OVER = 3.0      # mm, ferrite beyond the coil board on every side
 RFID_RIM_CLEAR = 4.0         # mm, coil board to the metal edge of its window
 
 # ------------------------------------------------------------------ joints that are not screws
 # Parts held by solder, glue, tape or a press fit. check_model.py (check 12) accepts these
 # if they touch what they are fixed to; everything in SCREWED must have that many screws.
 JOINTS = {
-    "Fin stack": "soldered to the heat pipes", "Plenum duct": "bonded", "Exhaust deflector": "bonded to the rear wall",
-    "Blower housing": "foam tape", "BLE sniffer": "VHB pad",
+    "Fin stack": "soldered to the heat pipes", "Plenum duct": "bonded", "Front duct": "bonded", "Exhaust deflector": "bonded to the rear wall",
+    "housing": "blowers on foam tape", "BLE sniffer": "VHB pad", "HackRF input guard": "VHB pad", "Hold-up cell": "soldered and bonded in its trough",
+    "RF window": "bonded into the base plate", "GNSS amplifier": "soldered",
 }
 SCREWED = {"Antenna blade hinge base": 2, "Bridge (": 2, "Latch block": 2, "Jaw FL (": 1, "Jaw FR (": 1, "Jaw RL (": 2,
            "Jaw RR (": 2, "HackRF One PCB": 4, "Airspy HF+": 4, "LTE + GNSS modem": 4, "USB 2.0 hub": 4, "Wi-Fi adapter": 4,
-           "Proxmark3 RDV4 (bare)": 4, "Flipper Zero (bare": 4, "LoRa node": 4, "Dock board": 4, "Kraken edge clamp": 1,
+           "Proxmark3 RDV4 (bare)": 4, "Flipper Zero (bare": 4, "LoRa node": 4, "Dock board": 4, "Hold-up board": 4, "Kraken edge clamp": 1,
            "Top plate (": 15}
-REQUIRED = ["Base plate", "Side walls", "Top plate (", "Fin stack", "Plenum duct", "Blower housing", "Blower impeller",
-            "Heat pipe 1", "Heat pipe 2", "Heat pipe 3", "KrakenSDR", "HackRF One PCB", "Airspy HF+", "LTE + GNSS modem",
+REQUIRED = ["Base plate", "Side walls", "Top plate (", *[f["name"] for f in FINS], "Plenum duct", "Front duct",
+            *[f"{f['name']} {q}" for f in FANS for q in ("housing", "impeller")],
+            *[name for name, _ in HEAT_PIPES], "KrakenSDR", "HackRF One PCB", "Airspy HF+", "LTE + GNSS modem",
+            "Hold-up board", *[f"Hold-up cell {k + 1}" for k in range(8)], "HackRF input guard", "GNSS amplifier",
             "Locating pin (Jaw FL)", "Locating pin (Jaw FR)",
             "Bridge (", "Antenna blade radome", "Antenna blade element board", "Antenna blade hinge base", "Hinge pin",
-            "Ferrite (Proxmark3)", "Ferrite (Flipper Zero)"]
+            *[f"{q} ({r[0]})" for r in RFID for q in ("RF window", "RFID coil board", "Ferrite")]]

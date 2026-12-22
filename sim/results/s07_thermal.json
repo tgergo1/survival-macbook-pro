@@ -1,0 +1,160 @@
+{
+ "title": "Heat",
+ "tool": "3-layer finite-volume model, 2.5 mm grid, about 42,000 cells",
+ "findings": [
+  {
+   "verdict": "OK",
+   "what": "hottest point of the base plate, everything on, Mac charging at 140 W",
+   "result": "47 C at 25 C room, average 42 C",
+   "limit": "50 C",
+   "note": "front blower 0.91, rear blower 0.36, right blower 0.32 L/s"
+  },
+  {
+   "verdict": "OK",
+   "what": "USB controller B: board temperature under it",
+   "result": "58 C",
+   "limit": "85 C",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "USB controller A: board temperature under it",
+   "result": "57 C",
+   "limit": "85 C",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Proxmark3: board temperature under it",
+   "result": "55 C",
+   "limit": "85 C",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "USB hub chip: board temperature under it",
+   "result": "54 C",
+   "limit": "85 C",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Airspy processor: board temperature under it",
+   "result": "52 C",
+   "limit": "85 C",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "plate under the hold-up capacitors",
+   "result": "45 C",
+   "limit": "70 C rated",
+   "note": "1500 h at 70 C and 2.7 V; cooler and at 2.5 V they last many times longer"
+  },
+  {
+   "verdict": "OK",
+   "what": "spread between the five KrakenSDR tuners",
+   "result": "0.7 K at 46 C",
+   "limit": "3 K",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Heat pipe 1 (KrakenSDR bar): heat carried",
+   "result": "1.6 W",
+   "limit": "9 W (assumed)",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Heat pipe 2 (HackRF): heat carried",
+   "result": "1.1 W",
+   "limit": "9 W (assumed)",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Heat pipe 3 (LTE modem): heat carried",
+   "result": "0.7 W",
+   "limit": "9 W (assumed)",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Heat pipe 4 (dock): heat carried",
+   "result": "4.2 W",
+   "limit": "9 W (assumed)",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Heat pipe 5 (dock, second): heat carried",
+   "result": "3.0 W",
+   "limit": "9 W (assumed)",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "one blower fails, nothing shed",
+   "result": "plate 57 C without the front blower",
+   "limit": "65 C to touch",
+   "note": "front blower 57 C, rear blower 51 C, right blower 47 C"
+  },
+  {
+   "verdict": "OK",
+   "what": "all blowers stopped, KrakenSDR, modem, HackRF and the Mac's charging shed",
+   "result": "plate 46 C",
+   "limit": "65 C to touch",
+   "note": "with nothing shed it would reach 63 C; the dock logic sheds at 62 C (s06)"
+  },
+  {
+   "verdict": "INFO",
+   "what": "noise, all blowers at full speed",
+   "result": "about 40 dBA at 1 m",
+   "limit": "",
+   "note": "the makers' free-air figures: Sunon 39.9 dBA; Delta's 49.5 dBA is at 0.1 m; the dock slows them when it can"
+  },
+  {
+   "verdict": "INFO",
+   "what": "warm-up to 95 %",
+   "result": "18 min",
+   "limit": "",
+   "note": "calibrate the KrakenSDR after this"
+  },
+  {
+   "verdict": "RISK",
+   "what": "share of 48 plausible fan, airflow and contact combinations that stay within the limit",
+   "result": "88 %",
+   "limit": "90 %",
+   "note": "plate rise 20 to 27 K"
+  }
+ ],
+ "values": {
+  "chips": {
+   "KrakenSDR tuner 0": 45.96816849140774,
+   "KrakenSDR tuner 1": 46.38394198249532,
+   "KrakenSDR tuner 2": 46.63589558781611,
+   "KrakenSDR tuner 3": 46.479116095343144,
+   "KrakenSDR tuner 4": 46.18092213420561,
+   "KrakenSDR hub": 48.13721424609269,
+   "LTE modem": 46.60948052517781,
+   "HackRF processor": 43.35944406522621,
+   "HackRF radio chips": 42.00301961705387,
+   "Airspy radio": 51.923909860185326,
+   "Airspy processor": 52.21722329969789,
+   "Wi-Fi chip": 44.916788031639776,
+   "Proxmark3": 55.14539204723323,
+   "Flipper Zero": 45.21389896795637,
+   "LoRa node": 42.31329540029031,
+   "BLE sniffer": 42.40741122907196,
+   "USB hub chip": 53.79431531669924,
+   "Thunderbolt chip": 47.06970017693338,
+   "USB controller A": 57.46529642683947,
+   "USB controller B": 58.13118514275999,
+   "5 V converter inductor": 46.827592511579,
+   "5 V converter switches": 48.45760545782703,
+   "Mac converter inductor": 47.19180525179087,
+   "Mac converter switches": 50.10807240668229
+  }
+ }
+}

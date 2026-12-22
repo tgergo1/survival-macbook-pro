@@ -24,17 +24,17 @@ from geom import (MM, apply_tf, boolean, boolean_cut, cut_many, cyl, join, lathe
                   place, poly_curve, polyline_length, prism, rbox, rounded_rect, rounded_slab, set_stage,
                   smooth_by_angle, to_mesh)
 from sled_config import (  # noqa: E402
-    BASE_T, BLOWER, BLOWER_C, BOARDS, BOARD_MAX_X, BOSS_R, CABLE_DESCENT_X, CORNER_R,
+    BASE_T, BOARDS, BOARD_MAX_X, BOSS_R, CABLE_DESCENT_X, CORNER_R,
     CORNER_R_CABLE, COAX_R, D, EXHAUST, FINS, FLANGE_T, FLANGE_W, FOOT_H, HACKRF, HACKRF_HOLES,
     HACKRF_KEEP_X, HEAT_PIPES, HOLE_INSET, HP_T, HP_W, JAWS, JAW_PINS, JAW_SCREWS, JAW_SCREW_X, JAW_T, LANES,
     LATCH, LID_KEEPOUT, LINER_SQUEEZE, LINER_T, MAC, MAC_FOOT_T, MAC_PLUG_LEN, MAC_PORTS, MAC_PORT_CZ, MAC_Z,
     MHF4_RECEPT_H, PAD_GAP, PAD_T, PCB_T, PCB_TOP, PCB_Z0, PEDESTALS, PLENUM, RAIL_T,
     REAR_RETURN, SIDE_INTAKE, SILICONE_RAILS, SMA_FERRULE_X, SMA_HOLE_FLAT, SMA_HOLE_R, TOP_SCREWS,
     TOP_Z0, TOP_Z1, USBC, USBC_PORTS, W, WALL_BOSS_R, WALL_T, Z_HIGH, Z_LOW, Z_SMA,
-    ANTENNAS, BLADE, BLADE_ELEMENTS, BLADE_ELEMENT_W, BLADE_FEEDS, BLOWER_REAR_OUTLET, BRIDGE, CLAMP, COLUMN_FOOT, COLUMN_HOLE_R, COLUMN_R,
+    ANTENNAS, BLADE, BLADE_ELEMENTS, BLADE_ELEMENT_W, BLADE_FEEDS, BRIDGE, CLAMP, COLUMN_FOOT, COLUMN_HOLE_R, COLUMN_R,
     FFC, FFC_ROUTES, KRAKEN_CLAMPS, KRAKEN_CX, KRAKEN_RECT, MAC_BOTTOM_SCREWS, MAC_STUDS, MAC_VENTS, MHF4_TAB_T,
-    MIN_ENGAGEMENT_STEEL, RFID, RFID_Z, SLED_FEET, STOCK_SCREW, STUD, STUD_BOLT_LEN, STUD_CBORE, STUD_WASHER, STUD_WRENCH,
-    ffc_width, rounded_path,
+    MIN_ENGAGEMENT_STEEL, RFID, RFID_FERRITE_OVER, RFID_Z, SLED_FEET, STOCK_SCREW, STUD, STUD_BOLT_LEN, STUD_CBORE, STUD_WASHER, STUD_WRENCH,
+    EXHAUST_FRONT, EXHAUST_RIGHT, FANS, FRONT_DUCT, GNSS_LNA, HOLDUP_CELLS, INNER_LINKS, LTE_CABLE_SLOT, ffc_width, rounded_path,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,12 +131,13 @@ def mirror_x(x):
 
 # ================================================================ chassis
 base = rbox("Base plate (6061, 2.5 mm)", 0, 0, 0, W, D, BASE_T, M["alu"], C_SLED, r=CORNER_R, bevel=0.4)
-for rname, w, coil in RFID:             # RFID / NFC windows: polycarbonate, coil board, ferrite, from the outside in
+for rname, w, coil in RFID:             # RFID / NFC: a polycarbonate tub through the base, coil board and ferrite in it
     boolean_cut(base, rbox("cut", w[0], w[1], -1, w[2], w[3], BASE_T + 1, None, C_SLED, r=4))
-    z = RFID_Z
-    rbox(f"RF window ({rname}) (PC)", w[0], w[1], z["window"][0], w[2], w[3], z["window"][1], M["window"], C_SLED, r=4)
+    z, t, o = RFID_Z, RFID_Z["wall"], RFID_FERRITE_OVER
+    tub = rbox(f"RF window ({rname}) (PC)", w[0], w[1], z["window"][0], w[2], w[3], z["window"][1], M["window"], C_SLED, r=4)
+    boolean_cut(tub, rbox("cut", w[0] + t, w[1] + t, z["window"][0] + z["floor"], w[2] - t, w[3] - t, z["window"][1] + 1, None, C_SLED, r=4 - t))
     pcb = rbox(f"RFID coil board ({rname})", coil[0], coil[1], z["coil"][0], coil[2], coil[3], z["coil"][1], M["pcb_black"], C_SLED, r=2)
-    rbox(f"Ferrite ({rname})", coil[0] - 1, coil[1] - 1, z["ferrite"][0], coil[2] + 1, coil[3] + 1, z["ferrite"][1], M["ferrite"], C_SLED, r=2)
+    rbox(f"Ferrite ({rname})", coil[0] - o, coil[1] - o, z["ferrite"][0], coil[2] + o, coil[3] + o, z["ferrite"][1], M["ferrite"], C_SLED, r=2)
 
 wall_z0, wall_z1 = BASE_T, TOP_Z0
 walls = rbox("Side walls", 0, 0, wall_z0, W, D, wall_z1, M["alu"], C_SLED, r=CORNER_R, bevel=0.3)
@@ -171,12 +172,17 @@ boolean(walls, join(bosses, "bosses"), op="UNION")
 
 # rear exhaust behind the fin stack
 boolean_cut(walls, rbox("cut", EXHAUST["x0"], D - 5, wall_z0 + 0.8, EXHAUST["x1"], D + 2, wall_z1 - 0.8, None, C_SLED))
+boolean_cut(walls, rbox("cut", EXHAUST_FRONT["x0"], -2, wall_z0 + 0.8, EXHAUST_FRONT["x1"], 5, wall_z1 - 0.8, None, C_SLED))
 # right-wall intake louvres feeding the blower's top inlet (works even on a soft surface)
 slots = []
 y = SIDE_INTAKE["y0"]
 while y + 3 <= SIDE_INTAKE["y1"]:
     slots.append(rbox("cut", W - WALL_T - 1, y, wall_z0 + 1.0, W + 1, y + 3, wall_z1 - 1.0, None, C_SLED))
     y += 5
+y = EXHAUST_RIGHT["y0"]                       # and the louvres the right-hand fins blow out of
+while y + 4 <= EXHAUST_RIGHT["y1"] + 1e-6:
+    slots.append(rbox("cut", W - WALL_T - 1, y, wall_z0 + 1.0, W + 1, y + 4, wall_z1 - 1.0, None, C_SLED))
+    y += 4.8
 cut_many(walls, slots)
 
 
@@ -225,14 +231,18 @@ defl.rotation_euler = (math.radians(-38), 0, 0)
 for name, y in LANES.items():
     parts.sma_bulkhead(f"SMA bulkhead ({name})", (W, y, Z_SMA), WALL_T, C_SLED, M, C_STAGE)
 
-# blower intake grille through the base plate, plus taller feet for the intake gap
+# intake grilles through the base plate under every blower, plus taller feet for the intake gap
 grille = []
-bx, by = BLOWER_C
-for gx in range(-3, 4):
-    for gy in range(-3, 4):
-        if gx * gx + gy * gy <= 10:
-            grille.append(cyl("g", bx + gx * 4.4, by + gy * 4.4, BASE_T / 2, 1.6, BASE_T + 2, None, C_SLED, verts=12))
+for f in FANS:
+    fx, fy = (f["rect"][0] + f["rect"][2]) / 2, (f["rect"][1] + f["rect"][3]) / 2
+    rows = [(3.7 * (gx + gy / 2), 3.7 * gy * math.sqrt(3) / 2) for gx in range(-9, 10) for gy in range(-9, 10)]      # 3 mm holes, hexagonal
+    grille += [cyl("g", fx + dx, fy + dy, BASE_T / 2, 1.5, BASE_T + 2, None, C_SLED, verts=16)
+               for dx, dy in rows if math.hypot(dx, dy) + 1.5 <= f["inlet_r"]]
 cut_many(base, grille)
+hc = HOLDUP_CELLS                               # troughs for the hold-up capacitors
+CELLS = [(hc["x0"] + hc["d"] / 2 + k * hc["pitch"], y0) for y0 in hc["strings_y0"] for k in range(hc["series"])]
+CELL_Z = BASE_T - hc["trough"] + hc["d"] / 2
+cut_many(base, [cyl("cut", x, y0 + hc["length"] / 2, CELL_Z, hc["d"] / 2 + 0.03, hc["length"] + 0.4, None, C_STAGE, axis="Y", verts=64) for x, y0 in CELLS])
 cut_many(base, [cyl("cut", x, y, BASE_T / 2, STUD_CBORE[0], BASE_T + 1, None, C_STAGE, verts=40) for x, y in MAC_STUDS])
 for i, (x, y) in enumerate(SLED_FEET):
     f = lathe(f"Sled foot {i + 1}", [(0, -FOOT_H), (4.2, -FOOT_H), (5, -FOOT_H + 0.8), (5, 0), (0, 0)], M["rubber"], C_SLED, seg=32)
@@ -261,35 +271,56 @@ for name, pts in HEAT_PIPES:
     grooves.append(prism("cut", ribbon(path, HP_W / 2 + 0.1, 0.2), BASE_T - HP_T - 0.1, BASE_T + 1, None, C_STAGE))
 cut_many(base, grooves)
 
-fin = rbox("Fin stack", FINS["x0"], FINS["y0"], BASE_T, FINS["x0"] + FINS["t"], FINS["y1"], TOP_Z0, M["alu_mill"], C_THERMAL)
-arr = fin.modifiers.new("array", "ARRAY")
-arr.use_relative_offset = False
-arr.use_constant_offset = True
-arr.constant_offset_displace = (FINS["pitch"] * MM, 0, 0)
-arr.count = int((FINS["x1"] - FINS["x0"]) / FINS["pitch"])
+lte_y = LANES["LTE"]
+for F_ in FINS:
+    run_y = F_["run"] == "Y"
+    fin = rbox(F_["name"], F_["x0"], F_["y0"], BASE_T, F_["x0"] + F_["t"] if run_y else F_["x1"], F_["y1"] if run_y else F_["y0"] + F_["t"],
+               TOP_Z0, M["alu_mill"], C_THERMAL)
+    if F_["name"] == "Fin stack (front)":        # the LTE pigtail crosses in a slot
+        boolean_cut(fin, rbox("cut", F_["x0"] - 1, lte_y - LTE_CABLE_SLOT / 2, PCB_TOP - 0.2, F_["x0"] + 2, lte_y + LTE_CABLE_SLOT / 2, TOP_Z0 + 1, None, C_STAGE))
+    arr = fin.modifiers.new("array", "ARRAY")
+    arr.use_relative_offset = False
+    arr.use_constant_offset = True
+    arr.constant_offset_displace = (F_["pitch"] * MM, 0, 0) if run_y else (0, F_["pitch"] * MM, 0)
+    arr.count = int(((F_["x1"] - F_["x0"]) if run_y else (F_["y1"] - F_["y0"])) / F_["pitch"])
 plen = rbox("Plenum duct", PLENUM["x0"], PLENUM["y0"], BASE_T, PLENUM["x1"], PLENUM["y1"], TOP_Z0, M["alu"], C_THERMAL, bevel=0.3)
 boolean_cut(plen, rbox("cut", PLENUM["x0"] + 1, PLENUM["y0"] + 1, BASE_T + 0.6,
                        PLENUM["x1"] + 1, PLENUM["y1"] + 1, TOP_Z0 - 0.6, None, C_THERMAL))
+FD = FRONT_DUCT                                  # two thin walls lead the front blower's air past the dock and the Proxmark3
+sides = [rbox("web", x, FD["y0"], BASE_T, x + FD["t"], FD["y1"], TOP_Z0, M["alu"], C_STAGE) for x in (FD["x0"], FD["x1"] - FD["t"])]
+fduct = join(sides, "Front duct")
+link(fduct, C_THERMAL)
+boolean_cut(fduct, rbox("cut", FD["x0"] - 1, lte_y - LTE_CABLE_SLOT / 2, PCB_TOP - 0.2, FD["x1"] + 1, lte_y + LTE_CABLE_SLOT / 2, TOP_Z0 + 1, None, C_STAGE))
 
-bx0, by0, bs = BLOWER["x0"], BLOWER["y0"], BLOWER["size"]
-bh = rbox("Blower housing", bx0, by0, BASE_T, bx0 + bs, by0 + bs, BASE_T + BLOWER["h"], M["plastic"], C_THERMAL,
-          r=BLOWER["r"], bevel=0.4)
-bh_top = BASE_T + BLOWER["h"]
-boolean_cut(bh, cyl("cut", bx, by, (BASE_T + bh_top) / 2, 18, BLOWER["h"] - 1.2, None, C_THERMAL, verts=64))
-boolean_cut(bh, cyl("cut", bx, by, bh_top, 16, 3, None, C_THERMAL, verts=48))
-boolean_cut(bh, cyl("cut", bx, by, BASE_T, 16, 3, None, C_THERMAL, verts=48))
-boolean_cut(bh, rbox("cut", bx0 - 1, PLENUM["y0"] + 1, BASE_T + 0.6, bx, PLENUM["y1"] - 1.0,
-                     bh_top - 0.6, None, C_THERMAL))
-boolean_cut(bh, rbox("cut", BLOWER_REAR_OUTLET[0], by, BASE_T + 0.6, BLOWER_REAR_OUTLET[1], by0 + bs + 1, bh_top - 0.6, None, C_THERMAL))
-cyl("Blower impeller hub", bx, by, BASE_T + 4.8, 7, 2.4, M["plastic"], C_THERMAL, verts=32)
-blades = []
-for k in range(33):
-    b = rbox(f"blade{k}", -0.25, 8, BASE_T + 1.0, 0.25, 15, BASE_T + 6.0, M["plastic"], C_THERMAL)
-    b.rotation_euler = (0, 0, 2 * math.pi * k / 33 + 0.35)
-    b.location = (bx * MM, by * MM, 0)
-    apply_tf(b)
-    blades.append(b)
-join(blades, "Blower impeller blades")
+
+def blower(f):
+    """A flat centrifugal blower at its maker's outline: housing with an inlet in both faces and one outlet side, and its wheel."""
+    x0, y0, x1, y1 = f["rect"]
+    h, r, out = f["h"], f["inlet_r"], f["out"]
+    cx, cy, zt = (x0 + x1) / 2, (y0 + y1) / 2, BASE_T + h
+    hs = rbox(f"{f['name']} housing ({f['part']})", x0, y0, BASE_T, x1, y1, zt, M["plastic"], C_THERMAL, r=2.0, bevel=0.3)
+    rw = min(x1 - x0, y1 - y0) / 2 - 1.5         # the scroll the wheel turns in
+    a, b = f["outlet"]
+    e = 1.0                                      # the outlet runs through the housing's side
+    slot = {"-Y": (a, y0 - e, b, cy), "-X": (x0 - e, a, cx, b), "+X": (cx, a, x1 + e, b)}[out]
+    cut_many(hs, [cyl("cut", cx, cy, (BASE_T + zt) / 2, rw, h - 1.2, None, C_STAGE, verts=64),
+                  cyl("cut", cx, cy, zt, r, 3, None, C_STAGE, verts=48), cyl("cut", cx, cy, BASE_T, r, 3, None, C_STAGE, verts=48),
+                  rbox("cut", slot[0], slot[1], BASE_T + 0.6, slot[2], slot[3], zt - 0.6, None, C_STAGE)])
+    z0, z1 = BASE_T + 0.9, zt - 0.9
+    wheel = [cyl("hub", cx, cy, (z0 + z1) / 2, r * 0.5, z1 - z0, M["plastic"], C_STAGE, verts=32)]
+    apply_tf(wheel[0])
+    n = 2 * int(r * 1.0) + 9
+    for k in range(n):
+        q = rbox(f"blade{k}", -0.2, r * 0.48, z0, 0.2, rw - 0.8, z1, M["plastic"], C_STAGE)
+        q.rotation_euler = (0, 0, 2 * math.pi * k / n + 0.35)
+        q.location = (cx * MM, cy * MM, 0)
+        apply_tf(q)
+        wheel.append(q)
+    link(join(wheel, f"{f['name']} impeller"), C_THERMAL)
+
+
+for f in FANS:
+    blower(f)
 
 # ================================================================ boards
 UFL_POS = {}
@@ -320,6 +351,8 @@ def board(spec):
     assert x1 <= BOARD_MAX_X, f"{name} intrudes on the cable descent zone"
     pcb = rbox(name + " PCB", x0, y0, PCB_Z0, x1, y1, PCB_TOP, M[spec.get("mat", "pcb")], C_BOARDS, r=1.5)
     cuts = [clr_hole(hx, hy, PCB_Z0, PCB_TOP, "M2") for hx, hy in board_holes(spec)] or [None]
+    for w in spec.get("windows", ()):       # openings for parts that are taller than the gap under the board
+        cuts.append(rbox("cut", w[0], w[1], PCB_Z0 - 1, w[2], w[3], PCB_TOP + 1, None, C_STAGE, r=0.5))
     if name.startswith("Dock board"):       # notches for the mid-mount USB-C receptacles
         for _, yc in USBC_PORTS:
             cuts.append(rbox("cut", x0 - 1, yc - USBC["w"] / 2 - 0.04, PCB_Z0 - 1,
@@ -401,6 +434,11 @@ for spec in BOARDS:
         notches = [(spec["rect"][0] - 1, yc - USBC["w"] / 2 - 0.5, spec["rect"][0] + 3, yc + USBC["w"] / 2 + 0.5)
                    for _, yc in USBC_PORTS]
     pocket_wall(spec["name"], *spec["rect"], board_holes(spec), notches=notches)
+
+M["sleeve"] = mat("Capacitor sleeve", (0.02, 0.06, 0.20), 0.0, 0.35, coat=0.3)
+for k, (x, y0) in enumerate(CELLS):              # the hold-up store, standing-type cells laid on their side
+    c = cyl(f"Hold-up cell {k + 1} (Eaton HVH0820-2R7405-R)", x, y0 + hc["length"] / 2, CELL_Z, hc["d"] / 2, hc["length"], M["sleeve"], C_BOARDS,
+            axis="Y", verts=48)
 
 # HackRF One: real PCB from Great Scott Gadgets' KiCad design (open hardware),
 # exported to STEP with KiCad 3D models, then to glTF.
@@ -527,13 +565,12 @@ def z_plug(name):
     return UFL_Z[name] + MHF4_RECEPT_H + COAX_R + 0.02
 
 
-def route(ux, uy, lane, Z_PLUG):
+def route(ux, uy, lane, Z_PLUG, R=CORNER_R_CABLE):
     """Run along y on the upper layer, one bend, then along x on the lower
     layer, then an S-bend down into the SMA's crimp ferrule."""
     pts = [(ux, uy, Z_PLUG)]
     if abs(lane - uy) > 1e-6:
         s = 1 if lane > uy else -1
-        R = CORNER_R_CABLE
         assert abs(lane - uy) >= R + 3, f"lane {lane} too close to connector at y={uy}"
         pts += [(ux, uy + s * 3, Z_HIGH), (ux, lane - s * R, Z_HIGH)]
         cx, cy = ux + R, lane - s * R
@@ -555,6 +592,15 @@ def route(ux, uy, lane, Z_PLUG):
 
 
 lengths = {}
+for a_, b_, lane, bend_r in INNER_LINKS:             # board to board: y-run, lane, then straight into the other plug
+    (ux, uy), (vx, vy) = UFL_POS[a_], UFL_POS[b_]
+    assert abs(lane - vy) < 1e-6, f"{b_} must sit on its lane"
+    pts, direction = route(ux, uy, lane, z_plug(a_), bend_r)
+    pts = [q for q in pts if q[0] < vx - 6] + [(vx - 5, lane, Z_LOW), (vx - 1.5, lane, z_plug(b_)), (vx, lane, z_plug(b_))]
+    lengths[a_] = polyline_length(pts)
+    poly_curve(f"Pigtail ({a_})", pts, M["coax"], C_CABLES, radius=COAX_R)
+    parts.mhf4_plug(f"MHF4 plug ({a_})", ux, uy, UFL_Z[a_], direction, C_CABLES, M)
+    parts.mhf4_plug(f"MHF4 plug ({b_})", vx, vy, UFL_Z[b_], (-1, 0), C_CABLES, M)
 for cname, lane in LANES.items():
     ux, uy = UFL_POS[cname]
     pts, direction = route(ux, uy, lane, z_plug(cname))
@@ -1006,6 +1052,9 @@ blade_parts.append(eb)
 ew = BLADE_ELEMENT_W / 2
 for (nm, s0, s1, _, _, _) in BLADE_ELEMENTS:
     blade_parts.append(rbox(f"Antenna element ({nm})", xe1 - BLADE["board_t"] - 0.04, -ew, s0, xe1 - BLADE["board_t"], ew, s1, M["copper"], C_BLADE))
+g0 = next(e[1] for e in BLADE_ELEMENTS if e[0] == "GNSS")      # the GNSS element's amplifier sits at its feed
+lw, ld, lh = GNSS_LNA["size"]
+blade_parts.append(rbox("GNSS amplifier (SKY65943-11)", xe1 - BLADE["board_t"] - lh, -5.6, g0 - 1.0 - lw, xe1 - BLADE["board_t"], -5.6 + ld, g0 - 1.0, M["chip"], C_BLADE))
 
 # coax through the hinge: from the notch round into the pin (fixed), then up inside the blade (turns with it)
 feeds = sorted(BLADE_FEEDS.items(), key=lambda f: -f[1][1])          # rightmost column first: it takes the inside of the bend
@@ -1064,6 +1113,8 @@ for k, (cname, (lane, col)) in enumerate(feeds):
 scene["hinge_min_bend_mm"] = round(min(bends), 2)
 print("tightest coax bend in the hinge:", scene["hinge_min_bend_mm"])
 scene["blade_coax_mm"] = {k: round(lengths[k] + v, 1) for k, v in blade_len.items()}
+(ROOT / "model/cable_lengths_mm.json").write_text(json.dumps({**{k: round(v, 1) for k, v in lengths.items()}, **scene["blade_coax_mm"].to_dict()},
+                                                             indent=1, sort_keys=True) + "\n")       # read by sim/s04_interference.py
 bpy.context.view_layer.update()
 for o in blade_parts:                        # everything in the blade turns with the radome
     o.parent = blade

@@ -1,7 +1,7 @@
 """Render a view of model/osint_sled.blend with Cycles (GPU when available).
 
 usage: blender -b --factory-startup --python scripts/render_views.py -- <view> <draft|final>
-views: hero | hero_left | antennas | antennas_stowed | insert | wiring | exploded | layout | thermal | latch | rear_stop | sma | hinge | underside | fasteners | reference
+views: hero | hero_left | antennas | antennas_stowed | insert | wiring | exploded | layout | thermal | cooling | power | latch | rear_stop | sma | hinge | underside | fasteners | reference
 
 The studio HDRI (Poly Haven, CC0) is downloaded to build/hdri on first use.
 Set EXPO to override the exposure."""
@@ -17,7 +17,7 @@ import mathutils
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import D, LANES, MAC_Z, W, Z_SMA  # noqa: E402
 
-VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed", "insert", "wiring", "exploded", "layout", "thermal", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "reference")
+VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed", "insert", "wiring", "exploded", "layout", "thermal", "cooling", "power", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "reference")
 ROOT = Path(__file__).resolve().parents[1]
 HDRI = ROOT / "build/hdri/studio_small_09_2k.hdr"
 HDRI_URL = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_09_2k.hdr"
@@ -142,6 +142,9 @@ elif view == "wiring":
         hide(c)
     hide_screws("top plate", "countersunk", "bridge", "latch")
     camera((400, -230, 370), (180, 115, 0), lens=38, fstop=11)
+    for n in ("Key light", "Fill light", "Rim light"):
+        bpy.data.objects[n].data.energy *= 0.2
+    bg.inputs["Strength"].default_value = 0.5               # the plate mirrors the sky on the right
 elif view == "exploded":
     hide("MacBook Pro 16")
     hide("External cables")
@@ -170,7 +173,7 @@ elif view == "exploded":
             o.location.z += 72 * MM
     move(col("Boards").objects, dz=55)
     move(col("RF pigtails").objects, dz=55)
-    camera((-30, -400, 420), (180, 150, 60), lens=32)
+    camera((-30, -420, 440), (180, 138, 60), lens=32)
 elif view == "layout":
     hide("MacBook Pro 16")
     hide("Top plate")
@@ -185,6 +188,21 @@ elif view == "thermal":
     camera((520, 540, 380), (178, 122, 0), lens=44)
     for n in ("Key light", "Fill light", "Rim light"):      # bare aluminium: soft light, or it burns out
         bpy.data.objects[n].data.energy *= 0.15
+elif view == "cooling":
+    # close-up of the front cooling module: blower, duct, fins over the dock's two heat pipes
+    for c in ("MacBook Pro 16", "Top plate", "Boards", "RF pigtails", "Mount", "External cables", "Fasteners", "Bridge", "USB wiring", "Antenna blade"):
+        hide(c)
+    camera((60, -95, 150), (134, 58, 4), lens=48, fstop=11)
+    for n in ("Key light", "Fill light", "Rim light"):
+        bpy.data.objects[n].data.energy *= 0.15
+elif view == "power":
+    # front left with the boards in: dock board, hold-up capacitors, front blower
+    for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge", "USB wiring"):
+        hide(c)
+    hide_screws("top plate", "countersunk", "bridge", "latch")
+    camera((-70, -110, 170), (82, 66, 4), lens=48, fstop=11)
+    for n in ("Key light", "Fill light", "Rim light"):
+        bpy.data.objects[n].data.energy *= 0.35
 elif view == "latch":
     hide("External cables")
     hide("Bridge")
@@ -198,7 +216,7 @@ elif view == "sma":
     hide("Bridge")
     blade(0)                   # blade up: the connectors it covers when folded
     mid = (LANES["Kraken CH0"] + LANES["Kraken CH2"]) / 2
-    camera((W + 85, mid - 95, 42), (W + 2, mid + 8, Z_SMA + 2), lens=70, fstop=6.3)
+    camera((W + 85, mid - 95, 42), (W + 2, mid + 8, Z_SMA + 2), lens=70, fstop=22)
 elif view == "hinge":
     # the radome is made see-through: coax out of the rear wall, through the hollow pin, up behind the element board
     hide("External cables")
@@ -228,7 +246,7 @@ elif view == "underside":
     lo.location = (0.0, -0.25, -0.55)
     lo.rotation_euler = (mathutils.Vector((0.18, 0.12, 0)) - lo.location).to_track_quat("-Z", "Y").to_euler()
     bg.inputs["Strength"].default_value = 1.6
-    camera((400, -260, -500), (182, 124, 0), lens=42, fstop=16)
+    camera((440, -300, -550), (186, 128, 0), lens=40, fstop=16)
 elif view == "fasteners":
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):
         hide(c)
@@ -273,7 +291,7 @@ scene.render.resolution_percentage = int(os.environ.get("PERCENT", "100"))
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
-scene.view_settings.exposure = float(os.environ.get("EXPO", {"hinge": "-1.3", "wiring": "-1.1", "thermal": "-1.0", "reference": "-1.0"}.get(view, "-0.6")))
+scene.view_settings.exposure = float(os.environ.get("EXPO", {"hinge": "-1.3", "wiring": "-1.0", "layout": "-1.4", "exploded": "-1.3", "thermal": "-1.0", "cooling": "-1.0", "power": "-1.0", "reference": "-1.0"}.get(view, "-0.6")))
 scene.render.filepath = str(ROOT / f"renders/render_{view}{'_draft' if quality == 'draft' else ''}.png")
 bpy.ops.render.render(write_still=True)
 print("wrote", scene.render.filepath)
