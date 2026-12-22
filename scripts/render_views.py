@@ -142,6 +142,9 @@ elif view == "wiring":
         hide(c)
     hide_screws("top plate", "countersunk", "bridge", "latch")
     camera((400, -230, 370), (180, 115, 0), lens=38, fstop=11)
+    for n in ("Key light", "Fill light", "Rim light"):
+        bpy.data.objects[n].data.energy *= 0.2
+    bg.inputs["Strength"].default_value = 0.5               # the plate mirrors the sky on the right
 elif view == "exploded":
     hide("MacBook Pro 16")
     hide("External cables")
@@ -170,7 +173,7 @@ elif view == "exploded":
             o.location.z += 72 * MM
     move(col("Boards").objects, dz=55)
     move(col("RF pigtails").objects, dz=55)
-    camera((-30, -400, 420), (180, 150, 60), lens=32)
+    camera((-30, -420, 440), (180, 138, 60), lens=32)
 elif view == "layout":
     hide("MacBook Pro 16")
     hide("Top plate")
@@ -213,7 +216,7 @@ elif view == "sma":
     hide("Bridge")
     blade(0)                   # blade up: the connectors it covers when folded
     mid = (LANES["Kraken CH0"] + LANES["Kraken CH2"]) / 2
-    camera((W + 85, mid - 95, 42), (W + 2, mid + 8, Z_SMA + 2), lens=70, fstop=6.3)
+    camera((W + 85, mid - 95, 42), (W + 2, mid + 8, Z_SMA + 2), lens=70, fstop=22)
 elif view == "hinge":
     # the radome is made see-through: coax out of the rear wall, through the hollow pin, up behind the element board
     hide("External cables")
@@ -243,7 +246,7 @@ elif view == "underside":
     lo.location = (0.0, -0.25, -0.55)
     lo.rotation_euler = (mathutils.Vector((0.18, 0.12, 0)) - lo.location).to_track_quat("-Z", "Y").to_euler()
     bg.inputs["Strength"].default_value = 1.6
-    camera((400, -260, -500), (182, 124, 0), lens=42, fstop=16)
+    camera((440, -300, -550), (186, 128, 0), lens=40, fstop=16)
 elif view == "fasteners":
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):
         hide(c)
@@ -288,7 +291,7 @@ scene.render.resolution_percentage = int(os.environ.get("PERCENT", "100"))
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
-scene.view_settings.exposure = float(os.environ.get("EXPO", {"hinge": "-1.3", "wiring": "-1.1", "thermal": "-1.0", "cooling": "-1.0", "power": "-1.0", "reference": "-1.0"}.get(view, "-0.6")))
+scene.view_settings.exposure = float(os.environ.get("EXPO", {"hinge": "-1.3", "wiring": "-1.0", "layout": "-1.4", "exploded": "-1.3", "thermal": "-1.0", "cooling": "-1.0", "power": "-1.0", "reference": "-1.0"}.get(view, "-0.6")))
 scene.render.filepath = str(ROOT / f"renders/render_{view}{'_draft' if quality == 'draft' else ''}.png")
 bpy.ops.render.render(write_still=True)
 print("wrote", scene.render.filepath)
