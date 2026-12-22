@@ -25,7 +25,9 @@ Checks
      hitting anything; the side liners are compressed on the way (check 7).
  10. One-cable power: the charger is never overdrawn, a 240 W charger runs
      everything and charges the Mac at 140 W, and on the Mac's battery the
-     sled sheds boards down to the Thunderbolt port's 15 W (power_plan.py).
+     sled sheds boards down to the Thunderbolt port's 15 W. Every charger voltage is
+     inside the converters' range, and aged hold-up cells still bridge the longest
+     role change of the Mac's port (power_plan.py).
   9. Keep-out envelopes are clear: SMA nut driver and mating plug, USB-C plugs
      at the sled, plugs in the Mac's own ports, and the lid's swing.
   1b. No part is buried inside another one (surfaces that never cross).
@@ -37,10 +39,12 @@ Checks
      board still gets a good 5 V at the end of its cable. Every cable is one piece.
  14. Tolerances: every stud can sit MOUNT_TOL off in any direction and the bridge's
      plugs can move by their float, without anything touching.
- 15. Cooling estimate (fan curve, duct loss, plate): a sanity bound, not a simulation.
+ 15. Cooling estimate (blower curves, channel friction, plate): a sanity bound, not the
+     simulation (that is sim/s07_thermal.py). Air can get in under every blower and out behind every fin block.
      Heat pipes have the section and bend radius a real pipe can have.
  16. Every required part exists and is connected to the base plate, and every part
      that needs screws has them through it.
+ 17. The HackRF's antenna line runs through its input guard.
 """
 import itertools
 import json
@@ -55,10 +59,11 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import (  # noqa: E402
-    BASE_T, BLADE, BLADE_BW_MARGIN, BLADE_ELEMENTS, BLADE_FEEDS, BLADE_METAL_CLEAR, BLADE_MIN_GAP, BLADE_MIN_SPACING, BLOWER, BLOWER_REAR_OUTLET, BRIDGE,
+    BASE_T, BLADE, BLADE_BW_MARGIN, BLADE_ELEMENTS, BLADE_FEEDS, BLADE_METAL_CLEAR, BLADE_MIN_GAP, BLADE_MIN_SPACING, BRIDGE,
     COAX_MIN_BEND,
     COLUMN_HOLE_R, FFC, FFC_ROUTES, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE_W, KRAKEN_LENGTH_TOL,
-    KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, PLENUM, POWER_W,
+    KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, POWER_W,
+    D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, LANES, POWER, W, fan_flow, fin_conductance,
     REQUIRED, RFID, RFID_RIM_CLEAR, SCREWED, STUD_CBORE, STUD_WASHER, THERMAL, TOP_Z0, chu_bandwidth, rounded_path,
 )
 
@@ -68,6 +73,8 @@ EPS = 0.03  # mm
 CHECKED = ["Sled chassis", "Thermal", "Boards", "RF pigtails", "Top plate", "Fasteners", "Mount", "Bridge", "USB wiring",
            "Antenna blade"]
 RF_PREFIXES = ("Pigtail", "MHF4", "SMA bulkhead", "FFC", "Hinge coax", "Blade coax", "Antenna element")
+BELOW_BASE = ("RF window", "RFID coil board", "Ferrite")        # hang through the base: only this much may stay free
+TABLE_CLEAR = 1.0
 
 bpy.ops.wm.open_mainfile(filepath=str(ROOT / "model/osint_sled.blend"))
 dg = bpy.context.evaluated_depsgraph_get()
@@ -122,7 +129,8 @@ def shrunk_bvh(verts, tris, normals, offset=(0, 0, 0)):
 def tag(name):
     """Parts of one RF chain may touch and overlap (crimp, mated connectors)."""
     if name.startswith(RF_PREFIXES):
-        return name[name.find("(") + 1:name.rfind(")")]
+        t = name[name.find("(") + 1:name.rfind(")")]
+        return next((a for a, b, *_ in INNER_LINKS if b == t), t)          # both ends of a board-to-board pigtail
     return None
 
 
@@ -204,7 +212,10 @@ for p in parts:
     inside |= p.coll == "Fasteners" and ("HackRF" in p.name or "M2x5" in p.name)
     if inside and p.hi.z / MM > TOP_Z0 + 1e-3:
         fail(f"{p.name} reaches z={p.hi.z / MM:.2f} mm, above the top plate underside ({TOP_Z0} mm)")
-    if inside and p.lo.z / MM < -1e-3:
+    if p.name.startswith(BELOW_BASE):
+        if p.lo.z / MM < TABLE_CLEAR - FOOT_H:
+            fail(f"{p.name} hangs down to {p.lo.z / MM:.1f} mm, less than {TABLE_CLEAR} mm above the table")
+    elif inside and p.lo.z / MM < -1e-3:
         fail(f"{p.name} reaches below the base plate (z={p.lo.z / MM:.2f} mm)")
 print("2. envelope check done")
 
@@ -401,7 +412,7 @@ for msg in power_plan.problems():
 print("10. power plan:\n" + power_plan.table())
 
 # 11: the antenna blade folds flat without hitting anything
-MOVING = ("Antenna blade radome", "Antenna blade element board", "Antenna element", "Blade coax")
+MOVING = ("Antenna blade radome", "Antenna blade element board", "Antenna element", "Blade coax", "GNSS amplifier")
 moving = [p for p in parts if p.name.startswith(MOVING)]
 radome = next((p for p in parts if p.name == "Antenna blade radome"), None)
 axis_pt = mathutils.Vector((0, BLADE["hinge_y"] * MM, BLADE["hinge_z"] * MM))
@@ -489,7 +500,7 @@ def pieces(part):
 # 13: USB power over the flex cables
 print("13. USB power:")
 F = FFC
-rho = 1.72e-8 / (F["trace_w"] * F["copper"] * 1e-6)          # ohm per metre of one trace
+rho = 1.72e-8 / (F["power_w"] * F["copper"] * 1e-6)          # ohm per metre of copper per contact
 v_end = {}
 fed = {}
 for name, pts, n5, loads, parent in FFC_ROUTES:
@@ -513,7 +524,7 @@ for name, pts, n5, loads, parent in FFC_ROUTES:
         fed[k] = fed.get(k, 0) + 1
     print(f"     {name:20s} {amps:4.2f} A over {n5} contacts ({per:.2f} A each), {v_end[name]:.2f} V at the end")
 for k in POWER_W:
-    if k not in fed and not k.startswith(("Dock board", "Blower")):
+    if k not in fed and not k.startswith(("Dock board", "Fans")):
         fail(f"no USB flex feeds {k}")
 
 # 14: tolerances
@@ -562,21 +573,67 @@ for name, pts in HEAT_PIPES:
         if leg < need - 1e-9:
             fail(f"{name}: a {leg:.1f} mm straight cannot hold its bends (needs {need:.1f} mm)")
 T_ = THERMAL
-duct = ((PLENUM["y1"] - PLENUM["y0"] - 2) * (TOP_Z0 - BASE_T - 1.2)                # m2: the plenum plus the direct rear outlet
-        + (BLOWER_REAR_OUTLET[1] - BLOWER_REAR_OUTLET[0]) * (BLOWER["h"] - 1.2)) * 1e-6
-lo_q, hi_q = 0.0, T_["fan_q_max"]
-for _ in range(60):
-    q = (lo_q + hi_q) / 2
-    fan = T_["fan_p_max"] * (1 - q / T_["fan_q_max"])
-    loss = T_["loss_k"] * 0.59 * (q / duct) ** 2
-    lo_q, hi_q = (q, hi_q) if fan > loss else (lo_q, q)
-heat = sum(POWER_W.values()) + 140 * (1 / 0.97 - 1) + sum(POWER_W.values()) * (1 / 0.92 - 1)
-ua_air = q * 1.18 * 1005 * T_["fin_effectiveness"]
-rise = heat / (ua_air + T_["plate_ua"])
-print(f"15. cooling estimate: {heat:.0f} W, {q * 1000:.2f} L/s at {q / duct:.1f} m/s in the duct, plate about {rise:.0f} K above ambient "
-      f"(fan stopped: {heat / T_['plate_ua']:.0f} K)")
+flows = {f["name"]: fan_flow(f) for f in FANS}
+ua_air = sum(fin_conductance(f, flows[f["fan"]]) for f in FINS)
+sled_w = sum(POWER_W.values())
+heat = sled_w / POWER["eff_5v"] + POWER["mac_max_w"] * (1 / POWER["eff_mac"] - 1)
+rise = (heat + ua_air * T_["recirc_k"]) / (ua_air + T_["plate_ua"])
+print(f"15. cooling estimate: {heat:.0f} W, " + ", ".join(f"{k} {v * 1000:.2f} L/s" for k, v in flows.items())
+      + f", plate about {rise:.0f} K above ambient (blowers stopped: {heat / T_['plate_ua']:.0f} K)")
+OUT = {"Y": lambda f: (0, -1, 0) if f["y0"] < D / 2 else (0, 1, 0), "X": lambda f: (1, 0, 0) if f["x0"] > W / 2 else (-1, 0, 0)}
+solid = [p for p in parts if p.name.startswith(("Base plate", "Side walls", "Front duct", "Plenum duct", "SMA", "Dock board", "Hold-up"))]
+base_ = [p for p in parts if p.name.startswith("Base plate")]
+
+
+def open_share(points, d, obstacles, reach):
+    """Share of straight rays from `points` that travel `reach` mm along d without hitting anything."""
+    d = mathutils.Vector(d)
+    free_ = [all(o.exact.ray_cast(mathutils.Vector(q) * MM, d, reach * MM)[0] is None for o in obstacles) for q in points]
+    return sum(free_) / len(free_)
+
+
+for f in FINS:                       # the air must get out: through the wall behind every fin block
+    d = OUT[f["run"]](f)
+    zs_ = [BASE_T + 2 + k * 1.6 for k in range(4)]
+    if f["run"] == "Y":
+        y = f["y0"] - 0.05 if d[1] < 0 else f["y1"] + 0.05
+        pts_ = [(f["x0"] + 1 + (f["x1"] - f["x0"] - 2) * k / 40, y, z) for k in range(41) for z in zs_]
+    else:
+        x = f["x1"] + 0.05 if d[0] > 0 else f["x0"] - 0.05
+        pts_ = [(x, f["y0"] + 1 + (f["y1"] - f["y0"] - 2) * k / 40, z) for k in range(41) for z in zs_]
+    share = open_share(pts_, d, solid, 8.0)
+    if share < 0.6:
+        fail(f"{f['name']}: only {share * 100:.0f} % of its outlet through the wall is open (needs 60 %)")
+for f in FANS:                       # and in: through the grille under every blower
+    cx, cy = (f["rect"][0] + f["rect"][2]) / 2, (f["rect"][1] + f["rect"][3]) / 2
+    pts_ = [(cx + f["inlet_r"] * u / 12, cy + f["inlet_r"] * v / 12, BASE_T + 0.02) for u in range(-12, 13) for v in range(-12, 13) if u * u + v * v < 144]
+    share = open_share(pts_, (0, 0, -1), base_, BASE_T + 0.1)
+    if share < 0.35:
+        fail(f"{f['name']}: its intake grille is only {share * 100:.0f} % open (needs 35 %)")
 if rise > T_["max_rise"]:
     fail(f"cooling: plate {rise:.0f} K above ambient, limit {T_['max_rise']:.0f} K")
+
+# 17: the HackRF's antenna line runs through its guard, and the guard reacts before damage
+ends = {}
+for p in parts:
+    if p.name.startswith("MHF4 plug ("):
+        ends[p.name[11:-1]] = (p.lo + p.hi) / 2 / MM
+guard = next((p for p in parts if p.name.startswith("HackRF input guard")), None)
+hack = next((p for p in parts if p.name.startswith("HackRF One PCB")), None)
+
+
+def over(q, board_):
+    return q is not None and board_ is not None and all(board_.lo[i] / MM <= q[i] <= board_.hi[i] / MM for i in (0, 1))
+
+
+for name, where, what in (("HackRF radio", hack, "the HackRF"), ("Guard radio", guard, "the guard"), ("HackRF", guard, "the guard")):
+    if not over(ends.get(name), where):
+        fail(f"HackRF guard: the plug {name} is not on {what}, so the radio is unprotected")
+if not any(p.name == "Pigtail (HackRF radio)" for p in parts) or "HackRF" not in LANES or not INNER_LINKS:
+    fail("HackRF guard: no pigtail between the HackRF and its guard")
+if GUARD["trip_dbm"] - GUARD["loss_db"] > -5.0 - 3.0:
+    fail(f"HackRF guard trips at {GUARD['trip_dbm']} dBm, which leaves less than 3 dB to the HackRF's -5 dBm limit")
+print("17. HackRF input guard in line")
 
 # 16: everything is there and held
 for r_ in REQUIRED:
@@ -607,7 +664,7 @@ while todo:
     new = [p for p in rest if touching(cur, p)]
     rest = [p for p in rest if p not in new]
     todo += new
-FREE = ("Blower impeller", "Bridge plug", "Latch spring")        # turn or float inside their housings
+FREE = (*(f"{f['name']} impeller" for f in FANS), "Bridge plug", "Latch spring")        # turn or float inside their housings
 for p in rest:
     if not p.name.startswith(FREE):
         fail(f"not attached: {p.name} touches nothing that leads to the base plate")

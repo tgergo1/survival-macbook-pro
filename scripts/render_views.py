@@ -1,7 +1,7 @@
 """Render a view of model/osint_sled.blend with Cycles (GPU when available).
 
 usage: blender -b --factory-startup --python scripts/render_views.py -- <view> <draft|final>
-views: hero | hero_left | antennas | antennas_stowed | insert | wiring | exploded | layout | thermal | latch | rear_stop | sma | hinge | underside | fasteners | reference
+views: hero | hero_left | antennas | antennas_stowed | insert | wiring | exploded | layout | thermal | cooling | power | latch | rear_stop | sma | hinge | underside | fasteners | reference
 
 The studio HDRI (Poly Haven, CC0) is downloaded to build/hdri on first use.
 Set EXPO to override the exposure."""
@@ -17,7 +17,7 @@ import mathutils
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import D, LANES, MAC_Z, W, Z_SMA  # noqa: E402
 
-VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed", "insert", "wiring", "exploded", "layout", "thermal", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "reference")
+VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed", "insert", "wiring", "exploded", "layout", "thermal", "cooling", "power", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "reference")
 ROOT = Path(__file__).resolve().parents[1]
 HDRI = ROOT / "build/hdri/studio_small_09_2k.hdr"
 HDRI_URL = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_09_2k.hdr"
@@ -185,6 +185,21 @@ elif view == "thermal":
     camera((520, 540, 380), (178, 122, 0), lens=44)
     for n in ("Key light", "Fill light", "Rim light"):      # bare aluminium: soft light, or it burns out
         bpy.data.objects[n].data.energy *= 0.15
+elif view == "cooling":
+    # close-up of the front cooling module: blower, duct, fins over the dock's two heat pipes
+    for c in ("MacBook Pro 16", "Top plate", "Boards", "RF pigtails", "Mount", "External cables", "Fasteners", "Bridge", "USB wiring", "Antenna blade"):
+        hide(c)
+    camera((60, -95, 150), (134, 58, 4), lens=48, fstop=11)
+    for n in ("Key light", "Fill light", "Rim light"):
+        bpy.data.objects[n].data.energy *= 0.15
+elif view == "power":
+    # front left with the boards in: dock board, hold-up capacitors, front blower
+    for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge", "USB wiring"):
+        hide(c)
+    hide_screws("top plate", "countersunk", "bridge", "latch")
+    camera((-70, -110, 170), (82, 66, 4), lens=48, fstop=11)
+    for n in ("Key light", "Fill light", "Rim light"):
+        bpy.data.objects[n].data.energy *= 0.35
 elif view == "latch":
     hide("External cables")
     hide("Bridge")
@@ -273,7 +288,7 @@ scene.render.resolution_percentage = int(os.environ.get("PERCENT", "100"))
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
-scene.view_settings.exposure = float(os.environ.get("EXPO", {"hinge": "-1.3", "wiring": "-1.1", "thermal": "-1.0", "reference": "-1.0"}.get(view, "-0.6")))
+scene.view_settings.exposure = float(os.environ.get("EXPO", {"hinge": "-1.3", "wiring": "-1.1", "thermal": "-1.0", "cooling": "-1.0", "power": "-1.0", "reference": "-1.0"}.get(view, "-0.6")))
 scene.render.filepath = str(ROOT / f"renders/render_{view}{'_draft' if quality == 'draft' else ''}.png")
 bpy.ops.render.render(write_still=True)
 print("wrote", scene.render.filepath)

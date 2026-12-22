@@ -1,6 +1,6 @@
 """Heat: base plate, top plate and every board on a 2.5 mm grid, with heat pipes, pads, air
-gaps, the fan and the warm Mac above. Steady state, warm-up, stopped fan, and a spread of
-500 designs for the numbers nobody has measured."""
+gaps, three blowers and the warm Mac above. Steady state, warm-up, stopped blowers, and a spread of
+48 designs for the numbers nobody has measured."""
 import math
 
 import numpy as np
@@ -32,23 +32,20 @@ def heat_sources():
     s += [("Wi-Fi", 270, 92, 8, 8, .9, W["Wi-Fi adapter"], "Wi-Fi chip"), ("Proxmark3", 210, 50, 14, 8, 1.4, W["Proxmark3 RDV4"], "Proxmark3")]
     s += [("Flipper", 296, 36, 10, 10, 1.0, W["Flipper Zero"], "Flipper Zero"), ("LoRa", 318, 155, 20, 14, 2.0, W["LoRa node (RX)"], "LoRa node"), ("BLE", 316, 128.6, 7, 7, .9, W["BLE sniffer"], "BLE sniffer")]
     s += [("USB 2.0 hub", 205, 124, 7, 7, .9, .5, "USB hub chip")]
-    s += [("Dock", 62, 28.5, 12, 12, 1.2, 2.5, "Thunderbolt chip"), ("Dock", 98, 28.5, 7, 7, .9, .5, "USB controller A"), ("Dock", 122, 28.5, 7, 7, .9, .5, "USB controller B")]
-    s += [("Dock", 34, 25.5, 7, 7, 3.0, .35 * B5, "5 V buck inductor"), ("Dock", 34, 36.5, 5, 5, .9, .65 * B5, "5 V buck switches")]
-    s += [("Dock", 80, 47.5, 10, 10, 4.0, .35 * B28, "28 V buck inductor"), ("Dock", 95, 47.5, 5, 6, 1.0, .65 * B28, "28 V buck switches")]
+    s += [("Dock", 92, 31, 12, 12, 1.2, 2.5, "Thunderbolt chip"), ("Dock", 107, 31, 7, 7, .9, .5, "USB controller A"), ("Dock", 118, 31, 7, 7, .9, .5, "USB controller B")]
+    s += [("Dock", 47, 31, 10, 10, 3.0, .35 * B5, "5 V converter inductor"), ("Dock", 34, 31, 8.5, 7.5, 1.0, .65 * B5, "5 V converter switches")]
+    s += [("Dock", 75, 31, 10, 10, 3.0, .35 * B28, "Mac converter inductor"), ("Dock", 62, 31, 8.5, 7.5, 1.0, .65 * B28, "Mac converter switches")]
     return s
 
 
-def airflow(loss_k=None, fan=1.0):
-    T = C.THERMAL
-    duct = ((C.PLENUM["y1"] - C.PLENUM["y0"] - 2) * (C.TOP_Z0 - C.BASE_T - 1.2) + (C.BLOWER_REAR_OUTLET[1] - C.BLOWER_REAR_OUTLET[0]) * (C.BLOWER["h"] - 1.2)) * 1e-6
-    a = (loss_k or T["loss_k"]) * .59 / duct ** 2
-    p0, q0 = T["fan_p_max"] * fan ** 2, T["fan_q_max"] * fan
-    b = p0 / q0
-    return (-b + math.sqrt(b * b + 4 * a * p0)) / (2 * a) if fan > 0 else 0.0
+def airflow(speed=1.0, loss=1.0):
+    """Flow of each blower (m3/s) on its own fins. speed: one number, or one per blower."""
+    sp = speed if isinstance(speed, dict) else {f["name"]: speed for f in C.FANS}
+    return {f["name"]: C.fan_flow(f, sp[f["name"]], loss) for f in C.FANS}
 
 
-def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, pads=()):
-    """Conductance matrix, sources (with boundary temperatures), heat capacity."""
+def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, shed=()):
+    """q: airflow() result. Conductance matrix, sources (with boundary temperatures), heat capacity."""
     k_hp = P["k_hp"] if k_hp is None else k_hp
     mac, amb = P["mac_bottom"] if mac is None else mac, P["ambient"] if ambient is None else ambient
     n = 3 * NX * NY
@@ -63,8 +60,9 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, pads
     base_t = np.full((NX, NY), C.BASE_T)
     for _, w, _ in C.RFID:
         base_t[(X > w[0]) & (X < w[2]) & (Y > w[1]) & (Y < w[3])] = .01
-    bl = C.BLOWER
-    base_t[(abs(X - C.BLOWER_C[0]) < 20) & (abs(Y - C.BLOWER_C[1]) < 20)] = 1.2       # grille
+    for f in C.FANS:                                                                  # inlet grilles
+        cx, cy = (f["rect"][0] + f["rect"][2]) / 2, (f["rect"][1] + f["rect"][3]) / 2
+        base_t[np.hypot(X - cx, Y - cy) < f["inlet_r"]] = 1.2
     brd = np.zeros((NX, NY), int) - 1
     rects = [(b["name"], b["rect"]) for b in C.BOARDS] + [("HackRF", (175, 140, 295, 215))]
     for k, (_, r) in enumerate(rects):
@@ -83,12 +81,12 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, pads
     link(ID(ii, jj, 0)[wall], ID(ii, jj, 1)[wall], P["k_al"] * AC / .0086 * .6)
     # boards: rim on the milled wall, chips over air or pads, air up to the top plate
     gap = np.full((NX, NY), 4.3)
-    chips = heat_sources()
+    chips = [(*c[:6], 0.0 if c[7].startswith(tuple(shed)) else c[6], c[7]) for c in heat_sources()]        # shed: boards switched off
     for _, x, y, w, d, h, *_ in chips:
         gap[(abs(X - x) < w / 2 + .6) & (abs(Y - y) < d / 2 + .6)] = 4.3 - h
     h_dn = P["k_air"] / (gap / 1000) + RAD
     ped = np.zeros((NX, NY), bool)
-    pads_all = [p_[1:] for p_ in C.PEDESTALS] + list(pads)
+    pads_all = [p_[1:] for p_ in C.PEDESTALS]
     for x0, y0, x1, y1 in pads_all:
         ped |= (X > x0 - .3) & (X < x1 + .3) & (Y > y0 - .3) & (Y < y1 + .3)
     chip_mask = gap < 4.29
@@ -112,17 +110,14 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, pads
     edge_ua = P["h_out"] * h_scale * 2 * (C.W + C.D) / 1000 * .0121 / wall.sum()
     gd[ID(ii, jj, 0)[wall]] += edge_ua
     src[ID(ii, jj, 0)[wall]] += edge_ua * amb
-    # fins: laminar channel flow, air shared evenly
-    F_ = C.FINS
-    fz = (X > F_["x0"]) & (X < F_["x1"]) & (Y > F_["y0"])
-    if q > 0:
-        gch = F_["pitch"] - F_["t"]
-        hf = 7.5 * P["k_air"] / (2 * gch / 1000)
-        ua = hf * 2 * (F_["x1"] - F_["x0"]) / F_["pitch"] * (C.TOP_Z0 - C.BASE_T) * (F_["y1"] - F_["y0"]) * 1e-6 * .9
-        mc = q * 1.18 * 1005
-        g = mc * (1 - math.exp(-ua / mc)) / fz.sum()
+    # fins: laminar channel flow, each block with its own blower; part of the exhaust comes back in
+    fz_all = np.zeros((NX, NY), bool)
+    for F_ in C.FINS:
+        fz = (X > F_["x0"]) & (X < F_["x1"]) & (Y > F_["y0"]) & (Y < F_["y1"])
+        fz_all |= fz
+        g = C.fin_conductance(F_, q[F_["fan"]]) / fz.sum()
         gd[ID(ii, jj, 0)[fz]] += g
-        src[ID(ii, jj, 0)[fz]] += g * amb
+        src[ID(ii, jj, 0)[fz]] += g * (amb + C.THERMAL["recirc_k"])
     # heat pipes: 1-D chains of extra nodes pressed into the base
     pipes = []
     for name, pts in C.HEAT_PIPES:
@@ -146,10 +141,11 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, pads
         idx = ID(ii, jj, 2)[m]
         src[idx] += watts / len(idx)
         spots.append((label, idx, watts, w * d))
-    fanw = C.POWER_W["Blower (PWM)"]
-    m = (abs(X - C.BLOWER_C[0]) < 20) & (abs(Y - C.BLOWER_C[1]) < 20)
-    src[ID(ii, jj, 0)[m]] += .5 * fanw / m.sum()
-    cap[ID(ii, jj, 0)] = 2700 * 900 * AC * base_t / 1000 + (fz * 2700 * 900 * AC * .0086 * .22)
+    for f in C.FANS:                                       # half of each motor's power warms the plate, half leaves with the air
+        x0, y0, x1, y1 = f["rect"]
+        m = (X > x0) & (X < x1) & (Y > y0) & (Y < y1)
+        src[ID(ii, jj, 0)[m]] += .5 * f["watts"] / m.sum()
+    cap[ID(ii, jj, 0)] = 2700 * 900 * AC * base_t / 1000 + (fz_all * 2700 * 900 * AC * .0086 * .22)
     cap[ID(ii, jj, 1)] = 2700 * 900 * AC * .001
     cap[ID(ii, jj, 2)] = np.where(on, 1900 * 1100 * AC * .0025, 1e-4)
     I, J, G = map(np.concatenate, (I, J, G))
@@ -167,30 +163,34 @@ def main():
     peak = lambda T_: {lab: float(T_[i].max()) for lab, i, *_ in spots}
     pk = peak(T)
     plate = T[:NX * NY]
-    r.add("OK" if plate.max() - amb < C.THERMAL["max_rise"] else "RISK", "hottest point of the base plate, fan on", f"{plate.max():.0f} C at {amb:.0f} C room, average {plate.mean():.0f} C",
-          f"{amb + C.THERMAL['max_rise']:.0f} C", f"{q * 1000:.2f} L/s of air")
-    lim = {"28 V buck inductor": 110, "5 V buck inductor": 110, "28 V buck switches": 110, "5 V buck switches": 110, "LTE modem": 75, "Wi-Fi chip": 85}
+    flow = ", ".join(f"{k.lower()} {v * 1000:.2f}" for k, v in q.items()) + " L/s"
+    r.add("OK" if plate.max() - amb < C.THERMAL["max_rise"] else "RISK", "hottest point of the base plate, everything on, Mac charging at 140 W", f"{plate.max():.0f} C at {amb:.0f} C room, average {plate.mean():.0f} C",
+          f"{amb + C.THERMAL['max_rise']:.0f} C", flow)
+    lim = {"Mac converter inductor": 110, "5 V converter inductor": 110, "Mac converter switches": 110, "5 V converter switches": 110, "LTE modem": 75, "Wi-Fi chip": 85}
     for lab in sorted(pk, key=pk.get, reverse=True)[:5]:
         L = lim.get(lab, 85)
-        v = "OK" if pk[lab] < L - 15 else ("RISK" if pk[lab] < L else "FAULT")
-        r.add(v, f"{lab}: board temperature under it", f"{pk[lab]:.0f} C", f"{L} C", "no pedestal: its heat has to cross air and the board" if lab in ("28 V buck inductor", "5 V buck inductor", "5 V buck switches", "Wi-Fi chip") else "")
+        r.add("OK" if pk[lab] < L - 15 else ("RISK" if pk[lab] < L else "FAULT"), f"{lab}: board temperature under it", f"{pk[lab]:.0f} C", f"{L} C")
+    cells = [T[ID(int(x // DX), int(y // DX), 0)] for y in (70, 104) for x in (25, 38, 50)]
+    r.add("OK" if max(cells) < 60 else "RISK", "plate under the hold-up capacitors", f"{max(cells):.0f} C", "70 C rated", "1500 h at 70 C and 2.7 V; cooler and at 2.5 V they last many times longer")
     tun = [pk[f"KrakenSDR tuner {i}"] for i in range(5)]
     r.add("OK" if np.ptp(tun) < 3 else "RISK", "spread between the five KrakenSDR tuners", f"{np.ptp(tun):.1f} K at {np.mean(tun):.0f} C", "3 K")
     for name, ids in pipes:
         fl = abs(np.diff(T[ids])).max() * k_hp * C.HP_W * C.HP_T * 1e-6 / (DX / 1000)
         r.add("OK" if fl < P["hp_limit_w"] * .7 else ("RISK" if fl < P["hp_limit_w"] else "FAULT"), f"{name}: heat carried", f"{fl:.1f} W", f"{P['hp_limit_w']:.0f} W (assumed)")
-    # what the fix buys: four more pads
-    fix = [(25, 20, 41, 40), (74, 41.5, 86, 53.5), (264, 86, 276, 98)]
-    A2, s2, _, sp2, *_ = build(q, pads=fix)
-    p2 = splu(A2).solve(s2)
-    pk2 = {lab: float(p2[i].max()) for lab, i, *_ in sp2}
-    r.add("INFO", "with pedestals added under the buck parts and the Wi-Fi chip", ", ".join(f"{k} {pk[k]:.0f} to {pk2[k]:.0f} C" for k in ("28 V buck inductor", "5 V buck switches", "Wi-Fi chip")))
-    # fan stopped
-    A0, s0, *_ = build(0.0)
+    # one blower fails, then all of them
+    full = {f["name"]: 1.0 for f in C.FANS}
+    one = {}
+    for n_ in full:
+        a, s_, *_ = build(airflow({**full, n_: 0.0}))
+        one[n_] = splu(a).solve(s_)[:NX * NY].max()
+    w_ = max(one, key=one.get)
+    r.add("OK" if one[w_] < 65 else "RISK", "one blower fails, nothing shed", f"plate {one[w_]:.0f} C without the {w_.lower()}", "65 C to touch", ", ".join(f"{k.lower()} {v:.0f} C" for k, v in one.items()))
+    A0, s0, *_ = build(airflow(0.0))
     T0 = splu(A0).solve(s0)
-    pk0 = peak(T0)
-    hot0 = max(pk0, key=pk0.get)
-    r.add("FAULT" if T0[:NX * NY].max() > 65 else "RISK", "fan stopped, nothing shed", f"plate {T0[:NX * NY].max():.0f} C, {hot0} {pk0[hot0]:.0f} C", "65 C to touch", "the dock logic sheds boards before this (s06)")
+    As, ss, *_ = build(airflow(0.0), shed=("KrakenSDR", "LTE", "HackRF", "Mac converter"))
+    hot = splu(As).solve(ss)[:NX * NY].max()
+    r.add("OK" if hot < 65 else "RISK", "all blowers stopped, KrakenSDR, modem, HackRF and the Mac's charging shed", f"plate {hot:.0f} C", "65 C to touch", f"with nothing shed it would reach {T0[:NX * NY].max():.0f} C; the dock logic sheds at 62 C (s06)")
+    r.add("INFO", "noise, all blowers at full speed", "about 40 dBA at 1 m", "", "the makers' free-air figures: Sunon 39.9 dBA; Delta's 49.5 dBA is at 0.1 m; the dock slows them when it can")
     # transient: warm-up for 40 min, then the fan stops
     dt = 20.0
     st1, st0 = factorized((A + diags(cap / dt)).tocsc()), factorized((A0 + diags(cap / dt)).tocsc())
@@ -202,13 +202,13 @@ def main():
     tr = np.array(tr)
     warm = next(a for a, b in zip(tt, tr) if b[0] > amb + .95 * (plate.max() - amb))
     r.add("INFO", "warm-up to 95 %", f"{warm:.0f} min", "", "calibrate the KrakenSDR after this")
-    # uncertainty: three-factor response fitted on 60 full solves, then sampled
+    # uncertainty: full solves with six unmeasured numbers drawn at random
     rng = np.random.default_rng(1)
     N = 48
-    lk, fan, hs, kh, ps, mb = rng.uniform(3, 18, N), rng.uniform(.6, 1.1, N), rng.uniform(.6, 1.4, N), rng.uniform(3000, 15000, N), rng.uniform(.4, 1.2, N), rng.uniform(30, 45, N)
+    lk, fan, hs, kh, ps, mb = rng.uniform(.5, 3, N), rng.uniform(.6, 1.1, N), rng.uniform(.6, 1.4, N), rng.uniform(3000, 15000, N), rng.uniform(.4, 1.2, N), rng.uniform(30, 45, N)
     rows = []
     for i in range(N):
-        a, s_, _, sp, *_ = build(airflow(lk[i], fan[i]), hs[i], kh[i], ps[i], mb[i])
+        a, s_, _, sp, *_ = build(airflow(fan[i], lk[i]), hs[i], kh[i], ps[i], mb[i])
         t_ = splu(a).solve(s_)
         rows.append((t_[:NX * NY].max() - amb, max(t_[j].max() for lab, j, *_ in sp if "tuner" in lab)))
     rows = np.array(rows)
@@ -216,7 +216,6 @@ def main():
     r.add("OK" if share > .9 else "RISK", f"share of {N} plausible fan, airflow and contact combinations that stay within the limit", f"{share * 100:.0f} %", "90 %",
           f"plate rise {np.percentile(rows[:, 0], 5):.0f} to {np.percentile(rows[:, 0], 95):.0f} K")
     r.value("chips", pk)
-    r.value("chips_fixed", pk2)
 
     fig = m.figure(figsize=(12, 3.4))
     for k, (l, t) in enumerate(((0, "Base plate"), (2, "Boards"))):
@@ -232,11 +231,11 @@ def main():
         a.grid(False)
         fig.colorbar(im, ax=a, shrink=.75)
     a = fig.add_subplot(1, 3, 3)
-    for k, n_ in enumerate(("hottest plate spot", "KrakenSDR tuner", "28 V inductor")):
+    for k, n_ in enumerate(("hottest plate spot", "KrakenSDR tuner", "Mac converter inductor")):
         a.plot(tt, tr[:, k], label=n_)
     a.axvline(40, color="#888", ls="--", lw=.8)
-    a.annotate("fan stops", (41, amb + 1))
-    a.set(title="Warm-up, then a stopped fan", xlabel="minutes", ylabel="C")
+    a.annotate("blowers stop", (41, amb + 1))
+    a.set(title="Warm-up, then all blowers stopped", xlabel="minutes", ylabel="C")
     a.legend(fontsize=7)
     fig.tight_layout()
     fig.savefig(RES / "thermal.png")

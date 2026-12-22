@@ -67,6 +67,16 @@ def cube(x, y, z, size):
     return f
 
 
+def slab(name, x0, y0, z0, x1, y1, z1):
+    """A closed box, for example across an opening that must stay open."""
+    def f():
+        me = bpy.data.meshes.new(name)
+        me.from_pydata([(x * MM, y * MM, z * MM) for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], [],
+                       [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+        bpy.data.collections["Sled chassis"].objects.link(bpy.data.objects.new(name, me))
+    return f
+
+
 def shift_real_holes():
     """As if the screw positions had been read off the board 1.5 mm wrong."""
     ob = objs("HackRF One PCB (real KiCad design)")[0]
@@ -94,8 +104,18 @@ def config(old, new):
 FAULTS = [   # name, what to break, text the check must print
     ("hinge moved 20 mm off the wall", move("Antenna blade hinge base", dy=20), "FAIL"),
     ("hinge screws missing", delete("Screw M2.5x12"), "Antenna blade hinge base is held by 0 screw"),
-    ("fins deleted", delete("Fin stack"), "required part missing: Fin stack"),
-    ("blower deleted", delete("Blower"), "required part missing: Blower"),
+    ("fins deleted", delete("Fin stack (front)"), "required part missing: Fin stack (front)"),
+    ("blower deleted", delete("Rear blower"), "required part missing: Rear blower"),
+    ("front exhaust closed", slab("Side walls patch", 130, -0.5, 2.5, 182, 0, 11), "of its outlet through the wall is open"),
+    ("blower beside its intake grille", config("rect=(121.5, 57.6, 174.25, 118.88)", "rect=(81.5, 57.6, 134.25, 118.88)"), "intake grille is only"),
+    ("half the hold-up cells", config("strings_y0=(59.7, 94.6)", "strings_y0=(59.7,)"), "aged hold-up cells"),
+    ("hold-up cell missing", delete("Hold-up cell 5"), "required part missing: Hold-up cell 5"),
+    ("converter for 40 V at most", config("vin_max=60.0", "vin_max=40.0"), "outside the converters'"),
+    ("HackRF guard bypassed", delete("Pigtail (HackRF radio)"), "HackRF guard: no pigtail"),
+    ("HackRF plugged past its guard", move("MHF4 plug (HackRF)", dx=-60), "is not on the guard"),
+    ("HackRF guard trips too late", config("trip_dbm=-6.0", "trip_dbm=-3.0"), "HackRF guard trips at"),
+    ("RFID tub almost on the table", move("RF window (Flipper Zero)", dz=-0.5), "above the table"),
+    ("GNSS amplifier missing", delete("GNSS amplifier"), "required part missing: GNSS amplifier"),
     ("cube buried in the base plate", cube(100, 6.0, 1.25, 1.0), "buried: stray cube"),
     ("cube floating in the sled", cube(230.0, 62.0, 8.0, 1.0), "not attached: stray cube"),
     ("board shifted 3 mm", move("HackRF One PCB", dx=3), "collision"),
@@ -110,7 +130,7 @@ FAULTS = [   # name, what to break, text the check must print
     ("antenna elements 5 mm apart", move("Antenna element (BLE)", dz=-6), "from its neighbour"),
     ("LoRa element far too short", shrink("Antenna element (LoRa)", 0.35), "is too short for"),
     ("heat pipe bent too tight", config("HP_BEND_R = 15.0", "HP_BEND_R = 8.0"), "bend radius"),
-    ("fan with a fifth of the airflow", config("fan_q_max", None), "above ambient"),
+    ("blowers with a tenth of the airflow", config("q_max=", None), "above ambient"),
     ("stud holes without float", config("MOUNT_TOL = 0.7", "MOUNT_TOL = 1.5"), "stud bolts float only"),
     ("HackRF drawing 40 W", config('"HackRF (RX)": ', None), "A per 5 V contact"),
     ("HackRF screws off the real holes", shift_real_holes, "real mounting hole"),
@@ -126,7 +146,7 @@ def broken_config(text, name, change):
     if new is None:
         rules = {
             '"Dock -> KrakenSDR", ': (r'("Dock -> KrakenSDR", \[.*?\], )\d+', r"\g<1>1"),
-            "fan_q_max": (r"(fan_q_max=)([\d.e-]+)", lambda m: m[1] + repr(float(m[2]) / 5)),
+            "q_max=": (r"CFM = [\d.e-]+", "CFM = 4.7e-5"),
             '"HackRF (RX)": ': (r'("HackRF \(RX\)": )[\d.]+', r"\g<1>40.0"),
         }
         out, n = re.subn(rules[old][0], rules[old][1], text, count=1)

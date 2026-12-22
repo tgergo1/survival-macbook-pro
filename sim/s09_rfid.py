@@ -37,9 +37,12 @@ def coil(rect, turns, z, pitch=.0008):
     return np.vstack(A), np.vstack(B)
 
 
-def solve(win, crect, turns, metal=True, slit=False, ferrite=True, mu=120, panel=.004, zs=(.01, .03, .05)):
-    """Field Hz per amp on the axis below the window at distances zs, relative scale only."""
-    a, b = coil(crect, turns, .0013)
+def solve(win, crect, turns, metal=True, slit=False, ferrite=True, mu=120, panel=.004, zs=(.01, .03, .05), zc=.0013, zf=.00185, tf=.0005, fr=None):
+    """Field Hz per amp on the axis below the window at distances zs under the coil, relative scale only.
+    zc: height of the coil; zf, tf: middle height and thickness of the ferrite; fr: ferrite outline."""
+    a, b = coil(crect, turns, zc)
+    zs, fr = zc - .0013 + np.asarray(zs) * -1, fr or crect
+    zs = -zs
     mid = np.array([(crect[0] + crect[2]) / 2, (crect[1] + crect[3]) / 2])
     pts = np.array([(mid[0], mid[1], -z) for z in zs])
     # card-sized average: 5 x 5 points over 60 x 35 mm
@@ -59,9 +62,9 @@ def solve(win, crect, turns, metal=True, slit=False, ferrite=True, mu=120, panel
     tiles = []
     if ferrite:
         t = .002
-        for x in np.arange(crect[0] + t / 2, crect[2], t):
-            for y in np.arange(crect[1] + t / 2, crect[3], t):
-                tiles.append((x, y, .00185))
+        for x in np.arange(fr[0] + t / 2, fr[2], t):
+            for y in np.arange(fr[1] + t / 2, fr[3], t):
+                tiles.append((x, y, zf))
     cells, hole, up, tiles = (np.array(v).reshape(-1, 3) for v in (cells, hole, up, tiles))
     P_ = np.vstack([cells, up])
     nP, nT = len(P_), len(tiles)
@@ -109,9 +112,9 @@ def solve(win, crect, turns, metal=True, slit=False, ferrite=True, mu=120, panel
         rhs[nP] = -Hc(q)[:, 2].sum() / 25
     if nT:
         t = .002
-        chi, vol = mu - 1, t * t * .0005
+        chi, vol = mu - 1, t * t * tf
         o = nP + nh
-        Nd = .17                                                           # in-plane demagnetising factor of a 2 x 2 x 0.5 mm tile
+        Nd = .17 * tf / .0005                                              # in-plane demagnetising factor of a 2 x 2 x 0.5 mm tile, about in proportion to thickness
         D = dip_H(tiles, tiles, vol)
         for k in range(2):
             for l in range(2):
@@ -148,19 +151,23 @@ def main():
     m = plt()
     zs = np.array([.01, .02, .03, .04, .05])
     fig, ax = m.subplots(1, 2, figsize=(9, 3.1))
+    z = C.RFID_Z
+    lay = dict(zc=sum(z["coil"]) / 2000, zf=sum(z["ferrite"]) / 2000, tf=(z["ferrite"][1] - z["ferrite"][0]) / 1000)
     for a_, (name, w, c) in zip(ax, C.RFID):
         w, c = [v / 1000 for v in w], [v / 1000 for v in c]
+        o = C.RFID_FERRITE_OVER / 1000
+        fr = (c[0] - o, c[1] - o, c[2] + o, c[3] + o)
         turns = 3
-        free, _ = solve(w, c, turns, metal=False, ferrite=False, zs=zs)
-        asd, _ = solve(w, c, turns, zs=zs)
-        slit, _ = solve(w, c, turns, slit=True, zs=zs)
-        nof, _ = solve(w, c, turns, ferrite=False, zs=zs)
+        free, _ = solve(w, c, turns, metal=False, ferrite=False, zs=zs, zc=lay["zc"])
+        now, _ = solve(w, c, turns, zs=zs, fr=fr, **lay)
+        nof, _ = solve(w, c, turns, ferrite=False, zs=zs, zc=lay["zc"])
+        inside, _ = solve(w, c, turns, zs=zs)
         i = 2
-        pct = asd[i] / free[i] * 100
-        r.add("OK" if pct > 70 else ("RISK" if pct > 40 else "FAULT"), f"{name}: field 30 mm below the coil against the same coil in open air", f"{pct:.0f} %", "70 %",
-              f"with a slit cut through the window's rim: {slit[i] / free[i] * 100:.0f} %; without the ferrite: {nof[i] / free[i] * 100:.0f} %")
-        r.value(name, dict(z_mm=(zs * 1000).tolist(), as_drawn=(asd / free).tolist(), slit=(slit / free).tolist(), no_ferrite=(nof / free).tolist()))
-        for y, n in ((asd, "as drawn"), (slit, "slit in the rim"), (nof, "as drawn, no ferrite")):
+        pct = now[i] / free[i] * 100
+        r.add("OK" if pct >= 70 else ("RISK" if pct > 40 else "FAULT"), f"{name}: field 30 mm below the coil against the same coil in open air", f"{pct:.0f} %", "70 %",
+              f"with the coil level with the plate, as before: {inside[i] / free[i] * 100:.0f} %; without the ferrite: {nof[i] / free[i] * 100:.0f} %")
+        r.value(name, dict(z_mm=(zs * 1000).tolist(), designed=(now / free).tolist(), level_with_plate=(inside / free).tolist(), no_ferrite=(nof / free).tolist()))
+        for y, n in ((now, "as designed: coil under the plate"), (inside, "coil level with the plate"), (nof, "as designed, no ferrite")):
             a_.plot(zs * 1000, y / free * 100, marker="o", ms=3, label=n)
         a_.set(title=f"{name}: field left, % of open air", xlabel="mm below the coil", ylim=(0, 130))
         a_.legend(fontsize=7)

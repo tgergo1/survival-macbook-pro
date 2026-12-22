@@ -17,8 +17,8 @@ B = C.BLADE
 XE = 0.36765                                             # element plane (measured in the .blend)
 YC = 0.2546
 Z0 = B["hinge_z"] / 1000
-BANDS = {"Wi-Fi A": (2400, 2483.5), "LoRa": (863, 928), "BLE": (2400, 2483.5), "Wi-Fi B": (2400, 2483.5), "GNSS": (1565, 1586)}
-REGIONS = {"LoRa EU868": (863, 870), "LoRa US915": (902, 928)}
+BANDS = {e[0]: (e[3], e[4]) for e in C.BLADE_ELEMENTS}
+LORA = sum(BANDS["LoRa"]) / 2
 LIMIT_RL = 6.0                                           # dB return loss at band edge (about 3:1 VSWR, usual for small antennas)
 TR = 1.0 / 4000                                          # 1 mm strip -> 0.25 mm equivalent radius
 LID_A, LID_B = np.array([0, .2481, .0275]), np.array([0, .3286, .2633])
@@ -45,7 +45,7 @@ def tune(name):
         m = Model()
         add_element(m, name, rows, amp)
         return m.z(f0)[1][0, 0].imag
-    for rows in range(3, 41, 2):
+    for rows in range(3, 61, 2):
         if element(name)[1] / rows < 5 * TR:
             break
         if x(rows, .0095) > 0:
@@ -88,8 +88,7 @@ def solo(name, tuned):
     cell = .30 / (f0 / 1000) / 9.5
     m = scene(tuned, cell, max(0., .3557 - 1.0 * .30 / (f0 / 1000)), [name])
     fs = np.linspace(f0 * .9, f0 * 1.1, 9)
-    regions = {k: v for k, v in REGIONS.items() if k.startswith(name)}
-    fs = np.unique(np.r_[fs, lo, f0, hi, [q for a, b in regions.values() for q in (a, (a + b) / 2, b)]])
+    fs = np.unique(np.r_[fs, lo, f0, hi])
     zs = {f: m.z(f)[1][0, 0] for f in fs}
     net = Match(zs[f0], f0)
     rl = {f: -20 * math.log10(max(1e-4, abs((net.zin(z, f) - 50) / (net.zin(z, f) + 50)))) for f, z in zs.items()}
@@ -101,15 +100,9 @@ def solo(name, tuned):
     f1, f2 = fs[np.searchsorted(fs, f0) - 1], fs[np.searchsorted(fs, f0) + 1]
     q = f0 / (2 * zs[f0].real) * abs((zs[f2] - zs[f1]) / (f2 - f1))
     eff *= 1 / (1 + q * P["fr4_fill"] * P["fr4_tand"])
-
-    def edge(a, b):
-        fc = (a + b) / 2
-        nt = Match(zs[fc], fc)
-        return min(-20 * math.log10(abs((nt.zin(zs[f], f) - 50) / (nt.zin(zs[f], f) + 50))) for f in (a, b))
-    reg = {k: edge(*v) for k, v in regions.items()}
     up = 10 ** (g[th <= math.radians(60)] / 10)
     return dict(name=name, rows=tuned[name][0], fits=tuned[name][2], segs=m.nseg(), z0=[zs[f0].real, zs[f0].imag],
-                freqs=list(map(float, fs)), rl=[rl[f] for f in fs], edge_rl=min(rl[lo], rl[hi]), regions=reg, q=q, eff=eff, match_eff=eta,
+                freqs=list(map(float, fs)), rl=[rl[f] for f in fs], edge_rl=min(rl[lo], rl[hi]), q=q, eff=eff, match_eff=eta,
                 total_eff_db=10 * math.log10(eff * eta), upper_gain_db=10 * math.log10(up.mean() * eta), peak=float(g.max()) + 10 * math.log10(eta),
                 horizon=[float(q) for q in g[9]])
 
@@ -136,9 +129,9 @@ def main():
     with ProcessPoolExecutor(4) as ex:
         tuned = {n: (rows, amp, ok) for n, rows, amp, ok in ex.map(tune, BANDS)}
         so = {n: ex.submit(solo, n, tuned) for n in BANDS}
-        bc = [ex.submit(blade_coupling, tuned, 2441.75, .0125, .3557 - .125), ex.submit(blade_coupling, tuned, 895.5, .035, .02),
+        bc = [ex.submit(blade_coupling, tuned, 2441.75, .0125, .3557 - .125), ex.submit(blade_coupling, tuned, LORA, .035, .02),
               ex.submit(blade_coupling, tuned, 1575.42, .021, .3557 - .19)]
-        wc = [ex.submit(whip_coupling, tuned, f, b) for f, b in ((433.92, ["LoRa"]), (868.0, ["LoRa", "GNSS"]), (915.0, ["LoRa", "GNSS"]), (2441.75, ["Wi-Fi A", "BLE", "Wi-Fi B"]))]
+        wc = [ex.submit(whip_coupling, tuned, f, b) for f, b in ((433.92, ["LoRa"]), (LORA, ["LoRa", "GNSS"]), (2441.75, ["Wi-Fi A", "BLE", "Wi-Fi B"]))]
         solos = {n: j.result() for n, j in so.items()}
         bc = [j.result() for j in bc]
         wc = [j.result() for j in wc]
@@ -146,7 +139,7 @@ def main():
     for n, s in solos.items():
         if not s["fits"]:
             r.add("RISK", f"{n}: resonance inside its {element(n)[1] * 1000:.1f} mm box", "not reached with 1 mm traces",
-                  "", "a loading coil has to finish the job and eats part of the signal; a ceramic GNSS chip antenna is the safer choice")
+                  "", "a loading coil has to finish the job and eats part of the signal; a ready-made chip antenna is the safer choice")
         lo, hi = BANDS[n]
         v = "OK" if s["edge_rl"] >= LIMIT_RL else ("RISK" if s["edge_rl"] >= 4 else "FAULT")
         r.add(v, f"{n}: match across {lo:g} to {hi:g} MHz", f"{s['edge_rl']:.1f} dB return loss at the band edge", f"{LIMIT_RL:.0f} dB")
@@ -154,9 +147,6 @@ def main():
         r.add("OK" if e > -3 else ("RISK" if e > -6 else "FAULT"), f"{n}: efficiency beside the open lid", f"{10 ** (e / 10) * 100:.0f} % ({e:.1f} dB)", "-3 dB good, -6 dB poor",
               f"{s['rows']}-row meander, impedance {s['z0'][0]:.0f} ohm before matching")
     r.value("solo", solos)
-
-    for k, v in solos["LoRa"]["regions"].items():        # one region at a time, matched for it
-        r.add("OK" if v >= LIMIT_RL else "RISK", f"{k} on its own ({REGIONS[k][0]} to {REGIONS[k][1]} MHz)", f"{v:.1f} dB return loss at the band edge", f"{LIMIT_RL:.0f} dB")
 
     # blade coupling
     CM = {}
@@ -172,7 +162,7 @@ def main():
     r.add("OK" if CM["Wi-Fi A>Wi-Fi B@2442"] < -15 else "RISK", "isolation between the two Wi-Fi elements", f"{-CM['Wi-Fi A>Wi-Fi B@2442']:.0f} dB", "15 dB for 2 x 2 MIMO")
     r.add("OK" if CM["Wi-Fi B>BLE@2442"] < -30 else "RISK", "isolation, Wi-Fi transmitter to BLE sniffer", f"{-CM['Wi-Fi B>BLE@2442']:.0f} dB", "30 dB",
           "the sniffer misses packets while the Wi-Fi adapter transmits")
-    r.add("INFO", "isolation, LoRa transmitter to GNSS element at 868/915 MHz", f"{-CM['LoRa>GNSS@896']:.0f} dB")
+    r.add("INFO", f"isolation, LoRa transmitter to GNSS element at {LORA:.0f} MHz", f"{-CM[f'LoRa>GNSS@{LORA:.0f}']:.0f} dB")
 
     # whips
     for f, nm, zr, zi, seg in wc:
@@ -193,8 +183,8 @@ def main():
             k = nm.index("Flipper Sub-GHz")
             zw = Z[k, k]
             r.add("INFO", "Flipper Zero stub at 433.92 MHz", f"{zw.real:.1f}{zw.imag:+.0f}j ohm before its loading coil", "", f"{seg} wire segments")
-        if abs(f - 868) < 1:
-            r.add("INFO", "coupling, LoRa blade element to the HackRF whip", f"{CM['LoRa>HackRF@868']:.0f} dB at 868 MHz")
+        if abs(f - LORA) < 1:
+            r.add("INFO", "coupling, LoRa blade element to the HackRF whip", f"{CM[f'LoRa>HackRF@{LORA:.0f}']:.0f} dB at {LORA:.0f} MHz")
     r.add("INFO", "coupling, Flipper Zero stub to the HackRF whip 33 mm away", f"{CM['Flipper Sub-GHz>HackRF@434']:.0f} dB at 433.92 MHz")
     r.value("coupling_db", CM)
 

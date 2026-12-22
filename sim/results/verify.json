@@ -11,9 +11,9 @@
   },
   {
    "verdict": "OK",
-   "what": "ngspice: buck inductor ripple",
-   "result": "2.594 A",
-   "limit": "2.425 A, +-10 %",
+   "what": "ngspice: converter coil ripple while it steps down",
+   "result": "2.486 A",
+   "limit": "2.466 A, +-10 %",
    "note": ""
   },
   {
@@ -75,8 +75,8 @@
   {
    "verdict": "OK",
    "what": "heat model: heat out equals heat in",
-   "result": "33.07 W",
-   "limit": "33.07 W, +-2 %",
+   "result": "34.59 W",
+   "limit": "34.59 W, +-2 %",
    "note": ""
   },
   {

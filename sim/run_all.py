@@ -40,7 +40,7 @@ def summary():
         out += [f"## {d['title']}", "", f"`{n}.py`, {d['tool']}. {c.count('OK')} ok, {c.count('RISK')} risk, {c.count('FAULT')} fault.", "",
                 "| | What | Result | Limit | Note |", "|---|---|---|---|---|"]
         out += [f"| {MARK[f['verdict']]} | {esc(f['what'])} | {esc(f['result'])} | {esc(f['limit'])} | {esc(f['note'])} |" for f in d["findings"]] + [""]
-    out += ["## Inputs that are not in sled_config.py", "", "D = datasheet or maker's page, S = standard, T = typical for the part class (no part chosen yet), A = assumption.", "",
+    out += ["## Inputs that are not in sled_config.py", "", "D = datasheet or maker's page, S = standard, T = typical for the part class, A = assumption.", "",
             "| Input | Value | Basis | What it is |", "|---|---|---|---|"]
     out += [f"| {k} | {esc(f'{v:.4g}' if isinstance(v, (int, float)) else v)} | {BASIS[k][0]} | {esc(BASIS[k][1])} |" for k, v in P.items()]
     (HERE / "results" / "summary.md").write_text("\n".join(out) + "\n")

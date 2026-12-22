@@ -129,17 +129,18 @@ def main():
     r = Report("s02_usb", "USB signals and data rates", "finite-difference field solver, transmission-line eye, packet scheduler")
     m = plt()
     F = C.FFC
-    z, ee = diff_impedance(F["trace_w"], F["pitch"], P["flex_h"], P["flex_cu"], P["flex_er"], P["flex_cover"])
+    z, ee = diff_impedance(F["data_w"], F["pitch"], P["flex_h"], P["flex_cu"], P["flex_er"], P["flex_cover"])
     ok = 76.5 <= z <= 103.5
-    r.add("OK" if ok else "RISK", f"data pair impedance ({F['trace_w']} mm traces, {P['flex_h'] * 1000:.0f} um over ground)", f"{z:.0f} ohm", "90 ohm +-15 %",
-          "misses the USB specification, though the eye below still opens")
+    lo_, hi_ = (diff_impedance(F["data_w"] + d, F["pitch"], P["flex_h"], P["flex_cu"], P["flex_er"], P["flex_cover"])[0] for d in (.025, -.025))
+    r.add("OK" if ok else "RISK", f"data pair impedance ({F['data_w']} mm traces, {P['flex_h'] * 1000:.0f} um over ground)", f"{z:.0f} ohm", "90 ohm +-15 %",
+          f"{lo_:.0f} to {hi_:.0f} ohm if the traces come out 0.025 mm wider or narrower")
     r.value("z_diff", z)
     widths = np.round(np.arange(0.05, 0.3001, 0.025), 3)
     zs = [diff_impedance(w, F["pitch"], P["flex_h"], P["flex_cu"], P["flex_er"], P["flex_cover"])[0] for w in widths]
     wfix = float(np.interp(-90, [-q for q in zs], widths)) if zs[0] > 90 else None
     if wfix:
         zf, eef = diff_impedance(round(wfix / 0.0125) * 0.0125, F["pitch"], P["flex_h"], P["flex_cu"], P["flex_er"], P["flex_cover"])
-        r.add("INFO", "trace width that gives 90 ohm on this flex", f"{wfix:.2f} mm")
+        r.value("w_90_ohm", wfix)
     else:
         zf, eef = 90.0, ee
         r.add("INFO", "no trace of 0.05 mm or wider reaches 90 ohm", f"{zs[0]:.0f} ohm at best", "", "open up the ground plane under the pair")
@@ -155,7 +156,7 @@ def main():
     r.value("eyes_v", rows)
     r.add("OK" if worst[1] > P["hs_eye"] * 1.3 else ("RISK" if worst[1] > P["hs_eye"] else "FAULT"), "worst 480 Mbit/s eye as drawn",
           f"{worst[1] * 1e3:.0f} mV at the end of {worst[0]} ({worst[5]:.0f} mm)", f"{P['hs_eye'] * 1e3:.0f} mV",
-          f"with a 90 ohm pair: {worst[3] * 1e3:.0f} mV; the margin also has to cover the board's own traces and noise")
+          f"the margin also has to cover the board's own traces and noise")
 
     k = schedule({"HackRF": (P["rate_hackrf"], 32768)}, hog_ms=0.3)["HackRF"]
     r.add("OK" if k[1] < 1e-6 else "RISK", "HackRF alone on its bus at 20 Msample/s", f"{k[0] / 1e6:.1f} MB/s delivered, {k[1] * 100:.2f} % lost",
@@ -173,14 +174,14 @@ def main():
           "so the two extra controllers on the dock are needed")
     r.value("shared_bus", k)
 
-    fig, ax = m.subplots(1, 3, figsize=(12, 3.1))
+    fig, ax = m.subplots(1, 2, figsize=(9, 3.1))
     ax[0].plot(widths, zs, marker="o", ms=3)
     ax[0].axhspan(76.5, 103.5, color="#1a8f6f", alpha=.12, lw=0)
-    ax[0].plot([F["trace_w"]], [z], "o", color="#d9622b")
-    ax[0].annotate("as drawn", (F["trace_w"], z), textcoords="offset points", xytext=(-46, 8))
+    ax[0].plot([F["data_w"]], [z], "o", color="#d9622b")
+    ax[0].annotate("as designed", (F["data_w"], z), textcoords="offset points", xytext=(8, 6))
     ax[0].set(title="Data pair impedance", xlabel="trace width, mm", ylabel="ohm differential")
     os_ = 16
-    for a, y, k, t in ((ax[1], worst[2], worst[6], f"Eye as drawn: {worst[0]}"), (ax[2], worst[4], worst[7], "Same cable with a 90 ohm pair")):
+    for a, y, k, t in ((ax[1], worst[2], worst[6], f"Eye at the end of the worst cable: {worst[0]}"),):
         T = np.arange(2 * os_) / os_ / P["hs_rate"] * 1e9
         for b in range(30, 330):
             a.plot(T, y[b * os_:(b + 2) * os_] * 1e3, color="#2a78d6", alpha=.12, lw=.7)

@@ -1,8 +1,8 @@
 """Every number the simulations need that is NOT in scripts/sled_config.py.
 
 Geometry and power budgets come from sled_config.py. Each value here says where it
-comes from: D = datasheet or maker's page, S = standard, T = typical for the part class
-(no part chosen yet), A = assumption. Change a value here and re-run sim/run_all.py.
+comes from: D = datasheet or maker's page, S = standard, T = typical for the part class,
+A = assumption. Change a value here and re-run sim/run_all.py.
 """
 import sys
 from pathlib import Path
@@ -21,27 +21,33 @@ def p(name, value, basis, why):
     BASIS[name] = (basis, why)
 
 
-# ---------------------------------------------------------------- converters (no parts chosen in the design)
-p("buck5_f", 400e3, "T", "switching frequency of the 5 V buck, Hz")
-p("buck5_l", 4.7e-6, "T", "5 V buck inductor, H: usual value for a 7 x 7 x 3 mm part, the size drawn on the dock")
-p("buck5_dcr", 0.012, "T", "its winding resistance, ohm")
-p("buck5_isat", 9.0, "T", "its saturation current, A")
-p("buck5_cout", 200e-6, "T", "5 V output capacitance after DC-bias derating, F")
-p("buck5_rds", 0.012, "T", "switch on-resistance, ohm")
-p("buck28_f", 400e3, "T", "switching frequency of the 28 V buck, Hz")
-p("buck28_l", 10e-6, "T", "28 V buck inductor, H (10 x 10 x 4 mm part)")
-p("buck28_rpath", 0.045, "T", "28 V path at 100 % duty: switch, inductor, back-to-back output switches and sense resistor, ohm")
+# ---------------------------------------------------------------- converters: TI LM5177 controllers (sled_config BOARDS);
+# their coils and MOSFETs are typical parts of the size drawn
+p("conv5_f", 400e3, "T", "switching frequency of the 5.2 V converter, Hz (LM5177: up to 600 kHz)")
+p("conv5_l", 4.7e-6, "T", "its inductor, H, in the 10 x 10 x 3 mm drawn on the dock")
+p("conv5_dcr", 0.012, "T", "winding resistance, ohm")
+p("conv5_isat", 12.0, "T", "saturation current, A")
+p("conv5_cout", 300e-6, "T", "output capacitance after DC-bias derating, F")
+p("conv5_rds", 0.008, "T", "on-resistance of each 3.3 mm MOSFET, ohm")
+p("convm_f", 400e3, "T", "switching frequency of the Mac's converter, Hz")
+p("convm_l", 6.8e-6, "T", "its inductor, H, in 10 x 10 x 3 mm")
+p("convm_dcr", 0.018, "T", "winding resistance, ohm")
+p("convm_isat", 10.0, "T", "saturation current, A")
+p("convm_cout", 60e-6, "T", "output capacitance after DC-bias derating, F")
+p("convm_rds", 0.010, "T", "on-resistance of each MOSFET, ohm")
+p("convm_rout", 0.015, "T", "port switches and sense resistor on the way to the Mac, ohm")
 p("cin48", 100e-6, "T", "bulk capacitance on the 48 V input, F")
-p("or_mohm", 0.015, "T", "ideal-diode OR plus load switch, ohm")
+p("or_ohm", 0.010, "T", "one ideal diode of the input OR, ohm")
 p("loadswitch_ms", 1.0, "T", "soft-start time of a load switch, ms")
 p("board_cin", 100e-6, "A", "input capacitance of each board, F")
 p("cout_esl", 0.4e-9, "T", "stray inductance of the 5 V output capacitors in parallel, H")
+p("airspy_filter_l", 4.7e-6, "T", "coil in the Airspy's 5 V on the hub board, 4 x 4 mm, H")
+p("airspy_filter_r", 0.06, "T", "its winding resistance, ohm")
+p("airspy_filter_c", 22e-6, "T", "ceramic capacitor behind it, F")
 p("board_esr", 0.010, "T", "series resistance of each board's input capacitors, ohm")
 p("board_esl", 2.0e-9, "T", "their stray inductance, H")
 p("cable_ohm", 0.10, "S", "charger cable round trip at 5 A, ohm (USB-C allows 0.75 V at 5 A = 0.15)")
 p("pd_tol", 0.05, "S", "USB PD fixed-supply voltage tolerance")
-p("frs_us", 150e-6, "S", "fast role swap: new source must deliver within 150 us")
-p("no_frs_s", 0.66, "S", "without fast role swap: at least tSrcRecover (0.66 to 1.0 s) with no VBUS after a hard reset")
 p("uvlo_5v", 4.40, "S", "lowest input a bus-powered USB device must accept, V")
 p("mac_port_v", (4.75, 5.0, 5.25), "S", "Mac port VBUS while sourcing 5 V / 3 A: min, nominal, max")
 p("lte_burst_a", 2.0, "D", "EG25-G peak supply current at 3.8 V, GSM burst (hardware design V1.6 table 33)")
@@ -76,7 +82,7 @@ p("nf_db", {"HackRF": 11.0, "KrakenSDR": 4.5, "LoRa": 6.0, "Wi-Fi": 6.0, "BLE": 
 p("block_dbm", {"HackRF": -35.0, "KrakenSDR": -30.0, "Airspy HF+": -10.0, "GNSS": -40.0}, "T",
   "out-of-band level at which each receiver starts to lose sensitivity, dBm at mid gain")
 p("lte_ext_m", 1.0, "D", "LTE antenna distance: 1 m of coax (sled_config ANTENNAS)")
-p("ble_max_dbm", 10.0, "A", "nRF52840 absolute maximum RF input; from memory, datasheet not opened")
+p("ble_max_dbm", 10.0, "D", "nRF52840 absolute maximum RF input (Nordic product specification)")
 p("fr4_tand", 0.02, "T", "FR4 loss tangent")
 p("fr4_fill", 0.15, "A", "share of an element's stored energy inside its 0.8 mm FR4 board")
 p("airspy_mds_dbm", -140.0, "D", "Airspy HF+ Discovery smallest signal in 500 Hz")
@@ -85,7 +91,7 @@ p("copper_sigma", 5.8e7, "S", "copper conductivity, S/m")
 
 # ---------------------------------------------------------------- thermal
 p("k_al", 167.0, "S", "6061-T6 conductivity, W/mK")
-p("k_pad", 6.0, "T", "thermal pad conductivity, W/mK")
+p("k_pad", 12.5, "D", "thermal pad conductivity, W/mK (t-Global TG-A1250)")
 p("k_hp", 8000.0, "T", "effective conductivity of a working heat pipe over its section, W/mK")
 p("hp_limit_w", 9.0, "A", "heat one 5 mm pipe flattened to 1.7 mm can carry lying flat, W (round 5 mm pipes: roughly 20 W)")
 p("h_out", 7.0, "T", "natural convection plus radiation from the anodised outside, W/m2K")

@@ -4,11 +4,13 @@ import json
 import math
 
 from common import RES, Report, plt
-from params import P
+from params import C, P, ROOT
 
-# pigtail lengths measured in the model, radio to jack or blade element, mm
-PIG = {"HackRF": 308.2, "Airspy HF+": 196.7, "KrakenSDR": 347.5, "LTE": 279.7, "Flipper Sub-GHz": 82.7,
-       "Wi-Fi A": 307.6, "Wi-Fi B": 481.1, "BLE": 455.3, "LoRa": 277.3, "GNSS": 667.4}
+MM_ = json.loads((ROOT / "model/cable_lengths_mm.json").read_text())          # measured by build_sled.py
+PIG = {**{k: MM_[k] for k in ("HackRF", "Airspy HF+", "LTE", "Wi-Fi A", "Wi-Fi B", "BLE", "LoRa", "GNSS")},
+       "KrakenSDR": MM_["Kraken CH0"], "Flipper Sub-GHz": MM_["Flipper Zero Sub-GHz"]}
+GD, LNA = C.GUARD, C.GNSS_LNA
+F_LORA = sum(C.LORA_BANDS[C.LORA_REGION]) / 2
 
 
 def coax(mm, mhz):
@@ -33,35 +35,54 @@ def main():
     rows = []
 
     def link(src, power, victim, mhz, c, limit, where):
+        """Level at a receiver; for the HackRF, at its guard's input and then behind the guard."""
         lvl = power - coax(PIG.get(src, 0), mhz) + c - coax(PIG[victim], mhz)
-        rows.append(dict(src=src, victim=victim, mhz=mhz, level=lvl, limit=limit))
-        v = "FAULT" if lvl > limit else ("RISK" if lvl > limit - 6 else "OK")
-        r.add(v, f"{src} transmitting into {victim}, {mhz:.0f} MHz", f"{lvl:+.0f} dBm at the receiver", f"{limit:+.0f} dBm before damage", where)
+        row = dict(src=src, victim=victim, mhz=mhz, level=lvl, limit=limit, gsm=power == tx["GSM"])
+        what, text, note = f"{src} transmitting into {victim}, {mhz:.0f} MHz", f"{lvl:+.0f} dBm at the receiver", where
+        if victim == "HackRF":
+            if lvl > GD["trip_dbm"]:
+                row["after"] = lvl - GD["isolation_db"] - GD["loss_db"]
+                note += f"; for the first {(GD['trip_ns'] + GD['switch_ns']) / 1e3:.1f} us the limiter alone holds it to about {min(lvl, GD['leak_dbm']):+.0f} dBm"
+                text = f"{lvl:+.0f} dBm at the guard, which opens: {row['after']:+.0f} dBm at the HackRF"
+            else:
+                row["after"] = lvl - GD["loss_db"]
+                text = f"{lvl:+.0f} dBm at the guard, {row['after']:+.0f} dBm at the HackRF"
+        rows.append(row)
+        final = row.get("after", lvl)
+        r.add("FAULT" if final > limit else ("RISK" if final > limit - 3 else "OK"), what, text, f"{limit:+.0f} dBm before damage", note)
 
     hk = P["rx_max_dbm"]["HackRF"]
     link("Flipper Sub-GHz", tx["Flipper Sub-GHz"], "HackRF", 433.9, k["Flipper Sub-GHz>HackRF@434"], hk, "jacks 33 mm apart")
-    link("LoRa", tx["LoRa"], "HackRF", 868, k["LoRa>HackRF@868"], hk, "blade to whip")
-    link("LoRa", tx["LoRa"], "HackRF", 915, k["LoRa>HackRF@915"], hk, "blade to whip")
+    link("LoRa", tx["LoRa"], "HackRF", F_LORA, k[f"LoRa>HackRF@{F_LORA:.0f}"], hk, "blade to whip")
     link("Wi-Fi B", tx["Wi-Fi"], "HackRF", 2442, k["Wi-Fi B>HackRF@2442"], hk, "blade to whip")
     d = P["lte_ext_m"]
     link("LTE", tx["LTE"], "HackRF", 836, friis(d, 836, 2), hk, f"LTE antenna {d:.0f} m away")
-    link("LTE", tx["GSM"], "HackRF", 836, friis(d, 836, 2), hk, "2G fallback, 33 dBm; the modem can be locked to LTE by an AT command")
+    link("LTE", tx["GSM"], "HackRF", 836, friis(d, 836, 2), hk, "2G fallback, 33 dBm, which the dock locks out")
     link("LTE", tx["GSM"], "KrakenSDR", 836, friis(2 * d, 836, 2), P["rx_max_dbm"]["KrakenSDR"], "array 2 m away, assumed")
     link("Wi-Fi B", tx["Wi-Fi"], "BLE", 2442, k["Wi-Fi B>BLE@2442"], P["ble_max_dbm"], "elements 11 mm apart on the blade")
     link("HackRF", tx["HackRF"], "BLE", 2442, k["HackRF>BLE@2442"], P["ble_max_dbm"], "")
+    r.add("INFO", "price of the guard", "the HackRF is deaf while Wi-Fi transmits at full power beside it", "", "the guard opens for the length of each burst; move the Wi-Fi to 5 GHz or turn it down to listen at 2.4 GHz")
     r.value("levels", rows)
 
-    g = tx["LoRa"] - coax(PIG["LoRa"], 868) + k["LoRa>GNSS@868"] - coax(PIG["GNSS"], 868)
-    r.add("OK" if g < P["block_dbm"]["GNSS"] else "RISK", "GNSS while LoRa transmits", f"{g:.0f} dBm at the receiver", f"{P['block_dbm']['GNSS']:.0f} dBm blocking", "blocking level is typical, without a filter")
+    # GNSS: antenna, then the amplifier with its filters, then half a metre of thin coax and the modem
+    loss = coax(PIG["GNSS"], 1575)
+    f_ = lambda db: 10 ** (db / 10)
+    nf = 10 * math.log10(f_(LNA["nf"]) + (f_(loss + P["nf_db"]["GNSS"]) - 1) / f_(LNA["gain"]))
+    g_in = tx["LoRa"] - coax(PIG["LoRa"], F_LORA) + k[f"LoRa>GNSS@{F_LORA:.0f}"]
+    g = g_in + LNA["gain"] - LNA["reject"] - loss
+    r.add("OK" if g_in < LNA["max_dbm"] - 3 and g < P["block_dbm"]["GNSS"] else "RISK", "GNSS while LoRa transmits", f"{g_in:.0f} dBm at the amplifier, {g:.0f} dBm behind its filters",
+          f"{LNA['max_dbm']:+.0f} dBm at the amplifier, {P['block_dbm']['GNSS']:.0f} dBm blocking at the modem")
+    w_in = tx["Wi-Fi"] - coax(PIG["Wi-Fi B"], 2442) + k["Wi-Fi B>GNSS@2442"]
+    r.add("OK" if w_in < LNA["max_dbm"] - 3 else "RISK", "GNSS while Wi-Fi transmits next to it", f"{w_in:.0f} dBm at the amplifier, {w_in + LNA['gain'] - LNA['reject'] - loss:.0f} dBm behind its filters", f"{LNA['max_dbm']:+.0f} dBm at the amplifier")
     h2 = -36 + friis(d, 1575, 0)
-    floor = -174 + 60 + P["nf_db"]["GNSS"]
-    r.add("RISK", "LTE band 13/14 second harmonic on GPS L1", f"up to {h2 - floor:.0f} dB over the noise", "0 dB",
-          "at the -36 dBm legal spurious limit; real modems are cleaner, and only North American bands 13 and 14 do this")
+    floor = -174 + 60 + nf
+    r.add("INFO" if C.LORA_REGION == "EU868" else "RISK", "LTE band 13/14 second harmonic on GPS L1", f"up to {h2 - floor:.0f} dB over the noise", "0 dB",
+          "at the -36 dBm legal spurious limit; only the North American bands 13 and 14 do this, no filter can remove it, more distance to the LTE antenna can")
     s = solo["GNSS"]
-    lvl = -128.5 + s["upper_gain_db"] - 3 - coax(PIG["GNSS"], 1575)
-    cn0 = lvl + 174 - P["nf_db"]["GNSS"]
-    r.add("RISK" if lvl < -138 else "OK", "GNSS signal at the modem without an amplifier", f"{lvl:.0f} dBm, C/N0 {cn0:.0f} dB-Hz", "-146 dBm to acquire (EG25-G)",
-          f"open sky; only {lvl + 146:.0f} dB above the limit, so trees or a window can stop a first fix. An LNA at the element wins back about {coax(PIG['GNSS'], 1575) + 1.5:.0f} dB")
+    cn0 = -128.5 + s["upper_gain_db"] - 3 + 174 - nf
+    lvl = cn0 - 174 + P["nf_db"]["GNSS"]                       # what a bare receiver would need to see for the same quality
+    r.add("OK" if lvl > -138 else "RISK", "GNSS signal quality with the amplifier at the element", f"C/N0 {cn0:.0f} dB-Hz, as good as {lvl:.0f} dBm at the modem", "-146 dBm to acquire (EG25-G), 8 dB margin",
+          f"open sky; system noise figure {nf:.1f} dB. Without the amplifier the {PIG['GNSS']:.0f} mm coax would cost {loss:.1f} dB")
     r.value("gnss_cn0", cn0)
 
     # converter ripple against the HF receiver's floor
@@ -70,15 +91,17 @@ def main():
     worst = max(need, key=need.get)
     have = P["board_supply_rejection_db"]
     r.add("OK" if need[worst] < have - 20 else "RISK", "5 V converter ripple into the Airspy HF+",
-          f"needs {need[worst]:.0f} dB of isolation at {int(worst) * .4:.1f} MHz", f"{have:.0f} dB assumed",
+          f"needs {need[worst]:.0f} dB of isolation at {int(worst) * P['conv5_f'] / 1e6:.1f} MHz", f"{have:.0f} dB assumed",
           f"{sum(v > have for v in need.values())} of {len(need)} harmonics up to 10 MHz would be heard; conducted path only, radiated pickup is not modelled")
     r.value("isolation_needed_db", need)
 
     # ranges
     def rng(ptx, gt, gr, mhz, sens, n=2.0):
         return 10 ** ((ptx + gt + gr + friis(1, mhz) - sens) / (10 * n))
-    lo = tx["LoRa"] - coax(PIG["LoRa"], 868) + solo["LoRa"]["total_eff_db"]
-    r.add("INFO", "LoRa radiated power", f"{lo:.0f} dBm", "14 dBm in most EU 868 MHz channels", "turn the SX1262 down in the EU")
+    set_ = C.LORA_TX_DBM[C.LORA_REGION]
+    lo = set_ - coax(PIG["LoRa"], F_LORA) + solo["LoRa"]["total_eff_db"]
+    cap_ = 14 if C.LORA_REGION == "EU868" else 30
+    r.add("OK" if lo <= cap_ else "RISK", f"LoRa radiated power, SX1262 set to {set_} dBm ({C.LORA_REGION})", f"{lo:.0f} dBm", f"{cap_} dBm", "the levels above assume its full 22 dBm, in case the setting is lost")
     e = solo["BLE"]["total_eff_db"] - coax(PIG["BLE"], 2442)
     r.add("INFO", "BLE sniffer range, phone at 0 dBm", f"{rng(0, 0, e, 2442, -95 + 0, 2.7):.0f} m indoors", "", "path-loss exponent 2.7, -95 dBm sensitivity")
     for n in ("Wi-Fi A", "Wi-Fi B"):
@@ -86,11 +109,11 @@ def main():
         r.add("INFO", f"{n}: loss from radio to air", f"{-e:.1f} dB", "", f"{coax(PIG[n], 2442):.1f} dB of it in the {PIG[n]:.0f} mm coax ({coax(PIG[n], 5500):.1f} dB at 5.5 GHz)")
 
     fig, ax = m.subplots(1, 2, figsize=(11, 3.6))
-    lab = [f"{q['src']} → {q['victim']}, {q['mhz']:.0f} MHz" + (" (2G)" if i in (5, 6) else "") for i, q in enumerate(rows)]
+    lab = [f"{q['src']} → {q['victim']}, {q['mhz']:.0f} MHz" + (" (2G)" if q.get("gsm") else "") for i, q in enumerate(rows)]
     y = range(len(rows))
-    ax[0].barh(y, [q["level"] + 40 for q in rows], left=-40, color=["#c23b3b" if q["level"] > q["limit"] else "#2a78d6" for q in rows], height=.55)
+    ax[0].barh(y, [q["level"] + 40 for q in rows], left=-40, color=["#d9a22b" if "after" in q and q["level"] > GD["trip_dbm"] else "#2a78d6" for q in rows], height=.55)
     ax[0].plot([q["limit"] for q in rows], y, "|", color="#222", ms=14, mew=2, label="damage limit")
-    ax[0].set(title="Level at the receiver when a neighbour transmits", xlabel="dBm", xlim=(-40, 15))
+    ax[0].set(title="Level when a neighbour transmits (yellow: the guard opens)", xlabel="dBm", xlim=(-40, 15))
     ax[0].set_yticks(list(y), lab)
     ax[0].invert_yaxis()
     ax[0].legend(loc="upper left", bbox_to_anchor=(-.02, -.12))

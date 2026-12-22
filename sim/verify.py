@@ -41,7 +41,7 @@ def main():
     close(r, "ngspice: RC charge after one time constant", float(np.interp(1e-3, o["t"], o["v(b)"])), 1 - math.exp(-1), .01, "V")
     s = sw_run(False)
     k = s["t"] > 3e-3
-    close(r, "ngspice: buck inductor ripple", float(np.ptp(s["i(Val)"][k])), 5.1 * (1 - 5.1 / 48) / (P["buck5_l"] * P["buck5_f"]), .1, "A")
+    close(r, "ngspice: converter coil ripple while it steps down", float(np.ptp(s["i(Val)"][k])), 5.2 * (1 - 5.2 / 48) / (P["conv5_l"] * P["conv5_f"]), .1, "A")
 
     from s02_usb import diff_impedance, eye, schedule
     w, h, t, er = .3, .1, .0125, 4.2                  # microstrip against Hammerstad-Jensen
@@ -73,10 +73,12 @@ def main():
 
     import s07_thermal as th
     from scipy.sparse.linalg import splu
+    keep, C.THERMAL["recirc_k"] = C.THERMAL["recirc_k"], 0.0              # no warm air drawn back in, or it counts as heat
     A, s_, cap, sp, *_ = th.build(th.airflow(), mac=0.0, ambient=0.0)       # everything relative to 0 C: s_ is now pure heat
+    C.THERMAL["recirc_k"] = keep
     T = splu(A).solve(s_)
     out = float((A.sum(0).A1 if hasattr(A.sum(0), "A1") else np.asarray(A.sum(0)).ravel()) @ T)
-    close(r, "heat model: heat out equals heat in", out, sum(C.POWER_W.values()) - .5 * C.POWER_W["Blower (PWM)"] + th.B5 + th.B28, .02, "W")
+    close(r, "heat model: heat out equals heat in", out, sum(C.POWER_W.values()) - .5 * C.POWER_W["Fans (PWM)"] + th.B5 + th.B28, .02, "W")
 
     wgot, wtheory = plate_ccx()
     close(r, "CalculiX: simply supported plate under its own weight", wgot, wtheory, .04, "mm")

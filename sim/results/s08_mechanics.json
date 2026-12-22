@@ -5,35 +5,35 @@
   {
    "verdict": "INFO",
    "what": "sled mass",
-   "result": "1.24 kg, 3.39 kg with the Mac",
+   "result": "1.28 kg, 3.43 kg with the Mac",
    "limit": "",
    "note": "volumes from the model"
   },
   {
    "verdict": "OK",
    "what": "picked up by one front corner with the Mac bolted on",
-   "result": "11 MPa, far corner sags 1.1 mm",
+   "result": "11 MPa, far corner sags 1.0 mm",
    "limit": "120 MPa",
-   "note": "finer mesh: 12 MPa, 1.2 mm; the Mac's own stiffness is left out, so the truth is better"
+   "note": "finer mesh: 14 MPa, 1.1 mm; the Mac's own stiffness is left out, so the truth is better"
   },
   {
    "verdict": "OK",
    "what": "held by one side",
-   "result": "14 MPa, 1.6 mm",
+   "result": "13 MPa, 1.3 mm",
    "limit": "120 MPa",
    "note": ""
   },
   {
    "verdict": "OK",
    "what": "bumped down on its feet at 60 g",
-   "result": "124 MPa, 7.8 mm",
+   "result": "127 MPa, 5.7 mm",
    "limit": "240 MPa",
-   "note": "the feet are 4 mm tall, so the middle touches the desk first"
+   "note": "the RFID tubs, 1.1 mm above the desk, touch it first and take part of the blow"
   },
   {
    "verdict": "OK",
    "what": "lowest natural frequency on its feet",
-   "result": "58 Hz without the Mac",
+   "result": "65 Hz without the Mac",
    "limit": "40 Hz",
    "note": ""
   },

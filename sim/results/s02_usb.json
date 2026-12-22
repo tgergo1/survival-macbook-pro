@@ -3,25 +3,18 @@
  "tool": "finite-difference field solver, transmission-line eye, packet scheduler",
  "findings": [
   {
-   "verdict": "RISK",
-   "what": "data pair impedance (0.3 mm traces, 50 um over ground)",
-   "result": "44 ohm",
+   "verdict": "OK",
+   "what": "data pair impedance (0.1 mm traces, 50 um over ground)",
+   "result": "86 ohm",
    "limit": "90 ohm +-15 %",
-   "note": "misses the USB specification, though the eye below still opens"
-  },
-  {
-   "verdict": "INFO",
-   "what": "trace width that gives 90 ohm on this flex",
-   "result": "0.09 mm",
-   "limit": "",
-   "note": ""
+   "note": "77 to 97 ohm if the traces come out 0.025 mm wider or narrower"
   },
   {
    "verdict": "OK",
    "what": "worst 480 Mbit/s eye as drawn",
-   "result": "262 mV at the end of Dock -> HackRF (274 mm)",
+   "result": "343 mV at the end of Dock -> HackRF (274 mm)",
    "limit": "150 mV",
-   "note": "with a 90 ohm pair: 342 mV; the margin also has to cover the board's own traces and noise"
+   "note": "the margin also has to cover the board's own traces and noise"
   },
   {
    "verdict": "OK",
@@ -53,56 +46,57 @@
   }
  ],
  "values": {
-  "z_diff": 43.81169765017743,
+  "z_diff": 85.72422448844688,
+  "w_90_ohm": 0.09084669621139832,
   "eyes_v": {
    "Dock -> KrakenSDR": [
     102.5,
-    0.3582750990473018,
+    0.38209222339302157,
     0.3834708119125389
    ],
    "Dock -> HackRF": [
     274.5,
-    0.26160573823840894,
+    0.342742520007746,
     0.34166205737368743
    ],
    "Dock -> USB hub": [
     216.0,
-    0.27081713146603653,
+    0.3555624044527893,
     0.35513908653799225
    ],
    "Hub -> Airspy HF+": [
     39.0,
-    0.39446348136952003,
+    0.3962097674120796,
     0.3960986170033113
    ],
    "Hub -> LTE modem": [
     175.0,
-    0.28094578514650786,
+    0.3665049862567979,
     0.3658137742171508
    ],
    "Hub -> Proxmark3": [
     80.0,
-    0.36700164187063666,
+    0.38697913124324435,
     0.3881017136587934
    ],
    "Hub -> LoRa": [
     115.0,
-    0.3658178662988132,
+    0.3817937814194762,
     0.38321468638353623
    ],
    "Hub -> Wi-Fi": [
     40.0,
-    0.39444043075131535,
+    0.39629762585976547,
     0.3961863230041291
    ],
    "Hub -> Flipper Zero": [
     115.0,
-    0.3658178662988132,
+    0.3817937814194762,
     0.38321468638353623
    ],
    "Hub -> BLE dongle": [
     20.0,
-    0.3990541975604402,
+    0.3993287130616252,
     0.3993087156968905
    ]
   },

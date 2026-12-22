@@ -13,7 +13,7 @@ from params import C, P
 
 G = 9.81
 RHO = 2.7e-9                                   # t/mm3
-BOARDS_KG = 0.36                               # boards, pipes, fins, blower, cables, screws: volumes from the .blend x density
+BOARDS_KG = 0.40                               # boards, pipes, fins, blowers, cells, cables, screws: volumes from the .blend x density
 Z_B, Z_M, Z_T = C.BASE_T / 2, 6.4, C.TOP_Z0 + .5
 
 
@@ -28,7 +28,8 @@ def mesh(step=6.0, ribs=True):
             nodes.append((xs[i], ys[j], (Z_B, Z_M, Z_T)[k]))
         return nid[i, j, k]
     sets = {"BASE": [], "TOP": [], "WALL": [], "RIB": []}
-    holes = [w for _, w, _ in C.RFID] + [(C.BLOWER_C[0] - 20, C.BLOWER_C[1] - 20, C.BLOWER_C[0] + 20, C.BLOWER_C[1] + 20)]
+    holes = [w for _, w, _ in C.RFID] + [(cx - q, cy - q, cx + q, cy + q) for f in C.FANS      # a grille of half-open area counts as a hole of that size
+                                          for cx, cy, q in [((f["rect"][0] + f["rect"][2]) / 2, (f["rect"][1] + f["rect"][3]) / 2, f["inlet_r"] * .65)]]
     for i in range(nx):
         for j in range(ny):
             cx, cy = (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2
@@ -39,6 +40,8 @@ def mesh(step=6.0, ribs=True):
     for i in range(nx):
         for j in (0, ny):
             if j == ny and C.EXHAUST["x0"] < xs[i] < C.EXHAUST["x1"]:        # exhaust slot: wall missing above the base
+                continue
+            if j == 0 and C.EXHAUST_FRONT["x0"] < xs[i] < C.EXHAUST_FRONT["x1"]:
                 continue
             for k in (0, 1):
                 sets["WALL"].append(up((i, j), (i + 1, j), k))
@@ -144,7 +147,7 @@ def main():
           f"{P['yield_al'] / 2:.0f} MPa", f"finer mesh: {fine[0]:.0f} MPa, {fine[1]:.1f} mm; the Mac's own stiffness is left out, so the truth is better")
     r.add("OK" if o["side"][0] < P["yield_al"] / 2 else "RISK", "held by one side", f"{o['side'][0]:.0f} MPa, {o['side'][1]:.1f} mm", f"{P['yield_al'] / 2:.0f} MPa")
     r.add("OK" if o["bump"][0] < P["yield_al"] else "FAULT", f"bumped down on its feet at {P['drop_g']:.0f} g", f"{o['bump'][0]:.0f} MPa, {o['bump'][1]:.1f} mm", f"{P['yield_al']:.0f} MPa",
-          f"the feet are {C.FOOT_H:.0f} mm tall, so the middle touches the desk first" if o['bump'][1] > C.FOOT_H else "")
+          f"the RFID tubs, {C.FOOT_H + C.RFID_Z['window'][0]:.1f} mm above the desk, touch it first and take part of the blow")
     r.add("OK" if fr[0] > 40 else "RISK", "lowest natural frequency on its feet", f"{fr[0]:.0f} Hz without the Mac", "40 Hz")
     # studs
     lift = (C.MAC["mass_kg"] * G * P["drop_g"]) / 4
