@@ -2,6 +2,8 @@
 
 Apple publishes only the envelope of the 16" MacBook Pro (355.7 × 248.1 × 16.8 mm). It publishes no dimensioned drawing: its [dimensional drawings page](https://developer.apple.com/accessories/dimensional-drawings/) lists only the MacBook Neo. Everything else in `MAC`, `MAC_BOTTOM_SCREWS`, `MAC_STUDS`, `MAC_VENTS` and `MAC_PORTS` in `scripts/sled_config.py` was measured from Apple's own straight-on product photos. Each photo was scaled to the published envelope.
 
+**Model covered.** The photos show the 2021 body. The regular early-2026 16" model has the same published envelope and the same ports, so the same positions are assumed. They have not been checked on a 2026 Mac. The mount allows ±0.7 mm at the screws. The OLED touchscreen model has a different body and is not covered.
+
 ## Sources
 
 | Photo | Where | Resolution | Scale |

@@ -1,0 +1,181 @@
+"""Prove that check_model.py catches real mistakes.
+
+    python scripts/test_check.py [name ...]
+
+Takes the finished model, breaks one thing at a time (a part moved, deleted or
+buried, or a wrong number in sled_config.py), runs check_model.py on the broken
+copy and expects it to fail for the right reason. The untouched model must pass.
+A check that never fails proves nothing. Works on copies in a temporary folder.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import bpy  # must be imported before bmesh/mathutils
+import bmesh
+import mathutils
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = ROOT / "model/osint_sled.blend"
+MM = 0.001
+
+
+def objs(prefix):
+    found = [o for o in bpy.data.objects if o.name.startswith(prefix)]
+    assert found, f"no part called {prefix}"
+    return found
+
+
+def move(prefix, dx=0, dy=0, dz=0):
+    def f():
+        for o in objs(prefix):
+            o.matrix_world = mathutils.Matrix.Translation((dx * MM, dy * MM, dz * MM)) @ o.matrix_world
+    return f
+
+
+def shrink(prefix, factor):
+    """Shorten a part along z, about its own middle."""
+    def f():
+        for o in objs(prefix):
+            z = [v.co.z for v in o.data.vertices]
+            mid = (min(z) + max(z)) / 2
+            for v in o.data.vertices:
+                v.co.z = mid + (v.co.z - mid) * factor
+    return f
+
+
+def delete(prefix):
+    def f():
+        for o in objs(prefix):
+            bpy.data.objects.remove(o, do_unlink=True)
+    return f
+
+
+def cube(x, y, z, size):
+    """A part nobody noticed: a small cube, in a collection that is checked."""
+    def f():
+        s = size / 2
+        me = bpy.data.meshes.new("stray cube")
+        me.from_pydata([((x + i * s) * MM, (y + j * s) * MM, (z + k * s) * MM) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], [],
+                       [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+        bpy.data.collections["Boards"].objects.link(bpy.data.objects.new("stray cube", me))
+    return f
+
+
+def shift_real_holes():
+    """As if the screw positions had been read off the board 1.5 mm wrong."""
+    ob = objs("HackRF One PCB (real KiCad design)")[0]
+    ob["real_holes"] = json.dumps([(x, y + 1.5, d) for x, y, d in json.loads(ob["real_holes"])])
+
+
+def tear(prefix):
+    """Cut a cable in two: drop every face that crosses the middle of its bounding box."""
+    def f():
+        for o in objs(prefix):
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            y = [v.co.y for v in bm.verts]
+            mid = (min(y) + max(y)) / 2
+            bmesh.ops.delete(bm, geom=[g for g in bm.faces if min(v.co.y for v in g.verts) < mid < max(v.co.y for v in g.verts)], context="FACES")
+            bm.to_mesh(o.data)
+            bm.free()
+    return f
+
+
+def config(old, new):
+    return (old, new)
+
+
+FAULTS = [   # name, what to break, text the check must print
+    ("hinge moved 20 mm off the wall", move("Antenna blade hinge base", dy=20), "FAIL"),
+    ("hinge screws missing", delete("Screw M2.5x12"), "Antenna blade hinge base is held by 0 screw"),
+    ("fins deleted", delete("Fin stack"), "required part missing: Fin stack"),
+    ("blower deleted", delete("Blower"), "required part missing: Blower"),
+    ("cube buried in the base plate", cube(100, 6.0, 1.25, 1.0), "buried: stray cube"),
+    ("cube floating in the sled", cube(230.0, 62.0, 8.0, 1.0), "not attached: stray cube"),
+    ("board shifted 3 mm", move("HackRF One PCB", dx=3), "collision"),
+    ("board 1 mm above its bosses", move("Airspy HF+ Discovery (bare)", dz=1), "FAIL"),
+    ("board screw missing", delete("Screw M2x5 (Proxmark3 RDV4 (bare) #1"), "Proxmark3 RDV4 (bare) is held by 3 screw"),
+    ("jaw locating pin missing", delete("Locating pin (Jaw FR)"), "required part missing: Locating pin (Jaw FR)"),
+    ("Mac stud 0.9 mm off", move("Stud screw (front left)", dx=0.9), "FAIL"),
+    ("jaw liner 0.2 mm too far out", move("Jaw FL TPU liner", dx=-0.2), "Jaw FL TPU liner"),
+    ("USB cable for the HackRF missing", delete("FFC (Dock -> HackRF)"), "Dock -> HackRF"),
+    ("USB cable for the hub torn in two", tear("FFC (Dock -> USB hub)"), "separate pieces"),
+    ("one 5 V contact for the KrakenSDR", config('"Dock -> KrakenSDR", ', None), "A per 5 V contact"),
+    ("antenna elements 5 mm apart", move("Antenna element (BLE)", dz=-6), "from its neighbour"),
+    ("LoRa element far too short", shrink("Antenna element (LoRa)", 0.35), "is too short for"),
+    ("heat pipe bent too tight", config("HP_BEND_R = 15.0", "HP_BEND_R = 8.0"), "bend radius"),
+    ("fan with a fifth of the airflow", config("fan_q_max", None), "above ambient"),
+    ("stud holes without float", config("MOUNT_TOL = 0.7", "MOUNT_TOL = 1.5"), "stud bolts float only"),
+    ("HackRF drawing 40 W", config('"HackRF (RX)": ', None), "A per 5 V contact"),
+    ("HackRF screws off the real holes", shift_real_holes, "real mounting hole"),
+    ("one screw shifted 2 mm", move("Screw M2x4 (top plate #1)", dy=2), "FAIL"),
+]
+
+
+def broken_config(text, name, change):
+    """Return sled_config.py with one number made wrong."""
+    import re
+    old, new = change
+    assert old in text, f"{name}: {old!r} is not in sled_config.py"
+    if new is None:
+        rules = {
+            '"Dock -> KrakenSDR", ': (r'("Dock -> KrakenSDR", \[.*?\], )\d+', r"\g<1>1"),
+            "fan_q_max": (r"(fan_q_max=)([\d.e-]+)", lambda m: m[1] + repr(float(m[2]) / 5)),
+            '"HackRF (RX)": ': (r'("HackRF \(RX\)": )[\d.]+', r"\g<1>40.0"),
+        }
+        out, n = re.subn(rules[old][0], rules[old][1], text, count=1)
+        assert n == 1, f"{name}: pattern not found"
+        return out
+    return text.replace(old, new, 1)
+
+
+def run(folder):
+    r = subprocess.run([sys.executable, str(folder / "scripts/check_model.py")], capture_output=True, text=True,
+                       env={**os.environ, "OMP_NUM_THREADS": "1"})
+    return r.returncode, r.stdout + r.stderr
+
+
+def main():
+    wanted = sys.argv[1:]
+    faults = [("untouched model", None, "all checks passed")] + [f for f in FAULTS if not wanted or f[0] in wanted]
+    wrong = []
+    with tempfile.TemporaryDirectory() as tmp:
+        jobs = []
+        for k, (name, change, expect) in enumerate(faults):
+            d = Path(tmp) / str(k)
+            shutil.copytree(ROOT / "scripts", d / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+            (d / "model").mkdir()
+            if callable(change):
+                bpy.ops.wm.open_mainfile(filepath=str(MODEL))
+                bpy.context.view_layer.update()
+                change()
+                bpy.ops.wm.save_as_mainfile(filepath=str(d / "model/osint_sled.blend"), copy=True)
+            else:
+                (d / "model/osint_sled.blend").symlink_to(MODEL)
+                if change:
+                    cfg = d / "scripts/sled_config.py"
+                    cfg.write_text(broken_config(cfg.read_text(), name, change))
+            jobs.append((name, expect, d))
+        with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) - 1)) as pool:
+            results = list(pool.map(lambda j: run(j[2]), jobs))
+        for (name, expect, _), (code, out) in zip(jobs, results):
+            should_pass = name == "untouched model"
+            crashed = "Traceback" in out
+            why = next((line for line in out.splitlines() if line.startswith("FAIL") and expect in line), "")
+            ok = not crashed and (code == 0 and expect in out if should_pass else code != 0 and why != "")
+            print(f"{'ok  ' if ok else 'BAD '} {name:38s} {'passes' if code == 0 else why or ('crashed' if crashed else 'failed for another reason')}")
+            if not ok:
+                wrong.append(name)
+                print("\n".join("       " + line for line in out.splitlines() if "FAIL" in line or "Error" in line)[:1500])
+    print(f"\n{len(jobs) - len(wrong)} of {len(jobs)} behaved as expected")
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
