@@ -1,0 +1,33 @@
+# Simulations
+
+Runs the whole sled on paper: power, USB, antennas, interference, receivers with their real decoders, dock control logic, heat, strength and the RFID coils. Every script reads the design from [`scripts/sled_config.py`](../scripts/sled_config.py), so a changed dimension or load shows up here too.
+
+**Results: [`results/summary.md`](results/summary.md)**, with one plot per topic beside it.
+
+```bash
+apt install ngspice calculix-ccx rtl-433 dump1090-mutability multimon-ng gpsd-clients
+pip install -r sim/requirements.txt
+python sim/run_all.py          # about 80 s on four cores; "s04 s07" runs only those
+```
+
+| Script | Question | How |
+|---|---|---|
+| `s01_power.py` | Does every board get its voltage, on every charger, in a burst, when the plug is pulled? | ngspice, switching and averaged circuits built from `FFC_ROUTES` |
+| `s02_usb.py` | Does 480 Mbit/s survive the flat flex, and does each radio get its data rate? | 2-D field solution, line model with an eye diagram, packet scheduler |
+| `s03_antennas.py` | Do the blade's elements work beside the lid, and how strongly do they couple? | NEC2 with a wire-grid Mac |
+| `s04_interference.py` | Which transmitter can harm which receiver? | s03 couplings, measured pigtail lengths, s01 ripple |
+| `s05_receivers.py` | Do signals decode? | Synthetic signals into dump1090, rtl_433, multimon-ng and gpsdecode; own chains for direction finding, GPS and LoRa |
+| `s06_software.py`, `dock_fw.py` | Does the dock's logic keep every limit when things go wrong? What runs on macOS? | Proposed control logic against 420 random fault runs |
+| `s07_thermal.py` | How hot does each part get? | 3-layer finite-volume model |
+| `s08_mechanics.py` | Does it bend, break or shake? | CalculiX shells, hand formulas |
+| `s09_rfid.py` | What does the aluminium do to the RFID coils? | Eddy-current panels with ferrite tiles |
+| `verify.py` | Can the solvers be trusted? | 13 textbook problems with known answers |
+
+`params.py` holds every number that is not part of the design, each marked D (datasheet), S (standard), T (typical, because no part is chosen yet) or A (assumption).
+
+## What this does not show
+
+- Nothing here was measured. `verify.py` shows that the solvers are right, not that the inputs are.
+- The dock board has no schematic. Its converters use typical parts, and `dock_fw.py` is a proposal: the repository has no firmware.
+- Antennas are modelled without the plastic radome and the FR4 board's effect on tuning, so the element shapes are not drawings to build from.
+- Not simulated: radiated noise from Thunderbolt and the converters, the Wi-Fi and BLE protocols, the firmware inside the Flipper Zero, Proxmark3, HackRF and modem, 5 GHz Wi-Fi patterns, and Thunderbolt or PCIe signals.

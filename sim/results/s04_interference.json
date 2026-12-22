@@ -1,0 +1,220 @@
+{
+ "title": "Interference and links",
+ "tool": "NEC2 couplings, link budgets, SPICE ripple spectrum",
+ "findings": [
+  {
+   "verdict": "FAULT",
+   "what": "Flipper Sub-GHz transmitting into HackRF, 434 MHz",
+   "result": "+2 dBm at the receiver",
+   "limit": "-5 dBm before damage",
+   "note": "jacks 33 mm apart"
+  },
+  {
+   "verdict": "RISK",
+   "what": "LoRa transmitting into HackRF, 868 MHz",
+   "result": "-7 dBm at the receiver",
+   "limit": "-5 dBm before damage",
+   "note": "blade to whip"
+  },
+  {
+   "verdict": "FAULT",
+   "what": "LoRa transmitting into HackRF, 915 MHz",
+   "result": "-2 dBm at the receiver",
+   "limit": "-5 dBm before damage",
+   "note": "blade to whip"
+  },
+  {
+   "verdict": "OK",
+   "what": "Wi-Fi B transmitting into HackRF, 2442 MHz",
+   "result": "-12 dBm at the receiver",
+   "limit": "-5 dBm before damage",
+   "note": "blade to whip"
+  },
+  {
+   "verdict": "RISK",
+   "what": "LTE transmitting into HackRF, 836 MHz",
+   "result": "-8 dBm at the receiver",
+   "limit": "-5 dBm before damage",
+   "note": "LTE antenna 1 m away"
+  },
+  {
+   "verdict": "FAULT",
+   "what": "LTE transmitting into HackRF, 836 MHz",
+   "result": "+2 dBm at the receiver",
+   "limit": "-5 dBm before damage",
+   "note": "2G fallback, 33 dBm; the modem can be locked to LTE by an AT command"
+  },
+  {
+   "verdict": "OK",
+   "what": "LTE transmitting into KrakenSDR, 836 MHz",
+   "result": "-4 dBm at the receiver",
+   "limit": "+10 dBm before damage",
+   "note": "array 2 m away, assumed"
+  },
+  {
+   "verdict": "RISK",
+   "what": "Wi-Fi B transmitting into BLE, 2442 MHz",
+   "result": "+9 dBm at the receiver",
+   "limit": "+10 dBm before damage",
+   "note": "elements 11 mm apart on the blade"
+  },
+  {
+   "verdict": "OK",
+   "what": "HackRF transmitting into BLE, 2442 MHz",
+   "result": "-20 dBm at the receiver",
+   "limit": "+10 dBm before damage",
+   "note": ""
+  },
+  {
+   "verdict": "RISK",
+   "what": "GNSS while LoRa transmits",
+   "result": "-32 dBm at the receiver",
+   "limit": "-40 dBm blocking",
+   "note": "blocking level is typical, without a filter"
+  },
+  {
+   "verdict": "RISK",
+   "what": "LTE band 13/14 second harmonic on GPS L1",
+   "result": "up to 39 dB over the noise",
+   "limit": "0 dB",
+   "note": "at the -36 dBm legal spurious limit; real modems are cleaner, and only North American bands 13 and 14 do this"
+  },
+  {
+   "verdict": "RISK",
+   "what": "GNSS signal at the modem without an amplifier",
+   "result": "-140 dBm, C/N0 31 dB-Hz",
+   "limit": "-146 dBm to acquire (EG25-G)",
+   "note": "open sky; only 6 dB above the limit, so trees or a window can stop a first fix. An LNA at the element wins back about 5 dB"
+  },
+  {
+   "verdict": "OK",
+   "what": "5 V converter ripple into the Airspy HF+",
+   "result": "needs 59 dB of isolation at 0.4 MHz",
+   "limit": "80 dB assumed",
+   "note": "0 of 25 harmonics up to 10 MHz would be heard; conducted path only, radiated pickup is not modelled"
+  },
+  {
+   "verdict": "INFO",
+   "what": "LoRa radiated power",
+   "result": "20 dBm",
+   "limit": "14 dBm in most EU 868 MHz channels",
+   "note": "turn the SX1262 down in the EU"
+  },
+  {
+   "verdict": "INFO",
+   "what": "BLE sniffer range, phone at 0 dBm",
+   "result": "80 m indoors",
+   "limit": "",
+   "note": "path-loss exponent 2.7, -95 dBm sensitivity"
+  },
+  {
+   "verdict": "INFO",
+   "what": "Wi-Fi A: loss from radio to air",
+   "result": "2.6 dB",
+   "limit": "",
+   "note": "1.9 dB of it in the 308 mm coax (3.0 dB at 5.5 GHz)"
+  },
+  {
+   "verdict": "INFO",
+   "what": "Wi-Fi B: loss from radio to air",
+   "result": "3.6 dB",
+   "limit": "",
+   "note": "2.9 dB of it in the 481 mm coax (4.6 dB at 5.5 GHz)"
+  }
+ ],
+ "values": {
+  "levels": [
+   {
+    "src": "Flipper Sub-GHz",
+    "victim": "HackRF",
+    "mhz": 433.9,
+    "level": 2.0695443841186547,
+    "limit": -5.0
+   },
+   {
+    "src": "LoRa",
+    "victim": "HackRF",
+    "mhz": 868,
+    "level": -6.583190408374304,
+    "limit": -5.0
+   },
+   {
+    "src": "LoRa",
+    "victim": "HackRF",
+    "mhz": 915,
+    "level": -2.0800440079345464,
+    "limit": -5.0
+   },
+   {
+    "src": "Wi-Fi B",
+    "victim": "HackRF",
+    "mhz": 2442,
+    "level": -11.8859955485984,
+    "limit": -5.0
+   },
+   {
+    "src": "LTE",
+    "victim": "HackRF",
+    "mhz": 836,
+    "level": -7.853516007985961,
+    "limit": -5.0
+   },
+   {
+    "src": "LTE",
+    "victim": "HackRF",
+    "mhz": 836,
+    "level": 2.1464839920140384,
+    "limit": -5.0
+   },
+   {
+    "src": "LTE",
+    "victim": "KrakenSDR",
+    "mhz": 836,
+    "level": -4.005245644733467,
+    "limit": 10.0
+   },
+   {
+    "src": "Wi-Fi B",
+    "victim": "BLE",
+    "mhz": 2442,
+    "level": 8.572047972843311,
+    "limit": 10.0
+   },
+   {
+    "src": "HackRF",
+    "victim": "BLE",
+    "mhz": 2442,
+    "level": -20.258760401278433,
+    "limit": 10.0
+   }
+  ],
+  "gnss_cn0": 31.12827856235853,
+  "isolation_needed_db": {
+   "1": 58.53824065628319,
+   "2": 54.22284249893653,
+   "3": 53.71917363896773,
+   "4": 53.55234160788952,
+   "5": 53.001780936231384,
+   "6": 51.75753770647941,
+   "7": 49.456296755938865,
+   "8": 45.23473145352449,
+   "9": 34.80761809492279,
+   "10": 37.54221742488467,
+   "11": 45.62830279467971,
+   "12": 49.011761746148835,
+   "13": 50.60634214217032,
+   "14": 51.0565453657656,
+   "15": 50.53425063809661,
+   "16": 48.98698133598046,
+   "17": 46.073374515070526,
+   "18": 40.76410054836499,
+   "19": 33.76102981402599,
+   "20": 40.77210127057748,
+   "21": 45.20212245121847,
+   "22": 47.3993145162021,
+   "23": 48.31825940464826,
+   "24": 48.28370109780515,
+   "25": 47.38205265670595
+  }
+ }
+}

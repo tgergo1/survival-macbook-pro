@@ -1,0 +1,172 @@
+{
+ "title": "Power and converters",
+ "tool": "ngspice 42, switching and averaged circuits",
+ "findings": [
+  {
+   "verdict": "OK",
+   "what": "5 V rail ripple at full load",
+   "result": "23 mV peak to peak",
+   "limit": "50 mV",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "5 V buck inductor peak current",
+   "result": "6.9 A",
+   "limit": "9.0 A saturation",
+   "note": ""
+  },
+  {
+   "verdict": "RISK",
+   "what": "lowest board voltage on charger power",
+   "result": "4.68 V at LTE + GNSS modem",
+   "limit": "4.75 V design, 4.4 V USB minimum",
+   "note": "the design check leaves out the 83 mV lost in the OR and load switches (assumed 15 mohm)"
+  },
+  {
+   "verdict": "RISK",
+   "what": "voltage at the modem during a 2 A GSM burst",
+   "result": "4.35 V",
+   "limit": "4.75 V design, 4.1 V for its 3.8 V converter",
+   "note": "2G fallback only; LTE does not burst like this"
+  },
+  {
+   "verdict": "RISK",
+   "what": "lowest neighbour voltage during the burst",
+   "result": "4.63 V at Wi-Fi adapter",
+   "limit": "4.75 V",
+   "note": ""
+  },
+  {
+   "verdict": "RISK",
+   "what": "on the Mac's battery, Mac port at 4.75 V",
+   "result": "4.44 V at HackRF",
+   "limit": "4.75 V design, 4.4 V USB minimum",
+   "note": "KrakenSDR and modem shed"
+  },
+  {
+   "verdict": "RISK",
+   "what": "on the Mac's battery, Mac port at 5.0 V",
+   "result": "4.71 V at HackRF",
+   "limit": "4.75 V design, 4.4 V USB minimum",
+   "note": "KrakenSDR and modem shed"
+  },
+  {
+   "verdict": "OK",
+   "what": "on the Mac's battery, Mac port at 5.25 V",
+   "result": "4.97 V at HackRF",
+   "limit": "4.75 V design, 4.4 V USB minimum",
+   "note": "KrakenSDR and modem shed"
+  },
+  {
+   "verdict": "OK",
+   "what": "charger pulled, Mac takes over within 150 us (fast role swap)",
+   "result": "5 V rail dips to 4.89 V",
+   "limit": "4.4 V",
+   "note": ""
+  },
+  {
+   "verdict": "FAULT",
+   "what": "charger pulled, no fast role swap",
+   "result": "5 V rail holds 7.5 ms, then every radio resets",
+   "limit": "660 ms gap",
+   "note": "riding through needs about 8 J of storage; whether the Mac's port does fast role swap must be tested"
+  },
+  {
+   "verdict": "OK",
+   "what": "240 W charger (48 V in, 28 V out)",
+   "result": "buck runs at 58 % duty",
+   "limit": "below 95 %",
+   "note": ""
+  },
+  {
+   "verdict": "FAULT",
+   "what": "140 W charger (28 V in, 28 V out)",
+   "result": "a buck cannot regulate this: 27.4 V at the Mac at best, 26.0 V with a low charger",
+   "limit": "26.6 V",
+   "note": "a buck only steps down; needs a buck-boost stage or a pass-through switch"
+  },
+  {
+   "verdict": "FAULT",
+   "what": "100 W charger (20 V in, 20 V out)",
+   "result": "a buck cannot regulate this: 19.4 V at the Mac at best, 18.4 V with a low charger",
+   "limit": "19.0 V",
+   "note": "a buck only steps down; needs a buck-boost stage or a pass-through switch"
+  },
+  {
+   "verdict": "FAULT",
+   "what": "65 W charger (20 V in, 20 V out)",
+   "result": "a buck cannot regulate this: 19.6 V at the Mac at best, 18.6 V with a low charger",
+   "limit": "19.0 V",
+   "note": "a buck only steps down; needs a buck-boost stage or a pass-through switch"
+  }
+ ],
+ "values": {
+  "board_voltage_charger": {
+   "KrakenSDR": 4.88198713,
+   "HackRF": 4.83574082,
+   "Airspy HF+ Discovery": 4.80411689,
+   "LTE + GNSS modem": 4.68199379,
+   "Proxmark3 RDV4": 4.79826978,
+   "LoRa node": 4.82001132,
+   "Wi-Fi adapter": 4.77736271,
+   "Flipper Zero": 4.81484255,
+   "BLE sniffer": 4.82788351
+  },
+  "harmonics_rail_v": {
+   "1": 0.00260624803206266,
+   "2": 0.001231877306298302,
+   "3": 0.0008883069185524035,
+   "4": 0.0006899194521066824,
+   "5": 0.0005271922428934548,
+   "6": 0.00037896424399803946,
+   "7": 0.00024289465762383775,
+   "8": 0.0001226641402777625,
+   "9": 2.3355545119398696e-05,
+   "10": 5.808831328218896e-05,
+   "11": 0.00011228985662582166,
+   "12": 0.00014320391448573096,
+   "13": 0.00015282054193187423,
+   "14": 0.00014443130284390893,
+   "15": 0.00012250399237966603,
+   "16": 9.185470910041567e-05,
+   "17": 5.757729442566074e-05,
+   "18": 2.5783889967776968e-05,
+   "19": 1.9308889028554223e-05,
+   "20": 3.94874486062539e-05,
+   "21": 5.600950193024086e-05,
+   "22": 6.500242001342852e-05,
+   "23": 6.649737662809638e-05,
+   "24": 6.134432752331172e-05,
+   "25": 5.11348562752472e-05
+  },
+  "harmonics_airspy_v": {
+   "1": 2.672465040883626e-05,
+   "2": 1.6260808114114078e-05,
+   "3": 1.534470988847717e-05,
+   "4": 1.5052792686892193e-05,
+   "5": 1.4128271979932819e-05,
+   "6": 1.2242690917955942e-05,
+   "7": 9.393227433041646e-06,
+   "8": 5.77745501578739e-06,
+   "9": 1.7393256626510125e-06,
+   "10": 2.382927730464079e-06,
+   "11": 6.045262165997854e-06,
+   "12": 8.924586172928557e-06,
+   "13": 1.0723019780165985e-05,
+   "14": 1.1293466508973114e-05,
+   "15": 1.0634388740122278e-05,
+   "16": 8.899161058981236e-06,
+   "17": 6.363099666835276e-06,
+   "18": 3.453067177732066e-06,
+   "19": 1.5418832504450786e-06,
+   "20": 3.4562493225895434e-06,
+   "21": 5.7558056685015145e-06,
+   "22": 7.412517399694849e-06,
+   "23": 8.239729796831452e-06,
+   "24": 8.207011744066807e-06,
+   "25": 7.3978007984979294e-06
+  },
+  "holdup_ms": 7.502730710000001
+ }
+}

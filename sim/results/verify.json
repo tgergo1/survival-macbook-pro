@@ -1,0 +1,98 @@
+{
+ "title": "Solver checks",
+ "tool": "textbook problems with known answers",
+ "findings": [
+  {
+   "verdict": "OK",
+   "what": "ngspice: RC charge after one time constant",
+   "result": "0.6321 V",
+   "limit": "0.6321 V, +-1 %",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "ngspice: buck inductor ripple",
+   "result": "2.594 A",
+   "limit": "2.425 A, +-10 %",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "field solver: two far-apart microstrips",
+   "result": "36.07 ohm",
+   "limit": "37.36 ohm, +-5 %",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "eye: matched, loss-free line keeps the full swing",
+   "result": "0.4002 V",
+   "limit": "0.4 V, +-5 %",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "scheduler: a flooded bus carries its capacity",
+   "result": "4.506e+07 B/s",
+   "limit": "4.506e+07 B/s, +-1 %",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "NEC2: half-wave dipole resistance",
+   "result": "78.75 ohm",
+   "limit": "73.1 ohm, +-8 %",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "NEC2: two dipoles 1 m apart against Friis",
+   "result": "-28.16 dB",
+   "limit": "-28.15 dB, +-2 %",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "ADS-B checksum on a real recorded message",
+   "result": "remainder 0",
+   "limit": "0",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "direction finder with perfect cables",
+   "result": "0.15 deg",
+   "limit": "0.3 deg (0.5 deg search grid)",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "LoRa SF7 works at its published -7.5 dB and fails 4.5 dB below",
+   "result": "0.0 % / 18 % symbol errors",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "heat model: heat out equals heat in",
+   "result": "33.07 W",
+   "limit": "33.07 W, +-2 %",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "CalculiX: simply supported plate under its own weight",
+   "result": "0.004344 mm",
+   "limit": "0.004357 mm, +-4 %",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "coil field at the centre of a square loop",
+   "result": "22.51 A/m",
+   "limit": "22.51 A/m, +-0 %",
+   "note": ""
+  }
+ ],
+ "values": {}
+}

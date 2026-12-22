@@ -1,0 +1,103 @@
+"""Every number the simulations need that is NOT in scripts/sled_config.py.
+
+Geometry and power budgets come from sled_config.py. Each value here says where it
+comes from: D = datasheet or maker's page, S = standard, T = typical for the part class
+(no part chosen yet), A = assumption. Change a value here and re-run sim/run_all.py.
+"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import sled_config as C  # noqa: E402,F401
+
+P = {}
+BASIS = {}
+
+
+def p(name, value, basis, why):
+    assert name not in P, name
+    P[name] = value
+    BASIS[name] = (basis, why)
+
+
+# ---------------------------------------------------------------- converters (no parts chosen in the design)
+p("buck5_f", 400e3, "T", "switching frequency of the 5 V buck, Hz")
+p("buck5_l", 4.7e-6, "T", "5 V buck inductor, H: usual value for a 7 x 7 x 3 mm part, the size drawn on the dock")
+p("buck5_dcr", 0.012, "T", "its winding resistance, ohm")
+p("buck5_isat", 9.0, "T", "its saturation current, A")
+p("buck5_cout", 200e-6, "T", "5 V output capacitance after DC-bias derating, F")
+p("buck5_rds", 0.012, "T", "switch on-resistance, ohm")
+p("buck28_f", 400e3, "T", "switching frequency of the 28 V buck, Hz")
+p("buck28_l", 10e-6, "T", "28 V buck inductor, H (10 x 10 x 4 mm part)")
+p("buck28_rpath", 0.045, "T", "28 V path at 100 % duty: switch, inductor, back-to-back output switches and sense resistor, ohm")
+p("cin48", 100e-6, "T", "bulk capacitance on the 48 V input, F")
+p("or_mohm", 0.015, "T", "ideal-diode OR plus load switch, ohm")
+p("loadswitch_ms", 1.0, "T", "soft-start time of a load switch, ms")
+p("board_cin", 100e-6, "A", "input capacitance of each board, F")
+p("cout_esl", 0.4e-9, "T", "stray inductance of the 5 V output capacitors in parallel, H")
+p("board_esr", 0.010, "T", "series resistance of each board's input capacitors, ohm")
+p("board_esl", 2.0e-9, "T", "their stray inductance, H")
+p("cable_ohm", 0.10, "S", "charger cable round trip at 5 A, ohm (USB-C allows 0.75 V at 5 A = 0.15)")
+p("pd_tol", 0.05, "S", "USB PD fixed-supply voltage tolerance")
+p("frs_us", 150e-6, "S", "fast role swap: new source must deliver within 150 us")
+p("no_frs_s", 0.66, "S", "without fast role swap: at least tSrcRecover (0.66 to 1.0 s) with no VBUS after a hard reset")
+p("uvlo_5v", 4.40, "S", "lowest input a bus-powered USB device must accept, V")
+p("mac_port_v", (4.75, 5.0, 5.25), "S", "Mac port VBUS while sourcing 5 V / 3 A: min, nominal, max")
+p("lte_burst_a", 2.0, "D", "EG25-G peak supply current at 3.8 V, GSM burst (hardware design V1.6 table 33)")
+p("lte_vbat_min", 3.3, "D", "EG25-G lowest supply voltage")
+p("lte_conv_eff", 0.90, "T", "modem carrier 5 V to 3.8 V converter efficiency")
+p("lte_conv_vin", 4.1, "T", "lowest input at which a buck can still make 3.8 V for the modem, V")
+p("lte_conv_c", 200e-6, "T", "capacitance at the modem's 5 V input, F")
+
+# ---------------------------------------------------------------- USB
+p("flex_er", 3.4, "T", "polyimide relative permittivity")
+p("flex_h", 0.050, "T", "signal layer to ground plane in a 0.15 mm two-layer flex, mm")
+p("flex_cu", 0.035, "D", "copper thickness, mm (sled_config FFC)")
+p("flex_cover", 0.025, "T", "coverlay over the signal layer, mm")
+p("hs_rate", 480e6, "S", "USB 2.0 high-speed bit rate")
+p("hs_swing", 0.400, "S", "high-speed driver differential amplitude, V")
+p("hs_eye", 0.150, "S", "receiver eye opening needed each way, V (USB 2.0 template 4 inner limit)")
+p("bulk_pkts", 11, "T", "512-byte bulk packets an xHCI host really fits in one 125 us microframe (13 is the USB limit)")
+p("rate_hackrf", 40e6, "D", "HackRF at 20 Msample/s, 8-bit I/Q, byte/s")
+p("rate_kraken", 24e6, "D", "KrakenSDR 5 x 2.4 Msample/s, 8-bit I/Q, byte/s")
+p("rate_airspy", 1.475e6 * 4, "D", "Airspy HF+ Discovery at its top rate, 1475 ksample/s, 16-bit I/Q, byte/s")
+p("rate_lte", 150e6 / 8, "D", "LTE Cat 4 peak download, byte/s")
+
+# ---------------------------------------------------------------- radios
+p("coax_db_m", {100: 1.1, 433: 2.4, 868: 3.4, 1090: 3.9, 1575: 4.8, 2450: 6.1, 5500: 9.6}, "T",
+  "1.13 mm micro-coax loss, dB/m by MHz")
+p("tx_dbm", {"LTE": 23.0, "GSM": 33.0, "LoRa": 22.0, "Wi-Fi": 20.0, "Flipper Sub-GHz": 12.0, "HackRF": 15.0}, "D",
+  "transmit power at each radio's port (EG25-G, SX1262, CC1101, HackRF FAQ; Wi-Fi typical)")
+p("rx_max_dbm", {"HackRF": -5.0, "Airspy HF+": 10.0, "KrakenSDR": 10.0}, "D",
+  "highest RF input before damage (HackRF FAQ, Airspy page; KrakenSDR: tuner absolute maximum, typical figure)")
+p("nf_db", {"HackRF": 11.0, "KrakenSDR": 4.5, "LoRa": 6.0, "Wi-Fi": 6.0, "BLE": 8.0, "GNSS": 3.0, "LTE": 6.0}, "T",
+  "receiver noise figure, dB")
+p("block_dbm", {"HackRF": -35.0, "KrakenSDR": -30.0, "Airspy HF+": -10.0, "GNSS": -40.0}, "T",
+  "out-of-band level at which each receiver starts to lose sensitivity, dBm at mid gain")
+p("lte_ext_m", 1.0, "D", "LTE antenna distance: 1 m of coax (sled_config ANTENNAS)")
+p("ble_max_dbm", 10.0, "D", "nRF52840 absolute maximum RF input")
+p("fr4_tand", 0.02, "T", "FR4 loss tangent")
+p("fr4_fill", 0.15, "A", "share of an element's stored energy inside its 0.8 mm FR4 board")
+p("airspy_mds_dbm", -140.0, "D", "Airspy HF+ Discovery smallest signal in 500 Hz")
+p("board_supply_rejection_db", 80.0, "A", "5 V input to antenna input of a de-cased receiver: regulator plus layout")
+p("copper_sigma", 5.8e7, "S", "copper conductivity, S/m")
+
+# ---------------------------------------------------------------- thermal
+p("k_al", 167.0, "S", "6061-T6 conductivity, W/mK")
+p("k_pad", 6.0, "T", "thermal pad conductivity, W/mK")
+p("k_hp", 8000.0, "T", "effective conductivity of a working heat pipe over its section, W/mK")
+p("hp_limit_w", 9.0, "A", "heat one 5 mm pipe flattened to 1.7 mm can carry lying flat, W (round 5 mm pipes: roughly 20 W)")
+p("h_out", 7.0, "T", "natural convection plus radiation from the anodised outside, W/m2K")
+p("k_air", 0.027, "S", "still air, W/mK")
+p("k_fr4", 12.0, "T", "in-plane conductivity of a 4-layer board, W/mK")
+p("mac_bottom", 38.0, "A", "temperature of the Mac's underside under load, C")
+p("ambient", 25.0, "A", "room temperature, C")
+
+# ---------------------------------------------------------------- mechanics
+p("E_al", 69e3, "S", "6061-T6 Young's modulus, MPa")
+p("yield_al", 240.0, "S", "6061-T6 minimum yield, MPa")
+p("E_pc", 2300.0, "S", "polycarbonate modulus, MPa")
+p("yield_pc", 60.0, "S", "polycarbonate yield, MPa")
+p("m2_a2_70_n", 2.07 * 450 , "S", "M2 A2-70 bolt: stress area 2.07 mm2 x 450 MPa yield, N")
+p("drop_g", 60.0, "A", "equivalent static load of a 10 cm bump on a desk, g")

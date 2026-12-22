@@ -1,0 +1,158 @@
+{
+ "title": "Heat",
+ "tool": "3-layer finite-volume model, 2.5 mm grid, about 42,000 cells",
+ "findings": [
+  {
+   "verdict": "RISK",
+   "what": "hottest point of the base plate, fan on",
+   "result": "54 C at 25 C room, average 44 C",
+   "limit": "50 C",
+   "note": "0.99 L/s of air"
+  },
+  {
+   "verdict": "OK",
+   "what": "5 V buck switches: board temperature under it",
+   "result": "93 C",
+   "limit": "110 C",
+   "note": "no pedestal: its heat has to cross air and the board"
+  },
+  {
+   "verdict": "OK",
+   "what": "5 V buck inductor: board temperature under it",
+   "result": "88 C",
+   "limit": "110 C",
+   "note": "no pedestal: its heat has to cross air and the board"
+  },
+  {
+   "verdict": "RISK",
+   "what": "Wi-Fi chip: board temperature under it",
+   "result": "85 C",
+   "limit": "85 C",
+   "note": "no pedestal: its heat has to cross air and the board"
+  },
+  {
+   "verdict": "OK",
+   "what": "28 V buck inductor: board temperature under it",
+   "result": "81 C",
+   "limit": "110 C",
+   "note": "no pedestal: its heat has to cross air and the board"
+  },
+  {
+   "verdict": "RISK",
+   "what": "KrakenSDR hub: board temperature under it",
+   "result": "73 C",
+   "limit": "85 C",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "spread between the five KrakenSDR tuners",
+   "result": "1.0 K at 46 C",
+   "limit": "3 K",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Heat pipe 1 (KrakenSDR bar): heat carried",
+   "result": "2.5 W",
+   "limit": "9 W (assumed)",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Heat pipe 2 (HackRF): heat carried",
+   "result": "2.1 W",
+   "limit": "9 W (assumed)",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Heat pipe 3 (LTE modem): heat carried",
+   "result": "2.5 W",
+   "limit": "9 W (assumed)",
+   "note": ""
+  },
+  {
+   "verdict": "INFO",
+   "what": "with pedestals added under the buck parts and the Wi-Fi chip",
+   "result": "28 V buck inductor 81 to 56 C, 5 V buck switches 93 to 56 C, Wi-Fi chip 85 to 47 C",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "RISK",
+   "what": "fan stopped, nothing shed",
+   "result": "plate 62 C, 5 V buck switches 101 C",
+   "limit": "65 C to touch",
+   "note": "the dock logic sheds boards before this (s06)"
+  },
+  {
+   "verdict": "INFO",
+   "what": "warm-up to 95 %",
+   "result": "19 min",
+   "limit": "",
+   "note": "calibrate the KrakenSDR after this"
+  },
+  {
+   "verdict": "RISK",
+   "what": "share of 48 plausible fan, airflow and contact combinations that stay within the limit",
+   "result": "0 %",
+   "limit": "90 %",
+   "note": "plate rise 26 to 35 K"
+  }
+ ],
+ "values": {
+  "chips": {
+   "KrakenSDR tuner 0": 45.10160439801139,
+   "KrakenSDR tuner 1": 45.771905028834894,
+   "KrakenSDR tuner 2": 46.10479407120004,
+   "KrakenSDR tuner 3": 45.99343796287151,
+   "KrakenSDR tuner 4": 45.8071825894319,
+   "KrakenSDR hub": 73.03624410063532,
+   "LTE modem": 51.49360713637818,
+   "HackRF processor": 43.065699405265136,
+   "HackRF radio chips": 41.3536769882859,
+   "Airspy radio": 54.13329131225461,
+   "Airspy processor": 54.34972603942699,
+   "Wi-Fi chip": 84.56630191947846,
+   "Proxmark3": 58.660679832461604,
+   "Flipper Zero": 46.91538673585709,
+   "LoRa node": 43.82613312633882,
+   "BLE sniffer": 43.74684878282092,
+   "USB hub chip": 54.863958844618416,
+   "Thunderbolt chip": 57.6391234018805,
+   "USB controller A": 70.2037348258948,
+   "USB controller B": 65.56160057758646,
+   "5 V buck inductor": 87.59905355295432,
+   "5 V buck switches": 92.98381815249193,
+   "28 V buck inductor": 80.95402756785258,
+   "28 V buck switches": 70.26291523861602
+  },
+  "chips_fixed": {
+   "KrakenSDR tuner 0": 45.1720421048553,
+   "KrakenSDR tuner 1": 45.84289474400892,
+   "KrakenSDR tuner 2": 46.17741165151151,
+   "KrakenSDR tuner 3": 46.06636068697513,
+   "KrakenSDR tuner 4": 45.88429481233055,
+   "KrakenSDR hub": 73.08840860558587,
+   "LTE modem": 51.78551392056329,
+   "HackRF processor": 43.15889012600157,
+   "HackRF radio chips": 41.458316752007406,
+   "Airspy radio": 54.201984227417064,
+   "Airspy processor": 54.42122510261691,
+   "Wi-Fi chip": 47.12934520923809,
+   "Proxmark3": 58.69322922858419,
+   "Flipper Zero": 46.961836915266574,
+   "LoRa node": 43.90217104120968,
+   "BLE sniffer": 43.842676486792925,
+   "USB hub chip": 54.94981892358675,
+   "Thunderbolt chip": 55.868290068904166,
+   "USB controller A": 66.71936406152537,
+   "USB controller B": 64.33294830275449,
+   "5 V buck inductor": 54.84983722798433,
+   "5 V buck switches": 56.42861079455644,
+   "28 V buck inductor": 56.284067579676396,
+   "28 V buck switches": 67.6400314156812
+  }
+ }
+}

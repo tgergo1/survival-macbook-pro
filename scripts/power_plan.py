@@ -26,6 +26,8 @@ def plan(charger_w, p=POWER, loads=POWER_W):
         for name in p["shed_order"]:
             if sum(loads.values()) <= budget:
                 break
+            if name not in loads:           # already switched off
+                continue
             shed.append(name)
             loads.pop(name)
         sled = sum(loads.values())

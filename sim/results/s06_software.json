@@ -1,0 +1,111 @@
+{
+ "title": "Software",
+ "tool": "dock control logic against a simulated plant; macOS support from the makers' pages (Airspy, KrakenRF, Quectel, ALFA), the others not looked up",
+ "findings": [
+  {
+   "verdict": "RISK",
+   "what": "switching boards and the Mac's share at the same moment (the README's wording)",
+   "result": "charger overdrawn in 9 of 120 random runs, up to 126 % of its rating",
+   "limit": "never",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "proposed order: shrink the Mac's share, wait, then add one board",
+   "result": "overdrawn in 0 of 240 runs",
+   "limit": "never",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "on the Mac's battery, drawing more than 15 W",
+   "result": "0 of 240 runs, longest 0 ms",
+   "limit": "never",
+   "note": "needs 10 % headroom on the Mac's port as well; without it (power_plan.py as it is) 27 of 120 runs overdraw it"
+  },
+  {
+   "verdict": "FAULT",
+   "what": "without a transmit lock, a neighbour transmits into the live HackRF",
+   "result": "27 of 60 runs",
+   "limit": "never",
+   "note": "nothing in the design prevents this today"
+  },
+  {
+   "verdict": "OK",
+   "what": "with the proposed transmit lock",
+   "result": "0 of 240 runs",
+   "limit": "never",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "fan fails at random",
+   "result": "plate peaks at 53 C in 32 runs, shedding boards",
+   "limit": "75 C",
+   "note": "lumped plate; s07 has the detailed map"
+  },
+  {
+   "verdict": "OK",
+   "what": "on macOS: HackRF tools, SoapySDR, GQRX",
+   "result": "native, through libusb",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "on macOS: Airspy HF+ library, SDR++",
+   "result": "native; the maker lists Mac",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "on macOS: Proxmark3 and Flipper Zero clients, LoRa node",
+   "result": "USB serial, driver built into macOS",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "on macOS: nRF52840 sniffer in Wireshark",
+   "result": "USB serial and a Python plug-in",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "RISK",
+   "what": "on macOS: KrakenSDR direction finding",
+   "result": "Linux only: the maker offers Raspberry Pi images, a VirtualBox image and Linux scripts",
+   "limit": "",
+   "note": "run it in a Linux virtual machine on the Mac"
+  },
+  {
+   "verdict": "RISK",
+   "what": "on macOS: LTE data",
+   "result": "no Quectel driver for macOS; works as a USB network card in ECM mode",
+   "limit": "",
+   "note": "set AT+QCFG=\"usbnet\",1 once from Linux"
+  },
+  {
+   "verdict": "FAULT",
+   "what": "on macOS: LTE modem's GNSS and AT port",
+   "result": "needs a vendor serial driver that does not exist for macOS, so the Mac cannot read the position",
+   "limit": "",
+   "note": "Linux virtual machine, or a USB-serial GNSS receiver"
+  },
+  {
+   "verdict": "FAULT",
+   "what": "on macOS: Wi-Fi adapter (MT7612U)",
+   "result": "ALFA's driver list ends at macOS 10.14, so none for a 2026 Mac",
+   "limit": "",
+   "note": "Linux virtual machine, where the driver is in the kernel"
+  }
+ ],
+ "values": {
+  "runs": {
+   "good": 240,
+   "naive": 120,
+   "nolock": 60
+  }
+ }
+}

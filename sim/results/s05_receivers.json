@@ -1,0 +1,97 @@
+{
+ "title": "Receivers and their software",
+ "tool": "synthetic signals into dump1090, rtl_433, multimon-ng, gpsdecode; NumPy signal chains",
+ "findings": [
+  {
+   "verdict": "OK",
+   "what": "HackRF \u2192 dump1090 (aircraft transponders)",
+   "result": "90 % of frames decoded at -84 dBm",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "INFO",
+   "what": "line-of-sight range for a 125 W transponder",
+   "result": "107 km",
+   "limit": "",
+   "note": "ANT500 whip taken as 0 dBi, 1.2 dB in the pigtail"
+  },
+  {
+   "verdict": "OK",
+   "what": "KrakenSDR channel \u2192 rtl_433 (433 MHz weather sensor)",
+   "result": "decodes from -110 dBm",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Airspy HF+ \u2192 multimon-ng (144.8 MHz APRS)",
+   "result": "decodes from -114 dBm",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "modem GNSS text \u2192 gpsd's decoder",
+   "result": "position decoded correctly",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "GPS satellite found at 31 dB-Hz (no amplifier)",
+   "result": "17 % in 10 ms, 100 % in 0.1 s, 100 % in 0.4 s of listening",
+   "limit": "90 %",
+   "note": "open sky; slower start than a normal receiver"
+  },
+  {
+   "verdict": "OK",
+   "what": "KrakenSDR bearing error with pigtails matched to 0.5 mm, 868 MHz",
+   "result": "0.2 deg rms",
+   "limit": "1.5 deg",
+   "note": ""
+  },
+  {
+   "verdict": "RISK",
+   "what": "same with ordinary cut-to-length cables (5 mm)",
+   "result": "2.0 deg at 868 MHz, 3.9 deg at 1.7 GHz",
+   "limit": "1.5 deg",
+   "note": "the KrakenSDR's own calibration cannot see the pigtails or the harness, so order both as a matched set"
+  },
+  {
+   "verdict": "OK",
+   "what": "LoRa sensitivity, SF7 / SF12",
+   "result": "-126 / -139 dBm",
+   "limit": "",
+   "note": "about 1.0 km to a 14 dBm node in a built-up area (path-loss exponent 3.5)"
+  }
+ ],
+ "values": {
+  "doa": {
+   "433": [
+    0.14466490801038503,
+    0.18189211811048397,
+    0.24808868728808373,
+    0.4298019862245127,
+    0.9914635980593871,
+    1.995401758709314
+   ],
+   "868": [
+    0.14466490801038503,
+    0.24808868728808373,
+    0.43262654340891155,
+    0.8289239945079869,
+    2.006609236535573,
+    4.017012041486284
+   ],
+   "1700": [
+    0.14466490801038503,
+    0.4148063760885212,
+    0.7996957734540133,
+    1.600256386505473,
+    3.9272060602658256,
+    21.84130653010183
+   ]
+  }
+ }
+}

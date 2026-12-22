@@ -1,0 +1,147 @@
+{
+ "title": "USB signals and data rates",
+ "tool": "finite-difference field solver, transmission-line eye, packet scheduler",
+ "findings": [
+  {
+   "verdict": "RISK",
+   "what": "data pair impedance (0.3 mm traces, 50 um over ground)",
+   "result": "44 ohm",
+   "limit": "90 ohm +-15 %",
+   "note": "misses the USB specification, though the eye below still opens"
+  },
+  {
+   "verdict": "INFO",
+   "what": "trace width that gives 90 ohm on this flex",
+   "result": "0.09 mm",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "worst 480 Mbit/s eye as drawn",
+   "result": "262 mV at the end of Dock -> HackRF (274 mm)",
+   "limit": "150 mV",
+   "note": "with a 90 ohm pair: 342 mV; the margin also has to cover the board's own traces and noise"
+  },
+  {
+   "verdict": "OK",
+   "what": "HackRF alone on its bus at 20 Msample/s",
+   "result": "40.0 MB/s delivered, 0.00 % lost",
+   "limit": "no loss",
+   "note": "32 kB on-board buffer, host pauses of 0.3 ms"
+  },
+  {
+   "verdict": "OK",
+   "what": "KrakenSDR on its bus, 5 x 2.4 Msample/s",
+   "result": "24.0 MB/s, 0.00 % lost",
+   "limit": "no loss",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Airspy on the shared hub while Wi-Fi and LTE run flat out",
+   "result": "0.00 % lost",
+   "limit": "no loss",
+   "note": "LTE gets 150 of 150 Mbit/s, Wi-Fi 153 Mbit/s"
+  },
+  {
+   "verdict": "INFO",
+   "what": "if HackRF and KrakenSDR shared one bus",
+   "result": "HackRF would lose 44 %, KrakenSDR 6 %",
+   "limit": "",
+   "note": "so the two extra controllers on the dock are needed"
+  }
+ ],
+ "values": {
+  "z_diff": 43.81169765017743,
+  "eyes_v": {
+   "Dock -> KrakenSDR": [
+    102.5,
+    0.3582750990473018,
+    0.3834708119125389
+   ],
+   "Dock -> HackRF": [
+    274.5,
+    0.26160573823840894,
+    0.34166205737368743
+   ],
+   "Dock -> USB hub": [
+    216.0,
+    0.27081713146603653,
+    0.35513908653799225
+   ],
+   "Hub -> Airspy HF+": [
+    39.0,
+    0.39446348136952003,
+    0.3960986170033113
+   ],
+   "Hub -> LTE modem": [
+    175.0,
+    0.28094578514650786,
+    0.3658137742171508
+   ],
+   "Hub -> Proxmark3": [
+    80.0,
+    0.36700164187063666,
+    0.3881017136587934
+   ],
+   "Hub -> LoRa": [
+    115.0,
+    0.3658178662988132,
+    0.38321468638353623
+   ],
+   "Hub -> Wi-Fi": [
+    40.0,
+    0.39444043075131535,
+    0.3961863230041291
+   ],
+   "Hub -> Flipper Zero": [
+    115.0,
+    0.3658178662988132,
+    0.38321468638353623
+   ],
+   "Hub -> BLE dongle": [
+    20.0,
+    0.3990541975604402,
+    0.3993087156968905
+   ]
+  },
+  "shared_bus": {
+   "Airspy HF+": [
+    5899776.0,
+    0.0,
+    2714.5
+   ],
+   "LTE modem": [
+    18749696.0,
+    0.0,
+    10435.75
+   ],
+   "Wi-Fi": [
+    19084288.0,
+    0.6813994666666666,
+    65536
+   ],
+   "Proxmark3": [
+    800000.0,
+    0.0,
+    808.0
+   ],
+   "Flipper Zero": [
+    299776.0,
+    0.0,
+    606.5
+   ],
+   "BLE sniffer": [
+    99840.0,
+    0.0,
+    543.5
+   ],
+   "LoRa": [
+    9984.0,
+    0.0,
+    513.0
+   ]
+  }
+ }
+}
