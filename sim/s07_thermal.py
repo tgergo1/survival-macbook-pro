@@ -28,7 +28,7 @@ def heat_sources():
     s += [("KrakenSDR", 87, 150, 9, 9, 1.0, .14 * k, "KrakenSDR hub")]
     s += [("LTE", 80, 85, 29, 32, 2.4, W["LTE + GNSS modem (est., LTE active)"], "LTE modem")]
     s += [("HackRF", 205, 169, 14, 14, 1.9, .5 * W["HackRF (RX)"], "HackRF processor"), ("HackRF", 242, 178, 16, 16, 2.1, .5 * W["HackRF (RX)"], "HackRF radio chips")]
-    s += [("Airspy", 202, 87, 26, 24, 2.0, .6 * W["Airspy HF+ Discovery"], "Airspy radio"), ("Airspy", 222, 80, 14, 14, 1.4, .4 * W["Airspy HF+ Discovery"], "Airspy processor")]
+    s += [("Airspy", 203, 90, 26, 24, 2.0, .6 * W["Airspy HF+ Discovery"], "Airspy radio"), ("Airspy", 220, 77.5, 14, 14, 0.0, .4 * W["Airspy HF+ Discovery"], "Airspy processor")]
     s += [("Wi-Fi", 270, 92, 8, 8, .9, W["Wi-Fi adapter"], "Wi-Fi chip"), ("Proxmark3", 210, 50, 14, 8, 1.4, W["Proxmark3 RDV4"], "Proxmark3")]
     s += [("Flipper", 296, 36, 10, 10, 1.0, W["Flipper Zero"], "Flipper Zero"), ("LoRa", 318, 155, 20, 14, 2.0, W["LoRa node (RX)"], "LoRa node"), ("BLE", 316, 128.6, 7, 7, .9, W["BLE sniffer"], "BLE sniffer")]
     s += [("USB 2.0 hub", 205, 124, 7, 7, .9, .5, "USB hub chip")]

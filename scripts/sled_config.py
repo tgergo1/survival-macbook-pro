@@ -181,49 +181,51 @@ KRAKEN_CLAMPS = [(5.4, 135.0), (5.4, 165.0), (5.4, 200.0), (172.4, 135.0), (172.
 CLAMP = dict(t=0.8, w=6.0, bite=1.6, slot=1.5)      # plate thickness, width, overlap on the board, +- slot travel
 KRAKEN_UFL_Y = 213.0
 
-# chips/cans: (cx, cy, w, d, h) hanging below the PCB; ufl: connector names -> (x, y)
+# chips/cans: (cx, cy, w, d, h) hanging below the PCB; back_chips: the same, standing on its back; ufl: connector names -> (x, y)
 BOARDS = [
-    dict(name="KrakenSDR (bare board, edge-clamped)", rect=KRAKEN_RECT, mat="pcb_black", holes=[], retermination=True,
+    dict(name="KrakenSDR (bare board, edge-clamped)", art=("KrakenSDR", "5 x R820T2 + RTL2832U"), density=0.5, rect=KRAKEN_RECT, mat="pcb_black", holes=[], retermination=True,
          chips=[(87, 150, 9, 9, 1.0), (40, 140, 6, 6, 1.0), (140, 140, 5, 5, 1.0)],
          cans=[(x, 203, 21, 19, 3.4) for x in KX],
          ufl={f"Kraken CH{i}": (x, KRAKEN_UFL_Y) for i, x in enumerate(KX)}),
     # The third chip is the coil of a filter in the Airspy's 5 V: it keeps the converters' ripple out of the HF receiver.
-    dict(name="USB 2.0 hub (low-rate devices)", rect=(175, 114, 288, 134), holes=[(177.6, 117), (272, 117), (186, 131), (258, 131)],
+    dict(name="USB 2.0 hub (low-rate devices)", art=("USB 2.0 HUB", "7 ports"), rect=(175, 114, 288, 134), holes=[(177.6, 117), (272, 117), (186, 131), (258, 131)],
          chips=[(205, 124, 7, 7, 0.9), (255, 124, 5, 5, 0.9), (194, 124, 4, 4, 1.8)]),
     # LTE + GNSS modem: Quectel EG25-G, a 29 x 32 x 2.4 mm solder-down LTE Cat 4 module (USB 2.0) on a
     # small carrier of our own, with a 2-port USB hub and a USB-serial bridge on the modem's main UART:
     # macOS has a driver for the bridge but none for the modem's own ports. It replaces the Flipper One, which is 40 mm thick and cannot go inside.
-    dict(name="LTE + GNSS modem (EG25-G carrier)", rect=(60, 62, 110, 106), mat="pcb_purple",
-         chips=[(80, 85, 29, 32, 2.4), (103, 79, 4, 4, 0.9), (103, 87, 4, 4, 0.9)], ufl={"LTE": (100, 68), "GNSS": (100, 98)}),
+    dict(name="LTE + GNSS modem (EG25-G carrier)", art=("LTE + GNSS", "carrier for EG25-G"), rect=(60, 62, 110, 106), mat="pcb_purple",
+         cans=[(80, 85, 29, 32, 2.4)], chips=[(103, 79, 4, 4, 0.9), (103, 87, 4, 4, 0.9)], ufl={"LTE": (100, 68), "GNSS": (100, 98)}),
     # Airspy HF+ Discovery: board measured from RigPix's inside photos, scaled by the
     # ATSAM3U1C's 14 x 14 mm LQFP-100 body: about 58 x 42 mm, four ~3.2 mm corner holes
     # ~4.5 mm in, SMA on a short edge (fits the published 60 x 45 x 10 mm case).
-    dict(name="Airspy HF+ Discovery (bare)", rect=(181, 64, 239, 106), hole_washer=True, retermination=True,
+    # Parts on both sides, as in the photos: the L-shaped shield can faces down, the processor sits on the back.
+    dict(name="Airspy HF+ Discovery (bare)", art=("AIRSPY HF+", "Discovery"), rect=(181, 64, 239, 106), mask="green_bright", hole_washer=True, retermination=True,
          holes=[(185.5, 68.5), (234.5, 68.5), (185.5, 101.5), (234.5, 101.5)],
-         chips=[(222, 80, 14, 14, 1.4)], cans=[(202, 87, 26, 24, 2.0)], ufl={"Airspy HF+": (189, 85)}),
-    dict(name="Wi-Fi adapter (bare)", rect=(240, 80, 310, 105),
+         cans=[(205, 97, 30, 13, 2.0), (199, 83, 18, 15.1, 2.0)], back_chips=[(220, 77.5, 14, 14, 1.6)], ufl={"Airspy HF+": (189, 85)}),
+    dict(name="Wi-Fi adapter (bare)", art=("Wi-Fi 2x2", "MT7612U"), rect=(240, 80, 310, 105),
          chips=[(270, 92, 8, 8, 0.9)], ufl={"Wi-Fi A": (285, 98), "Wi-Fi B": (300, 103)}),
     # Proxmark3 RDV4: 87 x 54 mm board (Lab401 spec)
-    dict(name="Proxmark3 RDV4 (bare)", rect=(180, 6, 266, 60), mat="pcb_black", holes=[(183, 9), (263, 9), (185.75, 57.6), (263, 57)],
-         chips=[(210, 50, 14, 8, 1.4), (245, 50, 8, 8, 1.0)]),
-    dict(name="Flipper Zero (bare-board bay)", rect=(269, 18, BOARD_MAX_X, 54), holes=[(272, 24.5), (333, 24.5), (272, 48), (333, 48)], retermination=True,
-         chips=[(296, 36, 10, 10, 1.0), (326, 36, 6, 6, 1.0)], ufl={"Flipper Zero Sub-GHz": (277, 37)}),
+    dict(name="Proxmark3 RDV4 (bare)", art=("proxmark3", "RDV4"), rect=(180, 6, 266, 60), mat="pcb_black", holes=[(183, 9), (263, 9), (185.75, 57.6), (263, 57)],
+         chips=[(210, 48, 14, 14, 1.2), (241, 48, 10, 10, 1.4)]),
+    dict(name="Flipper Zero (bare-board bay)", art=("FLIPPER ZERO", "bare board"), rect=(269, 18, BOARD_MAX_X, 54), holes=[(272, 24.5), (333, 24.5), (272, 48), (333, 48)], retermination=True,
+         chips=[(300, 38, 8, 8, 1.0), (322, 36, 4, 4, 0.9)], ufl={"Flipper Zero Sub-GHz": (277, 37)}),
     # BLE sniffer: Nordic nRF52840 Dongle (PCA10059), 46 x 15.24 mm; no mounting holes, held by a
     # VHB pad on its pocket wall. Its PCB antenna needs re-working to a pigtail inside the shielded sled.
-    dict(name="BLE sniffer nRF52840 Dongle (PCA10059)", rect=(290, 121, BOARD_MAX_X, 136.24), holes=[],
+    dict(name="BLE sniffer nRF52840 Dongle (PCA10059)", art=("nRF52840 Dongle", "PCA10059"), rect=(290, 121, BOARD_MAX_X, 136.24), holes=[],
          retermination=True,
          chips=[(316, 128.6, 7, 7, 0.9)], ufl={"BLE": (292, 128.6)}),
-    # LoRa: RAKwireless RAK4631 core (nRF52840 + SX1262, 20 x 30 mm) on a RAK19003 mini base (35 x 30 mm)
-    dict(name="LoRa node RAK4631 on RAK19003", rect=(301, 140, BOARD_MAX_X, 170),
+    # LoRa: RAKwireless RAK4630 module (nRF52840 + SX1262, 15 x 23 x 3 mm) on a RAK19003-size board (35 x 30 mm).
+    # As sold, the module sits on a RAK4631 core board that plugs into the base: that stack is too tall for the pocket.
+    dict(name="LoRa node RAK4631 on RAK19003", art=("RAK19003", "WisBlock Mini Base"), rect=(301, 140, BOARD_MAX_X, 170),
          retermination=True,
-         chips=[(318, 155, 20, 14, 2.0)], ufl={"LoRa": (309, 157)}),
+         cans=[(318, 155, 23, 15, 3.0)], ufl={"LoRa": (309, 157)}),
     # Dock board: Thunderbolt device controller with PCIe out to two extra xHCI
     # controllers, so the HackRF and the KrakenSDR each get their own USB 2.0
     # root (480 Mbit/s each), plus the single-cable power path (see POWER). Two
     # four-switch buck-boost converters (TI LM5177) make the sled's 5.2 V rail and
     # the Mac's 5 to 28 V, so either can come from any charger voltage. All the hot
     # parts stand in one row over heat pipe 4.
-    dict(name="Dock board (TB controller, 2x xHCI, power path)", rect=(4, 16.5, 131.5, 56.5),
+    dict(name="Dock board (TB controller, 2x xHCI, power path)", art=("DOCK", "TB + 2x xHCI + PD 3.1"), rect=(4, 16.5, 131.5, 56.5),
          holes=[(11, 19.5), (128.5, 19.5), (11, 54.5), (128.5, 53.5)],
          chips=[(15, 26, 4, 4, 0.9),               # TPS26750: PD 3.1 EPR sink (input, up to 48 V)
                 (15, 40, 4, 4, 0.9),               # TPS26750: PD 3.1 EPR source, dual role (Mac port)
@@ -231,7 +233,7 @@ BOARDS = [
                 (47, 31, 10, 10, 3.0),             # 5.2 V converter: inductor
                 (62, 31, 8.5, 7.5, 1.0),           # Mac converter: four 3.3 mm MOSFETs
                 (75, 31, 10, 10, 3.0),             # Mac converter: inductor
-                (92, 31, 12, 12, 1.2),             # Thunderbolt controller
+                (92, 31, 10.7, 10.7, 1.2),         # Thunderbolt controller (Intel JHL7440, 10.7 mm square)
                 (107, 31, 7, 7, 0.9), (118, 31, 7, 7, 0.9),              # two xHCI controllers
                 (38, 47.5, 9.7, 6.4, 1.2), (66, 47.5, 9.7, 6.4, 1.2),    # LM5177 controllers
                 (24, 47.5, 4, 4, 1.0),             # ideal-diode OR: charger, hold-up store or Mac, highest wins
@@ -241,14 +243,14 @@ BOARDS = [
     # Hold-up store: eight 4 F cells, two strings of four in parallel (2 F at 10 V), keep the 5.2 V rail
     # up while the Mac takes over from a charger that was pulled out. The cells lie in two windows of
     # the board, in shallow troughs in the base plate.
-    dict(name="Hold-up board (8 supercapacitors)", rect=(17, 57.2, 59, 120.5), holes=[(19.6, 87), (56, 87), (19.6, 117.8), (56, 117.8)],
+    dict(name="Hold-up board (8 supercapacitors)", art=("HOLD-UP", "2 F / 10 V"), rect=(17, 57.2, 59, 120.5), holes=[(19.6, 87), (56, 87), (19.6, 117.8), (56, 117.8)],
          windows=[(19.9, 59.2, 55.5, 80.2), (19.9, 94.1, 55.5, 115.1)],
          chips=[(29, 87, 4, 4, 0.9), (38, 87, 5, 5, 2.0), (47, 87, 3, 3, 0.9)]),     # 10 V charger, its inductor, cell balancer
     # HackRF input guard, in the HackRF's own pigtail. Receive path: a limiter (Skyworks SKY16602), and a
     # detector (ADL5904, 12 ns) that opens the two RF switches (HMC849A) when more than GUARD["trip_dbm"]
     # arrives. Transmit path: the switches bypass the limiter, on the dock's command. It runs off the
     # HackRF's antenna-port supply. How well an unpowered HMC849A isolates is not in its data sheet: measure it.
-    dict(name="HackRF input guard", rect=(268.5, 55.5, 294, 67.5), holes=[],
+    dict(name="HackRF input guard", art=("RF GUARD", "-6 dBm"), rect=(268.5, 55.5, 294, 67.5), holes=[],
          chips=[(277, 60.5, 4, 4, 0.9), (281.2, 58.6, 2.3, 2.3, 0.8), (281.2, 63.4, 3, 3, 0.8), (285.4, 60.5, 4, 4, 0.9)],
          ufl={"Guard radio": (272.5, 60.3), "HackRF": (290.0, 62.5)}),
 ]
@@ -334,7 +336,7 @@ BLADE_FEEDS = {
     "Wi-Fi B": (57.5, 327.25),
     "BLE": (70.5, 326.0),
     "Wi-Fi A": (75.0, 324.75),
-    "GNSS": (79.5, 323.5),
+    "GNSS": (88.2, 323.5),              # between the Airspy's processor and its USB connector
     "LoRa": (127.5, 322.25),
 }
 # Elements on the blade's element board, one above the other in a single column:
@@ -419,6 +421,15 @@ MAC_PORTS = [
     ("Thunderbolt 4 R", "R", 193.8, (8.9, 3.2), (12.2, 6.5)),
     ("SDXC", "R", 169.2, (24.0, 2.2), (24.0, 2.1)),
 ]
+# Keyboard, trackpad and display. Apple publishes the key count (78, ANSI) and the panel (3456 x 2234 pixels at
+# 254 per inch). An owner measured the trackpad as half a millimetre short of 160 and one short of 100 mm
+# (forums.macrumors.com, thread 2327176). The rest is an estimate: 19 mm key pitch (the full-size standard;
+# 14.5 keys then fill the width between the speakers), the notch (185 x 32 points at 2 pixels each, from memory
+# of macOS's own figures) and every position on the deck.
+MAC_KEYBOARD = dict(pitch=19.0, row=18.9, gap=2.6, units=14.5, y0=118.0, depth=1.3, proud=0.15, r=1.5)   # y0: front edge of the well
+MAC_TRACKPAD = dict(w=159.5, d=99.0, y0=9.0, r=7.0)
+MAC_DISPLAY = dict(w=3456 / 254 * 25.4, h=2234 / 254 * 25.4, top=5.0, r_top=4.0, notch=(37.0, 6.4), glass_rim=1.1, chin=8.0)
+MAC_THUMB = dict(w=62.0, depth=2.4, h=1.5)          # finger scoop in the front edge (estimate)
 MAC_PORT_CZ = 8.4                 # measured: port centres above the Mac's bottom face
 MAC_PLUG_LEN = 40.0               # plug + strain relief sticking out of the side
 # Lid swing (estimate): when open, the display's lower edge drops behind the
@@ -574,11 +585,11 @@ FFC_ROUTES = [   # name, plan polyline (upstream ... downstream connector), 5 V 
     ("Dock -> KrakenSDR", [(25, 25.5), (25, 128)], 8, ["KrakenSDR (5 tuners, onboard hub)"], None),
     ("Dock -> HackRF", [(45, 25.5), (45, 157), (188, 157)], 4, ["HackRF (RX)"], None),
     ("Dock -> USB hub", [(65, 25.5), (65, 109), (190, 109), (190, 116.5)], 8, _HUB, None),
-    ("Hub -> Airspy HF+", [(199.5, 128), (199.5, 89)], 2, ["Airspy HF+ Discovery"], "Dock -> USB hub"),
+    ("Hub -> Airspy HF+", [(199.5, 128), (199.5, 98)], 2, ["Airspy HF+ Discovery"], "Dock -> USB hub"),
     ("Hub -> LTE modem", [(212, 128), (212, 75), (90, 75)], 6, ["LTE + GNSS modem (est., LTE active)"], "Dock -> USB hub"),
     ("Hub -> Proxmark3", [(221, 128), (221, 48)], 2, ["Proxmark3 RDV4"], "Dock -> USB hub"),
     ("Hub -> LoRa", [(233, 128), (233, 165), (311, 165)], 2, ["LoRa node (RX)"], "Dock -> USB hub"),
-    ("Hub -> Wi-Fi", [(250, 128), (250, 88)], 2, ["Wi-Fi adapter"], "Dock -> USB hub"),
+    ("Hub -> Wi-Fi", [(250, 128), (250, 98)], 2, ["Wi-Fi adapter"], "Dock -> USB hub"),
     ("Hub -> Flipper Zero", [(267, 128), (267, 36), (290, 36)], 2, ["Flipper Zero"], "Dock -> USB hub"),
     ("Hub -> BLE dongle", [(280, 128), (300, 128)], 2, ["BLE sniffer"], "Dock -> USB hub"),
 ]

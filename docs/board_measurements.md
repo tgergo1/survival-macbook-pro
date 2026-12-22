@@ -26,7 +26,8 @@ Source: [RigPix](https://rigpix.com/miscrx/airspy_hfplusdiscovery.htm) inside ph
 | Board | about 58 × 42 mm | 58 × 42 mm (fits Airspy's published 60 × 45 × 10 mm case) |
 | Mounting holes | 4 corner holes, about 3.2 mm, about 4.5 mm in | M2 with DIN 433 washers |
 | SMA | on a short edge | MHF4 receptacle near that edge |
-| RF section | one large shield can | 26 × 24 mm can |
+| RF section | one L-shaped shield can, about 30 × 28 mm | the same, facing down |
+| Processor | ATSAM3U1C, on the other side from the can | on the back of the board, 1.6 mm tall in the 2.7 mm under the top plate |
 
 ## Wi-Fi adapter
 

@@ -149,7 +149,7 @@ def collect(cnames, pred=lambda o: True):
     out = []
     for cname in cnames:
         for ob in bpy.data.collections[cname].all_objects:
-            if ob.type in {"MESH", "CURVE"} and pred(ob):
+            if ob.type in {"MESH", "CURVE"} and pred(ob) and not ob.get("cosmetic"):
                 v, t = world_verts_tris(ob)
                 if t:
                     out.append(Part(ob))
@@ -690,6 +690,25 @@ for prefix, need in SCREWED.items():
             fail(f"{p.name} is held by {n} screw(s), needs {need}")
 print(f"16. attachment: {len(parts) - len(rest)} of {len(parts)} parts connected to the base plate, {len(SCREWED)} screw rules, "
       f"{len(JOINTS)} bonded or soldered joints")
+
+# 18: parts that are only there for looks (detail.py) touch nothing they are not soldered to
+looks_ = [ob for ob in bpy.data.objects if ob.get("cosmetic") and ob.type == "MESH"]
+solid = [p for p in parts if p.coll in ("Sled chassis", "Thermal", "Fasteners", "RF pigtails", "USB wiring", "Top plate")]
+for ob in looks_:
+    me, mw = ob.data, ob.matrix_world
+    vs = [mw @ v.co for v in me.vertices]
+    if not vs:
+        fail(f"{ob.name} is empty")
+        continue
+    lo, hi = bounds(vs)
+    tree = BVHTree.FromPolygons(vs, [tuple(f.vertices) for f in me.polygons])
+    board_part = ob.parent is not None
+    for p in solid if board_part else ():
+        if any(p.lo[i] > hi[i] or lo[i] > p.hi[i] for i in range(3)):
+            continue
+        if tree.overlap(p.bvh):
+            fail(f"small part: {ob.name} touches {p.name}")
+print(f"18. looks-only parts: {len(looks_)} objects clear of {len(solid)} solid parts")
 
 if failures:
     print(f"\n{len(failures)} check(s) failed")

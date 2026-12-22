@@ -1,7 +1,7 @@
 """Render a view of model/osint_sled.blend with Cycles (GPU when available).
 
 usage: blender -b --factory-startup --python scripts/render_views.py -- <view> <draft|final>
-views: hero | hero_left | antennas | antennas_stowed | insert | wiring | exploded | layout | thermal | cooling | power | latch | rear_stop | sma | hinge | underside | fasteners | reference
+views: hero | hero_left | antennas | antennas_stowed | insert | wiring | exploded | layout | thermal | cooling | power | latch | rear_stop | sma | hinge | underside | fasteners | boards | reference
 
 The studio HDRI (Poly Haven, CC0) is downloaded to build/hdri on first use.
 Set EXPO to override the exposure."""
@@ -15,12 +15,13 @@ import bpy  # must be imported before mathutils
 import mathutils
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sled_config import D, LANES, MAC_Z, W, Z_SMA  # noqa: E402
+import looks  # noqa: E402
+from geom import rbox  # noqa: E402
+from sled_config import D, FOOT_H, LANES, MAC_Z, W, Z_SMA  # noqa: E402
 
-VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed", "insert", "wiring", "exploded", "layout", "thermal", "cooling", "power", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "reference")
+VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed", "insert", "wiring", "exploded", "layout", "thermal", "cooling", "power", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "boards", "reference")
+MAC_VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed")       # the studio turned so the display mirrors its dark side
 ROOT = Path(__file__).resolve().parents[1]
-HDRI = ROOT / "build/hdri/studio_small_09_2k.hdr"
-HDRI_URL = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_09_2k.hdr"
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[-2:]
 view, quality = args[0], args[1]
 if view not in VIEWS or quality not in ("draft", "final"):
@@ -77,29 +78,55 @@ def camera(loc, target, lens=50, ortho=None, fstop=None):
     scene.camera = cam
 
 
-# ---------------------------------------------------------------- environment: studio HDRI + softboxes
-if not HDRI.exists():
-    HDRI.parent.mkdir(parents=True, exist_ok=True)
-    print("downloading", HDRI_URL)
-    urllib.request.urlretrieve(HDRI_URL, HDRI)
+# ---------------------------------------------------------------- environment: studio HDRI, softboxes, oak table
+def fetch(url, path):
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        print("downloading", url)
+        part = path.with_suffix(".part")
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (sled render script)"})
+        with urllib.request.urlopen(req) as r:
+            part.write_bytes(r.read())
+        part.rename(path)
+    return path
+
+
+EXPOSURE = {"cooling": 0.3, "thermal": 0.3, "layout": 1.2, "boards": 1.0, "rear_stop": 1.5, "hinge": 0.5, "power": 0.7, "exploded": 1.0, "underside": 0.2}
+HDRI = os.environ.get("HDRI", "studio_small_09")
 nt = scene.world.node_tree
 bg = next(n for n in nt.nodes if n.type == "BACKGROUND")
 env = nt.nodes.new("ShaderNodeTexEnvironment")
-env.image = bpy.data.images.load(str(HDRI))
+env.image = bpy.data.images.load(str(fetch(f"https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/{HDRI}_4k.hdr", ROOT / f"build/hdri/{HDRI}_4k.hdr")))
 mapping = nt.nodes.new("ShaderNodeMapping")
 coord = nt.nodes.new("ShaderNodeTexCoord")
-mapping.inputs["Rotation"].default_value = (0, 0, float(os.environ.get("HDRI_ROT", "1.9")))
+mapping.inputs["Rotation"].default_value = (0, 0, float(os.environ.get("HDRI_ROT", "3.4" if view in MAC_VIEWS else "1.9")))
 nt.links.new(coord.outputs["Generated"], mapping.inputs["Vector"])
 nt.links.new(mapping.outputs["Vector"], env.inputs["Vector"])
 nt.links.new(env.outputs["Color"], bg.inputs["Color"])
-bg.inputs["Strength"].default_value = 0.9
-for name, e in (("Key light", 60), ("Fill light", 18), ("Rim light", 70)):
-    bpy.data.objects[name].data.energy = e
-# seamless studio floor
-fl = bpy.data.materials["Floor"]
-p = next(n for n in fl.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-p.inputs["Base Color"].default_value = (0.42, 0.43, 0.44, 1)
-p.inputs["Roughness"].default_value = 0.45
+bg.inputs["Strength"].default_value = float(os.environ.get("ENV", "0.35"))
+LIGHTS = {"Key light": 9.0, "Fill light": 2.5, "Rim light": 9.0}
+for name, e in LIGHTS.items():
+    lt = bpy.data.objects[name].data
+    lt.energy, lt.shape = e, "RECTANGLE"
+    lt.size, lt.size_y = (1.1, 0.45) if name != "Fill light" else (1.0, 1.0)
+
+
+def lights(k):
+    for n in LIGHTS:
+        bpy.data.objects[n].data.energy *= k
+
+
+lights(float(os.environ.get("LK", "0.1")))
+
+
+TABLE, TABLE_MM = os.environ.get("TABLE", "mocha_oak_veneer"), float(os.environ.get("TABLE_MM", "1000"))
+for kind in ("diff", "rough", "nor_gl"):
+    fetch(f"https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/{TABLE}/{TABLE}_{kind}_4k.jpg", ROOT / f"build/table/{TABLE}_{kind}_4k.jpg")
+floor = bpy.data.objects["Floor"]
+floor.hide_render = True
+# a table 1.8 x 0.9 m with an eased edge
+table = rbox("Table", -720, -330, -34, 1080, 570, 0, looks.wood(ROOT / "build/table", TABLE, TABLE_MM), col("Stage"), r=6, bevel=2)
+table.location.z = -FOOT_H * MM
 
 hide("Reference - real assets")
 hide("Keep-out envelopes")
@@ -115,9 +142,9 @@ def blade(deg):
 blade(90)                      # folded is how it travels and how most views show it
 
 if view == "hero":
-    camera((520, -300, 165), (225, 95, 22), lens=45, fstop=5.6)
+    camera((700, -570, 330), (196, 160, 88), lens=52, fstop=11)
 elif view == "hero_left":
-    camera((-230, -150, 120), (40, 90, 14), lens=50, fstop=5.6)
+    camera((-300, -215, 175), (52, 92, 22), lens=52, fstop=14)
 elif view == "insert":
     # the Mac lifted off: its four stud screws line up with the holes in the top plate
     hide("External cables")
@@ -125,7 +152,7 @@ elif view == "insert":
     hide_screws("bridge")
     move(col("MacBook Pro 16").objects, dz=38)
     bpy.data.objects["Lid hinge"].rotation_euler = (0, 0, 0)    # lid closed
-    camera((-95, -120, 34), (30, 25, 17), lens=50, fstop=8)
+    camera((-150, -170, 66), (38, 34, 24), lens=58, fstop=22)
 elif view == "antennas":
     # everything deployed: the blade up, the HackRF whip up, the Kraken harness and the HF loop cable plugged in
     hide("Antennas", False)
@@ -135,16 +162,13 @@ elif view == "antennas_stowed":
     # travelling: the blade folded flat over the SMA row, nothing plugged in
     blade(90)
     hide("External cables")
-    camera((640, -210, 120), (290, 120, 4), lens=50, fstop=8)
+    camera((690, -230, 170), (286, 118, 18), lens=50, fstop=14)
 elif view == "wiring":
     # top plate off: the USB flat-flex runs (stuck to its underside) over the boards and the RF pigtails
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):
         hide(c)
     hide_screws("top plate", "countersunk", "bridge", "latch")
-    camera((400, -230, 370), (180, 115, 0), lens=38, fstop=11)
-    for n in ("Key light", "Fill light", "Rim light"):
-        bpy.data.objects[n].data.energy *= 0.2
-    bg.inputs["Strength"].default_value = 0.5               # the plate mirrors the sky on the right
+    camera((400, -230, 370), (186, 113, 0), lens=44, fstop=14)
 elif view == "exploded":
     hide("MacBook Pro 16")
     hide("External cables")
@@ -173,7 +197,7 @@ elif view == "exploded":
             o.location.z += 72 * MM
     move(col("Boards").objects, dz=55)
     move(col("RF pigtails").objects, dz=55)
-    camera((-30, -420, 440), (180, 138, 60), lens=32)
+    camera((-40, -430, 400), (172, 118, 62), lens=37, fstop=16)
 elif view == "layout":
     hide("MacBook Pro 16")
     hide("Top plate")
@@ -181,36 +205,30 @@ elif view == "layout":
     hide("External cables")
     hide("Bridge")
     hide_screws("top plate", "countersunk", "bridge", "latch")
-    camera((W / 2, D / 2, 800), (W / 2, D / 2, 0), ortho=0.43)
+    camera((W / 2, D / 2, 800), (W / 2, D / 2, 0), ortho=0.44)
 elif view == "thermal":
     for c in ("MacBook Pro 16", "Top plate", "Boards", "RF pigtails", "Mount", "External cables", "Fasteners", "Bridge", "USB wiring", "Antenna blade"):
         hide(c)
     camera((520, 540, 380), (178, 122, 0), lens=44)
-    for n in ("Key light", "Fill light", "Rim light"):      # bare aluminium: soft light, or it burns out
-        bpy.data.objects[n].data.energy *= 0.15
 elif view == "cooling":
     # close-up of the front cooling module: blower, duct, fins over the dock's two heat pipes
     for c in ("MacBook Pro 16", "Top plate", "Boards", "RF pigtails", "Mount", "External cables", "Fasteners", "Bridge", "USB wiring", "Antenna blade"):
         hide(c)
     camera((60, -95, 150), (134, 58, 4), lens=48, fstop=11)
-    for n in ("Key light", "Fill light", "Rim light"):
-        bpy.data.objects[n].data.energy *= 0.15
 elif view == "power":
     # front left with the boards in: dock board, hold-up capacitors, front blower
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge", "USB wiring"):
         hide(c)
     hide_screws("top plate", "countersunk", "bridge", "latch")
     camera((-70, -110, 170), (82, 66, 4), lens=48, fstop=11)
-    for n in ("Key light", "Fill light", "Rim light"):
-        bpy.data.objects[n].data.energy *= 0.35
 elif view == "latch":
     hide("External cables")
     hide("Bridge")
     hide_screws("bridge")
-    camera((-45, -95, 62), (18, 0, 12), lens=70, fstop=8)
+    camera((-45, -95, 62), (18, 0, 12), lens=70, fstop=14)
 elif view == "rear_stop":
     bpy.data.objects["Lid hinge"].rotation_euler = (0, 0, 0)    # lid closed
-    camera((W + 110, D + 105, 80), (W - 12, D - 8, MAC_Z), lens=70, fstop=11)
+    camera((W + 125, D + 120, 95), (W - 14, D - 8, MAC_Z), lens=66, fstop=16)
 elif view == "sma":
     hide("External cables")
     hide("Bridge")
@@ -236,8 +254,10 @@ elif view == "hinge":
 elif view == "underside":
     # seen from below: the four floating stud bolts, the RFID windows and the feet
     hide("External cables")
-    hide("Stage")
-    scene.world.cycles_visibility.camera = False
+    paper = bpy.data.materials.new("Backdrop")
+    next(n for n in paper.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.16, 0.165, 0.175, 1)
+    rbox("Backdrop", -3000, -3000, 700, 3500, 3500, 701, paper, scene.collection)
+    table.hide_render = True
     hide("MacBook Pro 16")
     ld = bpy.data.lights.new("Below light", "AREA")
     ld.energy, ld.size = 9, 0.5
@@ -246,20 +266,29 @@ elif view == "underside":
     lo.location = (0.0, -0.25, -0.55)
     lo.rotation_euler = (mathutils.Vector((0.18, 0.12, 0)) - lo.location).to_track_quat("-Z", "Y").to_euler()
     bg.inputs["Strength"].default_value = 1.6
-    camera((440, -300, -550), (186, 128, 0), lens=40, fstop=16)
+    camera((440, -300, -550), (186, 128, 0), lens=48, fstop=16)
 elif view == "fasteners":
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):
         hide(c)
     hide_screws("top plate", "countersunk", "bridge", "latch")
-    camera((318, 112, 34), (291.2, 142.2, 9), lens=90, fstop=11)
+    camera((318, 112, 34), (291.2, 142.2, 9), lens=90, fstop=22)
+elif view == "boards":
+    # every board turned over: the chip side, which faces the base plate in the sled
+    for c in bpy.data.collections:
+        if c.name not in ("Boards", "Board detail", "Stage"):
+            hide(c.name)
+    turn = mathutils.Matrix.Translation((W * MM, 0, (12.2 - FOOT_H) * MM - 0.0022)) @ mathutils.Matrix.Rotation(math.pi, 4, "Y")
+    for o in col("Boards").objects:
+        if o.name.startswith("Kraken edge clamp"):
+            o.hide_render = True
+        o.matrix_world = turn @ o.matrix_world
+    camera((W / 2 + 40, -230, 360), (W / 2 + 8, 100, 0), lens=44, fstop=16)
 elif view == "reference":
     for c in bpy.data.collections:
         if c.name not in ("Reference - real assets", "Stage"):
             hide(c.name)
     hide("Reference - real assets", False)
     camera((-115, -190, 250), (-115, 108, 22), lens=50)
-    for n in ("Key light", "Fill light", "Rim light"):
-        bpy.data.objects[n].data.energy *= 0.3
 
 scene.render.engine = "CYCLES"
 try:
@@ -278,9 +307,9 @@ try:
             continue
 except KeyError:
     pass
-scene.cycles.samples = int(os.environ.get("SAMPLES", 0)) or 48 if quality == "draft" else 512
+scene.cycles.samples = int(os.environ.get("SAMPLES", 0)) or (48 if quality == "draft" else 256)
 scene.cycles.use_adaptive_sampling = True
-scene.cycles.adaptive_threshold = 0.01
+scene.cycles.adaptive_threshold = 0.015
 scene.cycles.use_denoising = True
 scene.cycles.max_bounces = 10
 scene.cycles.glossy_bounces = 6
@@ -291,7 +320,7 @@ scene.render.resolution_percentage = int(os.environ.get("PERCENT", "100"))
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - Medium High Contrast"
-scene.view_settings.exposure = float(os.environ.get("EXPO", {"hinge": "-1.3", "wiring": "-1.0", "layout": "-1.4", "exploded": "-1.3", "thermal": "-1.0", "cooling": "-1.0", "power": "-1.0", "reference": "-1.0"}.get(view, "-0.6")))
+scene.view_settings.exposure = float(os.environ.get("EXPO", EXPOSURE.get(view, 0.8)))
 scene.render.filepath = str(ROOT / f"renders/render_{view}{'_draft' if quality == 'draft' else ''}.png")
 bpy.ops.render.render(write_still=True)
 print("wrote", scene.render.filepath)

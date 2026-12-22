@@ -134,6 +134,8 @@ FAULTS = [   # name, what to break, text the check must print
     ("stud holes without float", config("MOUNT_TOL = 0.7", "MOUNT_TOL = 1.5"), "stud bolts float only"),
     ("HackRF drawing 40 W", config('"HackRF (RX)": ', None), "A per 5 V contact"),
     ("HackRF screws off the real holes", shift_real_holes, "real mounting hole"),
+    ("processor legs drawn into a cable", move("Small parts (Airspy HF+", dy=3), "small part: Small parts (Airspy HF+"),
+    ("GPS cable over the Airspy's processor", move("Pigtail (GNSS)", dy=-6), "Pigtail (GNSS)"),
     ("one screw shifted 2 mm", move("Screw M2x4 (top plate #1)", dy=2), "FAIL"),
 ]
 

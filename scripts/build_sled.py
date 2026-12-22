@@ -19,7 +19,10 @@ import bpy  # noqa: E402  must be imported before bmesh/mathutils, which it prov
 import bmesh  # noqa: E402
 import mathutils  # noqa: E402
 
+import detail  # noqa: E402
+import looks  # noqa: E402
 import parts  # noqa: E402
+import textures  # noqa: E402
 from geom import (MM, apply_tf, boolean, boolean_cut, cut_many, cyl, join, lathe, link, mat,  # noqa: E402
                   place, poly_curve, polyline_length, prism, rbox, rounded_rect, rounded_slab, set_stage,
                   smooth_by_angle, to_mesh)
@@ -35,6 +38,7 @@ from sled_config import (  # noqa: E402
     FFC, FFC_ROUTES, KRAKEN_CLAMPS, KRAKEN_CX, KRAKEN_RECT, MAC_BOTTOM_SCREWS, MAC_STUDS, MAC_VENTS, MHF4_TAB_T,
     MIN_ENGAGEMENT_STEEL, RFID, RFID_FERRITE_OVER, RFID_Z, SLED_FEET, STOCK_SCREW, STUD, STUD_BOLT_LEN, STUD_CBORE, STUD_WASHER, STUD_WRENCH,
     EXHAUST_FRONT, EXHAUST_RIGHT, FANS, FRONT_DUCT, GNSS_LNA, HOLDUP_CELLS, INNER_LINKS, LTE_CABLE_SLOT, ffc_width, rounded_path,
+    MAC_DISPLAY, MAC_KEYBOARD, MAC_THUMB, MAC_TRACKPAD,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,7 +62,9 @@ def coll(name, parent=None):
 C_SLED = coll("Sled chassis")
 C_THERMAL = coll("Thermal")
 C_BOARDS = coll("Boards")
+C_BDETAIL = coll("Board detail", C_BOARDS)          # small parts and markings: looks only, see detail.py
 C_CABLES = coll("RF pigtails")
+C_TDETAIL = coll("Cooling detail", C_THERMAL)
 C_TOP = coll("Top plate")
 C_FAST = coll("Fasteners")
 C_MOUNT = coll("Mount")
@@ -75,14 +81,14 @@ C_KEEP.hide_render = True
 
 # ---------------------------------------------------------------- materials
 M = {
-    "alu": mat("Aluminium 6061 bead-blasted", (0.62, 0.63, 0.65), 1.0, 0.36, bump=0.25, bump_scale=2500),
-    "alu_mill": mat("Aluminium 6061 milled", (0.70, 0.71, 0.72), 1.0, 0.22, aniso=0.6),
-    "alu_dark": mat("Anodised aluminium black", (0.018, 0.018, 0.02), 0.0, 0.55, bump=0.15, bump_scale=3000),
-    "copper": mat("Copper heat pipe", (0.93, 0.52, 0.32), 1.0, 0.22),
+    "alu": looks.anodised("Aluminium 6061 bead-blasted", (0.66, 0.665, 0.675), 0.38, grain=6000.0, strength=0.3),
+    "alu_mill": looks.milled("Aluminium 6061 milled", (0.78, 0.785, 0.79)),
+    "alu_dark": looks.anodised("Anodised aluminium black", (0.040, 0.040, 0.043), 0.46, grain=6000.0, strength=0.25),
+    "copper": looks.anodised("Copper heat pipe", (0.89, 0.44, 0.27), 0.30, grain=1500.0, strength=0.12, smudge=0.09),
     "pcb": mat("PCB soldermask", (0.012, 0.13, 0.055), 0.0, 0.35, coat=0.6, bump=0.08, bump_scale=600),
     "pcb_black": mat("PCB black", (0.02, 0.02, 0.025), 0.0, 0.35, coat=0.6, bump=0.08, bump_scale=600),
     "pcb_purple": mat("PCB purple", (0.18, 0.06, 0.28), 0.0, 0.35, coat=0.6, bump=0.08, bump_scale=600),
-    "can": mat("Tin shield can", (0.80, 0.80, 0.80), 1.0, 0.28),
+    "can": looks.anodised("Tin shield can", (0.60, 0.60, 0.59), 0.30, grain=2500.0, strength=0.08),
     "chip": mat("IC package", (0.03, 0.03, 0.03), 0.0, 0.55),
     "gold": mat("Gold plating", (1.0, 0.77, 0.34), 1.0, 0.2),
     "nickel": mat("Nickel plating", (0.75, 0.73, 0.70), 1.0, 0.25),
@@ -94,16 +100,20 @@ M = {
     "tpu": mat("TPU 85A liner", (0.06, 0.06, 0.065), 0.0, 0.75),
     "pom": mat("POM (Delrin) pawl", (0.85, 0.85, 0.82), 0.0, 0.4),
     "plastic": mat("Blower plastic", (0.04, 0.04, 0.045), 0.0, 0.5),
-    "pad": mat("Thermal pad", (0.55, 0.35, 0.65), 0.0, 0.7),
+    "pad": mat("Thermal pad", looks.srgb(118, 158, 128), 0.0, 0.75, bump=0.1, bump_scale=900),
     "steel": mat("Stainless steel", (0.72, 0.72, 0.74), 1.0, 0.28),
     "screw": mat("Stainless A2 screw", (0.70, 0.70, 0.72), 1.0, 0.3),
     "spring": mat("Spring steel", (0.55, 0.56, 0.58), 1.0, 0.3),
     "ferrite": mat("Ferrite sheet", (0.06, 0.055, 0.05), 0.0, 0.6),
     "window": mat("Polycarbonate window", (0.85, 0.9, 1.0), 0.0, 0.05, transmission=1.0),
-    "mac": mat("MacBook space black", (0.028, 0.028, 0.032), 0.75, 0.32, bump=0.12, bump_scale=4000),
-    "key": mat("Keycaps", (0.012, 0.012, 0.012), 0.0, 0.7),
-    "glass": mat("Display bezel", (0.004, 0.004, 0.005), 0.0, 0.08, coat=1.0),
-    "screen": mat("Display", (0.01, 0.012, 0.02), 0.0, 0.06, emission=(0.06, 0.13, 0.26)),
+    "mac": looks.anodised("MacBook space black", (0.060, 0.060, 0.066), 0.40),
+    "mac_edge": mat("MacBook polished edge", (0.10, 0.10, 0.11), 1.0, 0.18),
+    "well": mat("Keyboard well, black anodised", (0.010, 0.010, 0.011), 0.6, 0.5),
+    "grille": looks.perforated("Speaker grille", (0.060, 0.060, 0.066), 0.85, 0.42),
+    "touchid": mat("Touch ID sensor", (0.006, 0.006, 0.007), 0.0, 0.12, coat=1.0),
+    "lens": mat("Camera lens", (0.004, 0.006, 0.016), 0.0, 0.02, coat=1.0),
+    "hinge": mat("Display hinge cover", (0.008, 0.008, 0.009), 0.0, 0.42),
+    "glass": mat("Display bezel", (0.0025, 0.0025, 0.003), 0.0, 0.035),
     "port": mat("Port interior", (0.01, 0.01, 0.01), 0.0, 0.8),
     "floor": mat("Floor", (0.30, 0.31, 0.32), 0.0, 0.55),
     "flipper": mat("Flipper Zero shell", (0.92, 0.92, 0.90), 0.0, 0.45),
@@ -309,14 +319,15 @@ def blower(f):
     z0, z1 = BASE_T + 0.9, zt - 0.9
     wheel = [cyl("hub", cx, cy, (z0 + z1) / 2, r * 0.5, z1 - z0, M["plastic"], C_STAGE, verts=32)]
     apply_tf(wheel[0])
-    n = 2 * int(r * 1.0) + 9
+    n = 2 * int(r * 1.3) + 9
     for k in range(n):
-        q = rbox(f"blade{k}", -0.2, r * 0.48, z0, 0.2, rw - 0.8, z1, M["plastic"], C_STAGE)
-        q.rotation_euler = (0, 0, 2 * math.pi * k / n + 0.35)
-        q.location = (cx * MM, cy * MM, 0)
-        apply_tf(q)
+        ri, ro, a0 = r * 0.48, rw - 0.8, 2 * math.pi * k / n
+        arc = [(ri + (ro - ri) * j / 8, a0 - 0.55 * (j / 8) ** 1.6) for j in range(9)]      # blades swept back like the real wheels
+        edge = [[(cx + (q_ * math.cos(t) - s_ * math.sin(t)), cy + (q_ * math.sin(t) + s_ * math.cos(t))) for q_, t in arc] for s_ in (-0.17, 0.17)]
+        q = prism(f"blade{k}", edge[0][::-1] + edge[1], z0, z1, M["plastic"], C_STAGE)
         wheel.append(q)
     link(join(wheel, f"{f['name']} impeller"), C_THERMAL)
+    detail.blower_marks(f, cx, cy, z1, BASE_T, C_TDETAIL, M, C_STAGE)
 
 
 for f in FANS:
@@ -358,12 +369,16 @@ def board(spec):
             cuts.append(rbox("cut", x0 - 1, yc - USBC["w"] / 2 - 0.04, PCB_Z0 - 1,
                              USBC["x0"] + parts.USBC_RCP["len"] + 0.2, yc + USBC["w"] / 2 + 0.04, PCB_TOP + 1, None, C_STAGE))
     cut_many(pcb, cuts)
+    detail.artwork(pcb, spec["art"], spec["rect"], spec.get("mask", spec.get("mat", "pcb")), board_holes(spec), PCB_Z0, PCB_TOP, detail.layout(spec, board_holes(spec), USBC_PORTS))
     objs = [pcb]
     for (cx, cy, w, d, h) in spec.get("chips", ()):
         objs.append(rbox(name + " IC", cx - w / 2, cy - d / 2, PCB_Z0 - h, cx + w / 2, cy + d / 2, PCB_Z0, M["chip"], C_BOARDS, bevel=0.15))
+    for (cx, cy, w, d, h) in spec.get("back_chips", ()):
+        objs.append(rbox(name + " IC", cx - w / 2, cy - d / 2, PCB_TOP, cx + w / 2, cy + d / 2, PCB_TOP + h, M["chip"], C_BOARDS, bevel=0.15))
     for (cx, cy, w, d, h) in spec.get("cans", ()):
         objs.append(rbox(name + " can", cx - w / 2, cy - d / 2, PCB_Z0 - h, cx + w / 2, cy + d / 2, PCB_Z0, M["can"], C_BOARDS, bevel=0.2))
     ob = join(objs, name)
+    detail.populate(ob, spec, detail.layout(spec, board_holes(spec), USBC_PORTS), C_BDETAIL, M, C_STAGE)
     for cname, (ux, uy) in spec.get("ufl", {}).items():
         receptacle(cname, ux, uy, tab=spec.get("retermination", False))
     if name.startswith("Dock board"):
@@ -435,10 +450,13 @@ for spec in BOARDS:
                    for _, yc in USBC_PORTS]
     pocket_wall(spec["name"], *spec["rect"], board_holes(spec), notches=notches)
 
-M["sleeve"] = mat("Capacitor sleeve", (0.02, 0.06, 0.20), 0.0, 0.35, coat=0.3)
+M["sleeve"] = looks.sleeve("Capacitor sleeve", hc["length"])
 for k, (x, y0) in enumerate(CELLS):              # the hold-up store, standing-type cells laid on their side
     c = cyl(f"Hold-up cell {k + 1} (Eaton HVH0820-2R7405-R)", x, y0 + hc["length"] / 2, CELL_Z, hc["d"] / 2, hc["length"], M["sleeve"], C_BOARDS,
             axis="Y", verts=48)
+    c.data.materials.append(M["can"])
+    for f in c.data.polygons:                    # the bare aluminium end with its crimped rim
+        f.material_index = 1 if f.normal.z > 0.9 else 0
 
 # HackRF One: real PCB from Great Scott Gadgets' KiCad design (open hardware),
 # exported to STEP with KiCad 3D models, then to glTF.
@@ -505,6 +523,7 @@ def real_holes(me, dmin=2.0, dmax=6.0):
     return out
 
 
+detail.hackrf_surfaces(hack, (hw, hd), PCB_T)
 hack["real_holes"] = json.dumps(real_holes(me))
 print("HackRF: holes in the original board:", hack["real_holes"])
 ref_h = hack.copy()
@@ -651,7 +670,7 @@ for i, (xa, xb) in enumerate(SILICONE_RAILS):
     rbox(f"Silicone rail {i + 1}", xa, 12, TOP_Z1, xb, D - 12, TOP_Z1 + RAIL_T, M["silicone"], C_TOP, bevel=0.2)
 
 # ================================================================ USB wiring (flat flex under the top plate)
-M["ffc"] = mat("FFC (polyimide, copper)", (0.42, 0.20, 0.03), 0.1, 0.3, coat=0.6)
+M["ffc"] = looks.flex("FFC (polyimide, copper)")
 M["fpc_conn"] = mat("FPC connector (LCP)", (0.85, 0.83, 0.78), 0.0, 0.5)
 Z_FFC = {"x": TOP_Z0 - FFC["t"] / 2 - 0.01, "y": TOP_Z0 - 1.5 * FFC["t"] - 0.03}   # upper layer: x-runs, lower: y-runs
 Z_FPC = PCB_TOP + 0.45
@@ -673,6 +692,7 @@ def ffc_route(name, pts, n5v):
     # the top plate). A corner stays on its first leg's layer; the strip changes layer just after it.
     e, drop = width / 2, FFC["drop"]
     bm = bmesh.new()
+    uvl = bm.loops.layers.uv.new("strip")
 
     def piece(a, za, b, zb, d):
         """Slab from a to b (plan points) along the unit direction d."""
@@ -681,7 +701,9 @@ def ffc_route(name, pts, n5v):
         lo = [bm.verts.new((x * MM, y * MM, (z - h) * MM)) for x, y, z in q]
         hi = [bm.verts.new((x * MM, y * MM, (z + h) * MM)) for x, y, z in q]
         for f in (lo[::-1], hi, *[(lo[k], lo[(k + 1) % 4], hi[(k + 1) % 4], hi[k]) for k in range(4)]):
-            bm.faces.new(f)
+            for lp in bm.faces.new(f).loops:             # distance across and along the strip, for the copper pattern
+                q_ = lp.vert.co / MM
+                lp[uvl].uv = ((q_.x - a[0]) * -d[1] + (q_.y - a[1]) * d[0] + e, (q_.x - a[0]) * d[0] + (q_.y - a[1]) * d[1])
 
     def along(p, d, t):
         return p[0] + d[0] * t, p[1] + d[1] * t
@@ -844,28 +866,58 @@ for pname, side, py, (pw, ph), _ in MAC_PORTS:          # dark port interiors
     c = prism(f"Mac port {pname}", rounded_rect(-pw / 2, -ph / 2, pw / 2, ph / 2, min(ph, pw) / 2 - 1e-3, 6), 6.0, 7.0, M["port"], C_MAC)
     place(c, (x, py, MAC_Z + MAC_PORT_CZ), "+X" if side == "L" else "-X", spin=math.pi / 2)
 kb_z = MAC_Z + BASE_H
-rbox("Keyboard well", 40, 128, kb_z - 0.6, W - 40, D - 14, kb_z + 0.01, M["key"], C_MAC, r=2)
+KB, TP, DS, TH = MAC_KEYBOARD, MAC_TRACKPAD, MAC_DISPLAY, MAC_THUMB
+kw, kd = KB["units"] * KB["pitch"], 6 * KB["row"]
+kx0, ky0 = (W - kw) / 2, KB["y0"]
+scoop = prism("cut", rounded_rect(-TH["w"] / 2, -6.0, TH["w"] / 2, TH["depth"], 2.3, 10), kb_z - TH["h"], kb_z + 1, None, C_STAGE)
+scoop.data.transform(mathutils.Matrix.Translation((W / 2 * MM, 0, 0)))
+cut_many(mac, [                                       # keyboard well, trackpad pocket, finger scoop
+    rbox("cut", kx0 - 0.6, ky0 - 0.6, kb_z - KB["depth"], kx0 + kw + 0.6, ky0 + kd + 0.6, kb_z + 1, None, C_STAGE, r=2.6),
+    rbox("cut", (W - TP["w"]) / 2 - 0.12, TP["y0"] - 0.12, kb_z - 0.5, (W + TP["w"]) / 2 + 0.12, TP["y0"] + TP["d"] + 0.12, kb_z + 1, None, C_STAGE, r=TP["r"]),
+    scoop])
+rbox("Keyboard well", kx0 - 0.55, ky0 - 0.55, kb_z - KB["depth"] - 0.05, kx0 + kw + 0.55, ky0 + kd + 0.55, kb_z - KB["depth"] + 0.1, M["well"], C_MAC, r=2.5)
+M["key"] = looks.keycaps(KB, kx0, ky0)
 keys = []
-y = D - 22
-for n, kh in [(14, 16.0), (14, 18.0), (13, 18.0), (12, 18.0), (11, 18.0), (9, 13.0)]:
-    pitch = (W - 84) / n
-    for k in range(n):
-        x = 42 + k * pitch
-        keys.append(rbox("k", x + 1, y - kh + 2, kb_z - 0.6, x + pitch - 1, y, kb_z + 0.5, M["key"], C_MAC, bevel=0.4))
-    y -= kh + 2
-join(keys, "Keycaps")
-rbox("Trackpad", W / 2 - 80, 14, kb_z - 0.05, W / 2 + 80, 112, kb_z + 0.02, M["mac"], C_MAC, r=4)
-for i, xx in enumerate((14, W - 14 - 22)):     # speaker grilles beside the keyboard
-    rbox(f"Speaker grille {i + 1}", xx, 130, kb_z - 0.02, xx + 22, D - 18, kb_z + 0.005, M["key"], C_MAC, r=2)
+for x0_, y0_, x1_, y1_, kname in textures.keyboard(KB):
+    keys.append(rbox("k", kx0 + x0_, ky0 + y0_, kb_z - KB["depth"] + 0.2, kx0 + x1_, ky0 + y1_, kb_z + KB["proud"], M["key"], C_MAC, r=KB["r"]))
+    if kname == "touchid":
+        cyl("Touch ID ring", kx0 + (x0_ + x1_) / 2, ky0 + (y0_ + y1_) / 2, kb_z + KB["proud"], 6.0, 0.03, M["mac_edge"], C_MAC, verts=64)
+        cyl("Touch ID sensor", kx0 + (x0_ + x1_) / 2, ky0 + (y0_ + y1_) / 2, kb_z + KB["proud"] + 0.005, 5.7, 0.04, M["touchid"], C_MAC, verts=64)
+caps = join(keys, "Keycaps")
+bv = caps.modifiers.new("bevel", "BEVEL")
+bv.width, bv.segments, bv.limit_method = 0.22 * MM, 3, "ANGLE"
+rbox("Trackpad", (W - TP["w"]) / 2, TP["y0"], kb_z - 0.45, (W + TP["w"]) / 2, TP["y0"] + TP["d"], kb_z - 0.02, looks.anodised("Trackpad glass", (0.052, 0.052, 0.058), 0.34, strength=0.05), C_MAC, r=TP["r"], bevel=0.06)
+for i, (xa, xb) in enumerate(((7.5, kx0 - 5.5), (kx0 + kw + 5.5, W - 7.5))):     # speaker grilles beside the keyboard
+    rbox(f"Speaker grille {i + 1}", xa, ky0 + 0.5, kb_z - 0.02, xb, ky0 + kd - 0.5, kb_z + 0.004, M["grille"], C_MAC, r=1.2)
 hinge = bpy.data.objects.new("Lid hinge", None)
 C_MAC.objects.link(hinge)
 hinge.location = (0, D * MM, kb_z * MM)
 lid = rounded_slab("MacBook lid", 0, 0, W, D, 0, LID_H, MAC["r_plan"], 1.0, 1.5, M["mac"], C_MAC)
-glass = rbox("Display glass", 3, 3, -0.02, W - 3, D - 3, 0.3, M["glass"], C_MAC, r=8)
-panel = rbox("Display panel", 7, 8, -0.04, W - 7, D - 6, 0.0, M["screen"], C_MAC, r=6)
-for o in (lid, glass, panel):
+# The lid is drawn closed, inner face down: its y = D edge is at the hinge, the top of the picture at y = 0.
+gr, dw, dh = DS["glass_rim"], DS["w"], DS["h"]
+next(n for n in M["glass"].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0.2      # anti-reflective coating
+glass = rbox("Display glass", gr, gr, -0.02, W - gr, DS["top"] + dh + DS["chin"], 0.3, M["glass"], C_MAC, r=MAC["r_plan"] - gr - 3.0, seg=12)
+r_, corner = DS["r_top"], []
+for cx_, a0_ in ((dw - r_, 0), (r_, 90)):             # the picture's outline: round top corners, square bottom ones
+    corner += [(cx_ + r_ * math.cos(math.radians(a0_ + 9 * q)), dh - r_ + r_ * math.sin(math.radians(a0_ + 9 * q))) for q in range(11)]
+panel = prism("Display panel", [(0, 0), (dw, 0), *corner], 0.0, 0.02, looks.display(dw, dh), C_MAC)
+nw, nh = DS["notch"]
+notch = prism("Display notch", rounded_rect(-nw / 2, dh - nh, nw / 2, dh + 0.2, 1.6, 8), 0.02, 0.03, M["glass"], C_MAC)
+cam = cyl("Camera lens", 0, 0, 0, 1.5, 0.04, M["lens"], C_MAC, verts=40)
+cam.location = (dw / 2 * MM, (dh - nh / 2) * MM, 0.02 * MM)
+apply_tf(cam)
+notch.data.transform(mathutils.Matrix.Translation((dw / 2 * MM, 0, 0)))
+barrel = cyl("Display hinge cover", 0, 0, 0, 2.6, W - 58, M["hinge"], C_MAC, axis="X", verts=40)
+apply_tf(barrel)
+for o in (lid, glass):
     o.location = (0, -D * MM, 0)
     o.parent = hinge
+for o in (panel, notch, cam):
+    o.parent = hinge
+    o.rotation_euler = (math.pi, 0, 0)
+    o.location = ((W - dw) / 2 * MM, (-D + DS["top"] + dh) * MM, -0.025 * MM)
+barrel.parent = hinge
+barrel.location = (W / 2 * MM, -1.2 * MM, 0.2 * MM)
 hinge.rotation_euler = (math.radians(-108), 0, 0)
 fi_x, fi_y = MAC["foot_inset"]
 for i, (x, y) in enumerate([(fi_x, fi_y), (W - fi_x, fi_y), (fi_x, D - fi_y), (W - fi_x, D - fi_y)]):
@@ -1210,6 +1262,12 @@ for o in list(bpy.data.objects):
     if o.type == "MESH" and o.name.split(".")[0] in ("cut", "boss", "bosses", "cutters", "g", "louvres", "web",
                                                     "flange", "return", "rear liner"):
         bpy.data.objects.remove(o, do_unlink=True)
+
+# the inside floor of the base plate is face-milled, the outside is bead-blasted
+base.data.materials.append(M["alu_mill"])
+for f in base.data.polygons:
+    if f.normal.z > 0.9 and f.center.z > 0.0015 and f.material_index == 0:
+        f.material_index = 1
 
 # booleans add edges that are not marked sharp yet: redo the smoothing on the final meshes
 for o in bpy.data.objects:
