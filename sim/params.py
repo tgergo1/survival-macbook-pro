@@ -76,7 +76,7 @@ p("nf_db", {"HackRF": 11.0, "KrakenSDR": 4.5, "LoRa": 6.0, "Wi-Fi": 6.0, "BLE": 
 p("block_dbm", {"HackRF": -35.0, "KrakenSDR": -30.0, "Airspy HF+": -10.0, "GNSS": -40.0}, "T",
   "out-of-band level at which each receiver starts to lose sensitivity, dBm at mid gain")
 p("lte_ext_m", 1.0, "D", "LTE antenna distance: 1 m of coax (sled_config ANTENNAS)")
-p("ble_max_dbm", 10.0, "D", "nRF52840 absolute maximum RF input")
+p("ble_max_dbm", 10.0, "A", "nRF52840 absolute maximum RF input; from memory, datasheet not opened")
 p("fr4_tand", 0.02, "T", "FR4 loss tangent")
 p("fr4_fill", 0.15, "A", "share of an element's stored energy inside its 0.8 mm FR4 board")
 p("airspy_mds_dbm", -140.0, "D", "Airspy HF+ Discovery smallest signal in 500 Hz")
