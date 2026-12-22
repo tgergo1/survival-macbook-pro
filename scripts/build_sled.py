@@ -896,7 +896,14 @@ lid = rounded_slab("MacBook lid", 0, 0, W, D, 0, LID_H, MAC["r_plan"], 1.0, 1.5,
 # The lid is drawn closed, inner face down: its y = D edge is at the hinge, the top of the picture at y = 0.
 gr, dw, dh = DS["glass_rim"], DS["w"], DS["h"]
 next(n for n in M["glass"].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0.2      # anti-reflective coating
-glass = rbox("Display glass", gr, gr, -0.02, W - gr, DS["top"] + dh + DS["chin"], 0.3, M["glass"], C_MAC, r=MAC["r_plan"] - gr - 3.0, seg=12)
+M["strip"] = mat("Display strip", (0.006, 0.006, 0.0065), 0.0, 0.5)
+next(n for n in M["strip"].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0.15
+gy, gc = DS["top"] + dh + DS["chin"], MAC["r_plan"] - gr - 3.0
+edge = [(W - gr, gy), (gr, gy)]                       # round corners at the top, a straight lower edge
+for cx_, a0_ in ((gr + gc, 180), (W - gr - gc, 270)):
+    edge += [(cx_ + gc * math.cos(math.radians(a0_ + 7.5 * q)), gr + gc + gc * math.sin(math.radians(a0_ + 7.5 * q))) for q in range(13)]
+glass = prism("Display glass", edge, -0.02, 0.3, M["glass"], C_MAC)
+strip = rbox("Display lower strip", gr, D / 2, -0.015, W - gr, D - 1.0, 0.3, M["strip"], C_MAC, r=gc, seg=12)     # matte black down to the hinge, on every colour of Mac
 r_, corner = DS["r_top"], []
 for cx_, a0_ in ((dw - r_, 0), (r_, 90)):             # the picture's outline: round top corners, square bottom ones
     corner += [(cx_ + r_ * math.cos(math.radians(a0_ + 9 * q)), dh - r_ + r_ * math.sin(math.radians(a0_ + 9 * q))) for q in range(11)]
@@ -909,7 +916,7 @@ apply_tf(cam)
 notch.data.transform(mathutils.Matrix.Translation((dw / 2 * MM, 0, 0)))
 barrel = cyl("Display hinge cover", 0, 0, 0, 2.6, W - 58, M["hinge"], C_MAC, axis="X", verts=40)
 apply_tf(barrel)
-for o in (lid, glass):
+for o in (lid, glass, strip):
     o.location = (0, -D * MM, 0)
     o.parent = hinge
 for o in (panel, notch, cam):

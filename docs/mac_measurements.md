@@ -41,6 +41,7 @@ These parts are only drawn, so nothing in the sled depends on them.
 | Trackpad | 159.5 × 99 mm | a caliper reading by a [MacRumors reader](https://forums.macrumors.com/threads/2327176/) |
 | Display | 3456 × 2234 at 254 ppi, so 345.6 × 223.4 mm | Apple |
 | Display border and notch | 5 mm at the top and sides; notch 37 × 6.4 mm | checked on [Apple's front view](https://cdsassets.apple.com/live/7WUAS350/images/tech-specs/macbook-pro-16-inch-m5-pro-m5-max.png) at 0.49 mm/px: 5.2 mm and 37 × 6 mm |
+| Under the picture | 3.5 mm of glass, then a matte black strip to the hinge | the same view |
 | Colour | Space Black | Apple offers Space Black and Silver |
 
 ## Bottom-case screws

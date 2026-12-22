@@ -428,7 +428,7 @@ MAC_PORTS = [
 # of macOS's own figures) and every position on the deck.
 MAC_KEYBOARD = dict(pitch=19.0, row=18.9, gap=2.6, units=14.5, y0=118.0, depth=1.3, proud=0.15, r=1.5)   # y0: front edge of the well
 MAC_TRACKPAD = dict(w=159.5, d=99.0, y0=9.0, r=7.0)
-MAC_DISPLAY = dict(w=3456 / 254 * 25.4, h=2234 / 254 * 25.4, top=5.0, r_top=4.0, notch=(37.0, 6.4), glass_rim=1.1, chin=8.0)
+MAC_DISPLAY = dict(w=3456 / 254 * 25.4, h=2234 / 254 * 25.4, top=5.0, r_top=4.0, notch=(37.0, 6.4), glass_rim=1.1, chin=3.5)
 MAC_THUMB = dict(w=62.0, depth=2.4, h=1.5)          # finger scoop in the front edge (estimate)
 MAC_PORT_CZ = 8.4                 # measured: port centres above the Mac's bottom face
 MAC_PLUG_LEN = 40.0               # plug + strain relief sticking out of the side
