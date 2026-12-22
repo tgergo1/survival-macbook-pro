@@ -4,7 +4,7 @@ A ~12 mm machined-aluminium sled that sits under a 16" MacBook Pro and holds a f
 
 ![Assembled: MacBook Pro 16 on the sled](renders/render_hero.png)
 
-> **Status: concept model.** Nothing here has been built or measured on a bench. Board geometry is real where open-hardware files exist; everything else is modelled from published dimensions or is a sized placeholder (see [Geometry sources](#geometry-sources)). `scripts/check_model.py` checks the geometry (collisions, buried or loose parts, screws, tolerances, the Mac's fit, the blade's fold) and does first-order sums for antenna size, USB power, cooling and the charger budget. `scripts/test_check.py` breaks the model in 33 ways and confirms the check notices each one. None of this proves the electronics work: see [What is calculated, what is estimated](#what-is-calculated-what-is-estimated) and the [simulations](sim/README.md), which check the electronics, radio, software and heat on paper and list what is still open.
+> **Status: concept model.** Nothing here has been built or measured on a bench. Board geometry is real where open-hardware files exist; everything else is modelled from published dimensions or is a sized placeholder (see [Geometry sources](#geometry-sources)). `scripts/check_model.py` checks the geometry (collisions, buried or loose parts, screws, tolerances, the Mac's fit, the blade's fold) and does first-order sums for antenna size, USB power, cooling and the charger budget. `scripts/test_check.py` breaks the model in 35 ways and confirms the check notices each one. None of this proves the electronics work: see [What is calculated, what is estimated](#what-is-calculated-what-is-estimated) and the [simulations](sim/README.md), which check the electronics, radio, software and heat on paper and list what is still open.
 
 **Which Mac.** Drawn for the regular early-2026 16" MacBook Pro (355.7 × 248.1 × 16.8 mm, [Apple](https://support.apple.com/en-us/126319)). The one-cable bridge needs a 16" model from [November 2023 or later](https://support.apple.com/102378), because older ones only take 140 W over MagSafe. The OLED touchscreen model has a different body (355.5 × 244.2 × 16.0 mm, [Apple](https://support.apple.com/en-us/148302)) and does not fit.
 
@@ -35,6 +35,9 @@ A ~12 mm machined-aluminium sled that sits under a 16" MacBook Pro and holds a f
 
 ### From below: four floating stud bolts, the two RFID tubs, the three blower grilles and the feet
 ![Underside](renders/render_underside.png)
+
+### Every board, chip side up
+![All boards with their chips and shield cans](renders/render_boards.png)
 
 ### USB wiring: flat-flex runs from the dock and the hub to every board (top plate removed)
 ![USB flat-flex wiring](renders/render_wiring.png)
@@ -243,15 +246,17 @@ These are planning numbers, not measurements. Measure each board before sizing t
 | Flipper Zero | [flipperdevices/flipperzero-3d-models](https://github.com/flipperdevices/flipperzero-3d-models) body STEP | **Real body**, shown for reference only. Flipper doesn't publish the internals; the sled has a sized bare-board bay. |
 | KrakenSDR | KrakenRF's official enclosure drawing: SMA positions (27.9 mm pitch), screw pattern (162.6 × 88.8, 8 holes), USB-C and LED positions ([docs/board_measurements.md](docs/board_measurements.md)) | Board taken as 162 × 94.8 mm, because it must fit inside the 167.2 mm case; held by six slotted edge clamps, so its real width and holes can differ. KrakenRF publishes no PCB files. |
 | LTE + GNSS modem | Quectel EG25-G, 29 × 32 × 2.4 mm LCC module ([Quectel](https://www.quectel.com/product/lte-eg25-g)) on a carrier board of this design | Module at that size; carrier is a placeholder, 50 × 44 mm. |
-| Airspy HF+ Discovery | RigPix inside photos scaled by the 14 mm LQFP-100 MCU ([docs/board_measurements.md](docs/board_measurements.md)) | Board 58 × 42 mm, 4 corner holes, shield can. |
-| Proxmark3 RDV4 | Lab401's spec, 87 × 54 × 10 mm | Board at that size. |
+| Airspy HF+ Discovery | RigPix inside photos scaled by the 14 mm LQFP-100 MCU ([docs/board_measurements.md](docs/board_measurements.md)) | Board 58 × 42 mm, 4 corner holes, L-shaped shield can facing down. Its processor is on the other side, so it stands in the gap under the top plate and the GNSS pigtail passes beside it. |
+| Proxmark3 RDV4 | Lab401's spec, 87 × 54 × 10 mm | Board at that size. Chip positions are not measured. |
 | BLE sniffer | Nordic nRF52840 Dongle (PCA10059), 46 × 15.24 mm | Board at that size; it has no mounting holes, so a VHB pad holds it. |
-| LoRa node | RAKwireless RAK4631 core (20 × 30 mm) on a RAK19003 mini base (35 × 30 mm), from the datasheets | Boards at those sizes. |
+| LoRa node | RAKwireless RAK4631 core (20 × 30 mm) on a RAK19003 mini base (35 × 30 mm), from the datasheets | Base at that size. **The core as sold, plugged into the base, looks too tall for the 4.3 mm pocket** (about 5.5 to 6 mm by estimate), so the model shows the bare RAK4630 module (15 × 23 × 3 mm) soldered to a board of that size. |
 | Wi-Fi adapter | Generic MT7612U dual-band 2 × 2 adapter (e.g. ALFA AWUS036ACM) | Sized placeholder (70 × 25 mm), two antenna outputs; its FCC internal photos could not be fetched (bot checks). |
 | Dock board, USB hub | Custom boards in this design | Sized to their parts. |
-| MacBook Pro 16" | Apple's published envelope; screws, feet, corner radius, vents and ports measured from Apple's photos ([docs/mac_measurements.md](docs/mac_measurements.md)) | Body with filleted edges, port openings, vents, feet and bottom-case screws, keyboard and lid. |
+| MacBook Pro 16" | Apple's published envelope; screws, feet, corner radius, vents and ports measured from Apple's photos ([docs/mac_measurements.md](docs/mac_measurements.md)) | Body with filleted edges, port openings, vents, feet, bottom-case screws, 78-key keyboard, trackpad, and a 3456 × 2234 display with its notch. |
 | Screws, washers, pins | ISO 14583, ISO 14581, ISO 4762, DIN 433, ISO 2338 | Modelled from the standards' dimension tables. |
 | SMA, MHF4, USB-C | SMA bulkhead datasheet dimensions, I-PEX MHF4, USB Type-C specification | Modelled from published dimensions. |
+
+**What is real in the renders, and what is not.** Outlines, holes, large chips and connectors follow the sources above. The small resistors and capacitors, the copper traces and the board colours are drawn for looks (`scripts/detail.py`, `scripts/textures.py`), except the Airspy's colour, which follows photos. They are marked `cosmetic`, checked for collisions, and left out of every engineering check. The program on the Mac's screen is invented.
 
 ## Repository layout
 
@@ -261,6 +266,9 @@ model/osint_sled.blend         Blender scene (collections: chassis, thermal, boa
 model/assets/hackrf-one.glb    HackRF PCB with components (from the KiCad design)
 model/assets/flipper-zero.glb  Flipper Zero body (official model)
 model/cable_lengths_mm.json    Coax lengths measured by build_sled.py, used by the simulations
+scripts/detail.py              Small parts, chip markings and board artwork, for looks only
+scripts/looks.py               Materials: anodised and milled aluminium, keycaps, boards, wood
+scripts/textures.py            Draws the keyboard, screen and board textures (needs Pillow)
 renders/                       Cycles renders used above
 scripts/sled_config.py         Every dimension, board, lane and pedestal in one place
 scripts/build_sled.py          Builds the whole scene from sled_config.py
@@ -269,12 +277,12 @@ scripts/geom.py                Mesh helpers (boxes, lathe, prisms, booleans, fil
 scripts/check_model.py         Design-rule check: collisions, buried and loose parts, screws, Mac fit and insertion,
                                tolerances, keep-outs, heat pipes, cooling, USB and charger power,
                                Kraken phase matching, antenna size and spacing, blade fold path
-scripts/test_check.py          Breaks the model in 33 ways and confirms the check catches each one
+scripts/test_check.py          Breaks the model in 35 ways and confirms the check catches each one
 sim/                           Simulations of the whole sled, with results
 scripts/power_plan.py          One-cable power sharing and load shedding per charger size
 scripts/dock_logic.py          Reference control logic for the dock's microcontroller
 scripts/render_views.py        Renders a view (Cycles, studio HDRI): hero | hero_left | insert | exploded |
-                               layout | wiring | antennas | antennas_stowed | thermal | cooling | power | latch | rear_stop | sma | hinge | underside | fasteners | reference
+                               layout | wiring | antennas | antennas_stowed | thermal | cooling | power | latch | rear_stop | sma | hinge | underside | fasteners | boards | reference
 scripts/fetch_assets.sh        Re-downloads the sources and regenerates model/assets/
 scripts/patch_hackrf_models.py Adds standard KiCad 3D models to the HackRF footprints
 ```
@@ -295,7 +303,7 @@ python scripts/test_check.py   # needs the bpy module; about two minutes
 $B -b --factory-startup --python scripts/render_views.py -- hero final       # or any view above; draft for previews
 ```
 
-The first render downloads the studio HDRI (Poly Haven, CC0) to `build/hdri/`. The scripts also run with the `bpy` module from PyPI (`python scripts/build_sled.py`).
+`build_sled.py` needs Pillow in the Python that runs it (`pip install pillow`). The first render downloads the studio HDRI and the table texture (Poly Haven, CC0) to `build/`. The scripts also run with the `bpy` module from PyPI (`python scripts/build_sled.py`).
 
 To edit it by hand, open `model/osint_sled.blend`. To change the design, edit `sled_config.py`, rebuild and re-run the check.
 

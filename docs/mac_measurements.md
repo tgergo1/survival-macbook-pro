@@ -31,6 +31,18 @@ Positions are in sled coordinates: x from the Mac's left side, y from its front 
 | Left ports (from the front) | MagSafe 3 212.5, Thunderbolt 193.8 and 178.8, headphone 166.0 | |
 | Right ports (from the front) | HDMI 212.3, Thunderbolt 193.8, SDXC 169.2 | |
 
+## Keyboard, trackpad and display
+
+These parts are only drawn, so nothing in the sled depends on them.
+
+| Feature | In the model | Basis |
+|---|---|---|
+| Keyboard | 78 keys (US layout) | [Apple](https://support.apple.com/en-us/126319); key pitch 19 mm and the position on the deck are estimates |
+| Trackpad | 159.5 × 99 mm | a caliper reading by a [MacRumors reader](https://forums.macrumors.com/threads/2327176/) |
+| Display | 3456 × 2234 at 254 ppi, so 345.6 × 223.4 mm | Apple |
+| Display border and notch | 5 mm at the top and sides; notch 37 × 6.4 mm | checked on [Apple's front view](https://cdsassets.apple.com/live/7WUAS350/images/tech-specs/macbook-pro-16-inch-m5-pro-m5-max.png) at 0.49 mm/px: 5.2 mm and 37 × 6 mm |
+| Colour | Space Black | Apple offers Space Black and Silver |
+
 ## Bottom-case screws
 
 Apple's [service guide](https://support.apple.com/100572) lists four short screws at the front and four long ones at the rear. [iFixit](https://www.ifixit.com/Guide/MacBook+Pro+16-Inch+2021+Antenna+Bar+Replacement/150596) gives their lengths as 5 mm and 9.1 mm. Apple's [screw page](https://support.apple.com/100570) shows a side photo of each: 923-06866/923-06868 (front) and 923-06867/923-06869 (rear). The [iFixit screw set](https://www.ifixit.com/products/macbook-pro-16-a2485-a2780-a2991-lower-case-screw-set) photo shows the same shapes. They are **shoulder screws**: a flat countersunk P5 pentalobe head, a smooth shoulder, then a short thread at the tip.
