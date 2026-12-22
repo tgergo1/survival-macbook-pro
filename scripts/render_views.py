@@ -1,10 +1,11 @@
 """Render a view of model/osint_sled.blend with Cycles (GPU when available).
 
 usage: blender -b --factory-startup --python scripts/render_views.py -- <view> <draft|final>
-views: hero | hero_left | exploded | layout | thermal | latch | rear_stop | sma | fasteners | reference
+views: hero | hero_left | antennas | antennas_stowed | insert | wiring | exploded | layout | thermal | latch | rear_stop | sma | fasteners | reference
 
 The studio HDRI (Poly Haven, CC0) is downloaded to build/hdri on first use.
 Set EXPO to override the exposure."""
+import math
 import os
 import sys
 import urllib.request
@@ -16,7 +17,7 @@ import mathutils
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import D, LANES, MAC_Z, W, Z_SMA  # noqa: E402
 
-VIEWS = ("hero", "hero_left", "antennas", "insert", "wiring", "exploded", "layout", "thermal", "latch", "rear_stop", "sma", "fasteners", "reference")
+VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed", "insert", "wiring", "exploded", "layout", "thermal", "latch", "rear_stop", "sma", "fasteners", "reference")
 ROOT = Path(__file__).resolve().parents[1]
 HDRI = ROOT / "build/hdri/studio_small_09_2k.hdr"
 HDRI_URL = "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_09_2k.hdr"
@@ -96,6 +97,15 @@ p.inputs["Roughness"].default_value = 0.45
 hide("Reference - real assets")
 hide("Keep-out envelopes")
 hide("Antennas")
+BLADE = bpy.data.objects["Antenna blade radome"]
+
+
+def blade(deg):
+    """Antenna blade angle: 0 = upright, 90 = folded flat along the right side."""
+    BLADE.rotation_euler = (math.radians(deg), 0, 0)
+
+
+blade(90)                      # folded is how it travels and how most views show it
 
 if view == "hero":
     camera((520, -300, 165), (225, 95, 22), lens=45, fstop=5.6)
@@ -109,9 +119,15 @@ elif view == "insert":
     bpy.data.objects["Lid hinge"].rotation_euler = (0, 0, 0)    # lid closed
     camera((-95, -120, 34), (30, 25, 17), lens=50, fstop=8)
 elif view == "antennas":
-    # every radio's antenna on its SMA: folding whips stand up, coax runs leave to the array, loop and GNSS puck
+    # everything deployed: the blade up, the HackRF whip up, the Kraken harness and the HF loop cable plugged in
     hide("Antennas", False)
-    camera((760, -420, 330), (250, 110, 70), lens=40, fstop=11)
+    blade(0)
+    camera((780, -380, 360), (255, 130, 95), lens=38, fstop=11)
+elif view == "antennas_stowed":
+    # travelling: the blade folded flat over the SMA row, nothing plugged in
+    blade(90)
+    hide("External cables")
+    camera((640, -210, 120), (290, 120, 4), lens=50, fstop=8)
 elif view == "wiring":
     # top plate off: the USB flat-flex runs (stuck to its underside) over the boards and the RF pigtails
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):
@@ -169,7 +185,8 @@ elif view == "rear_stop":
 elif view == "sma":
     hide("External cables")
     hide("Bridge")
-    mid = (LANES["Kraken CH2"] + LANES["Airspy HF+"]) / 2
+    blade(0)                   # blade up: the connectors it covers when folded
+    mid = (LANES["Kraken CH0"] + LANES["Kraken CH2"]) / 2
     camera((W + 85, mid - 95, 42), (W + 2, mid + 8, Z_SMA + 2), lens=70, fstop=6.3)
 elif view == "fasteners":
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):

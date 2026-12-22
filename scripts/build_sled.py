@@ -31,7 +31,7 @@ from sled_config import (  # noqa: E402
     MHF4_RECEPT_H, PAD_GAP, PAD_T, PCB_T, PCB_TOP, PCB_Z0, PEDESTALS, PLENUM, RAIL_T,
     REAR_RETURN, SIDE_INTAKE, SILICONE_RAILS, SMA_FERRULE_X, SMA_HOLE_FLAT, SMA_HOLE_R, TOP_SCREWS,
     TOP_Z0, TOP_Z1, USBC, USBC_PORTS, W, WALL_BOSS_R, WALL_T, Z_HIGH, Z_LOW, Z_SMA,
-    FFC, FFC_ROUTES, FRONT_LANES, FRONT_DESCENT_Y, SMA_INSIDE, ANTENNAS, FZ_WINDOW, BRIDGE, STUD_BOLT_RECESS, COLUMN_R, MAC_STUDS, MIN_ENGAGEMENT_STEEL, SLED_FEET, STUD, STUD_BOLT_LEN, MAC_BOTTOM_SCREWS, MAC_VENTS, STOCK_SCREW,
+    BLADE, BLADE_FEEDS, FFC, FFC_ROUTES, FRONT_LANES, FRONT_DESCENT_Y, SMA_INSIDE, ANTENNAS, FZ_WINDOW, BRIDGE, STUD_BOLT_RECESS, COLUMN_R, MAC_STUDS, MIN_ENGAGEMENT_STEEL, SLED_FEET, STUD, STUD_BOLT_LEN, MAC_BOTTOM_SCREWS, MAC_VENTS, STOCK_SCREW,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,6 +64,7 @@ C_BRIDGE = coll("Bridge")
 C_FFC = coll("USB wiring")
 C_MAC = coll("MacBook Pro 16")
 C_EXT = coll("External cables")
+C_BLADE = coll("Antenna blade")
 C_KEEP = coll("Keep-out envelopes")
 C_REF = coll("Reference - real assets")
 C_STAGE = coll("Stage")
@@ -103,6 +104,7 @@ M = {
     "port": mat("Port interior", (0.01, 0.01, 0.01), 0.0, 0.8),
     "floor": mat("Floor", (0.30, 0.31, 0.32), 0.0, 0.55),
     "flipper": mat("Flipper Zero shell", (0.92, 0.92, 0.90), 0.0, 0.45),
+    "radome": mat("Radome PC-ABS", (0.03, 0.03, 0.034), 0.0, 0.42, coat=0.15, bump=0.06, bump_scale=2500),
     "keepout": mat("Keep-out", (1.0, 0.1, 0.1), 0.0, 0.5, alpha=0.3),
 }
 
@@ -188,6 +190,8 @@ def d_hole(at, axis="+X"):
 USBC_ZC = PCB_Z0 + PCB_T / 2
 cuts = [d_hole((W - WALL_T - 0.5, LANES[n], Z_SMA)) for n in LANES]
 cuts += [d_hole((x, WALL_T + 0.5, Z_SMA), "-Y") for x in FRONT_LANES.values()]
+nx0, nx1, nz0, nz1 = BLADE["notch"]          # rear-wall notch for the antenna blade's micro-coax
+cuts.append(rbox("cut", nx0, D - WALL_T - 1.0, nz0, nx1, D + 1.0, nz1, None, C_STAGE))
 cuts += [rbox("cut", -1, yc - USBC["w"] / 2 - 0.4, USBC_ZC - USBC["h"] / 2 - 0.4,
               WALL_T + 1, yc + USBC["w"] / 2 + 0.4, USBC_ZC + USBC["h"] / 2 + 0.4, None, C_STAGE, r=1.2)
          for _, yc in USBC_PORTS]
@@ -543,6 +547,36 @@ for cname, x_lane in FRONT_LANES.items():
     lengths[cname] = polyline_length(pts)
     poly_curve(f"Pigtail ({cname})", pts, M["coax"], C_CABLES, radius=COAX_R)
     parts.mhf4_plug(f"MHF4 plug ({cname})", ux, uy, PCB_TOP, direction, C_CABLES, M)
+
+
+def route_blade(ux, uy, lane, col):
+    """To the antenna blade: along y (upper layer) to the lane, one bend down
+    to the lower layer, along x to the column, one bend back up, then along y
+    on the upper layer (over the blower) out through the rear-wall notch."""
+    R = CORNER_R_CABLE
+    s = 1 if lane > uy else -1
+    assert abs(lane - uy) >= R + 3, f"blade lane {lane} too close to connector at y={uy}"
+    assert col - R > ux + R + 1, f"blade column {col} too close to connector at x={ux}"
+    pts = [(ux, uy, Z_PLUG), (ux, uy + s * 3, Z_HIGH), (ux, lane - s * R, Z_HIGH)]
+    cx, cy = ux + R, lane - s * R
+    for k in range(1, 9):
+        a = math.pi - s * (math.pi / 2) * k / 8
+        pts.append((cx + R * math.cos(a), cy + R * math.sin(a), Z_HIGH + (Z_LOW - Z_HIGH) * k / 8))
+    pts.append((col - R, lane, Z_LOW))
+    cx, cy = col - R, lane + R
+    for k in range(1, 9):
+        a = -math.pi / 2 + (math.pi / 2) * k / 8
+        pts.append((cx + R * math.cos(a), cy + R * math.sin(a), Z_LOW + (Z_HIGH - Z_LOW) * k / 8))
+    pts.append((col, D + 0.1, Z_HIGH))
+    return pts, (0, s)
+
+
+for cname, (lane, col) in BLADE_FEEDS.items():
+    ux, uy = UFL_POS[cname]
+    pts, direction = route_blade(ux, uy, lane, col)
+    lengths[cname] = polyline_length(pts)
+    poly_curve(f"Pigtail ({cname})", pts, M["coax"], C_CABLES, radius=COAX_R)
+    parts.mhf4_plug(f"MHF4 plug ({cname})", ux, uy, PCB_TOP, direction, C_CABLES, M)
 for cname, L in lengths.items():
     print(f"pigtail {cname:20s} {L:6.1f} mm")
 scene["pigtail_lengths_mm"] = {k: round(v, 2) for k, v in lengths.items()}
@@ -854,17 +888,63 @@ for name, y in LANES.items():         # nut driver / mating SMA plug around ever
 for name, x in FRONT_LANES.items():
     parts.envelope_cyl(f"Keep-out SMA access ({name})", (x, -0.6, Z_SMA), "-Y", 5.6, 22.0, C_KEEP, M["keepout"])
 
+# ================================================================ antenna blade
+# hinge base behind the rear-right corner: carries the friction-hinge drum and
+# the micro-coax from the rear-wall notch round to the hollow hinge pin
+bx0_, by0_, bz0_, bx1_, by1_, bz1_ = BLADE["base"]
+hy, hz = BLADE["hinge_y"], BLADE["hinge_z"]
+base_blk = rbox("hb", bx0_, by0_, bz0_, bx1_, by1_, bz1_, M["alu_dark"], C_BLADE, r=2.0, bevel=0.3)
+drum = cyl("hd", (bx1_ + BLADE["x0"] - 0.3) / 2, hy, hz, BLADE["drum_r"], BLADE["x0"] - 0.3 - bx1_ + 0.4,
+           M["alu_dark"], C_BLADE, axis="X", verts=48)
+apply_tf(drum)
+join([base_blk, drum], "Antenna blade hinge base")
+
+# the blade itself: a stadium-shaped radome swinging about the hinge axis,
+# built upright (0 deg); renders fold it with rotation_euler.x = 90 deg
+r_end = BLADE["width"] / 2
+L = BLADE["length"]
+prof = [(r_end * math.cos(math.pi + math.pi * k / 16), r_end * math.sin(math.pi + math.pi * k / 16)) for k in range(17)]
+prof += [(r_end * math.cos(math.pi * k / 16), L - r_end + r_end * math.sin(math.pi * k / 16)) for k in range(17)]
+blade = prism("Antenna blade radome", prof, BLADE["x0"], BLADE["x0"] + BLADE["t"], M["radome"], C_BLADE)
+blade.data.transform(mathutils.Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+bev = blade.modifiers.new("bevel", "BEVEL")
+bev.width = 1.2 * MM
+bev.segments = 3
+bev.limit_method = "ANGLE"
+cap = cyl("cap", BLADE["x0"] + BLADE["t"] + 0.2, 0, 0, 4.0, 0.6, M["steel"], C_BLADE, axis="X", verts=32)
+apply_tf(cap)
+blade = join([blade, cap], "Antenna blade radome")
+blade.location = (0, hy * MM, hz * MM)
+for cname, (lane, col) in BLADE_FEEDS.items():
+    print(f"blade feed {cname:22s} lane y={lane:6.2f} column x={col:6.2f}")
+
 # what plugs into each bulkhead (shown in the antennas render only)
 C_ANT = coll("Antennas")
 out_len = parts.SMA["out_len"]
+gang = []
 for name, spec in ANTENNAS.items():
     if name in LANES:
         at, axis, side = (W + out_len, LANES[name], Z_SMA), "+X", (0, 1, 0)
     else:
         at, axis, side = (FRONT_LANES[name], -out_len, Z_SMA), "-Y", (1, 0, 0)
     kind = spec[0]
+    if kind == "gang":
+        parts.sma_antenna(f"Antenna ({name})", at, axis, "plug", 0, C_ANT, M, C_STAGE)
+        gang.append(LANES[name])
+        continue
     length = spec[1] if kind == "whip" else 0
+    if name == "Airspy HF+":
+        side = (0, -1, 0)
     parts.sma_antenna(f"Antenna ({name})", at, axis, kind, length, C_ANT, M, C_STAGE, cable_dir=side)
+if gang:   # one gang plug over the five Kraken jacks, one sleeved phase-matched harness
+    gx = W + out_len + 2.5
+    rbox("Antenna (Kraken gang plug)", gx, min(gang) - 6.0, Z_SMA - 6.0, gx + 11.0, max(gang) + 6.0, Z_SMA + 6.0,
+         M["rubber"], C_ANT, r=3.0, bevel=1.0)
+    gm = (min(gang) + max(gang)) / 2
+    hc = nurbs_cable("Antenna (Kraken harness)", [(gx + 10.5, gm, Z_SMA), (gx + 40, gm, Z_SMA), (gx + 80, gm + 40, Z_SMA - 6),
+                                                  (gx + 120, gm + 160, -FOOT_H + 4.5), (gx + 150, gm + 320, -FOOT_H + 4.5)], 4.5)
+    C_EXT.objects.unlink(hc)
+    C_ANT.objects.link(hc)
 for pname, yc in USBC_PORTS[:1]:      # USB-C plug overmould at the charger port (the others are bridged)
     rbox(f"Keep-out USB-C plug ({pname})", -30, yc - 6.3, USBC_ZC - 3.4, -0.2, yc + 6.3, USBC_ZC + 3.4, M["keepout"], C_KEEP)
 for pname, side, py, _, (ow, oh) in MAC_PORTS:   # plugs in the Mac's own ports

@@ -96,7 +96,7 @@ BOARDS = [
     dict(name="Flipper One (bay from official B.1 enclosure)", rect=(6, 56, 146, 118), mat="pcb_purple",
          holes=[(9, 59), (139, 58.6), (9, 115), (141, 95)],
          chips=[(71, 85, 15, 15, 1.2), (100, 77, 12, 10, 1.0), (100, 95, 12, 10, 1.0), (125, 72, 30, 22, 1.4)],
-         ufl={"Flipper One LTE": (136, 100), "Flipper One GNSS": (126, 100), "Flipper One LTE div": (131, 113)}),
+         ufl={"Flipper One LTE": (138, 104), "Flipper One GNSS": (120, 102), "Flipper One LTE div": (127, 113)}),
     # Airspy HF+ Discovery: board measured from RigPix's inside photos, scaled by the
     # ATSAM3U1C's 14 x 14 mm LQFP-100 body: about 58 x 42 mm, four ~3.2 mm corner holes
     # ~4.5 mm in, SMA on a short edge (fits the published 60 x 45 x 10 mm case).
@@ -104,7 +104,7 @@ BOARDS = [
          holes=[(179.5, 68.5), (228.5, 68.5), (179.5, 101.5), (228.5, 101.5)],
          chips=[(216, 80, 14, 14, 1.4)], cans=[(196, 87, 26, 24, 2.0)], ufl={"Airspy HF+": (183, 85)}),
     dict(name="Wi-Fi adapter (bare)", rect=(240, 80, 310, 105),
-         chips=[(270, 92, 8, 8, 0.9)], ufl={"Wi-Fi A": (305, 92.65), "Wi-Fi B": (300, 100)}),
+         chips=[(270, 92, 8, 8, 0.9)], ufl={"Wi-Fi A": (285, 96), "Wi-Fi B": (300, 103)}),
     # Proxmark3 RDV4: 87 x 54 mm board (Lab401 spec)
     dict(name="Proxmark3 RDV4 (bare)", rect=(175, 6, 261, 60), mat="pcb_black",
          chips=[(205, 40, 14, 14, 1.4), (240, 40, 8, 8, 1.0)]),
@@ -113,10 +113,10 @@ BOARDS = [
     # BLE sniffer: Nordic nRF52840 Dongle (PCA10059), 46 x 15.24 mm; no mounting holes, held by a
     # VHB pad on its pocket wall. Its PCB antenna needs re-working to a pigtail inside the shielded sled.
     dict(name="BLE sniffer nRF52840 Dongle (PCA10059)", rect=(290, 121, BOARD_MAX_X, 136.24), holes=[],
-         chips=[(316, 128.6, 7, 7, 0.9)], ufl={"BLE": (296, 128.6)}),
+         chips=[(316, 128.6, 7, 7, 0.9)], ufl={"BLE": (292, 128.6)}),
     # LoRa: RAKwireless RAK4631 core (nRF52840 + SX1262, 20 x 30 mm) on a RAK19003 mini base (35 x 30 mm)
     dict(name="LoRa node RAK4631 on RAK19003", rect=(301, 140, BOARD_MAX_X, 170),
-         chips=[(318, 155, 20, 14, 2.0)], ufl={"LoRa": (326, 152)}),
+         chips=[(318, 155, 20, 14, 2.0)], ufl={"LoRa": (309, 150)}),
     # Dock board: Thunderbolt device controller with PCIe out to two extra xHCI
     # controllers, so the HackRF and the KrakenSDR each get their own USB 2.0
     # root (480 Mbit/s each), plus the single-cable power path (see POWER):
@@ -168,24 +168,69 @@ PEDESTALS_PLATE_ONLY = {"Dock TB controller", "Dock 28 V buck MOSFETs"}     # al
 # exactly the same Manhattan length (phase matched by construction).
 KRAKEN_LANE0 = 50.8         # CH0 (rightmost on the board) takes the lowest lane
 LANES = {f"Kraken CH{i}": KRAKEN_LANE0 + i * KRAKEN_PITCH for i in range(5)}
-LANES.update({               # the others sit halfway between the Kraken lanes
-    "LoRa": 176.3,
-    "HackRF": 148.45,
-    "Airspy HF+": 120.55,
-    "Wi-Fi A": 92.65,
-    "Flipper One LTE": 64.75,
-    "Flipper One GNSS": 36.8,
+LANES.update({               # the only other SMA bulkheads sit outside the Kraken group,
+    "Airspy HF+": 36.0,      # so the five Kraken jacks take one gang plug (see ANTENNAS)
+    "HackRF": 177.5,
 })
-# Four more SMA bulkheads on the front wall, right of the Proxmark (x of each):
-# each pigtail runs along x on the lower layer, bends once, then along -y on
-# the upper layer and drops into the bulkhead.
-FRONT_LANES = {
-    "Flipper Zero Sub-GHz": 272.0,
-    "BLE": 286.0,
-    "Wi-Fi B": 300.0,
-    "Flipper One LTE div": 314.0,
+FRONT_LANES = {}             # no bulkheads on the front wall any more
+FRONT_DESCENT_Y = 18.5
+
+# ------------------------------------------------------------------ antenna blade
+# Every radio that only needs a fixed antenna (LTE x2, GNSS, Wi-Fi x2, BLE,
+# LoRa, Flipper Zero Sub-GHz) feeds one fold-flat blade at the rear-right
+# corner instead of its own SMA and whip. The blade swings about an x-axis
+# hinge: upright (0 deg) beside the open lid, or folded forward (90 deg) flat
+# along the right side, outboard of the SMA row, where it doubles as a cover
+# for the connectors. Its micro-coax leaves the sled through a notch in the
+# rear wall into the hinge base and up through the hollow hinge pin.
+BLADE = dict(
+    x0=W + 7.5,              # radome inner face: clears the SMA barrels (W + 6.6) when folded
+    t=6.5,                   # radome thickness (2 x 1.2 mm PC/ABS shell, 0.8 mm FR4 element board, air)
+    width=16.0,              # folded, it spans z = hinge_z +/- 8: above the table, below the Mac's side vents
+    length=236.0,            # hinge axis to tip
+    wall=1.2,                # radome shell: the element board sits inside it
+    hinge_y=D + 4.5,
+    hinge_z=5.0,
+    base=(318.5, D + 0.3, -2.0, W + 2.0, D + 10.5, 11.8),   # hinge base block (x0, y0, z0, x1, y1, z1)
+    drum_r=6.8,              # friction-hinge drum on the base, coaxial with the hinge
+    notch=(319.8, 330.9, 9.3, 11.6),                         # rear-wall cable notch: x0, x1, z0, z1
+)
+# Feeds: name -> (lane y, column x). Each pigtail runs along y (upper layer) to
+# its lane, along x (lower layer) to its column, then along y (upper layer, over
+# the blower) out through the rear-wall notch. Lower lanes take columns further
+# right, so no bend sits under another cable's run. The columns stay left of
+# the LoRa and Flipper Zero screws (x = 333) and the rear-right stud column.
+BLADE_FEEDS = {
+    "Flipper Zero Sub-GHz": (26.0, 329.75),
+    "Wi-Fi B": (57.5, 328.5),
+    "BLE": (64.5, 327.25),
+    "Wi-Fi A": (71.5, 326.0),
+    "Flipper One GNSS": (92.0, 324.75),
+    "Flipper One LTE div": (98.5, 323.5),
+    "Flipper One LTE": (113.5, 322.25),
+    "LoRa": (127.5, 321.0),
 }
-FRONT_DESCENT_Y = 18.5       # S-bend down into the front bulkheads starts here
+# Elements printed on the blade's element board: (feed, column, s0, s1, what).
+# s is measured along the blade from the hinge axis; columns are measured across
+# the blade's 16 mm width. Column A is the 7.2 mm strip on the leading edge, B the
+# 5.3 mm strip behind it; both stay inside the shell, and the elements at the tip
+# stop where the radome's rounded end (radius 8 mm, 6.8 mm inside) narrows. Sizes follow typical
+# flexible-PCB antennas for each band; tune each one on a VNA inside the radome.
+BLADE_ELEMENTS = [
+    ("Flipper One LTE div", "A", 12, 92, "LTE 698-2690 MHz wideband, diversity"),
+    ("LoRa", "A", 96, 150, "868/915 MHz meander dipole"),
+    ("Flipper One LTE", "A", 153, 229.5, "LTE 698-2690 MHz wideband, main (top: best clearance)"),
+    ("Wi-Fi A", "B", 14, 44, "2.4/5 GHz dual-band"),
+    ("BLE", "B", 56, 86, "2.4 GHz"),
+    ("Wi-Fi B", "B", 98, 128, "2.4/5 GHz dual-band"),
+    ("Flipper Zero Sub-GHz", "B", 138, 198, "315/433/868 MHz meander (CC1101)"),
+    ("Flipper One GNSS", "B", 210, 229.5, "GNSS L1 chip element at the tip, the highest point"),
+]
+BLADE_COLUMNS = {"A": (1.5, 8.7), "B": (9.2, 14.5)}
+BLADE_MIN_SPACING = {   # centre-to-centre, for useful MIMO / diversity gain (mm)
+    ("Flipper One LTE", "Flipper One LTE div"): 300e3 / 698 / 4,   # lambda/4 at the lowest LTE band
+    ("Wi-Fi A", "Wi-Fi B"): 300e3 / 2400 / 2,                      # lambda/2 at 2.4 GHz
+}
 KRAKEN_LENGTH_TOL = 0.5      # mm, max spread across the 5 Kraken pigtails
 
 # ------------------------------------------------------------------ power budget (estimates)
@@ -378,19 +423,11 @@ FFC_ROUTES = [   # name, plan polyline (first point = upstream connector, last =
 
 # ------------------------------------------------------------------ antennas (what plugs into each SMA)
 # type: whip = folding dipole on an SMA hinge, length in mm; cable = SMA plug and a coax
-# run leaving the sled (to an array, a loop or a roof antenna); patch = active GNSS puck on a cable
+# run leaving the sled; gang = the five Kraken jacks share one gang plug and one sleeved harness
 ANTENNAS = {
-    **{f"Kraken CH{i}": ("cable", "KrakenTenna set: 5 length-matched RG58 runs to the array") for i in range(5)},
-    "HackRF": ("whip", 200.0, "Great Scott Gadgets ANT500 telescopic, 75 MHz-1 GHz (collapsed)"),
+    **{f"Kraken CH{i}": ("gang", "KrakenTenna array on one 5-way phase-matched harness (gang plug)") for i in range(5)},
+    "HackRF": ("whip", 200.0, "Great Scott Gadgets ANT500 telescopic, 75 MHz-1 GHz (collapsed), or any SMA antenna"),
     "Airspy HF+": ("cable", "HF loop or long wire (e.g. YouLoop) on a coax run"),
-    "Wi-Fi A": ("whip", 108.0, "2.4/5 GHz dual-band dipole"),
-    "Wi-Fi B": ("whip", 108.0, "2.4/5 GHz dual-band dipole (second MIMO chain)"),
-    "BLE": ("whip", 108.0, "2.4 GHz dipole"),
-    "Flipper One LTE": ("whip", 190.0, "LTE wideband dipole, main"),
-    "Flipper One LTE div": ("whip", 190.0, "LTE wideband dipole, diversity"),
-    "Flipper One GNSS": ("patch", "active GNSS patch on 3 m RG174"),
-    "LoRa": ("whip", 170.0, "868/915 MHz dipole"),
-    "Flipper Zero Sub-GHz": ("whip", 190.0, "433 MHz dipole (CC1101, 300-928 MHz)"),
 }
 # second polycarbonate window, under the Flipper Zero's NFC / 125 kHz coils
 FZ_WINDOW = (272.0, 28.0, 318.0, 50.0)

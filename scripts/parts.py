@@ -191,6 +191,10 @@ def sma_antenna(name, at, axis, kind, length, c, materials, stage, cable_dir=Non
     ob_parts.append(nut)
     body = lathe(name + " body", [(0, 0.8), (3.2, 0.8), (3.2, 7.0), (2.6, 8.0), (0, 8.0)], materials["nickel"], c, seg=24)
     ob_parts.append(body)
+    if kind == "plug":       # bare plug: held by a gang block built by the caller
+        ob = join(ob_parts, name)
+        place(ob, at, axis)
+        return [ob]
     if kind == "whip":
         hinge = lathe(name + " hinge", [(0, 8.0), (4.0, 8.0), (4.0, 16.0), (0, 16.0)], materials["rubber"], c, seg=24)
         ob_parts.append(hinge)
