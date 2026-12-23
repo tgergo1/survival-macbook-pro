@@ -84,6 +84,9 @@ sym("LMV331", [("1", "IN+", I), ("3", "IN-", I)], [("4", "OUT", OC), ("5", "VCC"
 sym("24LC512", [("1", "A0", I), ("2", "A1", I), ("3", "A2", I), ("7", "WP", I)], [("5", "SDA", B), ("6", "SCL", I), ("8", "VCC", PI), ("4", "GND", PI)], "Package_SO:TSSOP-8_4.4x3mm_P0.65mm", "KiCad library")
 sym("SPI_FLASH", [("1", "~{CS}", I), ("6", "CLK", I), ("5", "DI", I), ("2", "DO", O)], [("8", "VCC", PI), ("3", "~{WP}", I), ("7", "~{HOLD}", I), ("4", "GND", PI)],
     "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "standard 8-pin SPI flash")
+sym("FT230XS", [("12", "VCC", PI), ("3", "VCCIO", PI), ("10", "3V3OUT", PO), ("11", "~{RESET}", I), ("8", "USBDP", B), ("9", "USBDM", B), ("5", "GND", PI), ("13", "GND", PI)],
+    [("1", "TXD", O), ("4", "RXD", I), ("2", "~{RTS}", O), ("6", "~{CTS}", I), ("15", "CBUS0", B), ("14", "CBUS1", B), ("7", "CBUS2", B), ("16", "CBUS3", B)],
+    "Package_SO:SSOP-16_3.9x4.9mm_P0.635mm", "KiCad library / FTDI FT230X")
 sym("SW_SLIDE", [("1", "A", P)], [("2", "COMMON", P), ("3", "B", P)], "", "C&K OS102011MA1 class")
 sym("SWD", [("1", "VCC", P), ("2", "SWDIO", P), ("3", "SWCLK", P)], [("4", "NRST", P), ("5", "GND", P)], "Connector_PinHeader_1.27mm:PinHeader_1x05_P1.27mm_Vertical", "")
 for n_ in sorted({ffc_ways(r[2], r[0]) for r in FFC_ROUTES if r[0].startswith("Dock")}):
@@ -238,13 +241,16 @@ SHEETS.append(("5_converter_mac.kicad_sch", "5  Mac converter: 5 to 28 V, set by
 SHEETS.append(("6_control.kicad_sch", "6  Control: microcontroller, fast shut-off, radio silence", [
     ("Microcontroller: runs scripts/dock_logic.py", [
         ic("STM32G0B1CBT", {"VBAT": "+3V3", "VDD": "+3V3", "VREF+": "+3V3", "VSS": "GND", "PF2/NRST": "MCU_RST", "PA13/SWDIO": "SWDIO", "PA14/SWCLK": "SWCLK", "PA0": "VSYS_MON", "PA1": "5V_MON", "PA2": "MAC_IMON",
-                            "PA3": "NTC_FRONT", "PA4/DAC1": "SHED_REF", "PA5": "NTC_REAR", "PA6/TIM3": "MAC_VSET", "PA7": "VCHG_DIV", "PA8": "PD_IRQ_N", "PA15": "GATE_FLT_N", "PB8/I2C1_SCL": "PD_SCL", "PB9/I2C1_SDA": "PD_SDA",
+                            "PA3": "NTC_FRONT", "PA4/DAC1": "SHED_REF", "PA5": "NTC_REAR", "PA6/TIM3": "MAC_VSET", "PA7": "VCHG_DIV", "PA8": "PD_IRQ_N", "PA9": "HOST_TX", "PA10": "HOST_RX", "PA15": "GATE_FLT_N", "PB8/I2C1_SCL": "PD_SCL", "PB9/I2C1_SDA": "PD_SDA",
                             "PB10/I2C2_SCL": "HUB_SCL", "PB11/I2C2_SDA": "HUB_SDA", "PB0": "C5_PG", "PB1": "CM_PG", "PB2": "SHED_ARM", "PB3": "KRAKEN_REQ", "PB4": "HACKRF_REQ", "PB5": "LINUX_REQ",
                             "PB6": "USB_KRAKEN_SEL", "PB7": "USB_KRAKEN_OFF", "PB12": "CHG_ON", "PB13": "MACD_ON", "PB14": "MACC_BACK_ON", "PB15": "MACC_SRC_REQ", "PC6": "MAC_CONV_REQ", "PC7": "SILENCE_N",
                             "PD0": "HACKRF_TX_REQ", "PD1": "LINUX_OFF_N", "PD2": "TB_POWER_EN"}),
         ic("SWD", {"VCC": "+3V3", "SWDIO": "SWDIO", "SWCLK": "SWCLK", "NRST": "MCU_RST", "GND": "GND"}, "programming", "J8"),
         C_("100n 50V", "+3V3"), C_("4u7 10V", "+3V3"), C_("100n 50V", "MCU_RST"), R_("270k", "VSYS", "VSYS_MON"), R_("10k", "VSYS_MON", "GND"), R_("10k", "+5V2", "5V_MON"), R_("10k", "5V_MON", "GND"),
         R_("2k2", "+3V3", "PD_SCL"), R_("2k2", "+3V3", "PD_SDA"), R_("2k2", "+3V3", "HUB_SCL"), R_("2k2", "+3V3", "HUB_SDA"), R_("10k", "+3V3", "PD_IRQ_N"), R_("10k", "+3V3", "GATE_FLT_N"), R_("10k", "+3V3", "LINUX_OFF_N")]),
+    ("Serial line to the Mac: what is on, what the user wants, who asks to transmit. Without it no program could reach the dock", [
+        ic("FT230XS", {"VCC": "+5V2", "VCCIO": "+3V3", "3V3OUT": "FT_3V3", "~{RESET}": "FT_3V3", "USBDP": "USB_DOCK_FP", "USBDM": "USB_DOCK_FN", "GND": "GND", "TXD": "HOST_RX", "RXD": "HOST_TX", "~{CTS}": "GND"}),
+        R_("27", "USB_DOCK_P", "USB_DOCK_FP"), R_("27", "USB_DOCK_N", "USB_DOCK_FN"), C_("47p 50V", "USB_DOCK_FP"), C_("47p 50V", "USB_DOCK_FN"), C_("100n 50V", "FT_3V3"), C_("4u7 10V", "+5V2"), R_("10k", "+3V3", "HOST_RX")]),
     ("Plate temperature: beside two of the board's screws, which carry the plate's heat", [
         part("NTC", "10k NTC", {"1": "NTC_FRONT", "2": "GND"}), R_("10k", "+3V3", "NTC_FRONT"), part("NTC", "10k NTC", {"1": "NTC_REAR", "2": "GND"}), R_("10k", "+3V3", "NTC_REAR")]),
     ("Fast shut-off, no software: armed and charger below SHED_REF pulls SHED_N low", [
@@ -272,7 +278,7 @@ SHEETS.append(("8_thunderbolt.kicad_sch", "8  Thunderbolt and USB controllers: B
         ic("BLOCK_JHL7440", {**{f"TB_{q}": f"TB_{q}" for q in SS + ["SBU1", "SBU2"]}, "PD_SCL": "TB_SCL", "PD_SDA": "TB_SDA", "PD_IRQ_N": "TB_IRQ_N", "FLASH_CS": "TBF_CS", "FLASH_CLK": "TBF_CLK",
                              "FLASH_DI": "TBF_DI", "FLASH_DO": "TBF_DO", "POWER_EN": "TB_POWER_EN", **pc("A"), **pc("B"), "USB2_DP": "USB_HUB_P", "USB2_DM": "USB_HUB_N", "VCC3V3": "+3V3_TB", "GND": "GND"}, "JHL7440 (block)"),
         ic("BLOCK_XHCI", {**xh("A"), "USB1_DP": "USB_HACKRF_P", "USB1_DM": "USB_HACKRF_N", "USB2_DP": "USB_LINUX_P", "USB2_DM": "USB_LINUX_N"}, "xHCI A: HackRF, Linux computer (block)"),
-        ic("BLOCK_XHCI", {**xh("B"), "USB1_DP": "XB_P", "USB1_DM": "XB_N"}, "xHCI B: KrakenSDR (block)"),
+        ic("BLOCK_XHCI", {**xh("B"), "USB1_DP": "XB_P", "USB1_DM": "XB_N", "USB2_DP": "USB_DOCK_P", "USB2_DM": "USB_DOCK_N"}, "xHCI B: KrakenSDR, dock's serial line (block)"),
         ic("SPI_FLASH", {"~{CS}": "TBF_CS", "CLK": "TBF_CLK", "DI": "TBF_DI", "DO": "TBF_DO", "VCC": "+3V3_TB", "~{WP}": "+3V3_TB", "~{HOLD}": "+3V3_TB", "GND": "GND"}, "8 Mbit"),
         R_("2k2", "+3V3_TB", "TB_SCL"), R_("2k2", "+3V3_TB", "TB_SDA"), R_("10k", "+3V3_TB", "TB_IRQ_N"), R_("100k", "TB_POWER_EN", "GND")]),
     ("3.3 V for these controllers: about 1 A, needs a switching regulator of its own (not chosen). The link stands in for it", [R_("0 (TBD)", "+3V3", "+3V3_TB")]),
@@ -284,7 +290,7 @@ FLAGS = ["GND", "VCHG", "VSYS", "VMACC", "VMACD", "VMAC", "+5V2", "+3V3_TB", *[f
 # highest voltage each rail can reach, with 5 % on top of the contract; the rest of the nets are 5.5 V or below, or float with a MOSFET
 VMAX = {"VCHG": 50.4, "VSYS": 50.4, "VMAC": 29.4, "VMACC": 29.4, "CM_OUT": 29.4, "VMACD": 21.0, "+5V2": 5.5, "+3V3": 3.6, "+3V3_TB": 3.6}
 RATING = {"LTC4364CDE": 80, "LM5177": 60, "TPD4S480": 51, "TPS26750": 24, "TPS65987DDJ": 22, "TPS25947": 23, "NMOS": 60, "AP2112K-3.3": 6, "STM32G0B1CBT": 3.6, "FSUSB42MUX": 5.5,
-          "LMV331": 5.5, "74LVC1G08": 5.5, "74LVC1G00": 5.5, "24LC512": 5.5, "SPI_FLASH": 3.6}
+          "LMV331": 5.5, "FT230XS": 5.5, "74LVC1G08": 5.5, "74LVC1G00": 5.5, "24LC512": 5.5, "SPI_FLASH": 3.6}
 
 
 def all_parts():

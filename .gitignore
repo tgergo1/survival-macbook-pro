@@ -6,3 +6,5 @@ __pycache__/
 timeline.db*
 timeline.toml
 /timeline.html
+firmware/dock/build/
+emulator/run/
