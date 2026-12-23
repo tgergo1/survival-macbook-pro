@@ -61,7 +61,7 @@ def main():
     try:
         while not (s.run / "timeline.db").exists():
             time.sleep(.2)
-        m = subprocess.Popen([sys.executable, "-m", "timeline", "--db", str(s.run / "timeline.db"), "serve"], cwd=ROOT, stdout=subprocess.DEVNULL)
+        m = subprocess.Popen([sys.executable, "-m", "timeline", "--db", str(s.run / "timeline.db"), "serve", "--days", "0.05"], cwd=ROOT, stdout=subprocess.DEVNULL)
         print(f"control page: http://127.0.0.1:{a.port}    map and timeline: http://127.0.0.1:8433    Ctrl-C stops everything", flush=True)
         serve(s, a.port).serve_forever()
     except KeyboardInterrupt:

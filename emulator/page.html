@@ -36,7 +36,7 @@ let was='';
 function table(id,l){put(id,l.map(r=>{const t=el('tr');r.forEach(c=>t.append(el('td',c)));return t}))}
 async function tick(){
  let s;try{s=await(await fetch('/status')).json();$('gone').style.display='none'}catch{$('gone').style.display='block';return}
- $('t').textContent=`${s.t.toFixed(0)} s, driving ${s.heading}° at ${s.speed} m/s`;
+ $('t').textContent=`${s.t.toFixed(0)} s, ${s.speed?`driving ${s.heading}° at ${s.speed} m/s`:`standing, pointing ${s.heading}°`}`;
  const key=JSON.stringify([s.charger,s.silent,s.mac,s.broken,s.covered,s.extra_heat]);
  if(key!==was){was=key;
   put('chargers',[0,27,65,100,140,240].map(w=>btn(w?w+' W':'none',w===s.charger?'is':'',()=>say('charger',w))));
