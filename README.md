@@ -21,7 +21,7 @@ A ~12 mm machined-aluminium sled that sits under a 16" MacBook Pro and holds a f
 ### Seen from the left: the one charger cable and the rigid bridge to both of the Mac's left Thunderbolt ports
 ![Left side with the bridge](renders/render_hero_left.png)
 
-### The Mac lifted off: a stud screw in place of a bottom-case screw, the bolt hole in the top plate, the two dock ports, a front stop
+### The Mac lifted off: a stud screw in place of a bottom-case screw, the bolt hole in the top plate, the three dock ports, the radio silence switch, a front stop
 ![Mac lifted off its stud screws](renders/render_insert.png)
 
 ### Front stop, rear corner stop, SMA bulkheads and a HackRF mounting screw
