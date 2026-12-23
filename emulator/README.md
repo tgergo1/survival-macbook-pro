@@ -50,7 +50,7 @@ Whether a CM5 can keep up with krakensdr_doa. The macOS drivers. Reception with 
 
 [`sim/s11_emulator.py`](../sim/s11_emulator.py) runs the sled for five minutes, pulls the charger, uses the silence switch, covers the heading antenna and hangs
 the firmware, then compares the log with what was really sent. Results are in the [summary](../sim/results/summary.md).
-`python -m emulator.test_firmware` compares the firmware's logic with `scripts/dock_logic.py` on 160 random days.
+`python -m emulator.test_firmware` compares the firmware's logic with `scripts/dock_logic.py` on 160 random days, and runs the built firmware against `radios/dock.py`: every wish for boards must arrive, and the Linux computer must get its 30 s to shut down and then go off.
 
 ## Files
 

@@ -1,6 +1,6 @@
-"""The dock's firmware against the Python logic it was ported from.
+"""The dock's firmware against the Python logic it was ported from, and against the program that talks to it.
 
-    python -m emulator.test_firmware        (about 15 s)
+    make -C firmware/dock && python -m emulator.test_firmware        (about 90 s)
 
 logic.c is compiled for this computer and stepped beside scripts/dock_logic.py through random days. Every switch, offer, fan
 speed and transmit permission must agree at every tick."""
@@ -19,6 +19,7 @@ FW = ROOT / "firmware/dock"
 sys.path[:0] = [str(ROOT / "scripts"), str(FW)]
 import dock_logic as L  # noqa: E402
 import gen_config as G  # noqa: E402
+from radios.dock import BOARDS, Keeper, seal  # noqa: E402
 
 
 class Contract(ct.Structure):
@@ -123,6 +124,66 @@ class SameDecisions(unittest.TestCase):
                          ("<= l->peak", "<= l->budget"), ("!HAS(d->on, B_WI_FI_ADAPTER)", "true")):
             self.assertIn(old, text)
             self.assertTrue(self.run_days(24, text.replace(old, new)), f"not noticed: {old} -> {new}")
+
+
+class Wire:
+    """What radios.dock.Keeper writes goes straight into the emulated microcontroller."""
+
+    def __init__(self, board):
+        self.board, self.out = board, bytearray()
+        board.mcu.serial_out = self.out.append
+
+    def write(self, b):
+        self.board.mcu.serial_in += b
+
+    def lines(self):
+        *done, rest = bytes(self.out).split(b"\n")
+        self.out[:] = rest
+        return [q.decode() for q in done if q]
+
+
+class Talks(unittest.TestCase):
+    """The real firmware on the emulated board, the real program for the Mac on the other end of the line."""
+
+    def setUp(self):
+        from .circuit import LINUX, Board
+        self.linux, self.b = LINUX, Board()
+        self.k = Keeper(Wire(self.b))
+        self.b.plug(240)
+        self.run_for(8)
+
+    def run_for(self, seconds, until=lambda: False):
+        """Returns the seconds that passed."""
+        t0 = self.b.t
+        said = -1.0
+        while self.b.t - t0 < seconds and not until():
+            self.b.step()
+            if self.b.t - said >= .1:
+                said = self.b.t
+                self.k.step(self.b.t)
+        return self.b.t - t0
+
+    def test_checksums_with_letters(self):
+        letters = 0
+        for off in [()] + [(q,) for q in BOARDS] + [("LTE", q) for q in BOARDS if q != "LTE"]:
+            self.k.off = set(off)
+            want = sum(1 << i for i, q in enumerate(BOARDS) if q not in off)
+            letters += any(c in "ABCDEF" for c in seal(f"W,{want:x}").decode().split("*")[1])
+            self.run_for(2.5)
+            self.assertEqual(self.k.state["want"], want, f"the dock did not take the wish without {off}")
+        self.assertGreater(letters, 3)
+
+    def test_linux_goes_off_after_its_shutdown_time(self):
+        self.assertIn(self.linux, self.b.powered)
+        self.k.off = {"LINUX_COMPUTER", "LTE"}             # said again every second
+        t = self.run_for(40, lambda: self.linux not in self.b.powered)
+        self.assertGreater(t, 29, "power was cut before the Linux computer could shut down")
+        self.assertLess(t, 33, "the Linux computer was never switched off")
+        self.run_for(3)
+        self.assertNotIn(self.linux, self.b.powered)
+        self.k.off = set()
+        self.run_for(10)
+        self.assertIn(self.linux, self.b.powered)
 
 
 if __name__ == "__main__":

@@ -173,15 +173,16 @@ static void num(int32_t v, bool hex) {
 static void field(int32_t v) { say(','); num(v, false); }
 static void field_hex(uint32_t v) { say(','); num((int32_t)v, true); }
 
+static uint8_t digit(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : 255; }
+
 static bool parse(const char **p, bool hex, uint32_t *v) {
     if (**p != ',') return false;
     (*p)++;
     *v = 0;
     uint8_t n = 0;
     for (;; n++, (*p)++) {
-        char c = **p;
-        uint8_t d = c >= '0' && c <= '9' ? c - '0' : hex && c >= 'a' && c <= 'f' ? c - 'a' + 10 : 255;
-        if (d == 255 || n > 8) break;
+        uint8_t d = digit(**p);
+        if (d >= (hex ? 16 : 10) || n > 8) break;
         *v = *v * (hex ? 16 : 10) + d;
     }
     return n > 0 && n <= 8;
@@ -192,14 +193,14 @@ static void obey(void) {                                 /* $W,boards  $T,boards
     while (n < line_n && line[n] != '*') k ^= (uint8_t)line[n++];
     if (n + 2 != line_n - 1) return;
     line[n] = 0;
-    char hi = "0123456789abcdef"[k >> 4], lo = "0123456789abcdef"[k & 15];
-    if (line[n + 1] != hi || line[n + 2] != lo) return;
+    if (digit(line[n + 1]) != k >> 4 || digit(line[n + 2]) != (k & 15)) return;
     const char *p = line + 1;
     uint32_t a, b;
     if (line[0] == 'W' && parse(&p, true, &a)) {
         set_t w = (set_t)(a & ((1u << N_BOARDS) - 1));
-        if (!(w >> B_LINUX_COMPUTER & 1) && dock.on >> B_LINUX_COMPUTER & 1) linux_stopping = true, linux_off_at = now + LINUX_OFF_TICKS;
-        else linux_stopping = false;
+        /* the wish is repeated every second: only the first one that leaves Linux out starts its time to shut down */
+        if (w >> B_LINUX_COMPUTER & 1) linux_stopping = false;
+        else if (want >> B_LINUX_COMPUTER & 1 && dock.on >> B_LINUX_COMPUTER & 1) linux_stopping = true, linux_off_at = now + LINUX_OFF_TICKS;
         want = w;
     } else if (line[0] == 'T' && parse(&p, true, &a) && parse(&p, false, &b)) {
         tx_requests = (set_t)(a & M_TX_RISK), exposed = b != 0, asked_at = now;
