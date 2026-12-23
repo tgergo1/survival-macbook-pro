@@ -140,7 +140,7 @@ def mirror_x(x):
 
 
 # ================================================================ chassis
-base = rbox("Base plate (6061, 2.5 mm)", 0, 0, 0, W, D, BASE_T, M["alu"], C_SLED, r=CORNER_R, bevel=0.4)
+base = rbox("Base plate (6061, 2.5 mm)", 0, 0, 0, W, D, BASE_T, M["alu"], C_SLED, r=CORNER_R, seg=24, bevel=0.4)
 for rname, w, coil in RFID:             # RFID / NFC: a polycarbonate tub through the base, coil board and ferrite in it
     boolean_cut(base, rbox("cut", w[0], w[1], -1, w[2], w[3], BASE_T + 1, None, C_SLED, r=4))
     z, t, o = RFID_Z, RFID_Z["wall"], RFID_FERRITE_OVER
@@ -150,8 +150,8 @@ for rname, w, coil in RFID:             # RFID / NFC: a polycarbonate tub throug
     rbox(f"Ferrite ({rname})", coil[0] - o, coil[1] - o, z["ferrite"][0], coil[2] + o, coil[3] + o, z["ferrite"][1], M["ferrite"], C_SLED, r=2)
 
 wall_z0, wall_z1 = BASE_T, TOP_Z0
-walls = rbox("Side walls", 0, 0, wall_z0, W, D, wall_z1, M["alu"], C_SLED, r=CORNER_R, bevel=0.3)
-boolean_cut(walls, rbox("cut", WALL_T, WALL_T, wall_z0 - 1, W - WALL_T, D - WALL_T, wall_z1 + 1, None, C_SLED, r=CORNER_R - WALL_T))
+walls = rbox("Side walls", 0, 0, wall_z0, W, D, wall_z1, M["alu"], C_SLED, r=CORNER_R, seg=24, bevel=0.3)
+boolean_cut(walls, rbox("cut", WALL_T, WALL_T, wall_z0 - 1, W - WALL_T, D - WALL_T, wall_z1 + 1, None, C_SLED, r=CORNER_R - WALL_T, seg=24))
 
 # bosses inside the wall: top-plate screws, jaw screws (vertical) and latch screws (horizontal)
 JAW_SCREW_PTS = []
@@ -660,7 +660,7 @@ for cname, L in lengths.items():
 scene["pigtail_lengths_mm"] = {k: round(v, 2) for k, v in lengths.items()}
 
 # ================================================================ top plate
-top = rbox("Top plate (1 mm, grounded shield)", 0, 0, TOP_Z0, W, D, TOP_Z1, M["alu_dark"], C_TOP, r=CORNER_R, bevel=0.3)
+top = rbox("Top plate (1 mm, grounded shield)", 0, 0, TOP_Z0, W, D, TOP_Z1, M["alu_dark"], C_TOP, r=CORNER_R, seg=24, bevel=0.3)
 cut_many(top, [cyl("cut", x, y, TOP_Z0 + 0.5, COLUMN_HOLE_R, 2, None, C_STAGE, verts=32) for x, y in MAC_STUDS] +
          [clr_hole(x, y, TOP_Z0, TOP_Z1, "M2") for x, y in TOP_SCREWS + [(x, y) for _, x, y in JAW_SCREW_PTS]] +
          [cyl("cut", JAW_SCREW_X if n.endswith("L") else W - JAW_SCREW_X, y, TOP_Z0 + 0.5, 0.75, 1.4, None, C_STAGE, verts=24) for n, y in JAW_PINS.items()])
