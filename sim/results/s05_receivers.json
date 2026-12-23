@@ -5,16 +5,16 @@
   {
    "verdict": "OK",
    "what": "HackRF \u2192 dump1090 (aircraft transponders)",
-   "result": "90 % of frames decoded at -84 dBm",
+   "result": "90 % of frames decoded at -89 dBm",
    "limit": "",
    "note": ""
   },
   {
    "verdict": "INFO",
-   "what": "line-of-sight range for a 125 W transponder",
-   "result": "120 km",
+   "what": "free-space range for a 125 W transponder",
+   "result": "219 km with filter and amplifier, 110 km for the bare HackRF (-83 dBm)",
    "limit": "",
-   "note": "ANT500 whip taken as 0 dBi, 0.2 dB in the pigtail"
+   "note": "ANT500 whip taken as 0 dBi; the horizon ends it sooner: about 420 km for an aircraft at 10 km"
   },
   {
    "verdict": "OK",

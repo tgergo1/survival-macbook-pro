@@ -219,18 +219,3 @@ def wood(path_dir, name, size_mm):
     n.set(nm.inputs["Color"], image(n, path_dir / f"{name}_nor_gl_4k.jpg", False, vec, "REPEAT").outputs["Color"])
     n.set(p.inputs["Normal"], nm.outputs[0])
     return m
-
-
-def sleeve(name, length):
-    """Shrink sleeve of a supercapacitor cell: printed all round, with a stripe on the negative side."""
-    m, nt, p = _new(name)
-    n = N(nt)
-    x, y, z = n.xyz()
-    u = n.math("ADD", n.math("DIVIDE", n.math("ARCTAN2", y, x), 6.283185), 0.5)
-    v = n.math("ADD", n.math("DIVIDE", z, length), 0.5)
-    vec = n.node("ShaderNodeCombineXYZ", {"X": n.math("SUBTRACT", 1.0, v), "Y": u}).outputs[0]
-    n.set(p.inputs["Base Color"], image(n, textures.save(textures.cell_sleeve(length), "cell_sleeve.png"), True, vec, "EXTEND").outputs["Color"])
-    p.inputs["Roughness"].default_value = 0.3
-    p.inputs["Coat Weight"].default_value = 0.4
-    n.set(p.inputs["Normal"], n.bump(n.noise(160.0, 2.0), 0.15, 0.1))
-    return m

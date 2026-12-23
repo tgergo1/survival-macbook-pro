@@ -25,9 +25,8 @@ MARKS = {
     "Proxmark3": ["XC2S30\nVQ100", "AT91SAM7\nS512"],
     "Flipper Zero": ["STM32\nWB55RG", "CC1101"],
     "BLE sniffer": ["nRF52840"],
-    "Dock board": ["TPS26750", "TPS26750", "", "10 uH", "", "10 uH", "JHL7440", "xHCI", "xHCI", "LM5177", "LM5177", "", "MCU"] + [""] * 8,
-    "Hold-up": ["CHARGER", "", ""],
-    "HackRF input": ["HMC849A", "", "ADL5904", "HMC849A"],
+    "Dock board": ["TPS26750", "TPS26750", "TPS26750", "", "10 uH", "", "10 uH", "JHL7440", "xHCI", "xHCI", "LM5177", "LM5177", "", "MCU"] + [""] * 8,
+    "HackRF front end": ["PE42442", "", "", "PE42442", "", "", "ADL5904", "HMC849A"],
 }
 CANS = {"KrakenSDR": [f"CH{i}" for i in range(5)], "LTE + GNSS": ["QUECTEL\nEG25-G"], "LoRa": ["RAK4630"]}
 _LAYOUT, _M = {}, {}
@@ -259,6 +258,15 @@ def populate(board, spec, parts_, c, M, stage):
     for o in new:
         o.parent = board
         o.matrix_parent_inverse = board.matrix_world.inverted()
+
+
+def module_marks(ob, chips, z, c):
+    """Part numbers on the Linux module's chips, which look down."""
+    m = _mats()
+    for mark, cx, cy, w, d, h in chips:
+        o = text(mark, cx, cy, z - h, fit(mark, w, d), c, m["etch" if mark == "BCM2712" else "ink"], True, f"Mark {mark} (Linux module)")
+        o.parent = ob
+        o.matrix_parent_inverse = ob.matrix_world.inverted()
 
 
 def hackrf_surfaces(ob, size, pcb_t):

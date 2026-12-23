@@ -47,8 +47,8 @@ def adsb_frame(icao, rng):
     return d + [int(c) for c in f"{crc24(d + [0] * 24):024b}"]
 
 
-def adsb(dbm, n=120, seed=3):
-    """n identification squitters at `dbm` at the HackRF's input; how many does dump1090 decode?"""
+def adsb(dbm, nf, n=120, seed=3):
+    """n identification squitters at `dbm` at the HackRF's antenna jack; nf: noise figure from there on. How many does dump1090 decode?"""
     rng = np.random.default_rng(seed)
     fs, up = 2_400_000, 10            # dump1090-mutability expects 2.4 Msample/s
     icaos = [int(v) for v in rng.integers(0x400000, 0x4FFFFF, n)]
@@ -62,7 +62,7 @@ def adsb(dbm, n=120, seed=3):
         at = i * gap * up + int(rng.integers(0, 20 * up))
         x[at:at + len(s)] = s * np.exp(1j * (rng.uniform(0, 6.3) + 2 * np.pi * rng.uniform(-3e4, 3e4) * np.arange(len(s)) / (fs * up)))
     x = x[:len(x) // up * up].reshape(-1, up).mean(1)
-    raw = rx8(x, fs, dbm, P["nf_db"]["HackRF"], rng)
+    raw = rx8(x, fs, dbm, nf, rng)
     with tempfile.NamedTemporaryFile(suffix=".bin") as f:
         f.write(raw.tobytes() + bytes([127] * 600000))
         f.flush()
@@ -255,16 +255,18 @@ def main():
     s3 = json.loads((RES / "s03_antennas.json").read_text())["values"]["solo"]
     s4 = json.loads((RES / "s04_interference.json").read_text())["values"]
     from s04_interference import PIG, coax, friis
+    nf_air = s4["hackrf_nf"]["aircraft, 1090 MHz filter"]
     with ThreadPoolExecutor(4) as ex:
-        fa = ex.submit(threshold, adsb, -100, -70, .9, 2)
+        fa = ex.submit(threshold, lambda d: adsb(d, nf_air["amplified"]), -106, -74, .9, 1)
+        fb = ex.submit(threshold, lambda d: adsb(d, nf_air["plain"]), -98, -66, .9, 1)
         fs = ex.submit(threshold, lambda d: np.mean([sensor(d, seed=s) for s in range(4)]), -124, -90, .9, 2)
         fp = ex.submit(threshold, lambda d: np.mean([aprs(d, seed=s) for s in range(4)]), -134, -100, .9, 2)
-        (ta, ca), (ts, cs), (tp, cp) = fa.result(), fs.result(), fp.result()
+        (ta, ca), (tb, cb), (ts, cs), (tp, cp) = fa.result(), fb.result(), fs.result(), fp.result()
     r.add("OK" if ta is not None else "FAULT", "HackRF → dump1090 (aircraft transponders)", f"90 % of frames decoded at {ta} dBm" if ta is not None else "never decodes")
     if ta is not None:
-        lp = coax(PIG["HackRF"], 1090)
-        km = 10 ** ((51 + 0 - lp - ta + friis(1, 1090)) / 20) / 1000
-        r.add("INFO", "line-of-sight range for a 125 W transponder", f"{km:.0f} km", "", f"ANT500 whip taken as 0 dBi, {lp:.1f} dB in the pigtail")
+        km = lambda level: 10 ** ((51 + 0 - level + friis(1, 1090)) / 20) / 1000
+        r.add("INFO", "free-space range for a 125 W transponder", f"{km(ta):.0f} km with filter and amplifier, {km(tb):.0f} km for the bare HackRF ({tb} dBm)", "",
+              "ANT500 whip taken as 0 dBi; the horizon ends it sooner: about 420 km for an aircraft at 10 km")
     r.add("OK" if ts is not None else "FAULT", "KrakenSDR channel → rtl_433 (433 MHz weather sensor)", f"decodes from {ts} dBm" if ts is not None else "never decodes")
     r.add("OK" if tp is not None else "FAULT", "Airspy HF+ → multimon-ng (144.8 MHz APRS)", f"decodes from {tp} dBm" if tp is not None else "never decodes")
     r.add("OK" if nmea() else "FAULT", "modem GNSS text → gpsd's decoder", "position decoded correctly")
@@ -294,7 +296,7 @@ def main():
     r.add("OK", "LoRa sensitivity, SF7 / SF12", f"{sens[7]:.0f} / {sens[12]:.0f} dBm", "", f"about {f12 / 1000:.1f} km to a 14 dBm node in a built-up area (path-loss exponent 3.5)")
 
     fig, ax = m.subplots(1, 3, figsize=(12, 3.2))
-    for c, n in ((ca, "ADS-B, dump1090"), (cs, "433 MHz sensor, rtl_433"), (cp, "APRS, multimon-ng")):
+    for c, n in ((ca, "ADS-B, dump1090"), (cb, "same, bare HackRF"), (cs, "433 MHz sensor, rtl_433"), (cp, "APRS, multimon-ng")):
         ax[0].plot(*zip(*c), marker="o", ms=3, label=n)
     ax[0].set(title="Real decoders on simulated signals", xlabel="dBm at the receiver", ylabel="share decoded")
     ax[0].legend(loc="upper right", bbox_to_anchor=(1, .82), fontsize=6.5)

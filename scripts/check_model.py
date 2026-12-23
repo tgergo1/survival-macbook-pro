@@ -25,9 +25,9 @@ Checks
      hitting anything; the side liners are compressed on the way (check 7).
  10. One-cable power: the charger is never overdrawn, a 240 W charger runs
      everything and charges the Mac at 140 W, and on the Mac's battery the
-     sled sheds boards down to the Thunderbolt port's 15 W. Every charger voltage is
-     inside the converters' range, and aged hold-up cells still bridge the longest
-     role change of the Mac's port (power_plan.py).
+     sled sheds boards down to what the Mac's two ports give. Every charger voltage is
+     inside the converters' range, no Mac port is asked for more than it gives, and a pulled
+     charger leaves enough time to cut the big loads (power_plan.py).
   9. Keep-out envelopes are clear: SMA nut driver and mating plug, USB-C plugs
      at the sled, plugs in the Mac's own ports, and the lid's swing.
   1b. No part is buried inside another one (surfaces that never cross).
@@ -44,7 +44,9 @@ Checks
      Heat pipes have the section and bend radius a real pipe can have.
  16. Every required part exists and is connected to the base plate, and every part
      that needs screws has them through it.
- 17. The HackRF's antenna line runs through its input guard.
+ 17. The HackRF's antenna line runs through its front end, whose guard protects it from neighbours and from the amplifier.
+ 19. Radio silence: the switch cuts everything that can transmit, is reachable from outside, and its line reaches every board it must stop.
+ 20. The bridge plugs into two different Mac ports, and only one of them can charge the Mac; the KrakenSDR and the Linux computer run on the battery.
 """
 import itertools
 import json
@@ -61,9 +63,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import (  # noqa: E402
     BASE_T, BLADE, BLADE_BW_MARGIN, BLADE_ELEMENTS, BLADE_FEEDS, BLADE_METAL_CLEAR, BLADE_MIN_GAP, BLADE_MIN_SPACING, BRIDGE,
     COAX_MIN_BEND,
-    COLUMN_HOLE_R, FFC, FFC_ROUTES, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE_W, KRAKEN_LENGTH_TOL,
+    COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE_W, KRAKEN_LENGTH_TOL,
     KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, POWER_W,
-    D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, LANES, POWER, W, fan_flow, fin_conductance,
+    D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, LANES, MAC_PORTS, POWER, USBC_PORTS, W, fan_flow, fin_conductance,
     REQUIRED, RFID, RFID_RIM_CLEAR, SCREWED, STUD_CBORE, STUD_WASHER, THERMAL, TOP_Z0, chu_bandwidth, rounded_path,
 )
 
@@ -399,7 +401,7 @@ for k in keepouts:
             continue
         if p in mac and ("Mac plug" in k.name or "lid" in k.name or "vent" in k.name):
             continue
-        if p.coll == "Bridge" and "Thunderbolt 4 L2" in k.name:
+        if p.coll == "Bridge" and any(f"({mac_port})" in k.name for _, mac_port in BRIDGE["links"]):
             continue                # the ports the bridge plugs into
         if k.bvh.overlap(p.bvh):
             fail(f"{p.name} is inside {k.name}")
@@ -581,7 +583,7 @@ rise = (heat + ua_air * T_["recirc_k"]) / (ua_air + T_["plate_ua"])
 print(f"15. cooling estimate: {heat:.0f} W, " + ", ".join(f"{k} {v * 1000:.2f} L/s" for k, v in flows.items())
       + f", plate about {rise:.0f} K above ambient (blowers stopped: {heat / T_['plate_ua']:.0f} K)")
 OUT = {"Y": lambda f: (0, -1, 0) if f["y0"] < D / 2 else (0, 1, 0), "X": lambda f: (1, 0, 0) if f["x0"] > W / 2 else (-1, 0, 0)}
-solid = [p for p in parts if p.name.startswith(("Base plate", "Side walls", "Front duct", "Plenum duct", "SMA", "Dock board", "Hold-up"))]
+solid = [p for p in parts if p.name.startswith(("Base plate", "Side walls", "Front duct", "Plenum duct", "SMA", "Dock board", "Linux"))]
 base_ = [p for p in parts if p.name.startswith("Base plate")]
 
 
@@ -618,7 +620,7 @@ ends = {}
 for p in parts:
     if p.name.startswith("MHF4 plug ("):
         ends[p.name[11:-1]] = (p.lo + p.hi) / 2 / MM
-guard = next((p for p in parts if p.name.startswith("HackRF input guard")), None)
+guard = next((p for p in parts if p.name.startswith("HackRF front end")), None)
 hack = next((p for p in parts if p.name.startswith("HackRF One PCB")), None)
 
 
@@ -633,7 +635,35 @@ if not any(p.name == "Pigtail (HackRF radio)" for p in parts) or "HackRF" not in
     fail("HackRF guard: no pigtail between the HackRF and its guard")
 if GUARD["trip_dbm"] - GUARD["loss_db"] > -5.0 - 3.0:
     fail(f"HackRF guard trips at {GUARD['trip_dbm']} dBm, which leaves less than 3 dB to the HackRF's -5 dBm limit")
-print("17. HackRF input guard in line")
+print("17. HackRF front end and guard in line")
+
+# 19: radio silence
+CAN_TRANSMIT = ("LTE", "Wi-Fi", "Flipper", "LoRa", "BLE", "Proxmark3")          # and the HackRF, which has its own line
+for k in POWER_W:
+    if k.startswith(CAN_TRANSMIT) and k not in POWER["silenced"]:
+        fail(f"radio silence: {k} can transmit but the switch does not cut it")
+wires = {n: FFC_EXTRA.get(n, (1, 0))[1] for n, *_ in FFC_ROUTES}
+for n in ("Dock -> USB hub", "Dock -> HackRF", "Hub -> front end"):
+    if wires[n] < 1:
+        fail(f"radio silence: no control wire in {n}")
+switch = next((p for p in parts if p.name.startswith("Radio silence switch")), None)
+if switch and switch.lo.y / MM > -0.3:
+    fail("radio silence: the switch cannot be reached from outside")
+print(f"19. radio silence cuts {len(POWER['silenced'])} boards and disables the HackRF's transmitter")
+
+# 20: two Mac ports, one of which never charges the Mac
+sled_ports, mac_ports = zip(*BRIDGE["links"])
+if len(set(mac_ports)) != 2 or len(set(sled_ports)) != 2:
+    fail("bridge: it must join two sled ports to two different Mac ports")
+if sum("140 W" in n for n in sled_ports) != 1:
+    fail("bridge: exactly one of the two links may charge the Mac, the other must be able to feed the sled at any moment")
+for sled_port, mac_port in BRIDGE["links"]:
+    y_sled, y_mac = dict(USBC_PORTS)[sled_port], next(m[2] for m in MAC_PORTS if m[0] == mac_port)
+    for n, y in ((sled_port, y_sled), (mac_port, y_mac)):
+        p = next((p for p in parts if p.name == f"Bridge plug ({n})"), None)
+        if p is None or abs((p.lo.y + p.hi.y) / 2 / MM - y) > 0.2:
+            fail(f"bridge: no plug in front of {n}")
+print("20. bridge: " + ", ".join(f"{a} = {b}" for a, b in BRIDGE["links"]))
 
 # 16: everything is there and held
 for r_ in REQUIRED:

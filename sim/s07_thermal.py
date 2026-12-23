@@ -17,12 +17,12 @@ X, Y = np.meshgrid((np.arange(NX) + .5) * DX, (np.arange(NY) + .5) * DX, indexin
 AC = (DX / 1000) ** 2
 RAD = 5.0                                     # W/m2K between facing surfaces near 40 C, mixed finishes
 B5 = sum(C.POWER_W.values()) * (1 / C.POWER["eff_5v"] - 1)
-B28 = 140 * (1 / C.POWER["eff_mac"] - 1)
+LX = C.LINUX
 
 
-def heat_sources():
+def heat_sources(mac_w=140.0):
     """(board name prefix, x, y, w, d, chip height, watts): the budget spread over the chips drawn on each board."""
-    W = C.POWER_W
+    W, B28 = C.POWER_W, mac_w * (1 / C.POWER["eff_mac"] - 1)
     k = next(v for q, v in W.items() if "Kraken" in q)
     s = [("KrakenSDR", x, 203, 21, 19, 3.4, .86 * k / 5, f"KrakenSDR tuner {i}") for i, x in enumerate(C.KX)]
     s += [("KrakenSDR", 87, 150, 9, 9, 1.0, .14 * k, "KrakenSDR hub")]
@@ -31,6 +31,9 @@ def heat_sources():
     s += [("Airspy", 203, 90, 26, 24, 2.0, .6 * W["Airspy HF+ Discovery"], "Airspy radio"), ("Airspy", 220, 77.5, 14, 14, 0.0, .4 * W["Airspy HF+ Discovery"], "Airspy processor")]
     s += [("Wi-Fi", 270, 92, 8, 8, .9, W["Wi-Fi adapter"], "Wi-Fi chip"), ("Proxmark3", 210, 50, 14, 8, 1.4, W["Proxmark3 RDV4"], "Proxmark3")]
     s += [("Flipper", 296, 36, 10, 10, 1.0, W["Flipper Zero"], "Flipper Zero"), ("LoRa", 318, 155, 20, 14, 2.0, W["LoRa node (RX)"], "LoRa node"), ("BLE", 316, 128.6, 7, 7, .9, W["BLE sniffer"], "BLE sniffer")]
+    lx, share = W["Linux computer (CM5, clock capped)"], {"BCM2712": .6, "LPDDR4X": .1, "RP1": .2, "PMIC": .1}
+    s += [("Linux", x, y, w, d, 4.3 - (C.LINUX_Z0 - h - C.BASE_T), share[n] * lx, f"Linux {n}") for n, x, y, w, d, h in LX["chips"] if n in share]
+    s += [("HackRF front end", 291.5, 63.8, 4, 4, .9, .8 * W["HackRF front end (amplifier, filters)"], "HackRF amplifier")]
     s += [("USB 2.0 hub", 205, 124, 7, 7, .9, .5, "USB hub chip")]
     s += [("Dock", 92, 31, 12, 12, 1.2, 2.5, "Thunderbolt chip"), ("Dock", 107, 31, 7, 7, .9, .5, "USB controller A"), ("Dock", 118, 31, 7, 7, .9, .5, "USB controller B")]
     s += [("Dock", 47, 31, 10, 10, 3.0, .35 * B5, "5 V converter inductor"), ("Dock", 34, 31, 8.5, 7.5, 1.0, .65 * B5, "5 V converter switches")]
@@ -44,7 +47,7 @@ def airflow(speed=1.0, loss=1.0):
     return {f["name"]: C.fan_flow(f, sp[f["name"]], loss) for f in C.FANS}
 
 
-def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, shed=()):
+def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, shed=(), mac_w=140.0):
     """q: airflow() result. Conductance matrix, sources (with boundary temperatures), heat capacity."""
     k_hp = P["k_hp"] if k_hp is None else k_hp
     mac, amb = P["mac_bottom"] if mac is None else mac, P["ambient"] if ambient is None else ambient
@@ -64,7 +67,7 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, shed
         cx, cy = (f["rect"][0] + f["rect"][2]) / 2, (f["rect"][1] + f["rect"][3]) / 2
         base_t[np.hypot(X - cx, Y - cy) < f["inlet_r"]] = 1.2
     brd = np.zeros((NX, NY), int) - 1
-    rects = [(b["name"], b["rect"]) for b in C.BOARDS] + [("HackRF", (175, 140, 295, 215))]
+    rects = [(b["name"], b["rect"]) for b in C.BOARDS] + [("HackRF", (175, 140, 295, 215)), ("Linux", LX["module"])]
     for k, (_, r) in enumerate(rects):
         brd[(X > r[0]) & (X < r[2]) & (Y > r[1]) & (Y < r[3])] = k
     # in-plane conduction
@@ -81,7 +84,7 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, shed
     link(ID(ii, jj, 0)[wall], ID(ii, jj, 1)[wall], P["k_al"] * AC / .0086 * .6)
     # boards: rim on the milled wall, chips over air or pads, air up to the top plate
     gap = np.full((NX, NY), 4.3)
-    chips = [(*c[:6], 0.0 if c[7].startswith(tuple(shed)) else c[6], c[7]) for c in heat_sources()]        # shed: boards switched off
+    chips = [(*c[:6], 0.0 if c[7].startswith(tuple(shed)) else c[6], c[7]) for c in heat_sources(mac_w)]        # shed: boards switched off
     for _, x, y, w, d, h, *_ in chips:
         gap[(abs(X - x) < w / 2 + .6) & (abs(Y - y) < d / 2 + .6)] = 4.3 - h
     h_dn = P["k_air"] / (gap / 1000) + RAD
@@ -166,12 +169,11 @@ def main():
     flow = ", ".join(f"{k.lower()} {v * 1000:.2f}" for k, v in q.items()) + " L/s"
     r.add("OK" if plate.max() - amb < C.THERMAL["max_rise"] else "RISK", "hottest point of the base plate, everything on, Mac charging at 140 W", f"{plate.max():.0f} C at {amb:.0f} C room, average {plate.mean():.0f} C",
           f"{amb + C.THERMAL['max_rise']:.0f} C", flow)
-    lim = {"Mac converter inductor": 110, "5 V converter inductor": 110, "Mac converter switches": 110, "5 V converter switches": 110, "LTE modem": 75, "Wi-Fi chip": 85}
-    for lab in sorted(pk, key=pk.get, reverse=True)[:5]:
+    lim = {"Mac converter inductor": 110, "5 V converter inductor": 110, "Mac converter switches": 110, "5 V converter switches": 110, "LTE modem": 75, "Wi-Fi chip": 85, "Linux BCM2712": 80}
+    top = sorted(pk, key=pk.get, reverse=True)[:5]
+    for lab in top + [q for q in ("Linux BCM2712", "LTE modem") if q not in top]:
         L = lim.get(lab, 85)
         r.add("OK" if pk[lab] < L - 15 else ("RISK" if pk[lab] < L else "FAULT"), f"{lab}: board temperature under it", f"{pk[lab]:.0f} C", f"{L} C")
-    cells = [T[ID(int(x // DX), int(y // DX), 0)] for y in (70, 104) for x in (25, 38, 50)]
-    r.add("OK" if max(cells) < 60 else "RISK", "plate under the hold-up capacitors", f"{max(cells):.0f} C", "70 C rated", "1500 h at 70 C and 2.7 V; cooler and at 2.5 V they last many times longer")
     tun = [pk[f"KrakenSDR tuner {i}"] for i in range(5)]
     r.add("OK" if np.ptp(tun) < 3 else "RISK", "spread between the five KrakenSDR tuners", f"{np.ptp(tun):.1f} K at {np.mean(tun):.0f} C", "3 K")
     for name, ids in pipes:
@@ -210,11 +212,19 @@ def main():
     for i in range(N):
         a, s_, _, sp, *_ = build(airflow(fan[i], lk[i]), hs[i], kh[i], ps[i], mb[i])
         t_ = splu(a).solve(s_)
-        rows.append((t_[:NX * NY].max() - amb, max(t_[j].max() for lab, j, *_ in sp if "tuner" in lab)))
+        rise = [t_[:NX * NY].max() - amb]
+        for kw in (dict(mac_w=C.POWER["trim_mac_w"]), dict(mac_w=C.POWER["trim_mac_w"], shed=("LTE",))):        # what the dock does to a warm plate
+            if rise[-1] >= C.THERMAL["max_rise"]:
+                a, s_, *_ = build(airflow(fan[i], lk[i]), hs[i], kh[i], ps[i], mb[i], **kw)
+                rise.append(splu(a).solve(s_)[:NX * NY].max() - amb)
+        rows.append((rise[0], min(rise), max(t_[j].max() for lab, j, *_ in sp if "tuner" in lab)))
     rows = np.array(rows)
     share = float((rows[:, 0] < C.THERMAL["max_rise"]).mean())
     r.add("OK" if share > .9 else "RISK", f"share of {N} plausible fan, airflow and contact combinations that stay within the limit", f"{share * 100:.0f} %", "90 %",
           f"plate rise {np.percentile(rows[:, 0], 5):.0f} to {np.percentile(rows[:, 0], 95):.0f} K")
+    trim = float((rows[:, 1] < C.THERMAL["max_rise"]).mean())
+    r.add("OK" if trim > .9 else "RISK", "the same once the dock trades speed for comfort", f"{trim * 100:.0f} %", "90 %",
+          f"the Mac charges at {C.POWER['trim_mac_w']:.0f} W, then the modem pauses; plate rise at most {rows[:, 1].max():.0f} K")
     r.value("chips", pk)
 
     fig = m.figure(figsize=(12, 3.4))
@@ -223,7 +233,7 @@ def main():
         Z = T[l * NX * NY:(l + 1) * NX * NY].reshape(NX, NY).T.copy()
         if l == 2:
             on = np.zeros((NX, NY), bool)
-            for rc in [b["rect"] for b in C.BOARDS] + [(175, 140, 295, 215)]:
+            for rc in [b["rect"] for b in C.BOARDS] + [(175, 140, 295, 215), LX["module"]]:
                 on |= (X > rc[0]) & (X < rc[2]) & (Y > rc[1]) & (Y < rc[3])
             Z[~on.T] = np.nan
         im = a.imshow(Z, origin="lower", extent=(0, C.W, 0, C.D), cmap="inferno")

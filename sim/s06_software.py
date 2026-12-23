@@ -12,16 +12,12 @@ DT = 5e-3
 OPT = [k for k in C.POWER_W if k not in dock_logic.ALWAYS]
 
 
-H = C.HOLDUP_CELLS
-N_STR = len(H["strings_y0"])
-C_OLD, R_OLD = H["farad"] / H["series"] * N_STR * H["aged_c"], H["ohm"] * H["series"] / N_STR * H["aged_r"]      # the store at the end of its life
-
-
 def day(seed, sequenced=True, interlock=True, gsm=False, reserve=False, seconds=60, trace=False):
     """One random scenario: chargers swapped and pulled, boards switched, radios transmitting, fan failing.
     gsm: the modem transmits in 2G, whose bursts are far shorter than a tick, so the peak counts for the whole tick.
     reserve: the control logic budgets for those bursts. After every pulled charger the Mac's port needs 0.15 to 1.3 s to turn
-    round; until then the sled runs from aged hold-up cells."""
+    round; until then only its data port feeds the sled. In some runs a port offers only 7.5 W. The radio silence switch is flipped at
+    random; the boards it cuts are off at once, whatever the program does."""
     rng = np.random.default_rng(seed)
     d = dock_logic.Dock(sequenced, interlock, reserve)
     n = int(seconds / DT)
@@ -33,8 +29,9 @@ def day(seed, sequenced=True, interlock=True, gsm=False, reserve=False, seconds=
     plate = float(rng.uniform(25, 45))
     room, fan_ok = float(rng.uniform(15, 35)), rng.random() > .15
     cap, ua0, ua1 = 60.0, C.THERMAL["plate_ua"], 1.4      # J/K shortened 15-fold so that a minute covers a warm-up
-    on_since, bad = {}, dict(over=0.0, over_peak=0.0, burnt=0, battery=0.0, hot=0.0, toggles=0, pulled=0, dead=0, vmin=99.0)
-    vs, gap = dock_logic.STORE_FULL, 0                           # store voltage; ticks left until the Mac's port delivers
+    on_since, bad = {}, dict(over=0.0, over_peak=0.0, burnt=0, battery=0.0, hot=0.0, toggles=0, pulled=0, loud=0, amp=0)
+    gap, silent = 0, False                    # ticks left until the Mac's charging port delivers
+    full = (15.0, float(rng.choice([15.0, 15.0, 7.5])))          # what the data port and the charging port offer when they do
     prev = set()
     log = []
     tx_now, exposed = set(), True
@@ -42,7 +39,7 @@ def day(seed, sequenced=True, interlock=True, gsm=False, reserve=False, seconds=
     for t in range(n):
         while ei < len(ev) and ev[ei] == t:
             ei += 1
-            k = rng.integers(5)
+            k = rng.integers(6)
             before = charger
             if k == 0:
                 charger = 0
@@ -52,6 +49,8 @@ def day(seed, sequenced=True, interlock=True, gsm=False, reserve=False, seconds=
                 want ^= {str(rng.choice(OPT))}
             elif k == 3:
                 exposed = not exposed
+            elif k == 4:
+                silent = not silent
             else:
                 tx_now = {b for b in sorted(dock_logic.TX_RISK) if rng.random() < .6}
             if before and not charger:
@@ -59,7 +58,13 @@ def day(seed, sequenced=True, interlock=True, gsm=False, reserve=False, seconds=
                 bad["pulled"] += 1
             elif charger:
                 gap = 0
-        on, offer, fan, tx = d.step(charger, accepted, want, plate, tx_now, exposed, vs)
+        ports = (full[0], 0.0) if gap else full
+        gap = max(0, gap - 1)
+        on, offer, fan, tx = d.step(charger, accepted, want, plate, tx_now, exposed, ports, silent)
+        if silent and (on | tx) & dock_logic.SILENCED:
+            bad["loud"] += 1
+        if d.amplifier and tx:
+            bad["amp"] += 1
         # the Mac: takes 50 to 300 ms to obey a new offer, and draws all it is given
         if offer != offered:
             offered, timer = offer, int(rng.uniform(.05, .3) / DT)
@@ -80,22 +85,10 @@ def day(seed, sequenced=True, interlock=True, gsm=False, reserve=False, seconds=
         prev = set(on)
         load *= 1 + .03 * np.sin(t * .37)
         peak = load + (C.POWER["lte_2g_peak_w"] - C.POWER_W[dock_logic.LTE] if gsm and dock_logic.LTE in tx else 0.0)
-        if gap:                           # neither charger nor Mac: the store alone
-            gap -= 1
-            p_, root = peak / C.POWER["eff_5v"], 0.0
-            root = vs * vs - 4 * R_OLD * p_
-            v_in = (vs + max(root, 0.0) ** .5) / 2
-            bad["vmin"] = min(bad["vmin"], v_in)
-            if root < 0 or v_in < C.POWER["vin_min"]:
-                bad["dead"] += 1
-            vs = max(1.0, vs - p_ / v_in / C_OLD * DT)
-            draw, lim = 0.0, 1.0
-        elif charger:
-            fill = dock_logic.STORE_W if d.filling and vs < dock_logic.STORE_FULL else 0.0
-            vs = min(dock_logic.STORE_FULL, vs + fill * .9 / vs / C_OLD * DT)
-            draw, lim = fill + C.POWER["overhead_w"] + peak / C.POWER["eff_5v"] + mac_w / C.POWER["eff_mac"], charger
+        if charger:
+            draw, lim = C.POWER["overhead_w"] + peak / C.POWER["eff_5v"] + mac_w / C.POWER["eff_mac"], charger
         else:
-            draw, lim = peak / C.POWER["eff_backfeed"], C.POWER["mac_tb_source_w"]
+            draw, lim = peak / C.POWER["eff_backfeed"], sum(ports)
         if draw > lim * 1.001:
             bad["over" if charger else "battery"] += DT
             bad["over_peak"] = max(bad["over_peak"], draw / lim)
@@ -148,13 +141,14 @@ HOST = [
     ("modem: AT commands and GNSS position", "OK", "USB serial through the FTDI bridge on the modem's main UART: macOS has had a driver for these chips since 10.9; "
      "the position comes by AT command (AT+QGPS, AT+QGPSLOC)", ""),
     ("LTE data", "RISK", "no Quectel driver for macOS; works as a USB network card in ECM mode, set once through the same serial port", "try it on the Mac: AT+QCFG=\"usbnet\",1"),
-    ("KrakenSDR direction finding", "RISK", "Linux only: the maker offers Raspberry Pi images, a VirtualBox image and Linux scripts", "a Linux machine on the Mac with USB passed through (OrbStack 2.2 or later); not tried with five tuners"),
-    ("Wi-Fi adapter (MT7612U)", "RISK", "no macOS driver and none can be added by us; the driver is in the Linux kernel", "the same Linux machine; reported to work with another MediaTek adapter in monitor mode, not tried with this one"),
+    ("KrakenSDR direction finding", "RISK", "Linux only: runs on the built-in Linux computer, from the maker's Raspberry Pi scripts; the Mac shows its web page", "the maker supports the Raspberry Pi 4 and 5; not tried on a CM5 with its clock capped"),
+    ("Wi-Fi adapter (MT7612U)", "OK", "no macOS driver, but Linux has one in its kernel: switched to the built-in Linux computer", ""),
+    ("Linux computer", "OK", "appears on the Mac as a USB network card (CDC-NCM or ECM, driver built into macOS)", ""),
 ]
 
 
 def main():
-    r = Report("s06_software", "Software", "scripts/dock_logic.py against a simulated plant; macOS support from the makers' and Apple's pages, nothing tried on a Mac")
+    r = Report("s06_software", "Software", "scripts/dock_logic.py against a simulated plant; macOS support from the makers' and Apple's pages, nothing tried on a Mac or a CM5")
     m = plt()
     N = 240
     jobs = [(i, i + 30, True, True) for i in range(0, N, 30)] + [(i, i + 30, False, True) for i in range(0, 120, 30)] + [(i, i + 30, True, False) for i in range(0, 60, 30)]
@@ -166,11 +160,12 @@ def main():
     k = lambda rows, key: sum(1 for q in rows if q[key] > 0)
     r.add("OK" if not k(good, "over") else "FAULT", "dock logic with chargers swapped and pulled at random: charger overdrawn", f"{k(good, 'over')} of {len(good)} runs", "never",
           f"it shrinks the Mac's share, waits, then adds one board; doing all at once overdraws in {k(naive, 'over')} of {len(naive)} runs, up to {max(q['over_peak'] for q in naive) * 100:.0f} %")
-    r.add("OK" if not k(good, "battery") else "RISK", "on the Mac's battery: more than 15 W drawn from its port", f"{k(good, 'battery')} of {len(good)} runs", "never",
-          f"without headroom on that port {k(naive, 'battery')} of {len(naive)} runs overdraw it")
     pulls = sum(q["pulled"] for q in good)
-    r.add("OK" if not k(good, "dead") else "FAULT", "charger pulled, aged hold-up cells: sled goes dark", f"{sum(1 for q in good if q['dead'])} of {len(good)} runs, {pulls} pulls", "never",
-          f"lowest converter input {min(q['vmin'] for q in good):.1f} V, needs {C.POWER['vin_min']} V")
+    r.add("OK" if not k(good, "battery") else "RISK", "on the Mac's battery: more drawn than its ports offer, also with only one of them", f"{k(good, 'battery')} of {len(good)} runs, {pulls} pulled chargers", "never",
+          f"without headroom on them {k(naive, 'battery')} of {len(naive)} runs overdraw it")
+    r.add("OK" if not k(good, "loud") else "FAULT", "radio silence: anything that can transmit is on", f"{k(good, 'loud')} of {len(good)} runs", "never",
+          "the switch cuts the power by wire; this checks that the program agrees with it")
+    r.add("OK" if not k(good, "amp") else "FAULT", "HackRF amplifier on while a neighbour may transmit", f"{k(good, 'amp')} of {len(good)} runs", "never")
     top = lambda rows: max(q["over_peak"] for q in rows) * 100
     over = lambda rows: f"charger {k(rows, 'over')}, battery {k(rows, 'battery')} of {len(rows)} runs" + (f", up to {top(rows):.0f} % of the limit" if top(rows) else "")
     r.add("INFO", "why the dock locks the modem to LTE: in 2G its bursts would overdraw", over(gsm), "never",

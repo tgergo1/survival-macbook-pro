@@ -37,7 +37,7 @@ from sled_config import (  # noqa: E402
     ANTENNAS, BLADE, BLADE_ELEMENTS, BLADE_ELEMENT_W, BLADE_FEEDS, BRIDGE, CLAMP, COLUMN_FOOT, COLUMN_HOLE_R, COLUMN_R,
     FFC, FFC_ROUTES, KRAKEN_CLAMPS, KRAKEN_CX, KRAKEN_RECT, MAC_BOTTOM_SCREWS, MAC_STUDS, MAC_VENTS, MHF4_TAB_T,
     MIN_ENGAGEMENT_STEEL, RFID, RFID_FERRITE_OVER, RFID_Z, SLED_FEET, STOCK_SCREW, STUD, STUD_BOLT_LEN, STUD_CBORE, STUD_WASHER, STUD_WRENCH,
-    EXHAUST_FRONT, EXHAUST_RIGHT, FANS, FRONT_DUCT, GNSS_LNA, HOLDUP_CELLS, INNER_LINKS, LTE_CABLE_SLOT, ffc_width, rounded_path,
+    EXHAUST_FRONT, EXHAUST_RIGHT, FANS, FRONT_DUCT, GNSS_LNA, HEADING_JACK, INNER_LINKS, LINUX, LINUX_Z0, LTE_CABLE_SLOT, SILENCE, ffc_width, rounded_path,
     MAC_DISPLAY, MAC_KEYBOARD, MAC_THUMB, MAC_TRACKPAD,
 )
 
@@ -220,6 +220,10 @@ cuts.append(rbox("cut", nx0, D - WALL_T - 1.0, nz0, nx1, D + 1.0, nz1, None, C_S
 cuts += [rbox("cut", -1, yc - USBC["w"] / 2 - 0.4, USBC_ZC - USBC["h"] / 2 - 0.4,
               WALL_T + 1, yc + USBC["w"] / 2 + 0.4, USBC_ZC + USBC["h"] / 2 + 0.4, None, C_STAGE, r=1.2)
          for _, yc in USBC_PORTS]
+si, hj = SILENCE, HEADING_JACK                # slot for the radio silence switch with its light, hole for the heading unit's jack
+cuts.append(rbox("cut", si["x"] - si["slot"][0] / 2, -1, si["z"] - si["slot"][1] / 2, si["x"] + si["slot"][0] / 2, WALL_T + 1, si["z"] + si["slot"][1] / 2, None, C_STAGE))
+cuts.append(cyl("cut", si["led_x"], WALL_T / 2, USBC_ZC, 0.8, WALL_T + 2, None, C_STAGE, axis="Y", verts=24))
+cuts.append(cyl("cut", W - WALL_T / 2, hj["y"], hj["z"], hj["hole_r"] + 0.05, WALL_T + 2, None, C_STAGE, axis="X", verts=40))
 # tapped holes: top-plate screws (4 mm deep), jaw screws (4.5 mm), latch screws (horizontal, 5 mm)
 cuts += [tap_hole(x, y, TOP_Z0, 4.0, "M2") for x, y in TOP_SCREWS]
 cuts += [tap_hole(x, y, TOP_Z0, 4.5, "M2") for _, x, y in JAW_SCREW_PTS]
@@ -249,10 +253,6 @@ for f in FANS:
     grille += [cyl("g", fx + dx, fy + dy, BASE_T / 2, 1.5, BASE_T + 2, None, C_SLED, verts=16)
                for dx, dy in rows if math.hypot(dx, dy) + 1.5 <= f["inlet_r"]]
 cut_many(base, grille)
-hc = HOLDUP_CELLS                               # troughs for the hold-up capacitors
-CELLS = [(hc["x0"] + hc["d"] / 2 + k * hc["pitch"], y0) for y0 in hc["strings_y0"] for k in range(hc["series"])]
-CELL_Z = BASE_T - hc["trough"] + hc["d"] / 2
-cut_many(base, [cyl("cut", x, y0 + hc["length"] / 2, CELL_Z, hc["d"] / 2 + 0.03, hc["length"] + 0.4, None, C_STAGE, axis="Y", verts=64) for x, y0 in CELLS])
 cut_many(base, [cyl("cut", x, y, BASE_T / 2, STUD_CBORE[0], BASE_T + 1, None, C_STAGE, verts=40) for x, y in MAC_STUDS])
 for i, (x, y) in enumerate(SLED_FEET):
     f = lathe(f"Sled foot {i + 1}", [(0, -FOOT_H), (4.2, -FOOT_H), (5, -FOOT_H + 0.8), (5, 0), (0, 0)], M["rubber"], C_SLED, seg=32)
@@ -394,20 +394,21 @@ def board(spec):
     return ob
 
 
-def pocket_wall(name, x0, y0, x1, y1, holes, size="M2", notches=(), tap_depth=4.0):
+def pocket_wall(name, x0, y0, x1, y1, holes, size="M2", notches=(), tap_depth=4.0, z1=PCB_Z0, boss_z1=None):
     """Milled wall under the board edge: with the board's ground plane on top it
     closes a shielded pocket around the chips (the RF lid is the PCB itself).
     Standoff bosses under the board's mounting holes are part of the wall."""
-    ring = rbox(f"Pocket wall ({name})", x0 + 0.3, y0 + 0.3, BASE_T, x1 - 0.3, y1 - 0.3, PCB_Z0, M["alu_mill"], C_SLED, r=1.5)
-    boolean_cut(ring, rbox("cut", x0 + 1.5, y0 + 1.5, BASE_T - 1, x1 - 1.5, y1 - 1.5, PCB_Z0 + 1, None, C_STAGE, r=0.8))
-    bs = [cyl("boss", hx, hy, (BASE_T + PCB_Z0) / 2, BOSS_R + (0.3 if size == "M2.5" else 0), PCB_Z0 - BASE_T, None, C_STAGE, verts=24)
+    bz = boss_z1 or z1
+    ring = rbox(f"Pocket wall ({name})", x0 + 0.3, y0 + 0.3, BASE_T, x1 - 0.3, y1 - 0.3, z1, M["alu_mill"], C_SLED, r=1.5)
+    boolean_cut(ring, rbox("cut", x0 + 1.5, y0 + 1.5, BASE_T - 1, x1 - 1.5, y1 - 1.5, z1 + 1, None, C_STAGE, r=0.8))
+    bs = [cyl("boss", hx, hy, (BASE_T + bz) / 2, BOSS_R + (0.3 if size == "M2.5" else 0), bz - BASE_T, None, C_STAGE, verts=24)
           for hx, hy in holes]
     for b in bs:
         apply_tf(b)
     if bs:
         boolean(ring, join(bs, "bosses"), op="UNION")
-    cuts = [rbox("cut", *n[:2], BASE_T - 1, *n[2:], PCB_Z0 + 1, None, C_STAGE) for n in notches]
-    cuts += [tap_hole(hx, hy, PCB_Z0, tap_depth, size) for hx, hy in holes]
+    cuts = [rbox("cut", *n[:2], BASE_T - 1, *n[2:], z1 + 1, None, C_STAGE) for n in notches]
+    cuts += [tap_hole(hx, hy, bz, tap_depth, size) for hx, hy in holes]
     cut_many(ring, cuts)
     return ring
 
@@ -446,17 +447,66 @@ for spec in BOARDS:
     board(spec)
     notches = []
     if spec["name"].startswith("Dock board"):
-        notches = [(spec["rect"][0] - 1, yc - USBC["w"] / 2 - 0.5, spec["rect"][0] + 3, yc + USBC["w"] / 2 + 0.5)
+        notches = [(spec["rect"][0] - 1, yc - USBC["w"] / 2 - 0.5, spec["rect"][0] + 4, yc + USBC["w"] / 2 + 0.5)
                    for _, yc in USBC_PORTS]
     pocket_wall(spec["name"], *spec["rect"], board_holes(spec), notches=notches)
 
-M["sleeve"] = looks.sleeve("Capacitor sleeve", hc["length"])
-for k, (x, y0) in enumerate(CELLS):              # the hold-up store, standing-type cells laid on their side
-    c = cyl(f"Hold-up cell {k + 1} (Eaton HVH0820-2R7405-R)", x, y0 + hc["length"] / 2, CELL_Z, hc["d"] / 2, hc["length"], M["sleeve"], C_BOARDS,
-            axis="Y", verts=48)
-    c.data.materials.append(M["can"])
-    for f in c.data.polygons:                    # the bare aluminium end with its crimped rim
-        f.material_index = 1 if f.normal.z > 0.9 else 0
+# The Linux computer: a Compute Module 5, chips down, its processor on a pad straight on the base plate; above it a carrier of
+# our own. Four screws go through carrier, spacers and module into bosses under the module.
+LX = LINUX
+lc0, lc1 = LX["top"] - LX["t"], LX["top"]
+carrier = rbox(LX["name"], *LX["rect"][:2], lc0, *LX["rect"][2:], lc1, M["pcb_black"], C_BOARDS, r=1.5)
+cut_many(carrier, [clr_hole(hx, hy, lc0, lc1, "M2") for hx, hy in LX["holes"]])
+detail.artwork(carrier, LX["art"], LX["rect"], "pcb_black", LX["holes"], lc0, lc1, [])
+mz0, mz1 = LINUX_Z0, LINUX_Z0 + LX["module_t"]
+module = rbox("LX module PCB", *LX["module"][:2], mz0, *LX["module"][2:], mz1, M["pcb"], C_BOARDS, r=3.5)
+cut_many(module, [cyl("cut", hx, hy, (mz0 + mz1) / 2, 1.35, 3, None, C_STAGE, verts=24) for hx, hy in LX["holes"]])
+detail.artwork(module, ("CM5", "Raspberry Pi"), LX["module"], "green", LX["holes"], mz0, mz1, [])
+mparts = [module]
+for cname, cx, cy, w, d, h in LX["chips"]:
+    mparts.append(rbox("LX IC", cx - w / 2, cy - d / 2, mz0 - h, cx + w / 2, cy + d / 2, mz0, M["can" if cname == "BCM2712" else "chip"], C_BOARDS, bevel=0.15))
+for cname, cx, cy, w, d, h in LX["back_chips"]:
+    mparts.append(rbox("LX IC", cx - w / 2, cy - d / 2, mz1, cx + w / 2, cy + d / 2, mz1 + h, M["chip"], C_BOARDS, bevel=0.15))
+module = join(mparts, "Linux module (Raspberry Pi CM5, no wireless)")
+detail.module_marks(module, LX["chips"], mz0, C_BDETAIL)
+for k, (cx, cy) in enumerate(LX["connectors"]):
+    w, d = LX["conn"]
+    rbox(f"Linux board connector {k + 1} (2 x 50 contacts, 1.5 mm stack)", cx - w / 2, cy - d / 2, mz1, cx + w / 2, cy + d / 2, lc0, M["chip"], C_BOARDS)
+for k, (hx, hy) in enumerate(LX["holes"]):
+    sp = lathe(f"Linux spacer {k + 1}", [(1.2, mz1), (2.2, mz1), (2.2, lc0), (1.2, lc0)], M["nickel"], C_BOARDS, seg=32, closed=True)
+    sp.data.transform(mathutils.Matrix.Translation((hx * MM, hy * MM, 0)))
+    screw("pan", "M2", 8, (hx, hy, lc1), "+Z", C_FAST, f"Screw M2x8 (Linux computer #{k + 1})", into="boss and base plate", grip=lc1 - mz0)
+pocket_wall(LX["name"], *LX["rect"], LX["holes"], z1=lc0, boss_z1=mz0, tap_depth=mz0 - BASE_T + 0.1)
+cut_many(base, [cyl("cut", hx, hy, (0.7 + BASE_T + 1) / 2, T["M2"]["tap"] / 2, BASE_T + 1 - 0.7, None, C_STAGE, verts=20) for hx, hy in LX["holes"]])
+
+# The base's top face now has so many grooves and holes that drawing it as one polygon goes wrong: cut it into triangles.
+bm_ = bmesh.new()
+bm_.from_mesh(base.data)
+bmesh.ops.triangulate(bm_, faces=[f for f in bm_.faces if len(f.verts) > 4])
+bm_.to_mesh(base.data)
+bm_.free()
+
+# Radio silence: slide switch and LED on a tab soldered to the dock board, reached through the front wall
+SI = SILENCE
+bw, bd, bh = SI["body"]
+dock_y = next(s for s in BOARDS if s["name"].startswith("Dock board"))["rect"][1]
+tab_y = WALL_T + 0.1 + bd
+rbox("Radio silence tab", SI["tab"][0], tab_y, PCB_Z0, SI["tab"][1], dock_y, PCB_TOP, M["pcb"], C_BOARDS)
+sw = rbox("Radio silence switch", SI["x"] - bw / 2, WALL_T + 0.1, SI["z"] - bh / 2, SI["x"] + bw / 2, tab_y, SI["z"] + bh / 2, M["can"], C_BOARDS, bevel=0.15)
+lw, lh = SI["lever"]
+lever = rbox("lever", SI["x"] - 1.0 - lw / 2, -SI["proud"], SI["z"] - lh / 2, SI["x"] - 1.0 + lw / 2, WALL_T + 0.2, SI["z"] + lh / 2, M["pom"], C_BOARDS, bevel=0.2)
+join([sw, lever], "Radio silence switch")
+led = cyl("Radio silence light pipe", SI["led_x"], tab_y / 2, PCB_Z0 + PCB_T / 2, 0.75, tab_y, M["window"], C_BOARDS, axis="Y", verts=24)
+
+# Jack for the true-heading unit, between two of the KrakenSDR's jacks
+HJ = HEADING_JACK
+hl, hw_, hh = HJ["body"]
+rbox("Heading jack board", *HJ["board"][:2], PCB_Z0, *HJ["board"][2:], PCB_TOP, M["pcb"], C_BOARDS)
+jack_o = rbox("Heading jack (3.5 mm, 4 pole)", W - WALL_T - hl, HJ["y"] - hw_ / 2, HJ["z"] - hh / 2, W - WALL_T, HJ["y"] + hw_ / 2, HJ["z"] + hh / 2, M["plastic"], C_BOARDS)
+nose = cyl("cut", W - WALL_T / 2 - 0.1, HJ["y"], HJ["z"], HJ["hole_r"], WALL_T + 0.2, M["plastic"], C_BOARDS, axis="X", verts=40)
+apply_tf(nose)
+boolean(jack_o, nose, op="UNION")
+boolean_cut(jack_o, cyl("cut", W - 6.8, HJ["y"], HJ["z"], 1.8, 14.0, None, C_STAGE, axis="X", verts=32))
 
 # HackRF One: real PCB from Great Scott Gadgets' KiCad design (open hardware),
 # exported to STEP with KiCad 3D models, then to glTF.
@@ -673,12 +723,18 @@ for i, (xa, xb) in enumerate(SILICONE_RAILS):
 M["ffc"] = looks.flex("FFC (polyimide, copper)")
 M["fpc_conn"] = mat("FPC connector (LCP)", (0.85, 0.83, 0.78), 0.0, 0.5)
 Z_FFC = {"x": TOP_Z0 - FFC["t"] / 2 - 0.01, "y": TOP_Z0 - 1.5 * FFC["t"] - 0.03}   # upper layer: x-runs, lower: y-runs
-Z_FPC = PCB_TOP + 0.45
+
+
+def back_z(q):
+    """Back of the board under a connector: the Linux computer's carrier is thicker built than the others."""
+    a = LINUX["rect"]
+    return LINUX["top"] if a[0] < q[0] < a[2] and a[1] < q[1] < a[3] else PCB_TOP
 
 
 def ffc_route(name, pts, n5v):
     ew, cd, ch = FFC["conn"]
-    width = ffc_width(n5v)
+    width = ffc_width(n5v, name)
+    Z_A, Z_B = back_z(pts[0]) + 0.45, back_z(pts[-1]) + 0.45
     cw = width + ew
     unit = []
     for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
@@ -687,7 +743,7 @@ def ffc_route(name, pts, n5v):
     lay = ["x" if abs(dx) > abs(dy) else "y" for dx, dy in unit]
     for end, (cx, cy), (dx, dy) in (("A", pts[0], unit[0]), ("B", pts[-1], unit[-1])):
         w2, d2 = (cd / 2, cw / 2) if abs(dx) > abs(dy) else (cw / 2, cd / 2)
-        rbox(f"FFC connector {end} ({name})", cx - w2, cy - d2, PCB_TOP, cx + w2, cy + d2, PCB_TOP + ch, M["fpc_conn"], C_FFC, bevel=0.1)
+        rbox(f"FFC connector {end} ({name})", cx - w2, cy - d2, back_z((cx, cy)), cx + w2, cy + d2, back_z((cx, cy)) + ch, M["fpc_conn"], C_FFC, bevel=0.1)
     # One continuous strip cut to an L at every corner (never folded, so the ground plane keeps facing
     # the top plate). A corner stays on its first leg's layer; the strip changes layer just after it.
     e, drop = width / 2, FFC["drop"]
@@ -708,19 +764,19 @@ def ffc_route(name, pts, n5v):
     def along(p, d, t):
         return p[0] + d[0] * t, p[1] + d[1] * t
 
-    here, z = pts[0], Z_FPC
+    here, z = pts[0], Z_A
     for k, d in enumerate(unit):
         zl, last = Z_FFC[lay[k]], k == len(unit) - 1
         end = pts[-1] if last else along(pts[k + 1], d, -e)          # the leg stops where the corner square begins
         room = math.dist(here, end)
         if last and room < 2 * drop:                                 # short last leg: straight down into the connector
-            piece(here, z, end, Z_FPC, d)
+            piece(here, z, end, Z_B, d)
             break
         ramp = along(here, d, drop)
         piece(here, z, ramp, zl, d)
         if last:
             piece(ramp, zl, along(end, d, -drop), zl, d)
-            piece(along(end, d, -drop), zl, end, Z_FPC, d)
+            piece(along(end, d, -drop), zl, end, Z_B, d)
         else:
             piece(ramp, zl, end, zl, d)
             piece(end, zl, along(pts[k + 1], d, e), zl, d)           # corner square
@@ -946,13 +1002,11 @@ for o in C_MAC.objects:
         o["check"] = True          # parts of the Mac that take part in the fit check
 
 # ================================================================ external cables (renders) and keep-out envelopes
-# ---- bridge: one slim rigid part replaces both jumper cables on the left side.
-# A machined aluminium shell around a rigid-flex PCB carries the 28 V EPR line
-# and Thunderbolt from the sled's Mac port to the Mac's own Thunderbolt L2
-# port. Its low run passes under the Mac's side intake vents, it steps up after
-# them, and it has a window for the headphone jack. Both plugs float on flex tails.
+# ---- bridge: one slim rigid part replaces every jumper cable on the left side.
+# A machined aluminium shell around a rigid-flex PCB carries Thunderbolt from the sled's data port to the Mac's L2 port
+# and power (28 V EPR to the Mac, 5 V back from it) between the two charging ports. Its low run passes under the
+# Mac's side intake vents, it steps up after them, and it has a window for the headphone jack. All four plugs float on flex tails.
 B = BRIDGE
-mac_tb = next(p for p in MAC_PORTS if p[0] == "Thunderbolt 4 L2")
 zc2 = MAC_Z + MAC_PORT_CZ
 bx0, bx1 = B["x0"], B["x1"]
 segs = [rbox("b", bx0, B["y0"], B["z_low"][0], bx1, B["step_y"][1], B["z_low"][1], M["alu_dark"], C_STAGE, r=1.5),
@@ -1002,9 +1056,9 @@ def floating_plug(name, y, z, x_open):
     return ob
 
 
-sled_tb = USBC_PORTS[-1][1]
-floating_plug("Bridge plug (sled port)", sled_tb, USBC_ZC, USBC["x0"])
-floating_plug("Bridge plug (Mac Thunderbolt 4 L2)", mac_tb[2], zc2, 0.0)
+for sled_port, mac_port in B["links"]:
+    floating_plug(f"Bridge plug ({sled_port})", dict(USBC_PORTS)[sled_port], USBC_ZC, USBC["x0"])
+    floating_plug(f"Bridge plug ({mac_port})", next(p for p in MAC_PORTS if p[0] == mac_port)[2], zc2, 0.0)
 bridge.modifiers.new("soft", "BEVEL").width = 0.3 * MM
 bridge.modifiers["soft"].segments = 2
 bridge.modifiers["soft"].limit_method = "ANGLE"

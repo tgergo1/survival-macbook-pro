@@ -216,7 +216,7 @@ elif view == "cooling":
         hide(c)
     camera((60, -95, 150), (134, 58, 4), lens=48, fstop=11)
 elif view == "power":
-    # front left with the boards in: dock board, hold-up capacitors, front blower
+    # front left with the boards in: dock board, Linux computer, front blower
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge", "USB wiring"):
         hide(c)
     hide_screws("top plate", "countersunk", "bridge", "latch")

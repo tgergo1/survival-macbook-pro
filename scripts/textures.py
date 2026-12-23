@@ -377,22 +377,6 @@ def board_maps(rect, mask, holes=(), pads=(), silk=(), outlines=(), windows=(), 
     return Image.fromarray(out.astype(np.uint8)), Image.fromarray(data.astype(np.uint8))
 
 
-def cell_sleeve(length, ppmm=40):
-    """Print on a supercapacitor's sleeve, unrolled: the length runs left to right, the girth top to bottom."""
-    W, H = int(length * ppmm), int(8 * math.pi * ppmm)
-    im = Image.new("RGB", (W, H), (22, 34, 74))
-    d = ImageDraw.Draw(im)
-    for k in (0, 1):
-        y = H * (.25 + .5 * k)
-        d.text((W * .5, y - 1.5 * ppmm), "2.7V 4F", font=font("medium", 3.0 * ppmm), fill=(226, 228, 232), anchor="mm")
-        d.text((W * .5, y + 1.6 * ppmm), "HVH Supercapacitors", font=font("ui", 1.35 * ppmm), fill=(226, 228, 232), anchor="mm")
-    d.rectangle((0, H * .46, W, H * .54), fill=(206, 208, 212))
-    for k in range(5):
-        x = W * (k + .5) / 5
-        d.rectangle((x - .8 * ppmm, H * .5 - .18 * ppmm, x + .8 * ppmm, H * .5 + .18 * ppmm), fill=(22, 34, 74))
-    return im
-
-
 def save(im, name):
     OUT.mkdir(parents=True, exist_ok=True)
     p = OUT / name

@@ -1,32 +1,39 @@
 {
  "title": "Software",
- "tool": "scripts/dock_logic.py against a simulated plant; macOS support from the makers' and Apple's pages, nothing tried on a Mac",
+ "tool": "scripts/dock_logic.py against a simulated plant; macOS support from the makers' and Apple's pages, nothing tried on a Mac or a CM5",
  "findings": [
   {
    "verdict": "OK",
    "what": "dock logic with chargers swapped and pulled at random: charger overdrawn",
    "result": "0 of 240 runs",
    "limit": "never",
-   "note": "it shrinks the Mac's share, waits, then adds one board; doing all at once overdraws in 3 of 120 runs, up to 119 %"
+   "note": "it shrinks the Mac's share, waits, then adds one board; doing all at once overdraws in 4 of 120 runs, up to 120 %"
   },
   {
    "verdict": "OK",
-   "what": "on the Mac's battery: more than 15 W drawn from its port",
+   "what": "on the Mac's battery: more drawn than its ports offer, also with only one of them",
+   "result": "0 of 240 runs, 209 pulled chargers",
+   "limit": "never",
+   "note": "without headroom on them 38 of 120 runs overdraw it"
+  },
+  {
+   "verdict": "OK",
+   "what": "radio silence: anything that can transmit is on",
    "result": "0 of 240 runs",
    "limit": "never",
-   "note": "without headroom on that port 19 of 120 runs overdraw it"
+   "note": "the switch cuts the power by wire; this checks that the program agrees with it"
   },
   {
    "verdict": "OK",
-   "what": "charger pulled, aged hold-up cells: sled goes dark",
-   "result": "0 of 240 runs, 234 pulls",
+   "what": "HackRF amplifier on while a neighbour may transmit",
+   "result": "0 of 240 runs",
    "limit": "never",
-   "note": "lowest converter input 7.6 V, needs 4.5 V"
+   "note": ""
   },
   {
    "verdict": "INFO",
    "what": "why the dock locks the modem to LTE: in 2G its bursts would overdraw",
-   "result": "charger 0, battery 18 of 240 runs, up to 123 % of the limit",
+   "result": "charger 0, battery 6 of 240 runs, up to 112 % of the limit",
    "limit": "never",
    "note": "0.6 ms peaks of 8.4 W against 4 W budgeted"
   },
@@ -42,12 +49,12 @@
    "what": "transmit lock: a neighbour transmits while the HackRF listens",
    "result": "0 of 240 runs",
    "limit": "never",
-   "note": "without the lock 27 of 60 runs; the HackRF's input guard (s04) is there for a lock that fails"
+   "note": "without the lock 16 of 60 runs; the HackRF's input guard (s04) is there for a lock that fails"
   },
   {
    "verdict": "OK",
    "what": "all fans fail at random",
-   "result": "plate peaks at 53 C in 32 runs, shedding boards",
+   "result": "plate peaks at 58 C in 37 runs, shedding boards",
    "limit": "75 C",
    "note": "lumped plate; s07 has the detailed map"
   },
@@ -96,16 +103,23 @@
   {
    "verdict": "RISK",
    "what": "on macOS: KrakenSDR direction finding",
-   "result": "Linux only: the maker offers Raspberry Pi images, a VirtualBox image and Linux scripts",
+   "result": "Linux only: runs on the built-in Linux computer, from the maker's Raspberry Pi scripts; the Mac shows its web page",
    "limit": "",
-   "note": "a Linux machine on the Mac with USB passed through (OrbStack 2.2 or later); not tried with five tuners"
+   "note": "the maker supports the Raspberry Pi 4 and 5; not tried on a CM5 with its clock capped"
   },
   {
-   "verdict": "RISK",
+   "verdict": "OK",
    "what": "on macOS: Wi-Fi adapter (MT7612U)",
-   "result": "no macOS driver and none can be added by us; the driver is in the Linux kernel",
+   "result": "no macOS driver, but Linux has one in its kernel: switched to the built-in Linux computer",
    "limit": "",
-   "note": "the same Linux machine; reported to work with another MediaTek adapter in monitor mode, not tried with this one"
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "on macOS: Linux computer",
+   "result": "appears on the Mac as a USB network card (CDC-NCM or ECM, driver built into macOS)",
+   "limit": "",
+   "note": ""
   }
  ],
  "values": {

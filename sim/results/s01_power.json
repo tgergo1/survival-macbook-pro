@@ -5,79 +5,79 @@
   {
    "verdict": "OK",
    "what": "5.2 V rail ripple at full load, 48 V charger",
-   "result": "10 mV peak to peak",
+   "result": "11 mV peak to peak",
    "limit": "50 mV",
    "note": ""
   },
   {
    "verdict": "OK",
    "what": "5.2 V converter inductor peak current",
-   "result": "6.9 A",
+   "result": "8.2 A",
    "limit": "12.0 A saturation",
    "note": ""
   },
   {
    "verdict": "OK",
    "what": "lowest board voltage on charger power",
-   "result": "5.01 V at LTE + GNSS modem",
+   "result": "4.99 V at LTE + GNSS modem",
    "limit": "4.75 V design, 4.4 V USB minimum",
    "note": "the converter senses behind the load switches"
   },
   {
    "verdict": "OK",
    "what": "voltage at the modem during a 2 A burst in 2G",
-   "result": "4.85 V",
+   "result": "4.83 V",
    "limit": "4.75 V",
    "note": "the dock locks the modem to LTE, so this is the case where the lock is not set"
   },
   {
    "verdict": "OK",
    "what": "lowest neighbour voltage during the burst",
-   "result": "4.96 V at Wi-Fi adapter",
+   "result": "4.94 V at Wi-Fi adapter",
    "limit": "4.75 V",
    "note": ""
   },
   {
    "verdict": "OK",
-   "what": "on the Mac's battery, Mac port at 4.75 V",
-   "result": "5.10 V at Wi-Fi adapter, 2.63 A from the port",
-   "limit": "4.75 V design, 3 A from the port",
-   "note": "KrakenSDR and modem shed; the converter lifts the Mac's 5 V to 5.2 V"
-  },
-  {
-   "verdict": "OK",
-   "what": "on the Mac's battery, Mac port at 5.0 V",
-   "result": "5.10 V at Wi-Fi adapter, 2.49 A from the port",
-   "limit": "4.75 V design, 3 A from the port",
-   "note": "KrakenSDR and modem shed; the converter lifts the Mac's 5 V to 5.2 V"
-  },
-  {
-   "verdict": "OK",
-   "what": "on the Mac's battery, Mac port at 5.25 V",
-   "result": "5.10 V at Wi-Fi adapter, 2.37 A from the port",
-   "limit": "4.75 V design, 3 A from the port",
-   "note": "KrakenSDR and modem shed; the converter lifts the Mac's 5 V to 5.2 V"
-  },
-  {
-   "verdict": "OK",
-   "what": "charger pulled, Mac's port takes 1.3 s to turn round, new cells",
-   "result": "5.2 V rail never below 5.20 V; the store ends at 9.1 V",
-   "limit": "4.4 V",
-   "note": "the store lasts 5.0 s by the energy sum"
-  },
-  {
-   "verdict": "OK",
-   "what": "charger pulled, Mac's port takes 1.3 s to turn round, cells at the end of their life",
-   "result": "5.2 V rail never below 5.20 V; the store ends at 8.7 V",
-   "limit": "4.4 V",
-   "note": "the store lasts 2.8 s by the energy sum"
+   "what": "on the Mac's two ports, every mix of 4.75 to 5.25 V",
+   "result": "5.00 V at LTE + GNSS modem at worst, 2.47 and 2.47 A from the ports",
+   "limit": "4.75 V design, 3 A from each port",
+   "note": "modem, HackRF and Wi-Fi shed, the Proxmark3 too if both ports are low; the port with the higher voltage gives most, its limiter hands the rest to the other"
   },
   {
    "verdict": "RISK",
-   "what": "what the store cannot save: the USB link to the Mac",
-   "result": "boards stay powered, but the Mac may drop and find them again",
+   "what": "15 W from both left ports at once",
+   "result": "not in Apple's documents, not measured by anyone we found",
+   "limit": "15 W each",
+   "note": "the dock plans with the current each port advertises; with one port it keeps 11.6 W running, with the Linux computer but without the KrakenSDR"
+  },
+  {
+   "verdict": "OK",
+   "what": "20 V charger pulled: boards that stay on",
+   "result": "never below 5.03 V (Airspy HF+ Discovery); converter input down to 4.8 V",
+   "limit": "4.75 V design, 4.4 V USB minimum",
+   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 0.5 ms"
+  },
+  {
+   "verdict": "OK",
+   "what": "28 V charger pulled: boards that stay on",
+   "result": "never below 5.03 V (Airspy HF+ Discovery); converter input down to 4.8 V",
+   "limit": "4.75 V design, 4.4 V USB minimum",
+   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 1.0 ms"
+  },
+  {
+   "verdict": "OK",
+   "what": "48 V charger pulled: boards that stay on",
+   "result": "never below 5.03 V (Airspy HF+ Discovery); converter input down to 4.8 V",
+   "limit": "4.75 V design, 4.4 V USB minimum",
+   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 3.0 ms"
+  },
+  {
+   "verdict": "RISK",
+   "what": "what a pulled charger still costs",
+   "result": "the KrakenSDR restarts once the charging port has turned round (up to 1.3 s)",
    "limit": "",
-   "note": "without fast role swap in the Mac's port, a pulled charger can restart the Thunderbolt link; must be tried on the real Mac"
+   "note": "the Linux computer, the Airspy and the Thunderbolt link keep running, because the data port never changes its direction; must be tried on the real Mac"
   },
   {
    "verdict": "OK",
@@ -95,116 +95,120 @@
   },
   {
    "verdict": "OK",
-   "what": "140 W charger, 28.0 V in (nominal): 28 V 3.2 A for the Mac",
-   "result": "27.95 V, 57 mV ripple, coil peaks at 4.2 A",
+   "what": "140 W charger, 28.0 V in (nominal): 28 V 2.95 A for the Mac",
+   "result": "27.95 V, 66 mV ripple, coil peaks at 4.0 A",
    "limit": "28 V +-5 %, 10.0 A",
    "note": "steps up and down"
   },
   {
    "verdict": "OK",
-   "what": "140 W charger, 26.6 V in (5 % low): 28 V 3.2 A for the Mac",
-   "result": "27.95 V, 36 mV ripple, coil peaks at 4.5 A",
+   "what": "140 W charger, 26.6 V in (5 % low): 28 V 2.95 A for the Mac",
+   "result": "27.96 V, 43 mV ripple, coil peaks at 4.2 A",
    "limit": "28 V +-5 %, 10.0 A",
    "note": "steps up and down"
   },
   {
    "verdict": "OK",
-   "what": "100 W charger, 20.0 V in (nominal): 20 V 2.75 A for the Mac",
-   "result": "19.96 V, 37 mV ripple, coil peaks at 3.6 A",
+   "what": "100 W charger, 20.0 V in (nominal): 20 V 2.4 A for the Mac",
+   "result": "19.96 V, 36 mV ripple, coil peaks at 3.2 A",
    "limit": "20 V +-5 %, 10.0 A",
    "note": "steps up and down"
   },
   {
    "verdict": "OK",
-   "what": "100 W charger, 19.0 V in (5 % low): 20 V 2.75 A for the Mac",
-   "result": "19.96 V, 48 mV ripple, coil peaks at 3.8 A",
+   "what": "100 W charger, 19.0 V in (5 % low): 20 V 2.4 A for the Mac",
+   "result": "19.96 V, 25 mV ripple, coil peaks at 3.4 A",
    "limit": "20 V +-5 %, 10.0 A",
    "note": "steps up and down"
   },
   {
    "verdict": "OK",
-   "what": "65 W charger, 20.0 V in (nominal): 20 V 1.2 A for the Mac",
-   "result": "19.98 V, 18 mV ripple, coil peaks at 1.7 A",
-   "limit": "20 V +-5 %, 10.0 A",
-   "note": "steps up and down"
+   "what": "65 W charger, 20.0 V in (nominal): 15 V 1.2 A for the Mac",
+   "result": "14.98 V, 5 mV ripple, coil peaks at 1.8 A",
+   "limit": "15 V +-5 %, 10.0 A",
+   "note": "steps down"
   },
   {
    "verdict": "OK",
-   "what": "65 W charger, 19.0 V in (5 % low): 20 V 1.2 A for the Mac",
-   "result": "19.98 V, 9 mV ripple, coil peaks at 1.9 A",
-   "limit": "20 V +-5 %, 10.0 A",
-   "note": "steps up and down"
+   "what": "65 W charger, 19.0 V in (5 % low): 15 V 1.2 A for the Mac",
+   "result": "14.98 V, 4 mV ripple, coil peaks at 1.7 A",
+   "limit": "15 V +-5 %, 10.0 A",
+   "note": "steps down"
   }
  ],
  "values": {
   "board_voltage_charger": {
-   "KrakenSDR": 5.10619303,
-   "HackRF": 5.11145934,
-   "Airspy HF+ Discovery": 5.04617889,
-   "LTE + GNSS modem": 5.00934372,
-   "Proxmark3 RDV4": 5.05291336,
-   "LoRa node": 5.06893654,
-   "Wi-Fi adapter": 5.03937648,
-   "Flipper Zero": 5.06526738,
-   "BLE sniffer": 5.07456581
+   "KrakenSDR": 5.10531564,
+   "HackRF": 5.11148806,
+   "Linux computer": 5.14696038,
+   "Airspy HF+ Discovery": 5.02454094,
+   "LTE + GNSS modem": 4.98766958,
+   "Proxmark3 RDV4": 5.03139547,
+   "LoRa node": 5.04749186,
+   "Wi-Fi adapter": 5.01783033,
+   "Flipper Zero": 5.04380705,
+   "BLE sniffer": 5.05317588,
+   "HackRF front end": 5.03467233,
+   "True-heading unit": 5.01813444
   },
   "harmonics_rail_v": {
-   "1": 0.0024344779119449362,
-   "2": 0.0012464789794507352,
-   "3": 0.0008920661429980713,
-   "4": 0.0006796177113966282,
-   "5": 0.0005075802917661235,
-   "6": 0.0003541001161407687,
-   "7": 0.00021612300049428292,
-   "8": 9.620722967672884e-05,
-   "9": 3.072687118842976e-06,
-   "10": 7.748770465076895e-05,
-   "11": 0.0001275437929038218,
-   "12": 0.0001532905687391138,
-   "13": 0.0001569623156041606,
-   "14": 0.0001422536692740065,
-   "15": 0.00011379368191517232,
-   "16": 7.690661256707873e-05,
-   "17": 3.678256341469314e-05,
-   "18": 3.227073951564317e-06,
-   "19": 3.4912505821829945e-05,
-   "20": 5.9360292075865956e-05,
-   "21": 7.386852655682392e-05,
-   "22": 7.799894638750914e-05,
-   "23": 7.268939121065923e-05,
-   "24": 5.963501054323438e-05,
-   "25": 4.13258926073317e-05
+   "1": 0.002344728576656287,
+   "2": 0.0011959305281334122,
+   "3": 0.0008502458446491791,
+   "4": 0.0006422644162336057,
+   "5": 0.0004746505942520946,
+   "6": 0.00032691827856667796,
+   "7": 0.00019618499963910933,
+   "8": 8.454630730923925e-05,
+   "9": 6.347765593333818e-06,
+   "10": 7.31171705285273e-05,
+   "11": 0.0001169848108253492,
+   "12": 0.0001384824411949184,
+   "13": 0.00014010751385492825,
+   "14": 0.00012545723440619803,
+   "15": 9.895629390941012e-05,
+   "16": 6.54651648163868e-05,
+   "17": 2.97108080866713e-05,
+   "18": 5.318439121409303e-06,
+   "19": 3.293026713191108e-05,
+   "20": 5.3537345563365174e-05,
+   "21": 6.522061369570721e-05,
+   "22": 6.776152985575881e-05,
+   "23": 6.214832753727966e-05,
+   "24": 4.9992964838641055e-05,
+   "25": 3.3595172569454955e-05
   },
   "harmonics_airspy_v": {
-   "1": 4.181471301108894e-07,
-   "2": 1.332974441454078e-07,
-   "3": 4.352907165591649e-08,
-   "4": 1.7039938526425573e-08,
-   "5": 7.716289358113178e-09,
-   "6": 3.597947232999481e-09,
-   "7": 1.5700197455315805e-09,
-   "8": 4.73792867975344e-10,
-   "9": 3.784791149559133e-11,
-   "10": 2.2914489156479973e-10,
-   "11": 3.0712037157577763e-10,
-   "12": 3.590437497248828e-10,
-   "13": 3.4389180162351147e-10,
-   "14": 2.1817478850838733e-10,
-   "15": 2.034217197923015e-10,
-   "16": 1.3175943389790455e-10,
-   "17": 7.940914608677616e-11,
-   "18": 9.4019652725534e-11,
-   "19": 4.743010811856947e-11,
-   "20": 4.07304918822584e-11,
-   "21": 4.4118824321273555e-11,
-   "22": 4.5513034124580774e-11,
-   "23": 2.924810585637401e-11,
-   "24": 3.3545726465349806e-11,
-   "25": 4.8748398210729294e-11
+   "1": 3.475431828557662e-07,
+   "2": 1.1030658088087088e-07,
+   "3": 3.572679177470836e-08,
+   "4": 1.3790863326915721e-08,
+   "5": 6.170055048040509e-09,
+   "6": 2.8228014630307307e-09,
+   "7": 1.2004004364783385e-09,
+   "8": 3.1965876401831853e-10,
+   "9": 6.966399922384332e-11,
+   "10": 2.28659781705495e-10,
+   "11": 2.420492512908332e-10,
+   "12": 2.446450417909655e-10,
+   "13": 2.5284486433365007e-10,
+   "14": 1.3679756230266982e-10,
+   "15": 1.4338820829429182e-10,
+   "16": 9.92557289472732e-11,
+   "17": 5.539479706427083e-11,
+   "18": 5.333651742918205e-11,
+   "19": 3.82973475004415e-11,
+   "20": 3.3875143169883334e-11,
+   "21": 4.280877617597926e-11,
+   "22": 3.9333681263409165e-11,
+   "23": 6.107188775160492e-11,
+   "24": 4.090327124921508e-11,
+   "25": 4.4039396829824855e-11
   },
-  "holdup_s": {
-   "new": 5.008000000000007,
-   "aged": 2.759999999999807
+  "pulled": {
+   "20": 5.18876136,
+   "28": 5.18876136,
+   "48": 5.18876136
   }
  }
 }
