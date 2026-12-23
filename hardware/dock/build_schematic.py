@@ -239,7 +239,7 @@ SHEETS.append(("5_converter_mac.kicad_sch", "5  Mac converter: 5 to 28 V, set by
         R_("100k", "MAC_CONV_REQ", "GND"), R_("100k", "MACC_SRC_REQ", "GND"), R_("100k", "MAC_CONV_ON", "GND"), R_("100k", "MACC_SRC_ON", "GND"), R_("100k", "MAC_VSET", "GND"), C_("100n 50V", "+3V3")]),
 ]))
 SHEETS.append(("6_control.kicad_sch", "6  Control: microcontroller, fast shut-off, radio silence", [
-    ("Microcontroller: runs scripts/dock_logic.py", [
+    ("Microcontroller: runs firmware/dock", [
         ic("STM32G0B1CBT", {"VBAT": "+3V3", "VDD": "+3V3", "VREF+": "+3V3", "VSS": "GND", "PF2/NRST": "MCU_RST", "PA13/SWDIO": "SWDIO", "PA14/SWCLK": "SWCLK", "PA0": "VSYS_MON", "PA1": "5V_MON", "PA2": "MAC_IMON",
                             "PA3": "NTC_FRONT", "PA4/DAC1": "SHED_REF", "PA5": "NTC_REAR", "PA6/TIM3": "MAC_VSET", "PA7": "VCHG_DIV", "PA8": "PD_IRQ_N", "PA9": "HOST_TX", "PA10": "HOST_RX", "PA15": "GATE_FLT_N", "PB8/I2C1_SCL": "PD_SCL", "PB9/I2C1_SDA": "PD_SDA",
                             "PB10/I2C2_SCL": "HUB_SCL", "PB11/I2C2_SDA": "HUB_SDA", "PB0": "C5_PG", "PB1": "CM_PG", "PB2": "SHED_ARM", "PB3": "KRAKEN_REQ", "PB4": "HACKRF_REQ", "PB5": "LINUX_REQ",
@@ -248,7 +248,7 @@ SHEETS.append(("6_control.kicad_sch", "6  Control: microcontroller, fast shut-of
         ic("SWD", {"VCC": "+3V3", "SWDIO": "SWDIO", "SWCLK": "SWCLK", "NRST": "MCU_RST", "GND": "GND"}, "programming", "J8"),
         C_("100n 50V", "+3V3"), C_("4u7 10V", "+3V3"), C_("100n 50V", "MCU_RST"), R_("270k", "VSYS", "VSYS_MON"), R_("10k", "VSYS_MON", "GND"), R_("10k", "+5V2", "5V_MON"), R_("10k", "5V_MON", "GND"),
         R_("2k2", "+3V3", "PD_SCL"), R_("2k2", "+3V3", "PD_SDA"), R_("2k2", "+3V3", "HUB_SCL"), R_("2k2", "+3V3", "HUB_SDA"), R_("10k", "+3V3", "PD_IRQ_N"), R_("10k", "+3V3", "GATE_FLT_N"), R_("10k", "+3V3", "LINUX_OFF_N")]),
-    ("Serial line to the Mac: what is on, what the user wants, who asks to transmit. Without it no program could reach the dock", [
+    ("Serial line to the Mac: state, wishes, permission to transmit", [
         ic("FT230XS", {"VCC": "+5V2", "VCCIO": "+3V3", "3V3OUT": "FT_3V3", "~{RESET}": "FT_3V3", "USBDP": "USB_DOCK_FP", "USBDM": "USB_DOCK_FN", "GND": "GND", "TXD": "HOST_RX", "RXD": "HOST_TX", "~{CTS}": "GND"}),
         R_("27", "USB_DOCK_P", "USB_DOCK_FP"), R_("27", "USB_DOCK_N", "USB_DOCK_FN"), C_("47p 50V", "USB_DOCK_FP"), C_("47p 50V", "USB_DOCK_FN"), C_("100n 50V", "FT_3V3"), C_("4u7 10V", "+5V2"), R_("10k", "+3V3", "HOST_RX")]),
     ("Plate temperature: beside two of the board's screws, which carry the plate's heat", [
