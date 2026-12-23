@@ -73,7 +73,7 @@ The front module close up: the blower, its duct and the fins over the dock's two
 | ![Front cooling module](renders/render_cooling.png) | ![Dock board, Linux computer and modem](renders/render_power.png) |
 
 ### Real downloaded assets
-At the back is the HackRF Pro PCB from Great Scott Gadgets' KiCad design (the large cut-out in its edge is real). On the right is the official Flipper Zero body model.
+On the left is the HackRF Pro PCB from Great Scott Gadgets' KiCad design (the large cut-out in its edge is real). On the right is the official Flipper Zero body model.
 ![Reference assets](renders/render_reference.png)
 
 ---
