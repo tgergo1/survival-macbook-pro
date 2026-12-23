@@ -636,7 +636,7 @@ FFC_ROUTES = [   # name, plan polyline (upstream ... downstream connector), 5 V 
     ("Dock -> KrakenSDR", [(21, 25.5), (21, 128)], 8, ["KrakenSDR (5 tuners, onboard hub)"], None),
     ("Dock -> HackRF", [(48, 25.5), (48, 157), (188, 157)], 4, ["HackRF (RX)"], None),
     ("Dock -> Linux", [(35, 25.5), (35, 67)], 4, ["Linux computer (CM5, clock capped)"], None),
-    ("Dock -> USB hub", [(65, 25.5), (65, 109), (192.5, 109), (192.5, 116.5)], 8, _HUB, None),
+    ("Dock -> USB hub", [(65, 25.5), (65, 107), (191.2, 107), (191.2, 118.5)], 8, _HUB, None),
     ("Hub -> Airspy HF+", [(202.5, 128), (202.5, 98)], 2, ["Airspy HF+ Discovery"], "Dock -> USB hub"),
     ("Hub -> LTE modem", [(212, 128), (212, 75), (90, 75)], 6, ["LTE + GNSS modem (est., LTE active)"], "Dock -> USB hub"),
     ("Hub -> Proxmark3", [(221, 128), (221, 48)], 2, ["Proxmark3 RDV4"], "Dock -> USB hub"),

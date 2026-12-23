@@ -63,7 +63,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import (  # noqa: E402
     BASE_T, BLADE, BLADE_BW_MARGIN, BLADE_ELEMENTS, BLADE_FEEDS, BLADE_METAL_CLEAR, BLADE_MIN_GAP, BLADE_MIN_SPACING, BRIDGE,
     COAX_MIN_BEND,
-    COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE_W, KRAKEN_LENGTH_TOL,
+    COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, ffc_width, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE_W, KRAKEN_LENGTH_TOL,
     KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, POWER_W,
     D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, LANES, MAC_PORTS, POWER, USBC_PORTS, W, fan_flow, fin_conductance,
     REQUIRED, RFID, RFID_RIM_CLEAR, SCREWED, STUD_CBORE, STUD_WASHER, THERMAL, TOP_Z0, chu_bandwidth, rounded_path,
@@ -522,6 +522,11 @@ for name, pts, n5, loads, parent in FFC_ROUTES:
         n_pieces = pieces(next(p for p in parts if p.name == f"FFC ({name})"))
         if n_pieces != 1:
             fail(f"USB flex {name} is in {n_pieces} separate pieces")
+    if len(pts) > 2:
+        need = ffc_width(n5, name) / 2 + F["drop"]          # past the fold, the flex still has to come down to its connector
+        for end, leg in (("first", math.dist(*pts[:2])), ("last", math.dist(*pts[-2:]))):
+            if leg < need - 1e-9:
+                fail(f"USB flex {name}: its {end} leg is {leg:.1f} mm, too short to reach the connector (needs {need:.1f} mm)")
     for k in loads:
         fed[k] = fed.get(k, 0) + 1
     print(f"     {name:20s} {amps:4.2f} A over {n5} contacts ({per:.2f} A each), {v_end[name]:.2f} V at the end")
