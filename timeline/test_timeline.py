@@ -140,6 +140,47 @@ class Log(unittest.TestCase):
         for q in self.s.db.execute("select m0,t0,t_err from obs"):
             self.assertLess(abs(q["t0"] - 1e9 - q["m0"]), .5)
 
+    def gps(self, ses, m, wrong):
+        ses.take("g", "modem", m + .1, time.strftime("+QGPSLOC: %H%M%S.00,47.5,19.05,1.0,1,3,0,0,0,%d%m%y,09", time.gmtime(1.7e9 + m)).encode(), 1.7e9 + m + wrong)
+
+    def test_retention_does_not_trust_a_wrong_clock(self):
+        ahead = 90 * 86400.
+        self.ble("old", 1.7e9 - 10 * 86400)
+        self.ble("older", 1.7e9 - 40 * 86400)
+        self.s.flush("x")
+        ses = collect.Session(self.s, "y", keep_days=30)
+        for m in range(0, 7300, 20):
+            self.gps(ses, float(m), ahead)
+            ses.take("a", "dump1090", float(m), b"MSG,1,1,1,4B1234,1,,,,,TEST,,,,,,,,,,,", 1.7e9 + m + ahead)
+            ses.beat(float(m), 1.7e9 + m + ahead)
+            if m == 0:
+                self.assertEqual(len(self.s.find("old")), 2)       # nothing is deleted before the clock could be checked
+        self.assertEqual({q["key"] for q in self.s.db.execute("select key from entity")}, {"old", "4B1234"})
+        self.assertGreater(self.s.db.execute("select count(*) from fix").fetchone()[0], 180)      # one in 40 s is kept
+
+    def test_long_gps_outage_keeps_the_gps_time(self):
+        ses = collect.Session(self.s, "x")
+        for m in range(0, 3000, 10):
+            if m < 600:
+                self.gps(ses, float(m), -1000.)
+            ses.take("a", "dump1090", float(m), b"MSG,1,1,1,4B1234,1,,,,,TEST,,,,,,,,,,,", 1.7e9 + m - 1000)
+            ses.beat(float(m), 1.7e9 + m - 1000)
+        self.s.flush()
+        for q in self.s.db.execute("select m0,t0,t_err from obs"):
+            self.assertLess(abs(q["t0"] - 1.7e9 - q["m0"]), 1, q["m0"])
+
+    def test_deleted_identity_is_not_reused(self):
+        self.ble("old", 1e9)
+        self.s.flush("x")
+        o = Store(self.db)
+        o.forget(entity=o.find("old")[0]["id"])
+        o.close()
+        self.ble("new", 1e9 + 5)
+        self.ble("old", 1e9 + 10)
+        self.s.flush("x")
+        got = {q["key"]: q["s0"] for q in self.s.db.execute("select key,s0 from obs join entity e on e.id=entity")}
+        self.assertEqual(got, dict(new=1e9 + 5, old=1e9 + 10))
+
     def test_place_follows_doubt(self):
         for t, la in ((0, 47.5), (31, 47.5), (3630, 47.5), (7230, 47.6)):
             self.s.add("g", "modem", A.Fix(1e9 + t, la, 19.05, 5), "x")

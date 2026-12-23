@@ -9,10 +9,11 @@ from pathlib import Path
 from .adapters import LAG, RADIO, Fix
 from .clock import DRIFT, SYS_ERR, WINDOW, Offsets, Utc
 
+# autoincrement: a deleted number is never given to something else, which a running collector could mix up
 SCHEMA = """
-create table if not exists entity(id integer primary key, kind text not null, key text not null, name text not null default '', label text not null default '',
+create table if not exists entity(id integer primary key autoincrement, kind text not null, key text not null, name text not null default '', label text not null default '',
   stable int not null, mine int not null default 0, unique(kind, key));
-create table if not exists obs(id integer primary key, entity int not null references entity(id), source text not null, boot text not null,
+create table if not exists obs(id integer primary key autoincrement, entity int not null references entity(id), source text not null, boot text not null,
   m0 real, m1 real, s0 real, s1 real,            -- arrival and own stamp of the first and last report in this row
   t0 real not null, t1 real not null, t_err real not null, n int not null,
   lat real, lon real, pos_err real,              -- where the sled was
@@ -57,6 +58,7 @@ class Store:
     # ------------------------------------------------------------ writing
     def add(self, source, parser, rec, boot, m=None, sys_utc=None):
         """One parsed report. m: its arrival on the monotonic clock, or None for a file. sys_utc: system clock at arrival."""
+        self._sync()
         if isinstance(rec, Fix):
             if m is not None:
                 self._tick(boot, "gnss", m, rec.stamp)
@@ -91,6 +93,16 @@ class Store:
                                       s1=rec.stamp, n=1, own_lat=rec.lat, own_lon=rec.lon, mhz=rec.mhz, rssi=rec.rssi, bearing=rec.bearing, info=dict(rec.info), t=sys_utc or rec.stamp)
         self.dirty.add(key)
 
+    def _sync(self):
+        """If another program changed the log, let go of what it deleted."""
+        v = self.db.execute("pragma data_version").fetchone()[0]
+        if v != self.version:
+            self.version = v
+            left = {q[0] for q in self.db.execute("select id from entity")}
+            self.ids = {k: e for k, e in self.ids.items() if e[0] in left}
+            has = lambda i: i is None or self.db.execute("select 1 from obs where id=?", (i,)).fetchone()
+            self.open = {k: q for k, q in self.open.items() if q["entity"] in left and has(q["id"])}
+
     def _write(self, q):
         v = [q[k] for k in ("m1", "s1", "n", "own_lat", "own_lon", "rssi", "bearing")] + [json.dumps(q["info"])]
         if q["id"]:
@@ -119,12 +131,7 @@ class Store:
 
     def flush(self, boot=None, since=None):
         """Write what is pending and work out times and places again: for rows since `since` (monotonic), or the whole boot."""
-        v = self.db.execute("pragma data_version").fetchone()[0]
-        if v != self.version:                               # another program changed the log: it may have deleted things
-            self.version = v
-            left = {q[0] for q in self.db.execute("select id from entity")}
-            self.ids = {k: e for k, e in self.ids.items() if e[0] in left}
-            self.open = {k: q for k, q in self.open.items() if q["entity"] in left}
+        self._sync()
         for k in self.dirty & self.open.keys():
             self._write(self.open[k])
         self.dirty.clear()
@@ -145,11 +152,24 @@ class Store:
         self.db.close()
 
     # ------------------------------------------------------------ time and place
+    def _ticks(self, boot, lo):
+        """Clock samples needed from `lo` on. A clock that fell silent earlier, such as GPS indoors, still counts by its last ones."""
+        out = {}
+        for c, in self.db.execute("select distinct clock from tick where boot=?", (boot,)).fetchall():
+            last = self.db.execute("select max(m) from tick where boot=? and clock=? and slot<=?", (boot, c, int(max(lo, 0) // SLOT))).fetchone()[0]
+            start = lo - 2 * WINDOW if last is None else min(lo, last) - 2 * WINDOW
+            out[c] = [(q["m"], q["s"]) for q in self.db.execute("select m,s from tick where boot=? and clock=? and slot>=?", (boot, c, int(max(start, 0) // SLOT)))]
+        return out
+
+    def now(self, boot, m):
+        """UTC at m by the best clock there is, or None."""
+        t = self._ticks(boot, m)
+        u = Utc(t.get("gnss", []), t.get("system", []))(m)
+        return u and u[0]
+
     def retime(self, boot, since=None):
         lo = -1e99 if since is None else since
-        ticks = {}
-        for q in self.db.execute("select clock,m,s from tick where boot=? and m>=?", (boot, lo - 2 * WINDOW)):
-            ticks.setdefault(q["clock"], []).append((q["m"], q["s"]))
+        ticks = self._ticks(boot, lo)
         utc = Utc(ticks.pop("gnss", []), ticks.pop("system", []))
         maps = {c: Offsets(t) for c, t in ticks.items()}
         rows = self.db.execute("select id,source,m0,m1,s0,s1 from obs where boot=? and (m0>=? or m0 is null)", (boot, lo)).fetchall()
@@ -184,8 +204,9 @@ class Store:
         self.db.executemany("update obs set lat=?, lon=?, pos_err=? where id=?", [(*where(fx, ts, t), i) for i, t in rows])
 
     # ------------------------------------------------------------ looking after it
-    def forget(self, before=None, entity=None):
-        """Delete reports older than `before`, or one entity with everything about it."""
+    def forget(self, before=None, entity=None, boot=None):
+        """Delete reports older than `before`, or one entity with everything about it. boot: the one that is
+        collecting now, whose clock samples are kept."""
         self.flush()
         self.open.clear()
         n = 0
@@ -194,7 +215,7 @@ class Store:
         if before is not None:
             n += self.db.execute("delete from obs where t1<?", (before,)).rowcount
             self.db.execute("delete from fix where t<?", (before,))
-            self.db.execute("delete from tick where not exists(select 1 from obs where obs.boot=tick.boot) and boot not in (select boot from tick where clock='system' and s>=?)", (before,))
+            self.db.execute("delete from tick where not exists(select 1 from obs where obs.boot=tick.boot) and boot not in (select boot from tick where clock='system' and s>=?) and boot is not ?", (before, boot))
         self.db.execute("delete from entity where mine=0 and not exists(select 1 from obs where entity=entity.id)" + (" or id=?" if entity is not None else ""), (entity,) if entity is not None else ())
         self.ids.clear()
         self.db.commit()

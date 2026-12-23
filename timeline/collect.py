@@ -162,6 +162,7 @@ class Session:
     def __init__(self, store, boot, keep_days=None):
         self.store, self.boot, self.keep = store, boot, keep_days
         self.wrote = self.full = -1e9
+        self.purged = None
 
     def take(self, source, parser, m, item, utc):
         """One line or frame that arrived at m, while the computer's clock said utc. Raises one of adapters.BAD if damaged."""
@@ -179,8 +180,12 @@ class Session:
         self.wrote = m
         if hourly:
             self.full = m
-            if self.keep:
-                self.store.forget(utc - self.keep * 86400)
+        # old reports go once an hour and at the end, never at the start: GPS must have had its chance to correct the clock
+        if self.purged is None:
+            self.purged = m
+        if self.keep and (last or m - self.purged > 3600):
+            self.purged = m
+            self.store.forget(self.store.now(self.boot, m) - self.keep * 86400, boot=self.boot)
         return True
 
 
