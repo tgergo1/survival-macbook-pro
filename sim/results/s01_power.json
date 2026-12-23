@@ -56,21 +56,21 @@
    "what": "20 V charger pulled: boards that stay on",
    "result": "never below 5.02 V (Airspy HF+ Discovery); converter input down to 4.8 V",
    "limit": "4.75 V design, 4.4 V USB minimum",
-   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 0.5 ms"
+   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 0.4 ms"
   },
   {
    "verdict": "OK",
    "what": "28 V charger pulled: boards that stay on",
    "result": "never below 5.02 V (Airspy HF+ Discovery); converter input down to 4.8 V",
    "limit": "4.75 V design, 4.4 V USB minimum",
-   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 1.0 ms"
+   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 0.8 ms"
   },
   {
    "verdict": "OK",
    "what": "48 V charger pulled: boards that stay on",
    "result": "never below 5.02 V (Airspy HF+ Discovery); converter input down to 4.8 V",
    "limit": "4.75 V design, 4.4 V USB minimum",
-   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 3.0 ms"
+   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 2.4 ms"
   },
   {
    "verdict": "RISK",

@@ -209,7 +209,6 @@ SHEETS.append(("1_charger.kicad_sch", "1  Charger input: USB-C PD 3.1, up to 48 
 SHEETS.append(("2_mac_charge.kicad_sch", "2  Mac's charging port: up to 28 V 5 A out, 5 V 3 A back", [
     ("Port and PD controller (source and sink)", [ic("USB_C", {"VBUS": "VMACC", "CC1": "MCC_C1", "CC2": "MCC_C2", "GND": "GND", "SHIELD": "GND"}, "power to the Mac", "J2"), *pd26750("MCC", "VMACC", "MCC_C1", "MCC_C2")]),
     gate("VMAC", "VMACC", "GS", "MACC_SRC_ON", "24k", "232k", "8m 1W", "Gate: Mac converter to the port. Off until the dock switches it on; locks out above 30 V; 6.2 A limit"),
-    ("", [R_("100k", "MACC_SRC_ON", "GND")]),
     gate("VMACC", "VSYS", "GB", "MACC_BACK_ON", "24k", "37k4", "17m 1W", "Gate: 5 V from the Mac to VSYS. Locks itself out above 5.9 V, so the 28 V going out never comes back in; 2.9 A limit"),
 ]))
 SHEETS.append(("3_mac_data.kicad_sch", "3  Mac's data port: Thunderbolt, 5 V 3 A in, never charges the Mac", [
@@ -232,14 +231,16 @@ SHEETS.append(("4_converter_5v.kicad_sch", "4  5.2 V converter: feeds every boar
 ]))
 SHEETS.append(("5_converter_mac.kicad_sch", "5  Mac converter: 5 to 28 V, set by the dock's microcontroller", [
     ("LM5177 buck-boost. DTRK (PWM) scales the output from 28 V down", converter("CM", "VMAC", "6u8 10A 18mohm", "6x 10u 50V", "270k", "10k", "MAC_CONV_ON", "MAC_VSET", "MAC_IMON", "+5V2", ("1k91", "47n 50V", "1n8 50V"))),
-    ("Off until the dock switches it on", [R_("100k", "MAC_CONV_ON", "GND"), R_("100k", "MAC_VSET", "GND")]),
+    ("Converter and port gate run only while the dock asks AND the charger is there: SHED_N stops both without software", [
+        ic("74LVC1G08", {"A": "MAC_CONV_REQ", "B": "SHED_N", "4": "MAC_CONV_ON", "VCC": "+3V3", "GND": "GND"}), ic("74LVC1G08", {"A": "MACC_SRC_REQ", "B": "SHED_N", "4": "MACC_SRC_ON", "VCC": "+3V3", "GND": "GND"}),
+        R_("100k", "MAC_CONV_REQ", "GND"), R_("100k", "MACC_SRC_REQ", "GND"), R_("100k", "MAC_CONV_ON", "GND"), R_("100k", "MACC_SRC_ON", "GND"), R_("100k", "MAC_VSET", "GND"), C_("100n 50V", "+3V3")]),
 ]))
 SHEETS.append(("6_control.kicad_sch", "6  Control: microcontroller, fast shut-off, radio silence", [
     ("Microcontroller: runs scripts/dock_logic.py", [
         ic("STM32G0B1CBT", {"VBAT": "+3V3", "VDD": "+3V3", "VREF+": "+3V3", "VSS": "GND", "PF2/NRST": "MCU_RST", "PA13/SWDIO": "SWDIO", "PA14/SWCLK": "SWCLK", "PA0": "VSYS_MON", "PA1": "5V_MON", "PA2": "MAC_IMON",
                             "PA3": "NTC_FRONT", "PA4/DAC1": "SHED_REF", "PA5": "NTC_REAR", "PA6/TIM3": "MAC_VSET", "PA7": "VCHG_DIV", "PA8": "PD_IRQ_N", "PA15": "GATE_FLT_N", "PB8/I2C1_SCL": "PD_SCL", "PB9/I2C1_SDA": "PD_SDA",
                             "PB10/I2C2_SCL": "HUB_SCL", "PB11/I2C2_SDA": "HUB_SDA", "PB0": "C5_PG", "PB1": "CM_PG", "PB2": "SHED_ARM", "PB3": "KRAKEN_REQ", "PB4": "HACKRF_REQ", "PB5": "LINUX_REQ",
-                            "PB6": "USB_KRAKEN_SEL", "PB7": "USB_KRAKEN_OFF", "PB12": "CHG_ON", "PB13": "MACD_ON", "PB14": "MACC_BACK_ON", "PB15": "MACC_SRC_ON", "PC6": "MAC_CONV_ON", "PC7": "SILENCE_N",
+                            "PB6": "USB_KRAKEN_SEL", "PB7": "USB_KRAKEN_OFF", "PB12": "CHG_ON", "PB13": "MACD_ON", "PB14": "MACC_BACK_ON", "PB15": "MACC_SRC_REQ", "PC6": "MAC_CONV_REQ", "PC7": "SILENCE_N",
                             "PD0": "HACKRF_TX_REQ", "PD1": "LINUX_OFF_N", "PD2": "TB_POWER_EN"}),
         ic("SWD", {"VCC": "+3V3", "SWDIO": "SWDIO", "SWCLK": "SWCLK", "NRST": "MCU_RST", "GND": "GND"}, "programming", "J8"),
         C_("100n 50V", "+3V3"), C_("4u7 10V", "+3V3"), C_("100n 50V", "MCU_RST"), R_("270k", "VSYS", "VSYS_MON"), R_("10k", "VSYS_MON", "GND"), R_("10k", "+5V2", "5V_MON"), R_("10k", "5V_MON", "GND"),
@@ -316,6 +317,9 @@ def check():
             bad.append(f"feedback divider gives {b:.2f} V on {a}")
     if not 0.95 <= 0.050 / 0.017 / POWER["port_limit_a"] <= 1.05:
         bad.append("the Mac ports' sense resistor does not give the planned current limit")
+    # a pulled charger must stop the Mac's supply and the big loads without waiting for software
+    fast = {p["nets"]["4"] for p in all_parts() if p["kind"] == "74LVC1G08" and "SHED_N" in p["nets"].values()}
+    bad += [f"{n} does not go off with SHED_N" for n in ("MAC_CONV_ON", "MACC_SRC_ON", "KRAKEN_ON", "HACKRF_ON") if n not in fast]
     return bad
 
 

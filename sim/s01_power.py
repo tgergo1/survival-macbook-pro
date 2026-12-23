@@ -152,15 +152,15 @@ PULL = 2e-3                                    # moment the charger is pulled
 
 
 def unplug_run(volts, turn=20e-3, v_data=5.0):
-    """A charger of `volts` pulled at PULL. The Mac's converter stops 50 us later, the comparator cuts the big loads after shed_s,
+    """A charger of `volts` pulled at PULL. The comparator stops the Mac's converter after mac_off_s() and cuts the big loads after shed_s,
     and the data port alone carries the rest. The charging port delivers `turn` seconds later (really up to gap_s: nothing changes in
     between), and 2 ms after that the KrakenSDR comes back."""
-    from power_plan import one_port, plan
+    from power_plan import mac_off_s, one_port, plan
     t0, one = PULL, one_port()["shed"]
     back = [k for k in one if k not in plan(0)["shed"]]
     mac = plan(next(w for w, v in C.POWER["charger_volts"].items() if v == volts and w in C.POWER["chargers_w"]))["mac_w"]
     net = (f"Vch ch 0 {volts}\nSch ch vin ctl 0 smod\nVctl ctl 0 PWL(0 1 {t0} 1 {t0 + 1e-6} 0)\n.model smod sw vt=0.5 vh=0 ron=0.05 roff=1e7\n"
-           f"Cin vin 0 {BULK} IC={volts}\nBmac vin 0 I=(time<{t0 + 50e-6}?{mac / C.POWER['eff_mac']}/max(V(vin),10):0)\n"
+           f"Cin vin 0 {BULK} IC={volts}\nBmac vin 0 I=(time<{t0 + mac_off_s(volts)[0]}?{mac / C.POWER['eff_mac']}/max(V(vin),10):0)\n"
            + port("a", v_data, "vin", LIM_LO) + port("b", f"(time<{t0 + turn}?0:{v_data})", "vin", LIM_LO)
            + buckboost("a", volts, V5, "vin", "bus", switching=False, **CONV5)
            + network("bus", off=one, t_off=t0 + C.POWER["shed_s"], fan=FAN_BAT, t_on=t0 + turn + 2e-3, back=back))

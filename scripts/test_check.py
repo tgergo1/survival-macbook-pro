@@ -109,6 +109,7 @@ FAULTS = [   # name, what to break, text the check must print
     ("front exhaust closed", slab("Side walls patch", 130, -0.5, 2.5, 182, 0, 11), "of its outlet through the wall is open"),
     ("blower beside its intake grille", config("rect=(121.5, 57.6, 174.25, 118.88)", "rect=(81.5, 57.6, 134.25, 118.88)"), "intake grille is only"),
     ("Linux computer missing", delete("Linux module"), "required part missing: Linux module"),
+    ("Mac's converter stops too late after unplugging", config("shed_lag_s=20e-6", "shed_lag_s=1e-3"), "the input capacitors last"),
     ("input capacitors far too small", config("bulk_f=100e-6", "bulk_f=30e-6"), "the input capacitors last"),
     ("Mac port limits not trimmed", config("port_limit_tol=0.02", "port_limit_tol=0.10"), "current limit can come out at"),
     ("bridge feeds from one Mac port only", config("mac_ports_w=(15.0, 15.0)", "mac_ports_w=(15.0,)"), "no direction finding"),

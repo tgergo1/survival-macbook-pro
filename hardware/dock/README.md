@@ -25,6 +25,8 @@ parts for the power path, and to give an engineer something concrete to correct.
   That port now has a [TPS65987DDJ](https://www.ti.com/product/TPS65987DDJ). TI marks it "not recommended for new designs", so look for a successor before layout.
 - **The power gates.** The planned [TPS25947](https://www.ti.com/lit/pdf/slvsfc9) switches stand 23 V, but these lines carry 28 V and 48 V. Four LTC4364 controllers with MOSFET pairs replace them.
 - **Port protection.** The charger and charging ports got a [TPD4S480](https://www.ti.com/lit/gpn/TPD4S480) each, because a loose plug can put 48 V on the control pins.
+- **A pulled charger stops the Mac's supply in hardware.** The Mac converter and its port gate go off with SHED_N, like the big loads. The
+  microcontroller's 5 ms tick would be too slow: the input capacitors can be empty after about 0.2 ms.
 
 ## What was checked
 
@@ -42,7 +44,9 @@ These checks find wiring slips. They do not show that the circuit works.
 4. The PD controllers' start-up resistors are marked TBD, and their settings have to be made with TI's tool.
 5. LM5177: loop compensation, current-sense placement and the under-voltage lockout need TI's design calculator and a review.
 6. MOSFETs, coils and bulk capacitors are typical values without a part number.
-7. `scripts/dock_logic.py` is Python reference logic. The microcontroller's firmware is not written.
+7. `scripts/dock_logic.py` is Python reference logic. The microcontroller's firmware is not written. It has to withdraw MAC_CONV_REQ and
+   MACC_SRC_REQ before it clears SHED_ARM, or the Mac's supply would come back on without a charger.
+8. The time margin with a 20 V charger is thin: the capacitors last 0.41 ms and the design asks for 0.40 ms. Measure it on the first board.
 
 ## Rebuild
 

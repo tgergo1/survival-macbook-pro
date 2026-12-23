@@ -87,10 +87,21 @@ def one_port(p=POWER):
     return plan(0, p, ports_w=(p["mac_ports_w"][0],))
 
 
+def mac_off_s(volts, p=POWER, loads=POWER_W):
+    """(seconds until the Mac's converter is off after a charger of `volts` is pulled, the watts everything draws until then).
+    The input capacitors first have to fall far enough for the comparator to see it."""
+    w = (max(plan(c)["mac_w"] for c, v in p["charger_volts"].items() if c and v == volts) / p["eff_mac"]
+         + sum(loads.values()) / p["eff_5v"])
+    return 0.5 * p["bulk_f"] * volts ** 2 * (1 - (1 - p["shed_drop"]) ** 2) / w + p["shed_lag_s"], w
+
+
 def bulk_s(volts, p=POWER, loads=POWER_W):
-    """Seconds the input capacitors alone run the whole sled after a charger of `volts` is gone, down to vin_min. The Mac's own
-    converter is off at once, and the data port's help is not counted."""
-    return 0.5 * p["bulk_f"] * (volts ** 2 - p["vin_min"] ** 2) / (sum(loads.values()) / p["eff_5v"])
+    """Seconds the input capacitors alone run the whole sled after a charger of `volts` is gone, down to vin_min. The Mac's
+    converter draws on them too until mac_off_s(). The data port's help is not counted."""
+    off, both_w = mac_off_s(volts, p, loads)
+    left = 0.5 * p["bulk_f"] * (volts ** 2 - p["vin_min"] ** 2)
+    both = min(off, left / both_w)
+    return both + (left - both * both_w) / (sum(loads.values()) / p["eff_5v"])
 
 
 def problems():
