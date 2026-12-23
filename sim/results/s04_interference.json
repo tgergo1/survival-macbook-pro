@@ -60,10 +60,10 @@
   },
   {
    "verdict": "INFO",
-   "what": "price of the guard",
-   "result": "the HackRF is deaf while Wi-Fi transmits at full power beside it",
+   "what": "price of the front end",
+   "result": "with the amplifier bypassed the HackRF hears 5 to 7 dB less than on a plain cable",
    "limit": "",
-   "note": "the guard opens for the length of each burst; move the Wi-Fi to 5 GHz or turn it down to listen at 2.4 GHz"
+   "note": "that is the case whenever a neighbour may transmit; with the amplifier on it hears 6 to 8 dB more"
   },
   {
    "verdict": "INFO",

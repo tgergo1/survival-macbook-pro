@@ -699,7 +699,7 @@ REQUIRED = ["Base plate", "Side walls", "Top plate (", *[f["name"] for f in FINS
             *[f"{f['name']} {q}" for f in FANS for q in ("housing", "impeller")],
             *[name for name, _ in HEAT_PIPES], "KrakenSDR", "HackRF One PCB", "Airspy HF+", "LTE + GNSS modem",
             "Linux computer carrier", "Linux module (", *[f"Linux board connector {k + 1}" for k in range(2)], "HackRF front end",
-            "Radio silence switch", "Radio silence tab", "Heading jack", *[f"Bridge plug ({q})" for link_ in BRIDGE["links"] for q in link_], "GNSS amplifier",
+            "Radio silence switch", "Radio silence tab", "Heading jack (", "Heading jack board", *[f"Bridge plug ({q})" for link_ in BRIDGE["links"] for q in link_], "GNSS amplifier",
             "Locating pin (Jaw FL)", "Locating pin (Jaw FR)",
             "Bridge (", "Antenna blade radome", "Antenna blade element board", "Antenna blade hinge base", "Hinge pin",
             *[f"{q} ({r[0]})" for r in RFID for q in ("RF window", "RFID coil board", "Ferrite")]]

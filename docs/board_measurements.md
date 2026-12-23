@@ -37,6 +37,14 @@ A generic MediaTek MT7612U dual-band 2 × 2 adapter, for example the ALFA AWUS03
 
 This replaces the Flipper One, which isn't in production and whose official enclosure (154.9 × 67.1 mm) never fitted the bay it was given. The [Quectel EG25-G](https://www.quectel.com/product/lte-eg25-g) is a 29 × 32 × 2.4 mm USB 2.0 LTE Cat 4 module with GNSS. Its 50 × 44 mm carrier board (SIM, 5 V to 3.8 V converter, two MHF 4L connectors) is a placeholder to be designed.
 
+## Linux computer
+
+Source: Raspberry Pi's Compute Module 5 data sheet. Module 55 × 40 mm, board 1.24 mm, 1.5 mm connector stack, processor 2.2 mm tall, throttles at 85 °C. Chip positions are from the traced board in [schlae/cm5-reveng](https://github.com/schlae/cm5-reveng). The version without wireless is used. The carrier board is a placeholder to be designed.
+
+## HackRF Pro
+
+[Its documentation](https://hackrf.readthedocs.io/en/latest/hackrf_pro.html) lists the same enclosure as the HackRF One. No board files are published, so the One's board stays in the model.
+
 ## Others
 
 | Board | Source | Size |

@@ -90,7 +90,7 @@ def main():
     link("LTE", tx["GSM"], "KrakenSDR", 836, friis(2 * d, 836, 2), P["rx_max_dbm"]["KrakenSDR"], "array 2 m away, assumed")
     link("Wi-Fi B", tx["Wi-Fi"], "BLE", 2442, k["Wi-Fi B>BLE@2442"], P["ble_max_dbm"], "elements 11 mm apart on the blade")
     link("HackRF", tx["HackRF"], "BLE", 2442, k["HackRF>BLE@2442"], P["ble_max_dbm"], "")
-    r.add("INFO", "price of the front end", "with the amplifier bypassed the HackRF hears 4 to 6 dB less than on a plain cable", "", "that is the case whenever a neighbour may transmit; with the amplifier on it hears 6 to 8 dB more")
+    r.add("INFO", "price of the front end", "with the amplifier bypassed the HackRF hears 5 to 7 dB less than on a plain cable", "", "that is the case whenever a neighbour may transmit; with the amplifier on it hears 6 to 8 dB more")
     r.value("levels", rows)
     hk_rows = [q for q in rows if q["victim"] == "HackRF" and not q["gsm"]]
     r.add("INFO", "with the amplifier on, neighbours that open the guard when they transmit", ", ".join(q["src"] for q in hk_rows if q["opens_amplified"]) or "none", "",
