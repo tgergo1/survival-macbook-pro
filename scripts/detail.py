@@ -14,18 +14,18 @@ import mathutils
 import looks
 import textures
 from geom import MM, join, mesh_obj, prism, rbox
-from sled_config import PCB_T, PCB_TOP, PCB_Z0
+from sled_config import LEADS, PCB_T, PCB_TOP, PCB_Z0
 
 # Laser marks: board -> one text per chip, in the order of `chips` in sled_config.py. Only part numbers the design names.
 MARKS = {
-    "USB 2.0 hub": ["USB HUB", "PWR SW", ""],
+    "USB 2.0 hub": ["USB HUB", "PWR SW", "", "EMC2303"],
     "LTE + GNSS": ["USB HUB", "UART"],
     "Airspy HF+": ["ATSAM3U1C"],                                   # on the back
     "Wi-Fi": ["MT7612U"],
     "Proxmark3": ["XC2S30\nVQ100", "AT91SAM7\nS512"],
     "Flipper Zero": ["STM32\nWB55RG", "CC1101"],
     "BLE sniffer": ["nRF52840"],
-    "Dock board": ["TPS26750", "TPS26750", "TPS26750", "", "10 uH", "", "10 uH", "JHL7440", "xHCI", "xHCI", "LM5177", "LM5177", "", "MCU"] + [""] * 8,
+    "Dock board": ["TPS26750", "TPS26750", "TPS65987\nDDJ", "", "", "", "10 uH", "", "10 uH", "JHL7440", "xHCI", "xHCI", "LM5177", "LM5177", "MCU"] + [""] * 17,
     "HackRF front end": ["PE42442", "", "", "PE42442", "", "", "ADL5904", "HMC849A"],
 }
 CANS = {"KrakenSDR": [f"CH{i}" for i in range(5)], "LTE + GNSS": ["QUECTEL\nEG25-G"], "LoRa": ["RAK4630"]}
@@ -59,6 +59,8 @@ def layout(spec, holes, usbc_ports):
     taken += [(hx - 3.4, hy - 3.4, hx + 3.4, hy + 3.4) for hx, hy in holes] + [tuple(v + s for v, s in zip(w, (-1, -1, 1, 1))) for w in spec.get("windows", ())]
     if name.startswith("Dock board"):
         taken += [(x0, y - 6, x0 + 10, y + 6) for _, y in usbc_ports]
+    taken += [(min(e[0] for e in ends) - 0.7, min(e[1] for e in ends) - 0.7, max(e[0] for e in ends) + 0.7, max(e[1] for e in ends) + 0.7)   # coil leads come up here
+              for q in LEADS if not q["conn"] for p, o in q["pts"][-1:] for ends in [[(p[0] + k * o[0], p[1] + k * o[1]) for k in range(q["n"])]]]
     if name.startswith("Kraken"):
         taken.append((x0, 191, x1, 215))                             # the isothermal bar runs here
     out = []

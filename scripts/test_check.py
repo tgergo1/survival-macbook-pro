@@ -133,7 +133,7 @@ FAULTS = [   # name, what to break, text the check must print
     ("Mac stud 0.9 mm off", move("Stud screw (front left)", dx=0.9), "FAIL"),
     ("jaw liner 0.2 mm too far out", move("Jaw FL TPU liner", dx=-0.2), "Jaw FL TPU liner"),
     ("USB cable for the HackRF missing", delete("FFC (Dock -> HackRF)"), "Dock -> HackRF"),
-    ("USB cable turns too close to its plug", config("(191.2, 107), (191.2, 118.5)", "(191.2, 109), (191.2, 116.5)"), "too short to reach the connector"),
+    ("USB cable turns too close to its plug", config("(191.2, 106.7), (191.2, 118.5)", "(191.2, 109), (191.2, 116.5)"), "too short to reach the connector"),
     ("USB cable for the hub torn in two", tear("FFC (Dock -> USB hub)"), "separate pieces"),
     ("one 5 V contact for the KrakenSDR", config('"Dock -> KrakenSDR", ', None), "A per 5 V contact"),
     ("antenna elements 5 mm apart", move("Antenna element (BLE)", dz=-6), "from its neighbour"),
@@ -146,6 +146,18 @@ FAULTS = [   # name, what to break, text the check must print
     ("processor legs drawn into a cable", move("Small parts (Airspy HF+", dy=3), "small part: Small parts (Airspy HF+"),
     ("GPS cable over the Airspy's processor", move("Pigtail (GNSS)", dy=-6), "Pigtail (GNSS)"),
     ("one screw shifted 2 mm", move("Screw M2x4 (top plate #1)", dy=2), "FAIL"),
+    ("flex connector in a size nobody sells", config("return next(k for k in FPC_SIZES if k >= ffc_signals(n5v, name))", "return ffc_signals(n5v, name)"), "-contact connector is sold"),
+    ("hub cable without room for the fast shut-off", config('"Dock -> USB hub": (2, 6)', '"Dock -> USB hub": (2, 5)'), "signals planned, but the cable is drawn for"),
+    ("HackRF cable ends far from its USB socket", config("(48, 157), (284, 157)]", "(48, 157), (188, 157)]"), "from the board's USB socket"),
+    ("flex ends beside its board", config("(250, 128), (250, 98)]", "(250, 128), (250, 109)]"), "its connector is not on the Wi-Fi board"),
+    ("bridge without a 5 A marker chip", config('"140 W to the Mac, 15 W from it": (50, 5, 0.48)', '"140 W to the Mac, 15 W from it": (20, 3, 0.48)'), "marker chip allows"),
+    ("bridge without a Thunderbolt marker chip", config("(20, 3, 40)", "(20, 3, 0.48)"), "so Thunderbolt stays off"),
+    ("LoRa radio on its plug-in board", config("LORA_STACK = dict(module=3.0", "LORA_STACK = dict(module=4.4"), "does not fit the"),
+    ("blower without its wires", delete("Lead (Rear blower)"), "required part missing: Lead (Rear blower) 1"),
+    ("blower wires stop short", move("Lead (Right blower)", dy=-4), "from the blower"),
+    ("coil wires stop short", move("Lead (Flipper Zero coil)", dx=1.0), "from the coil"),
+    ("coax plugged in beside its connector", move("Pigtail (LTE)", dx=0.6), "does not start on the connector LTE"),
+    ("coax bent too tight", config("COAX_MIN_BEND = 4.0", "COAX_MIN_BEND = 5.5"), "tighter than"),
 ]
 
 

@@ -46,6 +46,9 @@ Checks
      that needs screws has them through it.
  17. The HackRF's antenna line runs through its front end, whose guard protects it from neighbours and from the amplifier.
  19. Radio silence: the switch cuts everything that can transmit, is reachable from outside, and its line reaches every board it must stop.
+ 21. The wiring plan (wiring.py): every flex has a connector size that is sold, carries every signal its boards need, stands on the
+     right board at both ends and close to the USB socket it replaces; every coax bends no tighter than COAX_MIN_BEND and joins the right
+     two connectors; every blower and coil has its leads; the bridge's marker chips allow what runs through it; the LoRa radio fits its pocket.
  20. The bridge plugs into two different Mac ports, and only one of them can charge the Mac; the KrakenSDR and the Linux computer run on the battery.
 """
 import itertools
@@ -66,16 +69,18 @@ from sled_config import (  # noqa: E402
     COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, ffc_width, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE_W, KRAKEN_LENGTH_TOL,
     KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, POWER_W,
     D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, LANES, MAC_PORTS, POWER, USBC_PORTS, W, fan_flow, fin_conductance,
+    LEADS, SMA_FERRULE_X,
     REQUIRED, RFID, RFID_RIM_CLEAR, SCREWED, STUD_CBORE, STUD_WASHER, THERMAL, TOP_Z0, chu_bandwidth, rounded_path,
 )
+import wiring  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MM = 0.001
 EPS = 0.03  # mm
 CHECKED = ["Sled chassis", "Thermal", "Boards", "RF pigtails", "Top plate", "Fasteners", "Mount", "Bridge", "USB wiring",
            "Antenna blade"]
-RF_PREFIXES = ("Pigtail", "MHF4", "SMA bulkhead", "FFC", "Hinge coax", "Blade coax", "Antenna element")
-BELOW_BASE = ("RF window", "RFID coil board", "Ferrite")        # hang through the base: only this much may stay free
+RF_PREFIXES = ("Pigtail", "MHF4", "SMA bulkhead", "FFC", "Hinge coax", "Blade coax", "Antenna element", "Lead")
+BELOW_BASE = ("RF window", "RFID coil board", "Ferrite", "Lead (Proxmark3 coil", "Lead (Flipper Zero coil")        # hang through the base: only this much may stay free
 TABLE_CLEAR = 1.0
 
 bpy.ops.wm.open_mainfile(filepath=str(ROOT / "model/osint_sled.blend"))
@@ -669,6 +674,59 @@ for sled_port, mac_port in BRIDGE["links"]:
         if p is None or abs((p.lo.y + p.hi.y) / 2 / MM - y) > 0.2:
             fail(f"bridge: no plug in front of {n}")
 print("20. bridge: " + ", ".join(f"{a} = {b}" for a, b in BRIDGE["links"]))
+
+# 21: the wiring plan
+for p_ in wiring.problems():
+    fail(f"wiring: {p_}")
+
+
+def curve_points(ob):
+    return [ob.matrix_world @ q.co.to_3d() / MM for sp in ob.data.splines for q in sp.points]
+
+
+def min_bend(pts, ds=0.5):
+    """Tightest radius of a centre line: circle through three points 2 mm apart, stepped every ds."""
+    even, left = [pts[0]], ds
+    for a, b in zip(pts, pts[1:]):
+        while (b - a).length >= left:
+            a = a + (b - a).normalized() * left
+            even.append(a)
+            left = ds
+        left -= (b - a).length
+    best = 1e9
+    for a, b, c in zip(even, even[4:], even[8:]):
+        area2 = (b - a).cross(c - a).length
+        if area2 > 1e-6:
+            best = min(best, (b - a).length * (c - b).length * (c - a).length / (2 * area2))
+    return best
+
+
+coax = [p for p in parts if p.name.startswith(("Pigtail", "Hinge coax", "Blade coax"))]
+tightest = min(((min_bend(curve_points(p.ob)), p.name) for p in coax), default=(0, "no coax"))
+if tightest[0] < COAX_MIN_BEND - 1e-9:
+    fail(f"wiring: {tightest[1]} bends to {tightest[0]:.1f} mm, tighter than {COAX_MIN_BEND} mm")
+jacks = {p.name[p.name.find("(") + 1:p.name.rfind(")")]: (p.lo + p.hi) / 2 / MM for p in parts if p.name.startswith("MHF4 receptacle (")}
+for p in [p for p in coax if p.name.startswith("Pigtail")]:
+    n, q = p.name[9:-1], curve_points(p.ob)
+    ends21 = [(n, q[0])]
+    far = next((b for a, b, *_ in INNER_LINKS if a == n), None)
+    if far:
+        ends21.append((far, q[-1]))
+    elif n in LANES and (abs(q[-1].y - LANES[n]) > 0.1 or abs(q[-1].x - SMA_FERRULE_X) > 0.1):
+        fail(f"wiring: the coax {n} does not end in its SMA jack")
+    elif n in BLADE_FEEDS and abs(q[-1].x - BLADE_FEEDS[n][1]) > 0.1:
+        fail(f"wiring: the coax {n} misses its place in the rear-wall notch")
+    for j, e in ends21:
+        if j not in jacks or math.hypot(e.x - jacks[j].x, e.y - jacks[j].y) > 0.3:
+            fail(f"wiring: the coax {n} does not start on the connector {j}")
+for q in LEADS:                      # both ends of every lead touch what they connect
+    far_part = next((p for p in parts if p.name.startswith(q["name"] + " housing" if q["conn"] else f"RFID coil board ({q['name'].replace(' coil', '')}")), None)
+    for p in [p for p in parts if p.name.startswith(f"Lead ({q['name']})")]:
+        gap = min((far_part.exact.find_nearest(e * MM)[3] / MM for e in (curve_points(p.ob)[0], curve_points(p.ob)[-1])), default=9.0) if far_part else 9.0
+        if gap > 0.5:
+            fail(f"wiring: {p.name} ends {gap:.1f} mm from the {'blower' if q['conn'] else 'coil'}")
+print(f"21. wiring: {len(FFC_ROUTES)} flexes, {len([p for p in coax if p.name.startswith('Pigtail')])} coax cables (tightest bend {tightest[0]:.1f} mm, {tightest[1]}), "
+      f"{sum(q['n'] for q in LEADS)} loose wires")
 
 # 16: everything is there and held
 for r_ in REQUIRED:

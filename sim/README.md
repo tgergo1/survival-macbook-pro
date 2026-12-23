@@ -28,7 +28,7 @@ python sim/run_all.py          # about 90 s on four cores; "s04 s07" runs only t
 ## What this does not show
 
 - Nothing here was measured. `verify.py` shows that the solvers are right, not that the inputs are.
-- The dock board has no schematic. Its converter controllers are chosen (TI LM5177), their coils and MOSFETs are typical parts, and `scripts/dock_logic.py` has never run on hardware.
+- The dock board's [circuit diagram](../hardware/dock/README.md) is an unreviewed first draft, and it is not simulated as drawn. Its converter controllers are chosen (TI LM5177), their coils and MOSFETs are typical parts, and `scripts/dock_logic.py` has never run on hardware.
 - Whether both left Mac ports give 15 W at once is not known. s01 and s06 assume it, and also run the case where they do not.
 - `scripts/heading_bridge.py` is tested with real gpsd but with made-up receiver messages.
 - The HackRF front end and guard are calculated from data-sheet figures. How well its switches isolate without power is not published and has to be measured.

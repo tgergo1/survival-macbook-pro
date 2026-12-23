@@ -37,7 +37,7 @@ from sled_config import (  # noqa: E402
     ANTENNAS, BLADE, BLADE_ELEMENTS, BLADE_ELEMENT_W, BLADE_FEEDS, BRIDGE, CLAMP, COLUMN_FOOT, COLUMN_HOLE_R, COLUMN_R,
     FFC, FFC_ROUTES, KRAKEN_CLAMPS, KRAKEN_CX, KRAKEN_RECT, MAC_BOTTOM_SCREWS, MAC_STUDS, MAC_VENTS, MHF4_TAB_T,
     MIN_ENGAGEMENT_STEEL, RFID, RFID_FERRITE_OVER, RFID_Z, SLED_FEET, STOCK_SCREW, STUD, STUD_BOLT_LEN, STUD_CBORE, STUD_WASHER, STUD_WRENCH,
-    EXHAUST_FRONT, EXHAUST_RIGHT, FANS, FRONT_DUCT, GNSS_LNA, HEADING_JACK, INNER_LINKS, LINUX, LINUX_Z0, LTE_CABLE_SLOT, SILENCE, ffc_width, rounded_path,
+    EXHAUST_FRONT, EXHAUST_RIGHT, FANS, FRONT_DUCT, GNSS_LNA, HEADING_JACK, INNER_LINKS, LINUX, LINUX_Z0, LTE_CABLE_SLOT, SILENCE, FPC_TABS, FPC_TAB_T, LEAD_CONN, LEADS, ffc_width, rounded_path,
     MAC_DISPLAY, MAC_KEYBOARD, MAC_THUMB, MAC_TRACKPAD,
 )
 
@@ -734,7 +734,8 @@ def back_z(q):
 def ffc_route(name, pts, n5v):
     ew, cd, ch = FFC["conn"]
     width = ffc_width(n5v, name)
-    Z_A, Z_B = back_z(pts[0]) + 0.45, back_z(pts[-1]) + 0.45
+    tab = FPC_TAB_T if name in FPC_TABS else 0.0           # a bought board gets its connector on a small board of its own
+    Z_A, Z_B = back_z(pts[0]) + 0.45, back_z(pts[-1]) + tab + 0.45
     cw = width + ew
     unit = []
     for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
@@ -743,7 +744,10 @@ def ffc_route(name, pts, n5v):
     lay = ["x" if abs(dx) > abs(dy) else "y" for dx, dy in unit]
     for end, (cx, cy), (dx, dy) in (("A", pts[0], unit[0]), ("B", pts[-1], unit[-1])):
         w2, d2 = (cd / 2, cw / 2) if abs(dx) > abs(dy) else (cw / 2, cd / 2)
-        rbox(f"FFC connector {end} ({name})", cx - w2, cy - d2, back_z((cx, cy)), cx + w2, cy + d2, back_z((cx, cy)) + ch, M["fpc_conn"], C_FFC, bevel=0.1)
+        z0 = back_z((cx, cy)) + (tab if end == "B" else 0.0)
+        if end == "B" and tab:
+            rbox(f"FFC tab ({name})", cx - w2 - 0.5, cy - d2 - 0.5, z0 - tab, cx + w2 + 0.5, cy + d2 + 0.5, z0, M["pcb"], C_FFC)
+        rbox(f"FFC connector {end} ({name})", cx - w2, cy - d2, z0, cx + w2, cy + d2, z0 + ch, M["fpc_conn"], C_FFC, bevel=0.1)
     # One continuous strip cut to an L at every corner (never folded, so the ground plane keeps facing
     # the top plate). A corner stays on its first leg's layer; the strip changes layer just after it.
     e, drop = width / 2, FFC["drop"]
@@ -796,6 +800,21 @@ def ffc_route(name, pts, n5v):
 
 for rname, rpts, n5v, _, _ in FFC_ROUTES:
     ffc_route(rname, rpts, n5v)
+
+# ================================================================ loose leads: blowers and RFID coils
+LEAD_COLOURS = {"5V_FAN": (0.5, 0.02, 0.02), "GND": (0.01, 0.01, 0.01)}
+lead_mm = {}
+for q in LEADS:
+    if q["conn"]:
+        cx, cy, along = q["conn"]
+        w, d = LEAD_CONN[:2] if along == "X" else LEAD_CONN[1::-1]
+        rbox(f"Lead connector ({q['name']})", cx - w / 2, cy - d / 2, PCB_TOP, cx + w / 2, cy + d / 2, PCB_TOP + LEAD_CONN[2], M["fpc_conn"], C_FFC, bevel=0.1)
+    runs = [[tuple(a + k * b for a, b in zip(p, o)) for p, o in q["pts"]] for k in range(q["n"])]
+    lead_mm[q["name"]] = max(polyline_length(run_) for run_ in runs)
+    for k, run_ in enumerate(runs):
+        rgb = LEAD_COLOURS.get(q["signals"][k], (0.6, 0.45, 0.05) if k == 2 else (0.02, 0.1, 0.4))
+        poly_curve(f"Lead ({q['name']}) {k + 1}", run_, mat(f"Wire {rgb}", rgb, 0.0, 0.45), C_FFC, radius=q["od"] / 2)
+scene["lead_lengths_mm"] = {k: round(v, 1) for k, v in lead_mm.items()}
 
 # ================================================================ mount: jaws, rear stops, front latches
 JAW_Z1 = {}
@@ -1226,7 +1245,8 @@ for k, (cname, (lane, col)) in enumerate(feeds):
 scene["hinge_min_bend_mm"] = round(min(bends), 2)
 print("tightest coax bend in the hinge:", scene["hinge_min_bend_mm"])
 scene["blade_coax_mm"] = {k: round(lengths[k] + v, 1) for k, v in blade_len.items()}
-(ROOT / "model/cable_lengths_mm.json").write_text(json.dumps({**{k: round(v, 1) for k, v in lengths.items()}, **scene["blade_coax_mm"].to_dict()},
+(ROOT / "model/cable_lengths_mm.json").write_text(json.dumps({**{k: round(v, 1) for k, v in lengths.items()}, **scene["blade_coax_mm"].to_dict(),
+                                                              "leads": scene["lead_lengths_mm"].to_dict()},
                                                              indent=1, sort_keys=True) + "\n")       # read by sim/s04_interference.py
 bpy.context.view_layer.update()
 for o in blade_parts:                        # everything in the blade turns with the radome

@@ -12,7 +12,7 @@
   {
    "verdict": "OK",
    "what": "ngspice: converter coil ripple while it steps down",
-   "result": "2.585 A",
+   "result": "2.578 A",
    "limit": "2.466 A, +-10 %",
    "note": ""
   },

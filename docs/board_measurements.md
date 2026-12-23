@@ -51,5 +51,5 @@ Source: Raspberry Pi's Compute Module 5 data sheet. Module 55 × 40 mm, board 1.
 |---|---|---|
 | Proxmark3 RDV4 | Lab401 spec | 87 × 54 mm |
 | nRF52840 Dongle (PCA10059) | Nordic / distributors | 46 × 15.24 mm |
-| RAK4631 + RAK19003 | RAKwireless datasheets | 20 × 30 mm core on a 35 × 30 mm base |
+| RAK4630 | RAKwireless datasheet | 15 × 23 × 3 mm module on our own 35 × 30 mm carrier |
 | HackRF One | Great Scott Gadgets KiCad files | real board; its antenna jack is on the left short edge in the model, which is where the pigtail starts |

@@ -11,7 +11,14 @@
  "Kraken CH3": 347.5,
  "Kraken CH4": 347.5,
  "LTE": 279.7,
- "LoRa": 350.3,
+ "LoRa": 350.4,
  "Wi-Fi A": 307.6,
- "Wi-Fi B": 408.1
+ "Wi-Fi B": 408.1,
+ "leads": {
+  "Flipper Zero coil": 13.6,
+  "Front blower": 15.4,
+  "Proxmark3 coil": 13.5,
+  "Rear blower": 144.6,
+  "Right blower": 82.3
+ }
 }
