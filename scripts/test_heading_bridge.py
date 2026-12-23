@@ -8,13 +8,15 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from heading_bridge import Bridge, HOLD, crc32, nmea, nmea_ok
+from heading_bridge import Bridge, HOLD, crc32, nmea, nmea_ok, run
 
 GPSD = shutil.which("gpsd") or ("/usr/sbin/gpsd" if os.path.exists("/usr/sbin/gpsd") else None)
 
@@ -87,7 +89,13 @@ class Messages(unittest.TestCase):
 @unittest.skipUnless(GPSD, "gpsd is not installed")
 class WithGpsd(unittest.TestCase):
     def test_standing_array(self):
-        """The array stands still and points to 77 degrees; then the heading is lost."""
+        self.scenario(lambda master: os.write(master, (gga() + rmc()).encode()))
+
+    def test_receiver_falls_silent(self):
+        self.scenario(lambda master: None)
+
+    def scenario(self, after):
+        """The array stands still and points to 77 degrees; then the heading is lost: after(master) is what the receiver still sends, once a second."""
         free = [socket.socket(socket.AF_INET, k) for k in (socket.SOCK_DGRAM, socket.SOCK_STREAM)]
         for s in free:
             s.bind(("127.0.0.1", 0))
@@ -106,7 +114,10 @@ class WithGpsd(unittest.TestCase):
             time.sleep(.5)
             text, marks = b"", []
             for k in range(11):
-                os.write(master, ((heading(77.0) if k < 5 else "") + gga() + rmc()).encode())
+                if k < 5:
+                    os.write(master, (heading(77.0) + gga() + rmc()).encode())
+                else:
+                    after(master)
                 end = time.time() + 1
                 while time.time() < end:
                     try:
@@ -127,6 +138,38 @@ class WithGpsd(unittest.TestCase):
         self.assertGreaterEqual(fix[-1]["speed"], 2.0)              # krakensdr_doa's threshold
         self.assertLess(marks[-1][-1]["mode"], 2)                   # no fix: krakensdr_doa sets the heading to 0.0, "none"
         self.assertFalse([t for t in marks[-1] if t.get("mode", 0) >= 2 and "track" in t and abs(t["track"] - 77) > .1])
+
+
+class Unplugged(unittest.TestCase):
+    def test_comes_back(self):
+        """The USB serial port disappears and comes back; in between there is no fix."""
+        path = Path(tempfile.mkdtemp()) / "port"
+        got, ends = [], []
+
+        def plug():
+            master, slave = pty.openpty()
+            path.unlink(missing_ok=True)
+            path.symlink_to(os.ttyname(slave))
+            ends.append((master, slave))
+        plug()
+        threading.Thread(target=run, args=(str(path), got.append, Bridge()), daemon=True).start()
+
+        def feed(seconds):
+            got.clear()
+            for _ in range(seconds):
+                os.write(ends[-1][0], (heading(77.0) + rmc()).encode())
+                time.sleep(1)
+        feed(2)
+        self.assertIn(",77.0,", got[-1])
+        got.clear()
+        path.unlink()
+        for fd in ends[-1]:
+            os.close(fd)
+        time.sleep(HOLD + 2)
+        self.assertTrue(got and all(",V," in m for m in got))
+        plug()
+        feed(3)
+        self.assertIn(",77.0,", got[-1])
 
 
 if __name__ == "__main__":

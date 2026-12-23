@@ -11,7 +11,7 @@ program puts it in the track field and reports a speed of 5 knots, so do not use
 
 It fails to "unknown", never to a wrong or an old bearing. krakensdr_doa keeps its last heading until gpsd reports no fix, so
 once the heading is gone for longer than HOLD seconds this program reports no fix, and the heading there goes to 0.0, which
-means "none". A real heading of 0.0 is sent as 0.1 for the same reason.
+means "none". It does the same when the receiver falls silent or is unplugged. A real heading of 0.0 is sent as 0.1 for the same reason.
 
 --offset: degrees to add if the line from antenna 1 to antenna 2 does not point along the array's own zero direction.
 
@@ -20,6 +20,7 @@ Standard library only. Tested with real gpsd, but with made-up receiver messages
 import argparse
 import binascii
 import os
+import select
 import socket
 import time
 
@@ -103,6 +104,37 @@ def open_serial(path, baud=115200):
     return os.fdopen(fd, "rb", buffering=0)
 
 
+def no_fix():
+    """A sentence that says: no position, no heading. For when the receiver itself is silent."""
+    return nmea(time.strftime("GNRMC,%H%M%S.00,V,,,,,,,%d%m%y,,,N", time.gmtime()))
+
+
+def run(path, send, bridge):
+    """Copy the receiver at path to send(sentence) for ever. An unplugged receiver is opened again when it comes back."""
+    s, rest, last = None, b"", time.monotonic()        # last: when a sentence last went out
+    while True:
+        try:
+            s = s or open_serial(path)
+            if not select.select([s], [], [], 1.0)[0]:
+                chunk = b""
+            elif not (chunk := s.read(4096)):
+                raise OSError("the serial port is gone")
+        except OSError:
+            if s:
+                s.close()
+            s, chunk, rest = None, b"", b""
+            time.sleep(1)
+        *lines, rest = (rest + chunk).split(b"\n")
+        rest = rest[-4096:]
+        for line in lines:
+            if m := bridge.feed(line.decode("ascii", "replace"), time.monotonic()):
+                send(m)
+                last = time.monotonic()
+        if time.monotonic() - last > HOLD:              # nothing usable arrives: say so once a second
+            send(no_fix())
+            last = time.monotonic() - HOLD + 1
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--serial", required=True)
@@ -110,14 +142,14 @@ def main():
     p.add_argument("--offset", type=float, default=0.0)
     a = p.parse_args()
     host, port = a.to.rsplit(":", 1)
-    out, b, rest = socket.socket(socket.AF_INET, socket.SOCK_DGRAM), Bridge(a.offset), b""
-    with open_serial(a.serial) as s:
-        while chunk := s.read(4096):
-            *lines, rest = (rest + chunk).split(b"\n")
-            rest = rest[-4096:]
-            for line in lines:
-                if m := b.feed(line.decode("ascii", "replace"), time.monotonic()):
-                    out.sendto(m.encode(), (host, int(port)))
+    out = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+
+    def send(sentence):
+        try:
+            out.sendto(sentence.encode(), (host, int(port)))
+        except OSError:            # gpsd or the network is not up yet; the next sentence tries again
+            pass
+    run(a.serial, send, Bridge(a.offset))
 
 
 if __name__ == "__main__":
