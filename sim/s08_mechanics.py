@@ -52,7 +52,7 @@ def mesh(step=6.0, ribs=True):
     if ribs:
         ix, iy = lambda v: int(np.argmin(abs(xs - v))), lambda v: int(np.argmin(abs(ys - v)))
         seen = set()
-        for q in [b["rect"] for b in C.BOARDS] + [(175, 140, 295, 215)]:
+        for q in [b["rect"] for b in C.BOARDS] + [C.HACKRF["rect"]]:
             a, b, c, d = ix(q[0]), iy(q[1]), ix(q[2]), iy(q[3])
             for e in [((i, j), (i + 1, j)) for i in range(a, c) for j in (b, d)] + [((i, j), (i, j + 1)) for j in range(b, d) for i in (a, c)]:
                 if e not in seen and (e[0] + (0,)) in nid and (e[1] + (0,)) in nid:

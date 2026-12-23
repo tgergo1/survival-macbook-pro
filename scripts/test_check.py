@@ -79,7 +79,7 @@ def slab(name, x0, y0, z0, x1, y1, z1):
 
 def shift_real_holes():
     """As if the screw positions had been read off the board 1.5 mm wrong."""
-    ob = objs("HackRF One PCB (real KiCad design)")[0]
+    ob = objs("HackRF Pro PCB (real KiCad design)")[0]
     ob["real_holes"] = json.dumps([(x, y + 1.5, d) for x, y, d in json.loads(ob["real_holes"])])
 
 
@@ -107,7 +107,7 @@ FAULTS = [   # name, what to break, text the check must print
     ("fins deleted", delete("Fin stack (front)"), "required part missing: Fin stack (front)"),
     ("blower deleted", delete("Rear blower"), "required part missing: Rear blower"),
     ("front exhaust closed", slab("Side walls patch", 130, -0.5, 2.5, 182, 0, 11), "of its outlet through the wall is open"),
-    ("blower beside its intake grille", config("rect=(121.5, 57.6, 174.25, 118.88)", "rect=(81.5, 57.6, 134.25, 118.88)"), "intake grille is only"),
+    ("blower beside its intake grille", config("rect=(121.5, 57.25, 174.25, 118.53)", "rect=(81.5, 57.25, 134.25, 118.53)"), "intake grille is only"),
     ("Linux computer missing", delete("Linux module"), "required part missing: Linux module"),
     ("Mac's converter stops too late after unplugging", config("shed_lag_s=20e-6", "shed_lag_s=1e-3"), "the input capacitors last"),
     ("input capacitors far too small", config("bulk_f=100e-6", "bulk_f=30e-6"), "the input capacitors last"),
@@ -127,14 +127,14 @@ FAULTS = [   # name, what to break, text the check must print
     ("GNSS amplifier missing", delete("GNSS amplifier"), "required part missing: GNSS amplifier"),
     ("cube buried in the base plate", cube(100, 6.0, 1.25, 1.0), "buried: stray cube"),
     ("cube floating in the sled", cube(230.0, 62.0, 8.0, 1.0), "not attached: stray cube"),
-    ("board shifted 3 mm", move("HackRF One PCB", dx=3), "collision"),
+    ("board shifted 3 mm", move("HackRF Pro PCB", dx=3), "collision"),
     ("board 1 mm above its bosses", move("Airspy HF+ Discovery (bare)", dz=1), "FAIL"),
     ("board screw missing", delete("Screw M2x5 (Proxmark3 RDV4 (bare) #1"), "Proxmark3 RDV4 (bare) is held by 3 screw"),
     ("jaw locating pin missing", delete("Locating pin (Jaw FR)"), "required part missing: Locating pin (Jaw FR)"),
     ("Mac stud 0.9 mm off", move("Stud screw (front left)", dx=0.9), "FAIL"),
-    ("jaw liner 0.2 mm too far out", move("Jaw FL TPU liner", dx=-0.2), "Jaw FL TPU liner"),
+    ("jaw liner 0.2 mm too far out", move("Jaw FL foam liner", dx=-0.2), "Jaw FL foam liner"),
     ("USB cable for the HackRF missing", delete("FFC (Dock -> HackRF)"), "Dock -> HackRF"),
-    ("USB cable turns too close to its plug", config("(191.2, 106.7), (191.2, 118.5)", "(191.2, 109), (191.2, 116.5)"), "too short to reach the connector"),
+    ("USB cable turns too close to its plug", config("(191.2, 106.1), (191.2, 117.9)", "(191.2, 109), (191.2, 116.5)"), "too short to reach the connector"),
     ("USB cable for the hub torn in two", tear("FFC (Dock -> USB hub)"), "separate pieces"),
     ("one 5 V contact for the KrakenSDR", config('"Dock -> KrakenSDR", ', None), "A per 5 V contact"),
     ("antenna elements 5 mm apart", move("Antenna element (BLE)", dz=-6), "from its neighbour"),
@@ -150,7 +150,7 @@ FAULTS = [   # name, what to break, text the check must print
     ("flex connector in a size nobody sells", config("return next(k for k in FPC_SIZES if k >= ffc_signals(n5v, name))", "return ffc_signals(n5v, name)"), "-contact connector is sold"),
     ("hub cable without room for the fast shut-off", config('"Dock -> USB hub": (2, 6)', '"Dock -> USB hub": (2, 5)'), "signals planned, but the cable is drawn for"),
     ("HackRF cable ends far from its USB socket", config("(48, 157), (284, 157)]", "(48, 157), (188, 157)]"), "from the board's USB socket"),
-    ("flex ends beside its board", config("(250, 128), (250, 98)]", "(250, 128), (250, 109)]"), "its connector is not on the Wi-Fi board"),
+    ("flex ends beside its board", config("(250.2, 128), (250.2, 98)]", "(250.2, 128), (250.2, 109)]"), "its connector is not on the Wi-Fi board"),
     ("bridge without a 5 A marker chip", config('"140 W to the Mac, 15 W from it": (50, 5, 0.48)', '"140 W to the Mac, 15 W from it": (20, 3, 0.48)'), "marker chip allows"),
     ("bridge without a Thunderbolt marker chip", config("(20, 3, 40)", "(20, 3, 0.48)"), "so Thunderbolt stays off"),
     ("LoRa radio on its plug-in board", config("LORA_STACK = dict(module=3.0", "LORA_STACK = dict(module=4.4"), "does not fit the"),
@@ -158,6 +158,16 @@ FAULTS = [   # name, what to break, text the check must print
     ("blower wires stop short", move("Lead (Right blower)", dy=-4), "from the blower"),
     ("coil wires stop short", move("Lead (Flipper Zero coil)", dx=1.0), "from the coil"),
     ("coax plugged in beside its connector", move("Pigtail (LTE)", dx=0.6), "does not start on the connector LTE"),
+    ("blower 0.4 mm too close to its neighbour", move("Rear blower housing", dy=-0.4), "Rear blower housing (Delta ND35B00) and HackRF Pro PCB"),
+    ("two cable connectors side by side", move("FFC connector A (Hub -> Proxmark3)", dx=-0.5), "FFC connector A (Hub -> Proxmark3), they need"),
+    ("board against the plenum", move("KrakenSDR (bare board", dy=0.3), "between Plenum duct and KrakenSDR"),
+    ("screw driven into a duct", move("Screw M2x4 (top plate #5)", dx=-5.35), "FAIL"),
+    ("top plate too low for thick boards", config("TOP_CLEAR = 3.1 ", "TOP_CLEAR = 2.7 "), "fit: two crossing coax"),
+    ("thermal pads that cannot give", config("PAD_RANGE = (0.2, 1.2)", "PAD_RANGE = (0.45, 0.6)"), "fit: thermal putty"),
+    ("thin hard jaw liners", config("LINER_SQUEEZE = 0.35", "LINER_SQUEEZE = 0.15"), "fit: jaw liners"),
+    ("bridge plugs with half the float", config("float=1.0", "float=0.5"), "fit: bridge plugs"),
+    ("heat pipe grooves run into each other", config("(28, 235.2), (170, 235.2)", "(28, 235.6), (170, 235.6)"), "of metal between the grooves"),
+    ("KrakenSDR bay for a small board only", config("KRAKEN_RECT = (3.7, 119.3", "KRAKEN_RECT = (8.0, 119.3"), "smaller than the largest board"),
     ("coax bent too tight", config("COAX_MIN_BEND = 4.0", "COAX_MIN_BEND = 5.5"), "tighter than"),
 ]
 

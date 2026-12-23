@@ -5,14 +5,14 @@
   {
    "verdict": "OK",
    "what": "hottest point of the base plate, everything on, Mac charging at 140 W",
-   "result": "50 C at 25 C room, average 44 C",
+   "result": "49 C at 25 C room, average 44 C",
    "limit": "50 C",
-   "note": "front blower 0.91, rear blower 0.36, right blower 0.32 L/s"
+   "note": "front blower 0.92, rear blower 0.37, right blower 0.32 L/s"
   },
   {
    "verdict": "OK",
    "what": "Linux RP1: board temperature under it",
-   "result": "62 C",
+   "result": "63 C",
    "limit": "85 C",
    "note": ""
   },
@@ -75,35 +75,35 @@
   {
    "verdict": "OK",
    "what": "Heat pipe 2 (HackRF): heat carried",
-   "result": "1.2 W",
-   "limit": "9 W (assumed)",
-   "note": ""
-  },
-  {
-   "verdict": "OK",
-   "what": "Heat pipe 3 (Linux computer): heat carried",
    "result": "1.0 W",
    "limit": "9 W (assumed)",
    "note": ""
   },
   {
    "verdict": "OK",
+   "what": "Heat pipe 3 (Linux computer): heat carried",
+   "result": "1.1 W",
+   "limit": "9 W (assumed)",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
    "what": "Heat pipe 4 (dock): heat carried",
-   "result": "4.6 W",
+   "result": "4.4 W",
    "limit": "9 W (assumed)",
    "note": ""
   },
   {
    "verdict": "OK",
    "what": "Heat pipe 5 (dock, second): heat carried",
-   "result": "2.9 W",
+   "result": "3.0 W",
    "limit": "9 W (assumed)",
    "note": ""
   },
   {
    "verdict": "OK",
    "what": "Heat pipe 6 (Linux computer, LTE modem): heat carried",
-   "result": "2.9 W",
+   "result": "3.0 W",
    "limit": "9 W (assumed)",
    "note": ""
   },
@@ -112,7 +112,7 @@
    "what": "one blower fails, nothing shed",
    "result": "plate 62 C without the front blower",
    "limit": "65 C to touch",
-   "note": "front blower 62 C, rear blower 53 C, right blower 50 C"
+   "note": "front blower 62 C, rear blower 52 C, right blower 50 C"
   },
   {
    "verdict": "OK",
@@ -138,9 +138,9 @@
   {
    "verdict": "RISK",
    "what": "share of 48 plausible fan, airflow and contact combinations that stay within the limit",
-   "result": "48 %",
+   "result": "60 %",
    "limit": "90 %",
-   "note": "plate rise 23 to 31 K"
+   "note": "plate rise 22 to 30 K"
   },
   {
    "verdict": "RISK",
@@ -152,35 +152,36 @@
  ],
  "values": {
   "chips": {
-   "KrakenSDR tuner 0": 47.73540113967802,
-   "KrakenSDR tuner 1": 48.22510824548752,
-   "KrakenSDR tuner 2": 48.52801041333369,
-   "KrakenSDR tuner 3": 48.4216134603938,
-   "KrakenSDR tuner 4": 48.185661266504724,
-   "KrakenSDR hub": 50.36850716829469,
-   "LTE modem": 49.4061964949149,
-   "HackRF processor": 44.868637140397624,
-   "HackRF radio chips": 43.3181169768042,
-   "Airspy radio": 54.79493158075619,
-   "Airspy processor": 54.79493158075619,
-   "Wi-Fi chip": 46.55354504897093,
-   "Proxmark3": 56.871750382920204,
-   "Flipper Zero": 46.57913184611988,
-   "LoRa node": 43.380181832498295,
-   "BLE sniffer": 43.618460625607234,
-   "Linux BCM2712": 51.291362492456415,
-   "Linux LPDDR4X": 50.42478455245977,
-   "Linux RP1": 61.859784472558424,
-   "Linux PMIC": 59.89582449508352,
-   "HackRF amplifier": 57.96474529292647,
-   "USB hub chip": 55.4399626059148,
-   "Thunderbolt chip": 49.66593950075916,
-   "USB controller A": 59.938237105988534,
-   "USB controller B": 60.55701130641369,
-   "5 V converter inductor": 50.029311206947604,
-   "5 V converter switches": 52.156653916426166,
-   "Mac converter inductor": 49.917375532809615,
-   "Mac converter switches": 52.935056698728886
+   "KrakenSDR tuner 0": 47.459043155152315,
+   "KrakenSDR tuner 1": 47.96651508410163,
+   "KrakenSDR tuner 2": 48.28484040912705,
+   "KrakenSDR tuner 3": 48.181709069034646,
+   "KrakenSDR tuner 4": 47.95218134733569,
+   "KrakenSDR hub": 50.22149982668241,
+   "LTE modem": 49.18637190683467,
+   "HackRF processor": 42.84572392879947,
+   "HackRF converter": 44.91622766210652,
+   "HackRF transceiver": 46.18425286777403,
+   "Airspy radio": 54.81713109906758,
+   "Airspy processor": 54.81713109906758,
+   "Wi-Fi chip": 46.63845336685945,
+   "Proxmark3": 56.894279181439714,
+   "Flipper Zero": 46.583670647351894,
+   "LoRa node": 43.509979560692564,
+   "BLE sniffer": 43.65965110372297,
+   "Linux BCM2712": 50.92279302270223,
+   "Linux LPDDR4X": 50.071197016999584,
+   "Linux RP1": 63.47217408634521,
+   "Linux PMIC": 59.80923560371274,
+   "HackRF amplifier": 58.01760220010771,
+   "USB hub chip": 55.30225924642702,
+   "Thunderbolt chip": 49.580033055141755,
+   "USB controller A": 59.92379940146712,
+   "USB controller B": 60.56100015684737,
+   "5 V converter inductor": 49.831283708062436,
+   "5 V converter switches": 52.10117329160061,
+   "Mac converter inductor": 49.75949198034849,
+   "Mac converter switches": 52.93648930373149
   }
  }
 }

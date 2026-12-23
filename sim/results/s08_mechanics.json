@@ -14,7 +14,7 @@
    "what": "picked up by one front corner with the Mac bolted on",
    "result": "11 MPa, far corner sags 1.0 mm",
    "limit": "120 MPa",
-   "note": "finer mesh: 14 MPa, 1.1 mm; the Mac's own stiffness is left out, so the truth is better"
+   "note": "finer mesh: 14 MPa, 1.0 mm; the Mac's own stiffness is left out, so the truth is better"
   },
   {
    "verdict": "OK",
@@ -26,7 +26,7 @@
   {
    "verdict": "OK",
    "what": "bumped down on its feet at 60 g",
-   "result": "127 MPa, 5.7 mm",
+   "result": "126 MPa, 5.7 mm",
    "limit": "240 MPa",
    "note": "the RFID tubs, 1.1 mm above the desk, touch it first and take part of the blow"
   },

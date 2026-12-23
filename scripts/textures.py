@@ -251,7 +251,7 @@ def display():
     d.line(lobe, fill=acc, width=4)
     d.text((X1 - 40, 156), "057°", font=f[58], fill=acc, anchor="rm")
     panel(996, 1580, "Receivers")
-    for k, (a, b) in enumerate((("KrakenSDR", "5 channels, coherent"), ("HackRF One", "20 MS/s"), ("Airspy HF+", "768 kS/s"), ("EG25-G", "LTE, GNSS fix"), ("Proxmark3", "idle"), ("SX1262", "868.1 MHz"))):
+    for k, (a, b) in enumerate((("KrakenSDR", "5 channels, coherent"), ("HackRF Pro", "20 MS/s"), ("Airspy HF+", "768 kS/s"), ("EG25-G", "LTE, GNSS fix"), ("Proxmark3", "idle"), ("SX1262", "868.1 MHz"))):
         y = 1096 + k * 78
         d.ellipse((X0 + 40, y - 9, X0 + 58, y + 9), fill=(80, 210, 130) if b != "idle" else (120, 126, 138))
         d.text((X0 + 84, y), a, font=f[36], fill=txt, anchor="lm")

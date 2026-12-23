@@ -18,6 +18,8 @@ AC = (DX / 1000) ** 2
 RAD = 5.0                                     # W/m2K between facing surfaces near 40 C, mixed finishes
 B5 = sum(C.POWER_W.values()) * (1 / C.POWER["eff_5v"] - 1)
 LX = C.LINUX
+POCKET = C.PCB_Z0 - C.BASE_T               # mm under a chips-down board
+INNER = (C.TOP_Z0 - C.BASE_T) / 1000        # m between the plates
 
 
 def heat_sources(mac_w=140.0):
@@ -27,12 +29,13 @@ def heat_sources(mac_w=140.0):
     s = [("KrakenSDR", x, 203, 21, 19, 3.4, .86 * k / 5, f"KrakenSDR tuner {i}") for i, x in enumerate(C.KX)]
     s += [("KrakenSDR", 87, 150, 9, 9, 1.0, .14 * k, "KrakenSDR hub")]
     s += [("LTE", 80, 85, 29, 32, 2.4, W["LTE + GNSS modem (est., LTE active)"], "LTE modem")]
-    s += [("HackRF", 205, 169, 14, 14, 1.9, .5 * W["HackRF (RX)"], "HackRF processor"), ("HackRF", 242, 178, 16, 16, 2.1, .5 * W["HackRF (RX)"], "HackRF radio chips")]
+    s += [("HackRF", 267, 188.9, 12, 12, 1.2, .5 * W["HackRF (RX)"], "HackRF processor"), ("HackRF", 222.4, 179.4, 7, 7, .74, .2 * W["HackRF (RX)"], "HackRF converter"),
+          ("HackRF", 219.3, 199.7, 7, 7, .74, .3 * W["HackRF (RX)"], "HackRF transceiver")]
     s += [("Airspy", 203, 90, 26, 24, 2.0, .6 * W["Airspy HF+ Discovery"], "Airspy radio"), ("Airspy", 220, 77.5, 14, 14, 0.0, .4 * W["Airspy HF+ Discovery"], "Airspy processor")]
     s += [("Wi-Fi", 270, 92, 8, 8, .9, W["Wi-Fi adapter"], "Wi-Fi chip"), ("Proxmark3", 210, 50, 14, 8, 1.4, W["Proxmark3 RDV4"], "Proxmark3")]
     s += [("Flipper", 296, 36, 10, 10, 1.0, W["Flipper Zero"], "Flipper Zero"), ("LoRa", 318, 155, 20, 14, 2.0, W["LoRa node (RX)"], "LoRa node"), ("BLE", 316, 128.6, 7, 7, .9, W["BLE sniffer"], "BLE sniffer")]
     lx, share = W["Linux computer (CM5, clock capped)"], {"BCM2712": .6, "LPDDR4X": .1, "RP1": .2, "PMIC": .1}
-    s += [("Linux", x, y, w, d, 4.3 - (C.LINUX_Z0 - h - C.BASE_T), share[n] * lx, f"Linux {n}") for n, x, y, w, d, h in LX["chips"] if n in share]
+    s += [("Linux", x, y, w, d, POCKET - (C.LINUX_Z0 - h - C.BASE_T), share[n] * lx, f"Linux {n}") for n, x, y, w, d, h in LX["chips"] if n in share]
     s += [("HackRF front end", 291.5, 63.8, 4, 4, .9, .8 * W["HackRF front end (amplifier, filters)"], "HackRF amplifier")]
     s += [("USB 2.0 hub", 205, 124, 7, 7, .9, .5, "USB hub chip")]
     s += [("Dock", 92, 31, 12, 12, 1.2, 2.5, "Thunderbolt chip"), ("Dock", 107, 31, 7, 7, .9, .5, "USB controller A"), ("Dock", 118, 31, 7, 7, .9, .5, "USB controller B")]
@@ -67,7 +70,7 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, shed
         cx, cy = (f["rect"][0] + f["rect"][2]) / 2, (f["rect"][1] + f["rect"][3]) / 2
         base_t[np.hypot(X - cx, Y - cy) < f["inlet_r"]] = 1.2
     brd = np.zeros((NX, NY), int) - 1
-    rects = [(b["name"], b["rect"]) for b in C.BOARDS] + [("HackRF", (175, 140, 295, 215)), ("Linux", LX["module"])]
+    rects = [(b["name"], b["rect"]) for b in C.BOARDS] + [("HackRF", C.HACKRF["rect"]), ("Linux", LX["module"])]
     for k, (_, r) in enumerate(rects):
         brd[(X > r[0]) & (X < r[2]) & (Y > r[1]) & (Y < r[3])] = k
     # in-plane conduction
@@ -81,18 +84,18 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, shed
             link(ID(*a, l), ID(*b, l), g)
     # perimeter wall joins the plates
     wall = (X < C.WALL_T + 1) | (X > C.W - C.WALL_T - 1.5) | (Y < C.WALL_T + 1) | (Y > C.D - C.WALL_T - 1.5)
-    link(ID(ii, jj, 0)[wall], ID(ii, jj, 1)[wall], P["k_al"] * AC / .0086 * .6)
+    link(ID(ii, jj, 0)[wall], ID(ii, jj, 1)[wall], P["k_al"] * AC / INNER * .6)
     # boards: rim on the milled wall, chips over air or pads, air up to the top plate
-    gap = np.full((NX, NY), 4.3)
+    gap = np.full((NX, NY), POCKET)
     chips = [(*c[:6], 0.0 if c[7].startswith(tuple(shed)) else c[6], c[7]) for c in heat_sources(mac_w)]        # shed: boards switched off
     for _, x, y, w, d, h, *_ in chips:
-        gap[(abs(X - x) < w / 2 + .6) & (abs(Y - y) < d / 2 + .6)] = 4.3 - h
+        gap[(abs(X - x) < w / 2 + .6) & (abs(Y - y) < d / 2 + .6)] = POCKET - h
     h_dn = P["k_air"] / (gap / 1000) + RAD
     ped = np.zeros((NX, NY), bool)
     pads_all = [p_[1:] for p_ in C.PEDESTALS]
     for x0, y0, x1, y1 in pads_all:
         ped |= (X > x0 - .3) & (X < x1 + .3) & (Y > y0 - .3) & (Y < y1 + .3)
-    chip_mask = gap < 4.29
+    chip_mask = gap < POCKET - .01
     h_dn = np.where(ped & chip_mask, 1 / (C.PAD_T / 1000 / (P["k_pad"] * pad_scale) + gap / 1000 / P["k_al"] + 5e-5), h_dn)
     on = brd >= 0
     rim = np.zeros_like(on)
@@ -101,8 +104,8 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, shed
         rim |= inside & ((X < r[0] + DX) | (X > r[2] - DX) | (Y < r[1] + DX) | (Y > r[3] - DX))
     h_dn = np.where(rim, h_dn + .5 / (C.PCB_T / 2000 / .35 + 3e-4), h_dn)
     link(ID(ii, jj, 2)[on], ID(ii, jj, 0)[on], h_dn[on] * AC)
-    link(ID(ii, jj, 2)[on], ID(ii, jj, 1)[on], (P["k_air"] / .0027 + RAD) * AC)
-    link(ID(ii, jj, 0)[~on], ID(ii, jj, 1)[~on], (P["k_air"] / .0086 + RAD) * AC)
+    link(ID(ii, jj, 2)[on], ID(ii, jj, 1)[on], (P["k_air"] / (C.TOP_CLEAR / 1000) + RAD) * AC)
+    link(ID(ii, jj, 0)[~on], ID(ii, jj, 1)[~on], (P["k_air"] / INNER + RAD) * AC)
     gd[ID(ii, jj, 2)[~on]] += 1e-9
     # outside: base to the room through the 4 mm slot under the sled, top plate to the Mac
     h_b, h_t = P["h_out"] * .7 * h_scale, P["k_air"] / (C.MAC_GAP / 1000) + RAD
@@ -110,7 +113,7 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, shed
     src[ID(ii, jj, 0)] += h_b * AC * amb
     gd[ID(ii, jj, 1)] += h_t * AC
     src[ID(ii, jj, 1)] += h_t * AC * mac
-    edge_ua = P["h_out"] * h_scale * 2 * (C.W + C.D) / 1000 * .0121 / wall.sum()
+    edge_ua = P["h_out"] * h_scale * 2 * (C.W + C.D) / 1000 * C.TOP_Z1 / 1000 / wall.sum()
     gd[ID(ii, jj, 0)[wall]] += edge_ua
     src[ID(ii, jj, 0)[wall]] += edge_ua * amb
     # fins: laminar channel flow, each block with its own blower; part of the exhaust comes back in
@@ -148,7 +151,7 @@ def build(q, h_scale=1.0, k_hp=None, pad_scale=1.0, mac=None, ambient=None, shed
         x0, y0, x1, y1 = f["rect"]
         m = (X > x0) & (X < x1) & (Y > y0) & (Y < y1)
         src[ID(ii, jj, 0)[m]] += .5 * f["watts"] / m.sum()
-    cap[ID(ii, jj, 0)] = 2700 * 900 * AC * base_t / 1000 + (fz_all * 2700 * 900 * AC * .0086 * .22)
+    cap[ID(ii, jj, 0)] = 2700 * 900 * AC * base_t / 1000 + (fz_all * 2700 * 900 * AC * INNER * .22)
     cap[ID(ii, jj, 1)] = 2700 * 900 * AC * .001
     cap[ID(ii, jj, 2)] = np.where(on, 1900 * 1100 * AC * .0025, 1e-4)
     I, J, G = map(np.concatenate, (I, J, G))
@@ -233,7 +236,7 @@ def main():
         Z = T[l * NX * NY:(l + 1) * NX * NY].reshape(NX, NY).T.copy()
         if l == 2:
             on = np.zeros((NX, NY), bool)
-            for rc in [b["rect"] for b in C.BOARDS] + [(175, 140, 295, 215), LX["module"]]:
+            for rc in [b["rect"] for b in C.BOARDS] + [C.HACKRF["rect"], LX["module"]]:
                 on |= (X > rc[0]) & (X < rc[2]) & (Y > rc[1]) & (Y < rc[3])
             Z[~on.T] = np.nan
         im = a.imshow(Z, origin="lower", extent=(0, C.W, 0, C.D), cmap="inferno")

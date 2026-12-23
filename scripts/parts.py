@@ -292,7 +292,9 @@ def usbc_receptacle(name, at, c, materials, stage):
             pins.append(rbox("pin", px - 0.12, sgn * u["tongue_t"] / 2 - (0.02 if sgn > 0 else 0),
                              u["len"] - 0.6 - u["tongue_len"] + 0.4, px + 0.12,
                              sgn * u["tongue_t"] / 2 + (0.0 if sgn > 0 else 0.02), u["len"] - 1.2, materials["gold"], c))
-    ob = join([shell, tongue] + pins, name)
+    # four solder tabs reach across the 0.15 mm the board's notch leaves on each side
+    tabs = [rbox("tab", x, -0.4, z, x + 0.25, 0.4, z + 1.0, materials["steel"], c) for x in (-u["w"] / 2 - 0.15, u["w"] / 2 - 0.1) for z in (4.4, 6.0)]
+    ob = join([shell, tongue] + tabs + pins, name)
     place(ob, at, "+X", spin=math.pi / 2)
     return ob
 

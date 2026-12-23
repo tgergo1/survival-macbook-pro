@@ -282,10 +282,8 @@ elif view == "boards":
     for c in bpy.data.collections:
         if c.name not in ("Boards", "Board detail", "Stage"):
             hide(c.name)
-    turn = mathutils.Matrix.Translation((W * MM, 0, (12.2 - FOOT_H) * MM - 0.0022)) @ mathutils.Matrix.Rotation(math.pi, 4, "Y")
+    turn = mathutils.Matrix.Translation((W * MM, 0, (12.6 - FOOT_H) * MM - 0.0022)) @ mathutils.Matrix.Rotation(math.pi, 4, "Y")
     for o in col("Boards").objects:
-        if o.name.startswith("Kraken edge clamp"):
-            o.hide_render = True
         o.matrix_world = turn @ o.matrix_world
     camera((W / 2 + 40, -230, 360), (W / 2 + 8, 100, 0), lens=44, fstop=16)
 elif view == "reference":

@@ -1,24 +1,24 @@
 {
  "Airspy HF+": 196.7,
- "BLE": 521.3,
+ "BLE": 520.3,
  "Flipper Zero Sub-GHz": 82.7,
  "GNSS": 504.0,
  "HackRF": 69.2,
- "HackRF radio": 229.1,
- "Kraken CH0": 347.5,
- "Kraken CH1": 347.5,
- "Kraken CH2": 347.5,
- "Kraken CH3": 347.5,
- "Kraken CH4": 347.5,
+ "HackRF radio": 227.8,
+ "Kraken CH0": 348.1,
+ "Kraken CH1": 348.1,
+ "Kraken CH2": 348.1,
+ "Kraken CH3": 348.1,
+ "Kraken CH4": 348.1,
  "LTE": 279.7,
  "LoRa": 350.4,
  "Wi-Fi A": 307.6,
- "Wi-Fi B": 408.1,
+ "Wi-Fi B": 408.4,
  "leads": {
   "Flipper Zero coil": 13.6,
-  "Front blower": 15.4,
+  "Front blower": 31.8,
   "Proxmark3 coil": 13.5,
-  "Rear blower": 144.6,
-  "Right blower": 82.3
+  "Rear blower": 144.7,
+  "Right blower": 82.7
  }
 }

@@ -49,6 +49,8 @@ Checks
  21. The wiring plan (wiring.py): every flex has a connector size that is sold, carries every signal its boards need, stands on the
      right board at both ends and close to the USB socket it replaces; every coax bends no tighter than COAX_MIN_BEND and joins the right
      two connectors; every blower and coil has its leads; the bridge's marker chips allow what runs through it; the LoRa radio fits its pocket.
+ 22. Fits at the worst case (fits.py): the height stacks, the putty, the liners and the grooves add up with every tolerance against them, and
+     every gap between two rigid parts is at least the sum of their tolerances, or inside the range written down for that pair.
  20. The bridge plugs into two different Mac ports, and only one of them can charge the Mac; the KrakenSDR and the Linux computer run on the battery.
 """
 import itertools
@@ -60,18 +62,20 @@ from pathlib import Path
 import bpy  # must be imported before bmesh/mathutils
 import bmesh
 import mathutils
+import numpy as np
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import (  # noqa: E402
     BASE_T, BLADE, BLADE_BW_MARGIN, BLADE_ELEMENTS, BLADE_FEEDS, BLADE_METAL_CLEAR, BLADE_MIN_GAP, BLADE_MIN_SPACING, BRIDGE,
     COAX_MIN_BEND,
-    COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, ffc_width, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE_W, KRAKEN_LENGTH_TOL,
+    COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, ffc_width, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE, KRAKEN_WALL, KRAKEN_LENGTH_TOL,
     KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, POWER_W,
-    D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, LANES, MAC_PORTS, POWER, USBC_PORTS, W, fan_flow, fin_conductance,
+    D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, JAW_TOL, LANES, MAC_PORTS, POWER, USBC_PORTS, W, fan_flow, fin_conductance,
     LEADS, SMA_FERRULE_X,
     REQUIRED, RFID, RFID_RIM_CLEAR, SCREWED, STUD_CBORE, STUD_WASHER, THERMAL, TOP_Z0, chu_bandwidth, rounded_path,
 )
+import fits  # noqa: E402
 import wiring  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -196,7 +200,7 @@ for a, b in itertools.combinations(parts + mac, 2):
         continue
     if (a.tag and a.tag == b.tag) or (a in mac and b in mac):
         continue
-    if (a in mac and "TPU liner" in b.name) or (b in mac and "TPU liner" in a.name):
+    if (a in mac and "foam liner" in b.name) or (b in mac and "foam liner" in a.name):
         continue                    # designed interference: measured in check 7
     n_pairs += 1
     hits = a.bvh.overlap(b.bvh)
@@ -323,7 +327,7 @@ for key, es in sorted(per_type.items()):
     print(f"     {key:14s} x{len(es):3d}  engaged {min(es):.1f}-{max(es):.1f} mm")
 
 # the HackRF is the one real board file: its screws must be on its own holes, not on holes the build cut
-hack_ = next((p for p in parts if p.name.startswith("HackRF One PCB")), None)
+hack_ = next((p for p in parts if p.name.startswith("HackRF Pro PCB")), None)
 real = json.loads(hack_.ob.get("real_holes", "[]")) if hack_ else []
 on_board = [f for f in fasteners if "(HackRF #" in f["name"]]
 for f in on_board:
@@ -355,19 +359,17 @@ def penetration(a, b):
 
 
 mac_base = next(m for m in mac if m.name.startswith("MacBook base"))
-side_liners = [p for p in parts if p.name.endswith("TPU liner")]
+side_liners = [p for p in parts if p.name.endswith("foam liner")]
 stops = [p for p in parts if p.coll == "Mount" and ("rear stop liner" in p.name or "pawl" in p.name)]
 for h in side_liners:              # clamping: each side liner must be compressed by the design squeeze
     pen = penetration(h, mac_base)
     if abs(pen - LINER_SQUEEZE) > 0.02:
         fail(f"{h.name} is compressed {pen:.3f} mm by the Mac, design squeeze is {LINER_SQUEEZE} mm")
-    elif pen - MAC_WIDTH_TOL / 2 <= 0:
-        fail(f"{h.name}: a Mac {MAC_WIDTH_TOL / 2} mm narrower per side would leave the liner slack")
     else:
-        print(f"     {h.name}: squeezed {pen:.3f} mm (worst-case Mac width: {pen - MAC_WIDTH_TOL / 2:.3f} mm)")
+        print(f"     {h.name}: squeezed {pen:.3f} mm (worst case: {pen - MAC_WIDTH_TOL / 2 - JAW_TOL:.3f} mm)")
 for h in stops:                    # positive stops: touch, never overlap (overlap is caught in check 1)
     d = min_dist(h, mac_base)
-    if d > 0.05:
+    if d > (0.35 if "pawl" in h.name else 0.05):       # the pawls stand 0.2 mm off, so that they can rise in front of a deeper Mac
         fail(f"{h.name} does not touch the Mac (gap {d:.2f} mm)")
 if len(side_liners) != 4:
     fail(f"expected 4 side jaw liners, found {len(side_liners)}")
@@ -376,7 +378,7 @@ print(f"7. Mac held: {len(side_liners)} liners preloaded, {len(stops)} stops and
 # 8: insertion path (lift the Mac straight up out of the cradle, then back down)
 # the pawls are pushed down and the side liners stay compressed while the Mac slides (checked in 7)
 static = [p for p in parts if p.coll in ("Mount", "Top plate", "Fasteners", "Sled chassis")
-          and "pawl" not in p.name and not p.name.endswith("TPU liner") and "stud bolt" not in p.name
+          and "pawl" not in p.name and not p.name.endswith("foam liner") and "stud bolt" not in p.name
           and "bridge" not in p.name and "stud bolt" not in p.name]
 # (the stud bolts come out from below and the bridge comes off before the Mac is lifted)
 movers = [(m, m.verts, m.tris, m.normals) for m in mac]
@@ -564,8 +566,8 @@ for p in [p for p in parts if p.name.startswith("Bridge plug")]:
             hits14.add((p.name, shell.name))
 for h in sorted(hits14):
     fail(f"tolerance: {h[0]} hits {h[1]} within its allowed position error")
-if KRAKEN_RECT[2] - KRAKEN_RECT[0] >= KRAKEN_CASE_W:
-    fail("the KrakenSDR board is wider than the case it comes out of")
+if any(KRAKEN_RECT[i + 2] - KRAKEN_RECT[i] < KRAKEN_CASE[i] - 2 * KRAKEN_WALL - 1e-6 for i in (0, 1)):
+    fail("the KrakenSDR bay is smaller than the largest board its case can hold")
 for rname, w, c in RFID:
     rim = min(c[0] - w[0], c[1] - w[1], w[2] - c[2], w[3] - c[3])
     if rim < RFID_RIM_CLEAR:
@@ -631,7 +633,7 @@ for p in parts:
     if p.name.startswith("MHF4 plug ("):
         ends[p.name[11:-1]] = (p.lo + p.hi) / 2 / MM
 guard = next((p for p in parts if p.name.startswith("HackRF front end")), None)
-hack = next((p for p in parts if p.name.startswith("HackRF One PCB")), None)
+hack = next((p for p in parts if p.name.startswith("HackRF Pro PCB")), None)
 
 
 def over(q, board_):
@@ -783,6 +785,72 @@ for prefix, need in SCREWED.items():
             fail(f"{p.name} is held by {n} screw(s), needs {need}")
 print(f"16. attachment: {len(parts) - len(rest)} of {len(parts)} parts connected to the base plate, {len(SCREWED)} screw rules, "
       f"{len(JOINTS)} bonded or soldered joints")
+
+# 22: tolerances. Every pair of rigid parts keeps the gap its tolerances need
+for p_ in fits.problems():
+    fail(f"fit: {p_}")
+rigid = [p for p in parts + mac if fits.kind(p.name)[1] is not None]
+REACH = 0.62                         # mm: no pair needs more than this
+
+
+def edge_points(p):
+    """Corners of a part and points every 0.5 mm along its edges, once per part."""
+    if not hasattr(p, "pts"):
+        p.pts = list(p.verts)
+        for i, j in {tuple(sorted(e)) for t in p.tris for e in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0]))}:
+            u, w = p.verts[i], p.verts[j]
+            n = min(int((u - w).length / (0.5 * MM)), 600)
+            p.pts += [u.lerp(w, k / n) for k in range(1, n)]
+        p.np = np.array(p.pts)
+    return p.pts, p.np
+
+
+def gap(a, b, reach):
+    """Smallest distance between two parts, mm (reach if larger; 0 if they cross)."""
+    if a.exact.overlap(b.exact):
+        return 0.0
+    best = reach * MM
+    for p, q in ((a, b), (b, a)):
+        pts_, arr = edge_points(p)
+        near = np.nonzero(((arr >= np.array(q.lo) - best) & (arr <= np.array(q.hi) + best)).all(axis=1))[0]
+        for k in near:
+            hit = q.exact.find_nearest(pts_[k], best)
+            if hit[0] is not None and hit[3] < best:
+                best = hit[3]
+                if best < 1e-6:
+                    return 0.0
+    return best / MM
+
+
+def on_it(a, b):
+    """a is a connector soldered or glued to board b, or one of b's own screws."""
+    ka, kb = fits.kind(a.name)[0], fits.kind(b.name)[0]
+    if kb != "board" or ka not in ("connector", "fastener"):
+        return False
+    if ka == "fastener":
+        return b.name in a.name or (b is hack_ and "(HackRF #" in a.name)
+    return all(b.lo[i] <= (a.lo[i] + a.hi[i]) / 2 <= b.hi[i] for i in (0, 1))
+
+
+n22, tight = 0, []
+for a, b in itertools.combinations(rigid, 2):
+    if any(a.lo[i] - REACH * MM > b.hi[i] or b.lo[i] - REACH * MM > a.hi[i] for i in range(3)) or (a in mac and b in mac):
+        continue
+    if a.tag and a.tag == b.tag:
+        continue
+    rule = fits.gap_rule(a.name, b.name, on_it(a, b) or on_it(b, a))
+    if rule is None:
+        continue
+    lo_, hi_, why = rule
+    g = gap(a, b, min(REACH, (hi_ or lo_) + 0.05))
+    n22 += 1
+    if g < 0.015 and lo_ > 0 and (hi_ or not fits.may_touch(a.name, b.name)):
+        fail(f"fit: {a.name} touches {b.name}, they need {lo_:.2f} mm ({why})")
+    elif 0.015 <= g < lo_ - 0.005:
+        fail(f"fit: {g:.2f} mm between {a.name} and {b.name}, they need {lo_:.2f} mm ({why})")
+    elif g >= 0.015 and not hi_:
+        tight.append((g - lo_, g, a.name, b.name))
+print(f"22. fits: {len(fits.stacks())} height stacks, {n22} close pairs of rigid parts" + (f"; least to spare: {min(tight)[1]:.2f} mm between {min(tight)[2]} and {min(tight)[3]}" if tight else ""))
 
 # 18: parts that are only there for looks (detail.py) touch nothing they are not soldered to
 looks_ = [ob for ob in bpy.data.objects if ob.get("cosmetic") and ob.type == "MESH"]

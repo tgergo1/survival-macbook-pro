@@ -275,16 +275,16 @@ def hackrf_surfaces(ob, size, pcb_t):
     """The HackRF's KiCad model comes without surface data: say which materials are metal, and dress the bare laminate."""
     w, d = size
     rect = (-w / 2, -d / 2, w / 2, d / 2)
-    look = {"mat_1": (1, .22), "mat_0": (1, .3), "mat_3": (1, .32), "mat_6": (1, .32), "mat_12": (1, .3), "mat_13": (1, .3)}
+    look = {f"mat_{k}": (1, .3) for k in (0, 3, 11, 12, 13, 14, 23, 25, 26)}
     for m in ob.data.materials:
         p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         for k in ("Metallic", "Roughness"):
             for l in list(p.inputs[k].links):
                 m.node_tree.links.remove(l)
         p.inputs["Metallic"].default_value, p.inputs["Roughness"].default_value = look.get(m.name.split(".")[0], (0, .45))
-    pcb = next(i for i, m in enumerate(ob.data.materials) if m.name.split(".")[0] == "mat_15")
+    pcb = next(i for i, m in enumerate(ob.data.materials) if m.name.split(".")[0] == "mat_28")
     zt = max(v.co.z for v in ob.data.vertices)
-    silk = [(0, -d / 2 + 9, "HackRF One", 3.0), (0, -d / 2 + 4.6, "Great Scott Gadgets", 1.5)]
+    silk = [(0, -d / 2 + 9, "HackRF Pro", 3.0), (0, -d / 2 + 4.6, "Great Scott Gadgets", 1.5)]
     back = looks.board("HackRF back", textures.board_maps(rect, "green", silk=silk, seed=1, traces=60), rect)
     front = looks.board("HackRF chip side", textures.board_maps(rect, "green", seed=2, mirror=True), rect, mirror=True)
     k = len(ob.data.materials)

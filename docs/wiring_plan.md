@@ -22,18 +22,18 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 
 | No. | Cable | From | To | Drawn, mm | Order, mm | Bends | Notes |
 |---|---|---|---|---|---|---|---|
-| F01 | Dock -> KrakenSDR | Dock board, FH34SRJ-20S-0.5SH(50) | FH34SRJ-20S-0.5SH(50) on a glued tab on the KrakenSDR board | 125.5 | 127.5 | 1 L-corner, not folded | 20 contacts, 10.5 mm wide, 2.20 A |
+| F01 | Dock -> KrakenSDR | Dock board, FH34SRJ-20S-0.5SH(50) | FH34SRJ-20S-0.5SH(50) on a glued tab on the KrakenSDR board | 122.5 | 124.5 | 1 L-corner, not folded | 20 contacts, 10.5 mm wide, 2.20 A |
 | F02 | Dock -> HackRF | Dock board, FH34SRJ-14S-0.5SH(50) | FH34SRJ-14S-0.5SH(50) on a glued tab on the HackRF board | 367.5 | 369.5 | 1 L-corner, not folded | 14 contacts, 7.5 mm wide, 0.50 A |
 | F03 | Dock -> Linux | Dock board, FH34SRJ-22S-0.5SH(50) | FH34SRJ-22S-0.5SH(50) on the Linux board | 41.5 | 43.5 | 0 L-corners, not folded | 22 contacts, 11.5 mm wide, 1.00 A |
-| F04 | Dock -> USB hub | Dock board, FH34SRJ-30S-0.5SH(50) | FH34SRJ-30S-0.5SH(50) on the USB hub board | 219.2 | 221.2 | 2 L-corners, not folded | 30 contacts, 15.5 mm wide, 2.54 A |
+| F04 | Dock -> USB hub | Dock board, FH34SRJ-30S-0.5SH(50) | FH34SRJ-30S-0.5SH(50) on the USB hub board | 218.6 | 220.6 | 2 L-corners, not folded | 30 contacts, 15.5 mm wide, 2.54 A |
 | F05 | Hub -> Airspy HF+ | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the Airspy HF+ board | 55.1 | 57.1 | 1 L-corner, not folded | 8 contacts, 4.5 mm wide, 0.20 A |
 | F06 | Hub -> LTE modem | Hub board, FH34SRJ-16S-0.5SH(50) | FH34SRJ-16S-0.5SH(50) on the LTE modem board | 175.0 | 177.0 | 1 L-corner, not folded | 16 contacts, 8.5 mm wide, 0.80 A |
 | F07 | Hub -> Proxmark3 | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the Proxmark3 board | 80.0 | 82.0 | 0 L-corners, not folded | 8 contacts, 4.5 mm wide, 0.16 A |
 | F08 | Hub -> LoRa | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on the LoRa board | 115.0 | 117.0 | 1 L-corner, not folded | 8 contacts, 4.5 mm wide, 0.04 A |
 | F09 | Hub -> Wi-Fi | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the Wi-Fi board | 30.0 | 32.0 | 0 L-corners, not folded | 8 contacts, 4.5 mm wide, 0.40 A |
-| F10 | Hub -> Flipper Zero | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the Flipper Zero board | 115.0 | 117.0 | 1 L-corner, not folded | 8 contacts, 4.5 mm wide, 0.06 A |
-| F11 | Hub -> BLE dongle | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the BLE dongle board | 20.0 | 22.0 | 0 L-corners, not folded | 8 contacts, 4.5 mm wide, 0.02 A |
-| F12 | Hub -> front end | Hub board, FH34SRJ-9S-0.5SH(50) | FH34SRJ-9S-0.5SH(50) on the front end board | 100.0 | 102.0 | 1 L-corner, not folded | 9 contacts, 5.0 mm wide, 0.12 A |
+| F10 | Hub -> Flipper Zero | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on the Flipper Zero board | 115.0 | 117.0 | 1 L-corner, not folded | 8 contacts, 4.5 mm wide, 0.06 A |
+| F11 | Hub -> BLE dongle | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the BLE dongle board | 19.6 | 21.6 | 0 L-corners, not folded | 8 contacts, 4.5 mm wide, 0.02 A |
+| F12 | Hub -> front end | Hub board, FH34SRJ-9S-0.5SH(50) | FH34SRJ-9S-0.5SH(50) on the front end board | 100.8 | 102.8 | 1 L-corner, not folded | 9 contacts, 5.0 mm wide, 0.12 A |
 | F13 | Hub -> heading jack | Hub board, FH34SRJ-6S-0.5SH(50) | FH34SRJ-6S-0.5SH(50) on the heading jack board | 65.7 | 67.7 | 1 L-corner, not folded | 6 contacts, 3.5 mm wide, 0.14 A |
 
 ## Coax
@@ -42,18 +42,18 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 
 | No. | Cable | From | To | Drawn, mm | Order, mm | Bends | Notes |
 |---|---|---|---|---|---|---|---|
-| C01 | HackRF radio | MHF 4L plug on a glued tab | MHF 4L plug (front end) | 229.1 | 235 | 1 bend of 4 mm |  |
-| C02 | Kraken CH0 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 65.5 mm | 347.5 | 352.5 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
-| C03 | Kraken CH1 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 93.4 mm | 347.5 | 352.5 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
-| C04 | Kraken CH2 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 121.3 mm | 347.5 | 352.5 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
-| C05 | Kraken CH3 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 149.2 mm | 347.5 | 352.5 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
-| C06 | Kraken CH4 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 177.1 mm | 347.5 | 352.5 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
-| C07 | Flipper Zero Sub-GHz | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 20.5 mm | 82.7 | 90 | 1 bend of 5 mm, S-bend into the jack |  |
+| C01 | HackRF radio | MHF 4L plug on a glued tab | MHF 4L plug (front end) | 227.8 | 235 | 1 bend of 4.5 mm |  |
+| C02 | Kraken CH0 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 64.9 mm | 348.1 | 353.1 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
+| C03 | Kraken CH1 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 92.8 mm | 348.1 | 353.1 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
+| C04 | Kraken CH2 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 120.7 mm | 348.1 | 353.1 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
+| C05 | Kraken CH3 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 148.6 mm | 348.1 | 353.1 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
+| C06 | Kraken CH4 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 176.5 mm | 348.1 | 353.1 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
+| C07 | Flipper Zero Sub-GHz | MHF 4L plug | SMA bulkhead jack, crimped, y = 20.5 mm | 82.7 | 90 | 1 bend of 5 mm, S-bend into the jack |  |
 | C08 | LTE | MHF 4L plug | SMA bulkhead jack, crimped, y = 31.5 mm | 279.7 | 285 | 1 bend of 5 mm, S-bend into the jack |  |
 | C09 | Airspy HF+ | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 42.5 mm | 196.7 | 205 | 1 bend of 5 mm, S-bend into the jack |  |
 | C10 | HackRF | MHF 4L plug | SMA bulkhead jack, crimped, y = 53.5 mm | 69.2 | 75 | 1 bend of 5 mm, S-bend into the jack |  |
-| C11 | Wi-Fi B | MHF 4L plug | bare end, soldered to its blade element | 408.1 | 415 | 4 bends of 5 mm |  |
-| C12 | BLE | MHF 4L plug on a glued tab | bare end, soldered to its blade element | 521.3 | 530 | 4 bends of 5 mm |  |
+| C11 | Wi-Fi B | MHF 4L plug | bare end, soldered to its blade element | 408.4 | 415 | 4 bends of 5 mm |  |
+| C12 | BLE | MHF 4L plug on a glued tab | bare end, soldered to its blade element | 520.3 | 530 | 4 bends of 5 mm |  |
 | C13 | Wi-Fi A | MHF 4L plug | bare end, soldered to its blade element | 307.6 | 315 | 4 bends of 5 mm |  |
 | C14 | GNSS | MHF 4L plug | bare end, soldered to its blade element | 504.0 | 510 | 4 bends of 5 mm |  |
 | C15 | LoRa | MHF 4L plug | bare end, soldered to its blade element | 350.4 | 360 | 4 bends of 5 mm |  |
@@ -64,9 +64,9 @@ The first three belong to the blowers, the last two to the RFID coils under the 
 
 | No. | Cable | From | To | Drawn, mm | Order, mm | Bends | Notes |
 |---|---|---|---|---|---|---|---|
-| W01 | Front blower | Pico-EZmate plug, 4 contacts, on the hub | the blower's own leads, cut to length | 15.4 | 45 | free, no sharp folds | 5V_FAN, GND, PWM1, TACH1 |
-| W02 | Right blower | Pico-EZmate plug, 4 contacts, on the hub | the blower's own leads, cut to length | 82.3 | 110 | free, no sharp folds | 5V_FAN, GND, PWM3, TACH3 |
-| W03 | Rear blower | Pico-EZmate plug, 4 contacts, on the hub | the blower's own leads, cut to length | 144.6 | 170 | free, no sharp folds | 5V_FAN, GND, PWM2, TACH2 |
+| W01 | Front blower | Pico-EZmate plug, 4 contacts, on the hub | the blower's own leads, cut to length | 31.8 | 60 | free, no sharp folds | 5V_FAN, GND, PWM1, TACH1 |
+| W02 | Right blower | Pico-EZmate plug, 4 contacts, on the hub | the blower's own leads, cut to length | 82.7 | 110 | free, no sharp folds | 5V_FAN, GND, PWM3, TACH3 |
+| W03 | Rear blower | Pico-EZmate plug, 4 contacts, on the hub | the blower's own leads, cut to length | 144.7 | 170 | free, no sharp folds | 5V_FAN, GND, PWM2, TACH2 |
 | W04 | Proxmark3 coil | soldered to the coil board | soldered to the Proxmark3 board's antenna pads | 13.5 | 40 | free, no sharp folds | LF_A, LF_B, HF_A, HF_B |
 | W05 | Flipper Zero coil | soldered to the coil board | soldered to the Flipper Zero board's antenna pads | 13.6 | 40 | free, no sharp folds | LF_A, LF_B, HF_A, HF_B |
 
@@ -76,7 +76,7 @@ The first three belong to the blowers, the last two to the RFID coils under the 
 
 ### F01 Dock -> KrakenSDR
 
-Route (centre line): (21, 25.5) → (21, 131) → (41, 131). Width 10.5 mm. 480 Mbit/s pairs: 90 ohm, 0.10 mm traces.
+Route (centre line): (21, 25.5) → (21, 128) → (41, 128). Width 10.5 mm. 480 Mbit/s pairs: 90 ohm, 0.10 mm traces.
 
 | Contact at the start | Contact at the end | Signal |
 |---|---|---|
@@ -124,7 +124,7 @@ Route (centre line): (35, 25.5) → (35, 67). Width 11.5 mm. 480 Mbit/s pairs: 9
 
 ### F04 Dock -> USB hub
 
-Route (centre line): (65, 25.5) → (65, 106.7) → (191.2, 106.7) → (191.2, 118.5). Width 15.5 mm. 480 Mbit/s pairs: 90 ohm, 0.10 mm traces.
+Route (centre line): (65, 25.5) → (65, 106.1) → (191.2, 106.1) → (191.2, 117.9). Width 15.5 mm. 480 Mbit/s pairs: 90 ohm, 0.10 mm traces.
 
 | Contact at the start | Contact at the end | Signal |
 |---|---|---|
@@ -170,7 +170,7 @@ Route (centre line): (212, 128) → (212, 75) → (90, 75). Width 8.5 mm. 480 Mb
 
 ### F07 Hub -> Proxmark3
 
-Route (centre line): (221, 128) → (221, 48). Width 4.5 mm.
+Route (centre line): (221.5, 128) → (221.5, 48). Width 4.5 mm.
 
 | Contact at the start | Contact at the end | Signal |
 |---|---|---|
@@ -194,7 +194,7 @@ Route (centre line): (233, 128) → (233, 165) → (311, 165). Width 4.5 mm.
 
 ### F09 Hub -> Wi-Fi
 
-Route (centre line): (250, 128) → (250, 98). Width 4.5 mm. 480 Mbit/s pairs: 90 ohm, 0.10 mm traces.
+Route (centre line): (250.2, 128) → (250.2, 98). Width 4.5 mm. 480 Mbit/s pairs: 90 ohm, 0.10 mm traces.
 
 | Contact at the start | Contact at the end | Signal |
 |---|---|---|
@@ -218,7 +218,7 @@ Route (centre line): (267, 128) → (267, 36) → (290, 36). Width 4.5 mm.
 
 ### F11 Hub -> BLE dongle
 
-Route (centre line): (280, 128) → (300, 128). Width 4.5 mm.
+Route (centre line): (280.4, 128) → (300, 128). Width 4.5 mm.
 
 | Contact at the start | Contact at the end | Signal |
 |---|---|---|
@@ -230,7 +230,7 @@ Route (centre line): (280, 128) → (300, 128). Width 4.5 mm.
 
 ### F12 Hub -> front end
 
-Route (centre line): (258.5, 126) → (258.5, 61) → (293.5, 61). Width 5.0 mm.
+Route (centre line): (258.5, 126) → (258.5, 60.2) → (293.5, 60.2). Width 5.0 mm.
 
 | Contact at the start | Contact at the end | Signal |
 |---|---|---|
@@ -260,12 +260,11 @@ VBUS, ground (both at least 0.2 mm2 on the KrakenSDR, 0.08 mm2 elsewhere), D- an
 
 | Board | Tab at | Longest wire, mm | Speed |
 |---|---|---|---|
-| KrakenSDR | (41, 131) | 18 | 480 Mbit/s, keep under 20 mm |
-| HackRF | (284, 157) | 13 | 480 Mbit/s, keep under 20 mm |
+| KrakenSDR | (41, 128) | 18 | 480 Mbit/s, keep under 20 mm |
+| HackRF | (284, 157) | 10 | 480 Mbit/s, keep under 20 mm |
 | Airspy HF+ | (228.3, 98.7) | 17 | 480 Mbit/s, keep under 20 mm |
-| Proxmark3 | (221, 48) | not measured | 12 Mbit/s, up to 45 mm is fine |
-| Wi-Fi | (250, 98) | not measured | 480 Mbit/s, keep under 20 mm |
-| Flipper Zero | (290, 36) | not measured | 12 Mbit/s, up to 45 mm is fine |
+| Proxmark3 | (221.5, 48) | not measured | 12 Mbit/s, up to 45 mm is fine |
+| Wi-Fi | (250.2, 98) | not measured | 480 Mbit/s, keep under 20 mm |
 | BLE dongle | (300, 128) | not measured | 12 Mbit/s, up to 45 mm is fine |
 
 The KrakenSDR has two sockets: 5 V and ground go to the power one, D-, D+ and ground to the data one. On the HackRF, HACKRF_TX_EN is one more wire; where it attaches has to be taken from the HackRF's own circuit diagram.

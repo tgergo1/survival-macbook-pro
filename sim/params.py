@@ -91,7 +91,7 @@ p("copper_sigma", 5.8e7, "S", "copper conductivity, S/m")
 
 # ---------------------------------------------------------------- thermal
 p("k_al", 167.0, "S", "6061-T6 conductivity, W/mK")
-p("k_pad", 12.5, "D", "thermal pad conductivity, W/mK (t-Global TG-A1250)")
+p("k_pad", 10.0, "D", "thermal putty conductivity, W/mK (t-Global TG-PP10)")
 p("k_hp", 8000.0, "T", "effective conductivity of a working heat pipe over its section, W/mK")
 p("hp_limit_w", 9.0, "A", "heat one 5 mm pipe flattened to 1.7 mm can carry lying flat, W (round 5 mm pipes: roughly 20 W)")
 p("h_out", 7.0, "T", "natural convection plus radiation from the anodised outside, W/m2K")
