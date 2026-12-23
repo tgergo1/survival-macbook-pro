@@ -151,6 +151,7 @@ Every dimension lives in [`scripts/sled_config.py`](scripts/sled_config.py).
 
   Check that the chosen xHCI controllers have macOS driver support before committing to a part.
 - **Power.** One cable from one charger; see [One-cable power](#one-cable-power).
+- **One timeline for all radios.** [`timeline/`](timeline/README.md) collects what every radio program reports into one log with one clock and the sled's position, and shows it on one map. It is tested on a [simulated week](sim/results/summary.md), not on hardware.
 - **Everything runs headless.** The Flipper Zero and Proxmark run from the Mac: no screens, no batteries.
 
 ## MacBook mount
@@ -297,6 +298,7 @@ scripts/check_model.py         Design-rule check: collisions, buried and loose p
                                tolerances, keep-outs, heat pipes, cooling, USB and charger power,
                                Kraken phase matching, antenna size and spacing, blade fold path
 scripts/test_check.py          Breaks the model in 57 ways and confirms the check catches each one
+timeline/                      One searchable log and one map for all the radios (software, runs on macOS or Linux)
 sim/                           Simulations of the whole sled, with results
 scripts/wiring.py              Every cable's ends, lengths and pinout; writes docs/wiring_plan.md and hardware/*.csv
 hardware/                      Cable list, pinouts and the dock's circuit diagram (KiCad)

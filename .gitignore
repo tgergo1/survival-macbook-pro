@@ -3,3 +3,6 @@ build/
 renders/*_draft.png
 __pycache__/
 .venv/
+timeline.db*
+timeline.toml
+/timeline.html

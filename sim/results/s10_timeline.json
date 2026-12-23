@@ -1,0 +1,121 @@
+{
+ "title": "Shared timeline",
+ "tool": "timeline/ fed with a simulated week in each radio program's own format; rtl_433, multimon-ng, dump1090 and tshark",
+ "findings": [
+  {
+   "verdict": "OK",
+   "what": "time error where the program stamps its reports (sensors, bearings, Wi-Fi, Bluetooth), 99 % of rows",
+   "result": "0.36 s",
+   "limit": "0.5 s",
+   "note": "clocks up to an hour wrong; without the correction half of them are off by more than 10 s, the worst by 3584 s"
+  },
+  {
+   "verdict": "OK",
+   "what": "stamped rows within 5 minutes of a clock being set, worst",
+   "result": "0.19 s in 315 rows",
+   "limit": "1 s",
+   "note": "two clocks set 3 times, by up to an hour; worst anywhere 0.4 s"
+  },
+  {
+   "verdict": "RISK",
+   "what": "time error where it does not (aircraft, APRS, mesh, cells, remotes, tags), 99 % of rows",
+   "result": "1.09 s",
+   "limit": "1 s",
+   "note": "worst 36 s: a USB stall cannot be seen without a stamp"
+  },
+  {
+   "verdict": "OK",
+   "what": "stamped rows whose error is within the error the log states",
+   "result": "99.3 %",
+   "limit": "99 %",
+   "note": "typical stated error 0.26 s"
+  },
+  {
+   "verdict": "OK",
+   "what": "rows whose sled position is within the error the log states",
+   "result": "100.0 %",
+   "limit": "99 %",
+   "note": "half within 4 m, 99 % within 88 m; 100 % of rows have a position"
+  },
+  {
+   "verdict": "OK",
+   "what": "things heard, all found and none invented",
+   "result": "842 of 842 found, 0 invented",
+   "limit": "all, 0",
+   "note": "353512 reports, 1994 cut off in the middle, of which 1685 were recognised as damaged"
+  },
+  {
+   "verdict": "OK",
+   "what": "aircraft plotted against where they were at the logged time, 95 %",
+   "result": "671 m",
+   "limit": "1000 m",
+   "note": "230 m/s; position reports share a row for 10 s"
+  },
+  {
+   "verdict": "OK",
+   "what": "\u201cwhat appeared here twice this week?\u201d asked at home",
+   "result": "1 of 1 found, 0 wrong",
+   "limit": "1, 0",
+   "note": "a van's beacon on three evenings; 30 things that are always there set aside, 900 rotating phone addresses ignored"
+  },
+  {
+   "verdict": "OK",
+   "what": "visits counted for that beacon",
+   "result": 3,
+   "limit": "3",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "\u201cwhat travels with me?\u201d",
+   "result": "1 of 1 found, 0 wrong",
+   "limit": "1, 0",
+   "note": "a tag hidden with the sled from Tuesday noon, heard at three or more places over 1 km apart"
+  },
+  {
+   "verdict": "OK",
+   "what": "bearing of a fixed transmitter, turned to true north",
+   "result": "48.5 deg",
+   "limit": "48.4 deg",
+   "note": "the array points 40 degrees"
+  },
+  {
+   "verdict": "INFO",
+   "what": "speed and size",
+   "result": "6002 reports a second on one core",
+   "limit": "",
+   "note": "the week makes 82880 rows, a log of 24 MB and a page of 1.2 MB"
+  },
+  {
+   "verdict": "OK",
+   "what": "simulated 433 MHz signal \u2192 rtl_433 \u2192 timeline",
+   "result": "logged with its temperature and time",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "simulated APRS signal \u2192 multimon-ng \u2192 timeline",
+   "result": "logged with its position",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "aircraft frames \u2192 dump1090 \u2192 its network port \u2192 timeline",
+   "result": "logged with its position",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Wi-Fi and Bluetooth frames read the same as by tshark",
+   "result": "375 of 375",
+   "limit": "all",
+   "note": "frames with failed checksums and of unused kinds were mixed in; neither side reads those"
+  }
+ ],
+ "values": {
+  "rows": 82880
+ }
+}
