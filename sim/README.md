@@ -5,9 +5,9 @@ Runs the whole sled on paper: power, USB, antennas, interference, receivers with
 **Results: [`results/summary.md`](results/summary.md)**, with one plot per topic beside it.
 
 ```bash
-apt install ngspice calculix-ccx rtl-433 dump1090-mutability multimon-ng gpsd-clients
+apt install ngspice calculix-ccx rtl-433 dump1090-mutability multimon-ng gpsd-clients tshark
 pip install -r sim/requirements.txt
-python sim/run_all.py          # about 90 s on four cores; "s04 s07" runs only those
+python sim/run_all.py          # about two minutes on four cores; "s04 s07" runs only those
 ```
 
 | Script | Question | How |
@@ -21,6 +21,7 @@ python sim/run_all.py          # about 90 s on four cores; "s04 s07" runs only t
 | `s07_thermal.py` | How hot does each part get? | 3-layer finite-volume model with the three blowers' data-sheet curves |
 | `s08_mechanics.py` | Does it bend, break or shake? | CalculiX shells, hand formulas |
 | `s09_rfid.py` | What does the aluminium do to the RFID coils? | Eddy-current panels with ferrite tiles |
+| `s10_timeline.py` | Does the [shared timeline](../timeline/README.md) put every radio's reports at the right time and place? | A simulated week with wrong clocks, stalls and damaged lines, compared with what really happened; real decoders and tshark |
 | `verify.py` | Can the solvers be trusted? | 13 textbook problems with known answers |
 
 `params.py` holds every number that is not part of the design, each marked D (datasheet), S (standard), T (typical for that kind of part) or A (assumption).
