@@ -99,7 +99,7 @@ env = nt.nodes.new("ShaderNodeTexEnvironment")
 env.image = bpy.data.images.load(str(fetch(f"https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/{HDRI}_4k.hdr", ROOT / f"build/hdri/{HDRI}_4k.hdr")))
 mapping = nt.nodes.new("ShaderNodeMapping")
 coord = nt.nodes.new("ShaderNodeTexCoord")
-mapping.inputs["Rotation"].default_value = (0, 0, float(os.environ.get("HDRI_ROT", "3.4" if view in MAC_VIEWS else "1.9")))
+mapping.inputs["Rotation"].default_value = (0, 0, float(os.environ.get("HDRI_ROT", "2.9" if view == "hero_left" else "3.4" if view in MAC_VIEWS else "1.9")))
 nt.links.new(coord.outputs["Generated"], mapping.inputs["Vector"])
 nt.links.new(mapping.outputs["Vector"], env.inputs["Vector"])
 nt.links.new(env.outputs["Color"], bg.inputs["Color"])
@@ -109,6 +109,11 @@ for name, e in LIGHTS.items():
     lt = bpy.data.objects[name].data
     lt.energy, lt.shape = e, "RECTANGLE"
     lt.size, lt.size_y = (1.1, 0.45) if name != "Fill light" else (1.0, 1.0)
+
+
+if view in MAC_VIEWS:                                 # no lamp mirrored in the screen glass
+    for name in LIGHTS:
+        bpy.data.objects[name].visible_glossy = False
 
 
 def lights(k):

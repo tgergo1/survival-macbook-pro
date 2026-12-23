@@ -140,7 +140,7 @@ def mirror_x(x):
 
 
 # ================================================================ chassis
-base = rbox("Base plate (6061, 2.5 mm)", 0, 0, 0, W, D, BASE_T, M["alu"], C_SLED, r=CORNER_R, bevel=0.4)
+base = rbox("Base plate (6061, 2.5 mm)", 0, 0, 0, W, D, BASE_T, M["alu"], C_SLED, r=CORNER_R, seg=24, bevel=0.4)
 for rname, w, coil in RFID:             # RFID / NFC: a polycarbonate tub through the base, coil board and ferrite in it
     boolean_cut(base, rbox("cut", w[0], w[1], -1, w[2], w[3], BASE_T + 1, None, C_SLED, r=4))
     z, t, o = RFID_Z, RFID_Z["wall"], RFID_FERRITE_OVER
@@ -150,8 +150,8 @@ for rname, w, coil in RFID:             # RFID / NFC: a polycarbonate tub throug
     rbox(f"Ferrite ({rname})", coil[0] - o, coil[1] - o, z["ferrite"][0], coil[2] + o, coil[3] + o, z["ferrite"][1], M["ferrite"], C_SLED, r=2)
 
 wall_z0, wall_z1 = BASE_T, TOP_Z0
-walls = rbox("Side walls", 0, 0, wall_z0, W, D, wall_z1, M["alu"], C_SLED, r=CORNER_R, bevel=0.3)
-boolean_cut(walls, rbox("cut", WALL_T, WALL_T, wall_z0 - 1, W - WALL_T, D - WALL_T, wall_z1 + 1, None, C_SLED, r=CORNER_R - WALL_T))
+walls = rbox("Side walls", 0, 0, wall_z0, W, D, wall_z1, M["alu"], C_SLED, r=CORNER_R, seg=24, bevel=0.3)
+boolean_cut(walls, rbox("cut", WALL_T, WALL_T, wall_z0 - 1, W - WALL_T, D - WALL_T, wall_z1 + 1, None, C_SLED, r=CORNER_R - WALL_T, seg=24))
 
 # bosses inside the wall: top-plate screws, jaw screws (vertical) and latch screws (horizontal)
 JAW_SCREW_PTS = []
@@ -710,7 +710,7 @@ for cname, L in lengths.items():
 scene["pigtail_lengths_mm"] = {k: round(v, 2) for k, v in lengths.items()}
 
 # ================================================================ top plate
-top = rbox("Top plate (1 mm, grounded shield)", 0, 0, TOP_Z0, W, D, TOP_Z1, M["alu_dark"], C_TOP, r=CORNER_R, bevel=0.3)
+top = rbox("Top plate (1 mm, grounded shield)", 0, 0, TOP_Z0, W, D, TOP_Z1, M["alu_dark"], C_TOP, r=CORNER_R, seg=24, bevel=0.3)
 cut_many(top, [cyl("cut", x, y, TOP_Z0 + 0.5, COLUMN_HOLE_R, 2, None, C_STAGE, verts=32) for x, y in MAC_STUDS] +
          [clr_hole(x, y, TOP_Z0, TOP_Z1, "M2") for x, y in TOP_SCREWS + [(x, y) for _, x, y in JAW_SCREW_PTS]] +
          [cyl("cut", JAW_SCREW_X if n.endswith("L") else W - JAW_SCREW_X, y, TOP_Z0 + 0.5, 0.75, 1.4, None, C_STAGE, verts=24) for n, y in JAW_PINS.items()])
@@ -952,7 +952,14 @@ lid = rounded_slab("MacBook lid", 0, 0, W, D, 0, LID_H, MAC["r_plan"], 1.0, 1.5,
 # The lid is drawn closed, inner face down: its y = D edge is at the hinge, the top of the picture at y = 0.
 gr, dw, dh = DS["glass_rim"], DS["w"], DS["h"]
 next(n for n in M["glass"].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0.2      # anti-reflective coating
-glass = rbox("Display glass", gr, gr, -0.02, W - gr, DS["top"] + dh + DS["chin"], 0.3, M["glass"], C_MAC, r=MAC["r_plan"] - gr - 3.0, seg=12)
+M["strip"] = mat("Display strip", (0.006, 0.006, 0.0065), 0.0, 0.5)
+next(n for n in M["strip"].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Specular IOR Level"].default_value = 0.15
+gy, gc = DS["top"] + dh + DS["chin"], MAC["r_plan"] - gr - 3.0
+edge = [(W - gr, gy), (gr, gy)]                       # round corners at the top, a straight lower edge
+for cx_, a0_ in ((gr + gc, 180), (W - gr - gc, 270)):
+    edge += [(cx_ + gc * math.cos(math.radians(a0_ + 7.5 * q)), gr + gc + gc * math.sin(math.radians(a0_ + 7.5 * q))) for q in range(13)]
+glass = prism("Display glass", edge, -0.02, 0.3, M["glass"], C_MAC)
+strip = rbox("Display lower strip", gr, D / 2, -0.015, W - gr, D - 1.0, 0.3, M["strip"], C_MAC, r=gc, seg=12)     # matte black down to the hinge, on every colour of Mac
 r_, corner = DS["r_top"], []
 for cx_, a0_ in ((dw - r_, 0), (r_, 90)):             # the picture's outline: round top corners, square bottom ones
     corner += [(cx_ + r_ * math.cos(math.radians(a0_ + 9 * q)), dh - r_ + r_ * math.sin(math.radians(a0_ + 9 * q))) for q in range(11)]
@@ -965,7 +972,7 @@ apply_tf(cam)
 notch.data.transform(mathutils.Matrix.Translation((dw / 2 * MM, 0, 0)))
 barrel = cyl("Display hinge cover", 0, 0, 0, 2.6, W - 58, M["hinge"], C_MAC, axis="X", verts=40)
 apply_tf(barrel)
-for o in (lid, glass):
+for o in (lid, glass, strip):
     o.location = (0, -D * MM, 0)
     o.parent = hinge
 for o in (panel, notch, cam):
