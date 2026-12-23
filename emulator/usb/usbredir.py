@@ -19,12 +19,12 @@ OK, CANCELLED, STALLED = 0, 1, 4
 
 class Redir:
     def __init__(self, radio, path):
-        self.radio, self.path, self.s, self.up = radio, path, None, False
+        self.radio, self.path, self.s, self.up, self.turn = radio, path, None, False, 0      # turn: counts the insertions
         self.lock = threading.Lock()
 
     def insert(self):
-        self.up = True
-        threading.Thread(target=self._run, daemon=True).start()
+        self.up, self.turn = True, self.turn + 1
+        threading.Thread(target=self._run, args=(self.turn,), daemon=True).start()
 
     def pull(self):
         self.up = False
@@ -35,8 +35,8 @@ class Redir:
             except OSError:
                 pass
 
-    def _run(self):
-        while self.up:                                  # QEMU may still be starting
+    def _run(self, turn):
+        while self.up and turn == self.turn:            # QEMU may still be starting
             s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             try:
                 s.connect(self.path)

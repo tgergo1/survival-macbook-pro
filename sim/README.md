@@ -22,6 +22,7 @@ python sim/run_all.py          # about two minutes on four cores; "s04 s07" runs
 | `s08_mechanics.py` | Does it bend, break or shake? | CalculiX shells, hand formulas |
 | `s09_rfid.py` | What does the aluminium do to the RFID coils? | Eddy-current panels with ferrite tiles |
 | `s10_timeline.py` | Does the [shared timeline](../timeline/README.md) put every radio's reports at the right time and place? | A simulated week with wrong clocks, stalls and damaged lines, compared with what really happened; real decoders and tshark |
+| `s11_emulator.py` | Does the whole sled work together, hardware and software? Not part of a plain run: `python sim/run_all.py s11` | The [virtual sled](../emulator/README.md) for five minutes with faults, its log compared with what was sent |
 | `verify.py` | Can the solvers be trusted? | 13 textbook problems with known answers |
 
 `params.py` holds every number that is not part of the design, each marked D (datasheet), S (standard), T (typical for that kind of part) or A (assumption).

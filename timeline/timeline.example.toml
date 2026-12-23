@@ -3,13 +3,14 @@
 
 keep_days = 30            # older reports are deleted. Remove the line to keep everything
 
-[source.aircraft]         # HackRF. Start dump1090 on its own, with --net --net-bind-address 127.0.0.1
+[source.aircraft]         # HackRF. radios/hackrf_share.py below runs dump1090 for it
 format = "dump1090"
 tcp = "127.0.0.1:30003"
 
-[source.sensors]          # 433 and 868 MHz sensors, through any receiver rtl_433 can open
+[source.sensors]          # 433 MHz sensors on the same HackRF, in turns with the aircraft
 format = "rtl_433"
-command = ["rtl_433", "-F", "json", "-M", "time:unix:usec", "-M", "level"]
+command = ["python3", "-m", "radios.hackrf_share", "--aircraft", "40", "--sensors", "20"]
+# with a receiver of its own: ["rtl_433", "-F", "json", "-M", "time:unix:usec", "-M", "level"]
 
 [source.bearings]         # KrakenSDR: its web server, on the Linux machine that runs krakensdr_doa. Data format: Kraken App
 format = "kraken"
@@ -33,9 +34,9 @@ command = ["tshark", "-i", "/dev/cu.usbmodemXXXX-4.0", "-F", "pcap", "-w", "-"]
 format = "meshtastic"
 command = ["python3", "timeline/mesh_bridge.py", "/dev/cu.usbmodemXXXX"]
 
-# [source.aprs]           # Airspy HF+: FM audio of 144.800 MHz at 22050 Hz from your receiver program, on standard input
-# format = "aprs"
-# command = ["sh", "-c", "your-fm-receiver | multimon-ng -q -a AFSK1200 -A -t raw -"]
+[source.aprs]             # Airspy HF+ on 144.800 MHz
+format = "aprs"
+command = ["sh", "-c", "airspyhf_rx -f 144.8 -a 192000 -r stdout 2>/dev/null | python3 -m radios.fm_audio 192000 | multimon-ng -q -a AFSK1200 -A -t raw -"]
 
 # [source.remotes]        # Flipper Zero: only that a remote was used and its type, never its code
 # format = "flipper"
@@ -44,4 +45,4 @@ command = ["python3", "timeline/mesh_bridge.py", "/dev/cu.usbmodemXXXX"]
 
 # [source.tags]           # Proxmark3: tags you hold to it
 # format = "proxmark"
-# command = ["pm3", "-c", "hf search"]
+# command = ["sh", "-c", "while sleep 1; do pm3 -c 'hf search'; done"]    # again and again: a tag is only there for a moment

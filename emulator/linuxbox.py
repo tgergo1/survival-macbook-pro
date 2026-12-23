@@ -37,9 +37,10 @@ runcmd:
 """
 
 
-def qemu(*more, disk="linux.qcow2", net="", log="qemu.log"):
-    cmd = ["qemu-system-aarch64", "-M", "virt", "-cpu", "cortex-a76", "-smp", "4", "-m", "2048", "-accel", "tcg,thread=multi", "-nographic", "-monitor", "none",
-           "-bios", "/usr/share/qemu-efi-aarch64/QEMU_EFI.fd", "-drive", f"if=virtio,file={VM / disk},format=qcow2,cache=unsafe",
+def qemu(*more, disk="linux.qcow2", net="", log="qemu.log", direct=False):
+    cmd = ["qemu-system-aarch64", "-M", "virt", "-cpu", "cortex-a76", "-smp", "4", "-m", "2048", "-accel", "tcg,thread=multi", "-nographic", "-monitor", f"unix:{VM / 'monitor'},server=on,wait=off",
+           *(["-kernel", str(VM / "vmlinuz"), "-append", "root=/dev/vda1 rw console=ttyAMA0 loglevel=7"] if direct else
+             ["-bios", "/usr/share/qemu-efi-aarch64/QEMU_EFI.fd"]), "-drive", f"if=virtio,file={VM / disk},format=qcow2,cache=unsafe",
            "-netdev", f"user,id=n0{net}", "-device", "virtio-net-pci,netdev=n0,romfile=", "-serial", f"file:{VM / log}", *more]
     return subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=open(VM / "qemu.out", "w"), stderr=subprocess.STDOUT)
 
@@ -85,6 +86,11 @@ WantedBy=multi-user.target
 """
 
 
+# not needed on the sled, and slow to start on an emulated processor
+IDLE = ("apparmor unattended-upgrades grub-common grub-initrd-fallback e2scrub_reap snapd.service snapd.socket snapd.seeded snapd.apparmor ModemManager udisks2 polkit rsyslog cron multipathd "
+        "systemd-networkd-wait-online apt-daily.timer apt-daily-upgrade.timer motd-news.timer man-db.timer fstrim.timer getty@tty1 serial-getty@ttyAMA0 systemd-journal-flush networkd-dispatcher keyboard-setup console-setup")
+
+
 def install():
     """Put the repo's programs on the Linux computer, to start at every boot. Done once, on the finished disk."""
     p = qemu(net=f",hostfwd=tcp:127.0.0.1:{SSH}-:22", log="install.log")
@@ -92,7 +98,10 @@ def install():
         ready()
         tar = subprocess.run(["tar", "-C", str(HERE.parent), "-czf", "-", "emulator/linux", "scripts/heading_bridge.py"], stdout=subprocess.PIPE, check=True).stdout
         subprocess.run(["ssh", *SSH_OPTS, "-p", str(SSH), "root@127.0.0.1", "mkdir -p sled && tar -C sled -xzf -"], input=tar, check=True)
-        r = subprocess.run(["ssh", *SSH_OPTS, "-p", str(SSH), "root@127.0.0.1", "cat > /etc/systemd/system/sled.service && systemctl enable sled && systemctl mask systemd-networkd-wait-online && sync && poweroff"],
+        with open(VM / "vmlinuz", "wb") as out:              # started directly, which saves the 18 s of firmware and boot menu
+            subprocess.run(["ssh", *SSH_OPTS, "-p", str(SSH), "root@127.0.0.1", "cat /boot/vmlinuz"], stdout=out, check=True)
+        r = subprocess.run(["ssh", *SSH_OPTS, "-p", str(SSH), "root@127.0.0.1", "cat > /etc/systemd/system/sled.service && systemctl enable sled ; "
+                            f"systemctl mask {IDLE}; sync; poweroff"],
                            input=INIT.encode(), capture_output=True)
         if r.returncode not in (0, 255):
             raise SystemExit(r.stderr.decode())
@@ -117,7 +126,7 @@ def start(redir, serial):
     for i in range(5):
         more += ["-chardev", f"socket,id=r{i},path={redir}{i},server=on,wait=off", "-device", f"usb-redir,chardev=r{i},bus=x.0,port={i + 1}"]
     more += ["-chardev", f"socket,id=um,path={serial},server=on,wait=off", "-device", "usb-serial,chardev=um,bus=x.0,port=6,always-plugged=on"]
-    return qemu(*more, net=f",hostfwd=tcp:127.0.0.1:{SSH}-:22,hostfwd=tcp:127.0.0.1:{WEB}-:8081,hostfwd=tcp:127.0.0.1:{WIFI}-:3022", log="run.log")
+    return qemu(*more, net=f",hostfwd=tcp:127.0.0.1:{SSH}-:22,hostfwd=tcp:127.0.0.1:{WEB}-:8081,hostfwd=tcp:127.0.0.1:{WIFI}-:3022", log="run.log", direct=True)
 
 
 if __name__ == "__main__":

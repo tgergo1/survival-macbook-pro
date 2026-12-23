@@ -28,6 +28,9 @@ parts for the power path, and to give an engineer something concrete to correct.
 - **A pulled charger stops the Mac's supply in hardware.** The Mac converter and its port gate go off with SHED_N, like the big loads. The
   microcontroller's 5 ms tick would be too slow: the input capacitors can be empty after about 0.2 ms.
 
+- **A line from the microcontroller to the Mac.** Writing the firmware showed that there was none: programs could not ask for boards or for permission
+  to transmit. An FT230XS serial chip on the second USB controller's port 2 now does this.
+
 ## What was checked
 
 `build_schematic.py` stops on a net with one end, a repeated part number, a part on a higher voltage than its rating, or a feedback divider or
@@ -44,8 +47,8 @@ These checks find wiring slips. They do not show that the circuit works.
 4. The PD controllers' start-up resistors are marked TBD, and their settings have to be made with TI's tool.
 5. LM5177: loop compensation, current-sense placement and the under-voltage lockout need TI's design calculator and a review.
 6. MOSFETs, coils and bulk capacitors are typical values without a part number.
-7. `scripts/dock_logic.py` is Python reference logic. The microcontroller's firmware is not written. It has to withdraw MAC_CONV_REQ and
-   MACC_SRC_REQ before it clears SHED_ARM, or the Mac's supply would come back on without a charger.
+7. The [firmware](../../firmware/dock) is written and runs in the [emulator](../../emulator/README.md) on this diagram's netlist, not on a chip. The addresses of
+   the three PD controllers on their shared I2C bus, and the chips of the hub board, are assumptions: the hub board has no diagram yet.
 8. The time margin with a 20 V charger is thin: the capacitors last 0.41 ms and the design asks for 0.40 ms. Measure it on the first board.
 
 ## Rebuild

@@ -2,7 +2,7 @@
 
 It uses the same receivers through the same library (librtlsdr) and does the same steps: switch the board's noise source on,
 measure each receiver's delay and phase against the first, switch it off, then MUSIC on the five channels. It serves the same
-"Kraken App" line at the same address, and takes its heading from gpsd as krakensdr_doa does: direction of travel, above 2 m/s."""
+"Kraken App" line at the same address, calibrates again when the receivers have fallen out of step, and takes its heading from gpsd as krakensdr_doa does: direction of travel, above 2 m/s."""
 import argparse
 import ctypes as C
 import http.server
@@ -81,11 +81,11 @@ class Array:
 def music(x):
     """x: 5 channels. Angle clockwise from the front, confidence, and the spectrum over 360 degrees."""
     r = x @ x.conj().T / x.shape[1]
-    w, v = np.linalg.eigh(r)
+    _, v = np.linalg.eigh(r)
     a = np.radians(np.arange(360.0))
     s = np.exp(2j * np.pi * RADIUS * np.cos(a[None] - np.radians(72 * np.arange(5))[:, None]))
     p = 1 / np.maximum(np.sum(np.abs(v[:, :4].conj().T @ s) ** 2, 0), 1e-9)
-    return int(np.argmax(p)), float(p.max() / p.mean()), p / p.max(), 10 * np.log10(w[-1] / max(w[:-1].mean(), 1e-12))
+    return int(np.argmax(p)), float(p.max() / p.mean()), p / p.max()
 
 
 class Heading(threading.Thread):
@@ -154,7 +154,11 @@ def main():
         rest = np.median(np.abs(np.fft.fft(x[0] * win) / N) ** 2) * keep.sum()
         db = 10 * np.log10(np.sum(np.abs(s[0]) ** 2) / rest)
         if db > 10:                                        # squelch
-            deg, conf, spec, _ = music(s)
+            deg, conf, spec = music(s)
+            if conf < 5:                                   # one receiver lost samples, so the five no longer fit together
+                print("out of step, calibrating again", flush=True)
+                arr.at = -1e9
+                continue
             ms = int((t + N / RATE / 2) * 1000)
             PAGE["text"] = (f"{ms}, {deg}, {conf:.2f}, {db - 90:.1f}, {int(hz)}, UCA, {int(N / RATE * 1000)}, sled, {gps.lat}, {gps.lon}, {gps.heading}, {gps.heading}, GPS, R, R, R, R, "
                             + ", ".join(f"{q:.2f}" for q in spec) + "\n").encode()

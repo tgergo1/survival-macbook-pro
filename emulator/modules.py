@@ -62,15 +62,35 @@ class Module(Port):
 
 
 class Modem(Module):
-    """Quectel EG25-G: GNSS and serving cell, in the words of its AT command manual."""
+    """Quectel EG25-G: GNSS and serving cell, in the words of its AT command manual. It has two ports for commands, the serial
+    one behind the sled's FT230X for the timeline and one over its own USB for radios/dock.py. `second` is that other port."""
+
+    def __init__(self, link, world, second=None):
+        super().__init__(link, world)
+        self.second, self.on_air = Port(second) if second else None, []
 
     def fresh(self):
         self.gps = self.lte = False
-        self.t0, self.echo, self.sent = None, True, []
+        self.radio, self.joined = True, None        # the real one also starts with its transmitter on
+        self.echo, self.sent = True, []
 
-    def step(self, t, may_transmit):
-        self.t0 = t if self.t0 is None else self.t0
-        self.may = may_transmit
+    def plug(self, on):
+        super().plug(on)
+        if self.second:
+            self.second.plug(on)
+
+    @property
+    def transmits(self):
+        return self.fd is not None and self.radio
+
+    def step(self, t):
+        if self.radio and self.joined is None:
+            self.joined = t + 4                     # s to find a cell
+        if self.second:
+            self.other = getattr(self, "other", b"") + self.second.read()
+            while b"\r" in self.other:
+                c, self.other = self.other.split(b"\r", 1)
+                self.second.write(("\r\n" + self.answer(c.strip().decode("ascii", "replace"), t) + "\r\n").encode())
         self.rx += self.read()
         while b"\r" in self.rx:
             c, self.rx = self.rx.split(b"\r", 1)
@@ -90,6 +110,12 @@ class Modem(Module):
         if u == 'AT+QCFG="NWSCANMODE",3,1':
             self.lte = True
             return "OK"
+        if u in ("AT+CFUN=1", "AT+CFUN=4"):
+            was, self.radio = self.radio, u.endswith("1")
+            if was != self.radio:
+                self.joined = None
+                self.on_air.append((t, self.radio))
+            return "OK"
         if u == "AT+QGPS=1":
             if self.gps:
                 return "+CME ERROR: 504"
@@ -106,7 +132,7 @@ class Modem(Module):
             g = time.gmtime(q)
             return (f"+QGPSLOC: {time.strftime('%H%M%S', g)}.00,{la:.5f},{lo:.5f},0.9,146.0,3,{h:.1f},{v * 3.6:.1f},{v * 1.944:.1f},{time.strftime('%d%m%y', g)},09\r\n\r\nOK")
         if u == 'AT+QENG="SERVINGCELL"':
-            if not self.may:                        # power is there, but the lock keeps it in flight mode or it has not joined
+            if not self.radio or t < (self.joined or 1e18):
                 return '+QENG: "servingcell","SEARCH"\r\n\r\nOK'
             x, y = self.w.sled(t)[:2]
             cell, cx, cy = min(self.w.cells.values(), key=lambda q: (q[1] - x) ** 2 + (q[2] - y) ** 2)
@@ -168,6 +194,11 @@ class Um982:
         if self.last % 5 == 0:
             out += nmea(f"GNRMC,{hms},A,{dm(la, 2)},N,{dm(lo, 3)},E,{v * 1.944:.2f},{h:.1f},{dmy},,,A") + nmea(f"GNGGA,{hms},{dm(la, 2)},N,{dm(lo, 3)},E,1,20,0.7,146.0,M,40.0,M,,")
         try:
+            try:
+                while self.s.recv(4096):            # Linux echoes what it hears until a program opens the port. Unread, that would stop QEMU
+                    pass
+            except BlockingIOError:
+                pass
             self.s.send(out.encode())
         except BlockingIOError:
             pass
@@ -241,8 +272,8 @@ def beacon(mac, ssid, chan):
 class Air24:
     """Wi-Fi beacons and Bluetooth advertisements: what is near enough is heard."""
 
-    def __init__(self, world, wifi_port):
-        self.w, self.port, self.s, self.last, self.said = world, wifi_port, None, 0.0, {}
+    def __init__(self, world):
+        self.w, self.last, self.said = world, 0.0, {}
 
     def near(self, v, t):
         x, y = self.w.sled(t)[:2]
@@ -289,8 +320,21 @@ class Relay:
                 except OSError:
                     return
                 try:
-                    s = socket.create_connection(("127.0.0.1", self.port), 5)
+                    s, q = None, b""
+                    while not q:                    # QEMU accepts at once, also while Linux is still starting; then nothing comes
+                        if s:
+                            s.close()
+                            time.sleep(1)
+                        elif select.select([c], [], [], 1)[0]:
+                            raise OSError("the timeline has gone")
+                        try:
+                            s = socket.create_connection(("127.0.0.1", self.port), 5)
+                            s.settimeout(20)
+                            q = s.recv(65536)
+                        except OSError:
+                            pass
                     s.settimeout(None)
+                    c.sendall(q)
                     self.s = s
                     while q := s.recv(65536):
                         c.sendall(q)
@@ -317,8 +361,8 @@ def bluetooth(state_path):
 
     from .world import Shared, World
     st = Shared(state_path)
-    w, out, air = World(st.read()["start"], st.last.get("seed", 7)), sys.stdout.buffer, None
-    air = Air24(w, None)
+    w, out = World(st.read()["start"], st.last.get("seed", 7)), sys.stdout.buffer
+    air = Air24(w)
     out.write(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 272))
     n = 0
     while st.read().get("usb", {}).get("BLE sniffer"):
@@ -333,13 +377,24 @@ def bluetooth(state_path):
 
 
 def proxmark(state_path):
-    """Stands in for `pm3 -c "hf search"`: a tag is held to the coil for 5 s of every 40."""
+    """Stands in for `while sleep 1; do pm3 -c "hf search"; done`: a tag is held to the coil for 5 s of every 40."""
     from .world import Shared
     st = Shared(state_path)
-    time.sleep(1.5)
-    if not st.read().get("usb", {}).get("Proxmark3"):
-        raise SystemExit("[!!] no Proxmark3 found")
-    if (time.time() - st.last["start"]) % 40 < 5:
-        print("[+]  UID: 04 A1 B2 C3 D4 E5 F6 \n[+] ATQA: 00 44\n[+]  SAK: 00 [2]", flush=True)
-    else:
-        print("[!] No known/supported 13.56 MHz tags found", flush=True)
+    while True:
+        time.sleep(2.5)
+        if not st.read().get("usb", {}).get("Proxmark3"):
+            print("[!!] no Proxmark3 found", flush=True)
+        elif (time.time() - st.last["start"]) % 40 < 5:
+            print("[+]  UID: 04 A1 B2 C3 D4 E5 F6 \n[+] ATQA: 00 44\n[+]  SAK: 00 [2]", flush=True)
+        else:
+            print("[!] No known/supported 13.56 MHz tags found", flush=True)
+
+
+def pipe(path):
+    """The timeline's Wi-Fi command on the host: the Linux computer's tcpdump, through the relay."""
+    import sys
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(path)
+    while q := s.recv(65536):
+        sys.stdout.buffer.write(q)
+        sys.stdout.buffer.flush()

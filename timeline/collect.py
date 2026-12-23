@@ -6,6 +6,7 @@ import hashlib
 import os
 import queue
 import select
+import signal
 import socket
 import subprocess
 import sys
@@ -20,6 +21,7 @@ from .clock import SETTLE, WINDOW, boot_id, mono
 
 FLUSH = 5.0                     # s between writes
 PAUSE = 2.0, 60.0               # s before a program is started again: first, longest
+RETRY = 5.0                     # s, longest before a port or an address is tried again: that costs nothing, and the other side may just have started
 STDERR = subprocess.DEVNULL
 WAYS = ("command", "tcp", "url", "serial")
 
@@ -37,6 +39,14 @@ def load(path):
     if not c.get("source"):
         raise SystemExit(f"{path}: no sources")
     return c
+
+
+def end(proc, how):
+    """Stop a program and everything it started: a shell line leaves the programs of its pipe behind otherwise."""
+    try:
+        os.killpg(proc.pid, how)
+    except (ProcessLookupError, PermissionError):
+        pass
 
 
 class Source(threading.Thread):
@@ -60,12 +70,11 @@ class Source(threading.Thread):
                 self.state = f"{type(e).__name__}: {e}"
             finally:
                 if self.proc:
-                    if self.proc.poll() is None:
-                        self.proc.kill()
+                    end(self.proc, signal.SIGKILL)
                     self.proc.wait()
                     self.proc.stdout.close()
                     self.proc = None
-            pause = PAUSE[0] if mono() - t > 60 else min(pause * 2, PAUSE[1])
+            pause = PAUSE[0] if mono() - t > 60 else min(pause * 2, PAUSE[1] if "command" in self.conf else RETRY)
             self.halt.wait(pause)
 
     def put(self, item):
@@ -86,7 +95,7 @@ class Source(threading.Thread):
 
     def command(self):
         # an argument list, never a shell line
-        self.proc = subprocess.Popen(self.conf["command"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=STDERR)
+        self.proc = subprocess.Popen(self.conf["command"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=STDERR, start_new_session=True)
         fd = self.proc.stdout.fileno()
         if self.parser == "pcap":
             for frame in A.pcap(lambda n: os.read(fd, n)):
@@ -215,8 +224,8 @@ def run(store, conf, stop=None, status=None):
         stop.set()
         for s in srcs:
             p = s.proc
-            if p and p.poll() is None:
-                p.terminate()
+            if p:
+                end(p, signal.SIGTERM)
         for s in srcs:
             s.join(2)
         ses.beat(mono(), time.time(), last=True)

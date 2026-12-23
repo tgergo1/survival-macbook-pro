@@ -198,7 +198,7 @@ class World:
         for key, (i, c, x, y, tc, h) in self.sensors.items():
             t = r.uniform(1, 8)
             while t < LENGTH:
-                out.append(Burst(t, "sensor", key, 433.92, sum(nexus(i, c, tc, h)) / 1e6, 5.0 - 25, (x, y, 5.0), nexus(i, c, tc + .1 * round(np.sin(t / 200) * 5), h)))      # 25 dB: walls and small antennas
+                out.append(Burst(t, "sensor", key, 433.92, sum(nexus(i, c, tc, h)) / 1e6, 5.0 - 12, (x, y, 5.0), nexus(i, c, tc + .1 * round(np.sin(t / 200) * 5), h)))      # 12 dB: walls and small antennas
                 t += r.uniform(9, 13)
         for call, (i, x, y) in self.stations.items():
             la, lo = globe(x, y)

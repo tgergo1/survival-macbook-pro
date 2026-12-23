@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Virtual sled</title>
+<style>
+:root{--bg:#f4f5f3;--card:#fff;--ink:#1d2421;--soft:#66716b;--line:#dde1dd;--on:#147a55;--onbg:#e2f3ea;--warn:#b4460f;--warnbg:#fdeee3;--accent:#23558f}
+@media(prefers-color-scheme:dark){:root{--bg:#131715;--card:#1c211e;--ink:#e8ece9;--soft:#98a39d;--line:#303733;--on:#5fd3a0;--onbg:#16382a;--warn:#f0935c;--warnbg:#40210f;--accent:#8db8ea}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:22px 18px;display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}h1{font-size:23px;margin:0}header a{color:var(--accent)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}h2{font-size:14px;margin:0 0 10px;color:var(--soft);font-weight:600}
+.w5{grid-column:span 5}.w7{grid-column:span 7}.w12{grid-column:1/-1}@media(max-width:820px){.w5,.w7{grid-column:1/-1}}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:7px;padding:6px 11px;cursor:pointer;margin:0 6px 6px 0}button:hover{border-color:var(--soft)}button:focus-visible{outline:2px solid var(--accent)}
+button.is{background:var(--onbg);border-color:var(--on);color:var(--on)}button.bad{background:var(--warnbg);border-color:var(--warn);color:var(--warn)}
+.big{font-size:27px;font-variant-numeric:tabular-nums}.soft{color:var(--soft)}.row{display:flex;gap:22px;flex-wrap:wrap}.row>div{min-width:96px}
+.boards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.b{border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--soft)}.b small{display:block}
+.b.on{background:var(--onbg);border-color:var(--on);color:var(--ink)}.b.on small{color:var(--on)}
+.bar{height:9px;background:var(--line);border-radius:5px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--accent)}
+table{border-collapse:collapse;width:100%}td{padding:3px 10px 3px 0;border-top:1px solid var(--line);vertical-align:top}td:first-child{color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums;width:74px}
+#gone{display:none;grid-column:1/-1;color:var(--warn)}
+</style>
+<main>
+<header><h1>Virtual sled</h1><span class="soft" id="t"></span><a href="http://127.0.0.1:8433" target="_blank">map and timeline</a></header>
+<p id="gone">The emulator does not answer.</p>
+<section class="w5"><h2>Charger</h2><div id="chargers"></div><div class="row" id="power"></div><div class="bar"><i id="load"></i></div><div class="soft" id="loadt"></div></section>
+<section class="w7"><h2>Boards that have power</h2><div class="boards" id="boards"></div></section>
+<section class="w5"><h2>Switches and faults</h2><div id="faults"></div><h2 style="margin-top:12px">Cooling</h2><div class="row" id="heat"></div></section>
+<section class="w7"><h2>What the hardware did</h2><table id="notes"></table></section>
+<section class="w12"><h2>What the timeline logged</h2><div class="row" id="kinds"></div><table id="rows" style="margin-top:8px"></table></section>
+</main>
+<script>
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const say=(what,value)=>fetch('/do',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({what,value})}).then(tick);
+const btn=(text,cls,f)=>{const b=el('button',text,cls);b.onclick=f;return b};
+const pair=(big,small)=>{const d=el('div');d.append(el('div',big,'big'),el('div',small,'soft'));return d};
+const put=(id,l)=>$(id).replaceChildren(...l);
+let was='';
+function table(id,l){put(id,l.map(r=>{const t=el('tr');r.forEach(c=>t.append(el('td',c)));return t}))}
+async function tick(){
+ let s;try{s=await(await fetch('/status')).json();$('gone').style.display='none'}catch{$('gone').style.display='block';return}
+ $('t').textContent=`${s.t.toFixed(0)} s, driving ${s.heading}° at ${s.speed} m/s`;
+ const key=JSON.stringify([s.charger,s.silent,s.mac,s.broken,s.covered,s.extra_heat]);
+ if(key!==was){was=key;
+  put('chargers',[0,27,65,100,140,240].map(w=>btn(w?w+' W':'none',w===s.charger?'is':'',()=>say('charger',w))));
+  put('faults',[btn('Radio silence',s.silent?'bad':'',()=>say('silence',!s.silent)),btn('Mac taken off',s.mac?'':'bad',()=>say('mac',!s.mac)),
+   ...s.broken.map((b,i)=>btn('Blower '+(i+1)+' stuck',b?'bad':'',()=>say('fan',i))),btn('Extra 40 W of heat',s.extra_heat?'bad':'',()=>say('heat',s.extra_heat?0:40)),
+   btn('Heading unit covered',s.covered?'bad':'',()=>say('heading',s.covered)),btn('Hang the firmware','',()=>say('hang'))])}
+ put('power',[pair(s.volts.VSYS+' V','supply'),pair(s.volts['+5V2']+' V','boards'),pair(s.mac_w+' W','to the Mac')]);
+ $('load').style.width=Math.min(100,s.limit?s.draw/s.limit*100:0)+'%';$('loadt').textContent=`${s.draw} of ${s.limit} W from ${s.charger?'the charger':'the Mac'}`;
+ put('boards',s.boards.map(b=>{const d=el('div',b.name,'b'+(b.on?' on':''));let x=b.on?'on':'off';
+  if(b.name==='Linux computer'&&b.on)x=s.linux==null?'on, not emulated':'on for '+s.linux+' s';if(b.name==='KrakenSDR'&&b.on)x='on, to the '+(s.kraken_to==='linux'?'Linux computer':'Mac');
+  if(b.name==='LTE and GNSS modem'&&b.on)x=s.modem_transmits?'on, transmitting':'on, flight mode';if(b.name==='HackRF front end'&&b.on)x=s.amplifier?'on, amplifier on':'on, amplifier off';
+  d.append(el('small',x));return d}));
+ put('heat',[pair(s.plate+' °C','plate'),...s.fans.map((f,i)=>pair(Math.round(f*100)+' %','blower '+(i+1)))]);
+ table('notes',s.notes.slice().reverse().map(([t,x])=>[t.toFixed(1)+' s',x]));
+ const l=await(await fetch('/log')).json();
+ put('kinds',Object.entries(l.kinds).map(([k,[a,n]])=>pair(a,`${k}, ${n} reports`)));
+ table('rows',l.rows.map(([t,k,n,b,c])=>[t.toFixed(1)+' s',k,n+(b!=null?`, bearing ${b.toFixed(0)}°`:''),c+(c===1?' report':' reports')]));
+}
+tick();setInterval(tick,1000);
+</script></html>
