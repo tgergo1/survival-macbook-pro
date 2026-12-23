@@ -71,7 +71,7 @@ Thickest cable, thickest board, highest chip and lowest plate at the same time.
 
 ## Gaps between rigid parts
 
-`check_model.py` measures every gap in the finished model. Two parts need at least the sum of these, unless the pair is in the second table.
+`check_model.py` measures every gap in the finished model. Two parts need at least the sum of these, unless the pair is in the second table. There the largest gap is checked too: a loose fit is a fault as well.
 
 | Kind of part | How far a face can be off |
 |---|---|
@@ -92,19 +92,22 @@ Thickest cable, thickest board, highest chip and lowest plate at the same time.
 | Antenna blade | Hinge pin | 0 to 0.05 | reamed bore on a ground pin |
 | Antenna blade radome | Antenna blade element board | 0 to 0.1 | bonded |
 | Antenna blade hinge base | Antenna blade radome | 0.08 to 0.2 | running gap of the hinge, set by a shim |
-| USB-C receptacle | Bridge plug | 0.02 to 0.1 | USB-C standard: plug in socket |
+| USB-C receptacle | Bridge plug (140 W to | 0.02 to 0.1 | USB-C standard: plug in socket |
+| USB-C receptacle | Bridge plug (Thunderbolt to | 0.02 to 0.1 | USB-C standard: plug in socket |
 | Bridge | Bridge plug | 0 to 0.1 | flange rests on its lip; beside it the plug floats 1.0 (check 14) |
 | Bridge | Screw | 0 to 0.3 | screw head in its counterbore |
+| Stud screw | Screw M2x12 (stud bolt | 0 to 0.1 | bolt in its thread |
 | Side walls | Screw | 0 to 0.3 | screw in its hole |
-| Bridge plug | MacBook base | 0.1 to 0.5 | USB-C standard: plug in socket |
-| Side walls | Radio silence | 0.03 to 0.2 | switch and light pipe stand against the wall's inner face; their slots are wider |
-| Side walls | Fin stack | 0.05 to 0.2 | fins are trimmed to the wall |
+| MacBook base | Bridge plug (Thunderbolt 4 | 0.1 to 0.5 | USB-C standard: plug in socket |
+| Side walls | Radio silence switch | 0.03 to 0.2 | stands against the wall's inner face; its slot is wider |
+| Side walls | Radio silence light pipe | 0.03 to 0.2 | stands against the wall's inner face; its hole is wider |
+| Side walls | Fin stack (rear) | 0.05 to 0.2 | fins are trimmed to the wall |
 | Side walls | Front duct | 0.05 to 0.2 | sheet duct is bonded in after the wall is measured |
 | Front duct | Front blower housing | 0.05 to 0.3 | foam tape closes this gap |
 | Latch block | Latch pawl | 0.08 to 0.15 | sliding fit, filed on assembly |
-| Latch pawl | MacBook base | 0.1 to 0.35 | the Mac's depth may differ by 0.2 either way; the studs hold it |
-| Latch pawl | Side walls | 0.1 to 0.35 | the pawl slides past the wall |
-| Latch pawl | Top plate | 0.1 to 0.35 | the pawl slides past the plate |
+| MacBook base | Latch pawl | 0.1 to 0.35 | the Mac's depth may differ by 0.2 either way; the studs hold it |
+| Side walls | Latch pawl | 0.1 to 0.35 | the pawl slides past the wall |
+| Top plate | Latch pawl | 0.1 to 0.35 | the pawl slides past the plate |
 | Pocket wall (HackRF) | HackRF Pro PCB | 0 to 0.2 | the board lies on its bosses; its file has no solder mask, so it is drawn 0.1 thin |
 | HackRF shield fence | HackRF Pro PCB | 0 to 0.2 | conductive paste closes this gap |
 | Base plate | Heat pipe | 0.1 to 0.3 | filled with solder or silver epoxy |

@@ -147,20 +147,22 @@ FITS = [
     ("Antenna blade", "Hinge pin", 0.0, 0.05, "reamed bore on a ground pin"),
     ("Antenna blade radome", "Antenna blade element board", 0.0, 0.1, "bonded"),
     ("Antenna blade hinge base", "Antenna blade radome", 0.08, 0.2, "running gap of the hinge, set by a shim"),
-    ("USB-C receptacle", "Bridge plug", 0.02, 0.1, "USB-C standard: plug in socket"),
+    ("USB-C receptacle", "Bridge plug (140 W to", 0.02, 0.1, "USB-C standard: plug in socket"),
+    ("USB-C receptacle", "Bridge plug (Thunderbolt to", 0.02, 0.1, "USB-C standard: plug in socket"),
     ("Bridge (", "Bridge plug", 0.0, 0.1, "flange rests on its lip; beside it the plug floats 1.0 (check 14)"),
     ("Bridge (", "Screw", 0.0, 0.3, "screw head in its counterbore"),
     ("Stud screw", "Screw M2x12 (stud bolt", 0.0, 0.1, "bolt in its thread"),
     ("Side walls", "Screw", 0.0, 0.3, "screw in its hole"),
-    ("Bridge plug", "MacBook base", 0.1, 0.5, "USB-C standard: plug in socket"),
-    ("Side walls", "Radio silence", 0.03, 0.2, "switch and light pipe stand against the wall's inner face; their slots are wider"),
-    ("Side walls", "Fin stack", 0.05, 0.2, "fins are trimmed to the wall"),
+    ("MacBook base", "Bridge plug (Thunderbolt 4", 0.1, 0.5, "USB-C standard: plug in socket"),
+    ("Side walls", "Radio silence switch", 0.03, 0.2, "stands against the wall's inner face; its slot is wider"),
+    ("Side walls", "Radio silence light pipe", 0.03, 0.2, "stands against the wall's inner face; its hole is wider"),
+    ("Side walls", "Fin stack (rear)", 0.05, 0.2, "fins are trimmed to the wall"),
     ("Side walls", "Front duct", 0.05, 0.2, "sheet duct is bonded in after the wall is measured"),
     ("Front duct", "Front blower housing", 0.05, 0.3, "foam tape closes this gap"),
     ("Latch block", "Latch pawl", 0.08, 0.15, "sliding fit, filed on assembly"),
-    ("Latch pawl", "MacBook base", 0.1, 0.35, "the Mac's depth may differ by 0.2 either way; the studs hold it"),
-    ("Latch pawl", "Side walls", 0.1, 0.35, "the pawl slides past the wall"),
-    ("Latch pawl", "Top plate", 0.1, 0.35, "the pawl slides past the plate"),
+    ("MacBook base", "Latch pawl", 0.1, 0.35, "the Mac's depth may differ by 0.2 either way; the studs hold it"),
+    ("Side walls", "Latch pawl", 0.1, 0.35, "the pawl slides past the wall"),
+    ("Top plate", "Latch pawl", 0.1, 0.35, "the pawl slides past the plate"),
     ("Pocket wall (HackRF)", "HackRF Pro PCB", 0.0, 0.2, "the board lies on its bosses; its file has no solder mask, so it is drawn 0.1 thin"),
     ("HackRF shield fence", "HackRF Pro PCB", 0.0, 0.2, "conductive paste closes this gap"),
     ("Base plate", "Heat pipe", 0.1, 0.3, "filled with solder or silver epoxy"),
@@ -172,6 +174,8 @@ FITS = [
     ("Side walls", "Bridge (", 0.15, 0.5, "the same"),
     ("Top plate", "Bridge (", 0.15, 0.5, "the same"),
 ]
+# in these rows the parts may be close, but not every part of the second kind has to meet the first
+NEED_NOT_MEET = {("Side walls", "Screw"), ("Bridge (", "Screw"), ("Side walls", "Pocket wall"), ("Pocket wall", "Pedestal")}
 # parts of one sub-assembly may touch: they are soldered or screwed together on the bench
 TOGETHER = ("Front blower", "Rear blower", "Right blower", "Linux", "Radio silence", "Heading jack", "RFID coil board", "Ferrite")
 
@@ -180,11 +184,16 @@ def kind(name):
     return next((k, t) for k, t, starts in KINDS if name.startswith(starts))
 
 
+def fit_row(a, b):
+    """Row of FITS for this pair of parts, or None."""
+    return next((r for r in FITS if (a.startswith(r[0]) and b.startswith(r[1])) or (a.startswith(r[1]) and b.startswith(r[0]))), None)
+
+
 def gap_rule(a, b, soldered=False):
     """(smallest gap, largest gap or None, reason) two parts need, or None if touching is what they should do and nothing else matters."""
-    for p, q, lo, hi, why in FITS:
-        if (a.startswith(p) and b.startswith(q)) or (a.startswith(q) and b.startswith(p)):
-            return lo, hi, why
+    row = fit_row(a, b)
+    if row:
+        return row[2:]
     (ka, ta), (kb, tb) = kind(a), kind(b)
     if ta is None or tb is None or soldered or any(a.startswith(t) and b.startswith(t) for t in TOGETHER) or {a.split(" (")[0], b.split(" (")[0]} <= {"RFID coil board", "Ferrite", "RF window"}:
         return None
@@ -207,7 +216,7 @@ def write():
     out += [f"| {' | '.join(r)} |" for r in SIZES]
     out += ["", "## Heights at the worst case", "", "Thickest cable, thickest board, highest chip and lowest plate at the same time.", "", "| What | Needs | Room | Left |", "|---|---|---|---|"]
     out += [f"| {w} | {n:.2f} | {r:.2f} | {r - n:.2f} |" for w, n, r in stacks()]
-    out += ["", "## Gaps between rigid parts", "", "`check_model.py` measures every gap in the finished model. Two parts need at least the sum of these, unless the pair is in the second table.", "",
+    out += ["", "## Gaps between rigid parts", "", "`check_model.py` measures every gap in the finished model. Two parts need at least the sum of these, unless the pair is in the second table. There the largest gap is checked too: a loose fit is a fault as well.", "",
             "| Kind of part | How far a face can be off |", "|---|---|"]
     out += [f"| {k} | {t:.2f} |" for k, t, _ in KINDS if t is not None]
     out += ["", "| Close on purpose | and | Gap | Why it holds |", "|---|---|---|---|"]

@@ -49,6 +49,18 @@ def shrink(prefix, factor):
     return f
 
 
+def slim(prefix, by):
+    """Take `by` mm off a part in x and in y, about its own middle."""
+    def f():
+        for o in objs(prefix):
+            for i in (0, 1):
+                c = [v.co[i] for v in o.data.vertices]
+                mid, size = (min(c) + max(c)) / 2, max(c) - min(c)
+                for v in o.data.vertices:
+                    v.co[i] = mid + (v.co[i] - mid) * (1 - by * MM / size)
+    return f
+
+
 def delete(prefix):
     def f():
         for o in objs(prefix):
@@ -159,6 +171,8 @@ FAULTS = [   # name, what to break, text the check must print
     ("coil wires stop short", move("Lead (Flipper Zero coil)", dx=1.0), "from the coil"),
     ("coax plugged in beside its connector", move("Pigtail (LTE)", dx=0.6), "does not start on the connector LTE"),
     ("blower 0.4 mm too close to its neighbour", move("Rear blower housing", dy=-0.4), "Rear blower housing (Delta ND35B00) and HackRF Pro PCB"),
+    ("latch pawls rattle in their blocks", slim("Latch pawl", 0.3), "from Latch block, at most 0.15 mm"),
+    ("exhaust deflector not against the wall", move("Exhaust deflector", dy=0.3), "from Side walls, at most 0.10 mm"),
     ("two cable connectors side by side", move("FFC connector A (Hub -> Proxmark3)", dx=-0.5), "FFC connector A (Hub -> Proxmark3), they need"),
     ("board against the plenum", move("KrakenSDR (bare board", dy=0.3), "between Plenum duct and KrakenSDR"),
     ("screw driven into a duct", move("Screw M2x4 (top plate #5)", dx=-5.35), "FAIL"),

@@ -832,7 +832,7 @@ def on_it(a, b):
     return all(b.lo[i] <= (a.lo[i] + a.hi[i]) / 2 <= b.hi[i] for i in (0, 1))
 
 
-n22, tight = 0, []
+n22, tight, mates = 0, [], {}
 for a, b in itertools.combinations(rigid, 2):
     if any(a.lo[i] - REACH * MM > b.hi[i] or b.lo[i] - REACH * MM > a.hi[i] for i in range(3)) or (a in mac and b in mac):
         continue
@@ -844,13 +844,30 @@ for a, b in itertools.combinations(rigid, 2):
     lo_, hi_, why = rule
     g = gap(a, b, min(REACH, (hi_ or lo_) + 0.05))
     n22 += 1
+    if hi_:
+        row = fits.fit_row(a.name, b.name)
+        for x in (a, b):
+            mates[x.name, row] = min(g, mates.get((x.name, row), 9.0))
     if g < 0.015 and lo_ > 0 and (hi_ or not fits.may_touch(a.name, b.name)):
         fail(f"fit: {a.name} touches {b.name}, they need {lo_:.2f} mm ({why})")
     elif 0.015 <= g < lo_ - 0.005:
         fail(f"fit: {g:.2f} mm between {a.name} and {b.name}, they need {lo_:.2f} mm ({why})")
     elif g >= 0.015 and not hi_:
         tight.append((g - lo_, g, a.name, b.name))
-print(f"22. fits: {len(fits.stacks())} height stacks, {n22} close pairs of rigid parts" + (f"; least to spare: {min(tight)[1]:.2f} mm between {min(tight)[2]} and {min(tight)[3]}" if tight else ""))
+n_mates = 0
+for row in fits.FITS:      # too loose is a fault as well: every such part has its counterpart within reach
+    p_, q_, _, hi_, why = row
+    if (p_, q_) in fits.NEED_NOT_MEET:
+        continue
+    found = [x.name for x in rigid if x.name.startswith(q_)]
+    if not found:
+        fail(f"fit: no part called {q_!r} for the fit with {p_!r}")
+    for name in found:
+        n_mates += 1
+        g = mates.get((name, row), 9.0)
+        if g > hi_ + 0.005:
+            fail(f"fit: {name} is {'more than ' if g > hi_ + 0.045 else ''}{min(g, hi_ + 0.05):.2f} mm from {p_.rstrip(' (')}, at most {hi_:.2f} mm ({why})")
+print(f"22. fits: {len(fits.stacks())} height stacks, {n22} close pairs of rigid parts, {n_mates} fits not too loose" + (f"; least to spare: {min(tight)[1]:.2f} mm between {min(tight)[2]} and {min(tight)[3]}" if tight else ""))
 
 # 18: parts that are only there for looks (detail.py) touch nothing they are not soldered to
 looks_ = [ob for ob in bpy.data.objects if ob.get("cosmetic") and ob.type == "MESH"]
