@@ -163,12 +163,12 @@ def main():
     c = C.COVER
     span, long_ = c["v"][1] - c["v"][0], c["x"][1] - c["x"][0]
     arm = c["t"] - c["skin"]                                      # between the middles of the two skins
-    D = P["E_gf"] * c["skin"] / 2 * arm ** 2 / 2 / (1 - .15 ** 2)  # the inner skin counts half: the whip troughs cut it
+    D = P["E_gf"] * c["skin"] / 2 * arm ** 2 / 2 / (1 - .15 ** 2)  # the inner skin counts half: the whip slots cut it
     push = 100.0
     bend = .0152 * push * span ** 2 / D                           # simply supported, sides 1 : 1.46
     shear = push / (2 * math.pi * P["G_foam"] * arm) * math.log(span / 2 / 15)      # hand of 30 mm across
     r.add("OK" if bend + shear < c["lid_gap"] else "RISK", "closed cover pressed in the middle with 100 N", f"sinks {bend + shear:.2f} mm", f"{c['lid_gap']} mm to the lid",
-          f"touches the lid at about {push * c['lid_gap'] / (bend + shear):.0f} N; {long_:.0f} x {span:.0f} mm plate on pads, troughs counted as half the inner skin")
+          f"touches the lid at about {push * c['lid_gap'] / (bend + shear):.0f} N; {long_:.0f} x {span:.0f} mm plate on pads, slots counted as half the inner skin")
     # the whole machine picked up by the open cover: half the weight at each hinge, 2 g
     kg = sled + C.MAC["mass_kg"]
     f = kg * G * 2 / 2
@@ -182,11 +182,10 @@ def main():
     side = f * ((c["lug_x"][1][0] + c["lug_x"][1][1]) / 2 - (x1 + x2) / 2) / (x2 - x1) + f / 2
     both = math.hypot(pull, side / .6)
     r.add("OK" if both < 3.39 * 450 * .8 else "FAULT", "the same: right hinge base's M2.5 screws", f"{pull:.0f} N of pull and {side:.0f} N of shear each", f"{3.39 * 450 * .8:.0f} N combined")
-    # a whip drawn out fully and pushed at its tip: five tubes, the thickest at the bottom
-    w = C.WHIP
-    n = 5
-    tip = min(math.pi / 32 * (d ** 4 - max(d - .5, 0) ** 4) / d * P["yield_whip"] / (w["open"] * (1 - k / n)) for k, d in enumerate(np.linspace(w["d"], 1.8, n)))
-    r.add("RISK", "sideways push at the tip that bends a fully drawn whip", f"{tip:.1f} N ({1000 * tip / G:.0f} g)", "", "0.25 mm tube walls assumed; fold the whips before you move the machine")
+    # the longest whip (ANT500) drawn out fully and pushed at its tip: five tubes, the thickest at the bottom
+    w, long_, n = C.WHIP, C.PRODUCTS["ANT500"]["length"][1] - C.WHIP["elbow"], 5
+    tip = min(math.pi / 32 * (d ** 4 - max(d - .5, 0) ** 4) / d * P["yield_whip"] / (long_ * (1 - k / n)) for k, d in enumerate(np.linspace(w["d"], 1.8, n)))
+    r.add("RISK", "sideways push at the tip that bends a fully drawn ANT500", f"{tip:.1f} N ({1000 * tip / G:.0f} g)", "", "tubes from 6 mm down, 0.25 mm walls, all assumed; fold the whips before you move the machine")
 
     fig, ax = m.subplots(1, 2, figsize=(10, 3.2))
     for a, k, ti in ((ax[0], "corner", "Held by the front-left corner: sag, mm"), (ax[1], "bump", f"{P['drop_g']:.0f} g bump: base plate movement, mm")):

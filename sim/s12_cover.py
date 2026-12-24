@@ -1,4 +1,4 @@
-"""The antenna cover: does direction finding work next to a metal laptop, how well does the loop hear, how long does it run on
+"""The antenna cover: does direction finding work next to a metal laptop, how well does the YouLoop hear, how long does it run on
 the Mac's battery, what does it all weigh?
 
 The five whips, the open lid, the Mac and the sled are one wire model (NEC2). What each whip receives from every direction is the
@@ -82,17 +82,17 @@ def errors(truth, table, lid, rng, trials=6, snr=15.0):
 
 
 def loop_noise():
-    """HF loop: the field that equals its amplifier's noise, against the noise that is in the air anyway (ITU-R P.372, residential)."""
-    q = C.HF_LOOP
-    a, b = (q["x"][1] - q["x"][0]) / 1000, (q["v"][1] - q["v"][0]) / 1000
-    r, mu = q["trace"] / 4000, 4e-7 * math.pi
-    L = mu / math.pi * (a * math.log(2 * a / r) + b * math.log(2 * b / r) - a * math.asinh(a / b) - b * math.asinh(b / a) + 2 * math.hypot(a, b) - 2 * (a + b))
+    """YouLoop on the Airspy HF+ Discovery: the noise that is in the air anyway (ITU-R P.372, residential) against the receiver's own.
+    The loop is taken as one plain turn into 50 ohm, its transformer as free of loss."""
+    a, mu = P["loop_d"] / 2, 4e-7 * math.pi
+    L, area = mu * a * (math.log(8 * a / P["rg402_r"]) - 2), math.pi * a ** 2
+    own = math.sqrt(10 ** ((P["airspy_mds_dbm"] - 10 * math.log10(500)) / 10) * 1e-3 * 50)          # V per root Hz at 50 ohm
     rows = {}
     for f in (1, 3, 7, 14, 28):
-        own = P["loop_amp_pa"] * 1e-12 * 299792458 * L / (a * b)                      # V/m per root Hz: a short-circuited loop's current is E A / (c L)
-        air = 10 ** ((72.5 - 27.7 * math.log10(f) + 20 * math.log10(f) - 95.5) / 20) * 1e-6
-        rows[f] = 20 * math.log10(air / own)
-    return a * b, L, rows
+        air = 10 ** ((72.5 - 27.7 * math.log10(f) + 20 * math.log10(f) - 95.5) / 20) * 1e-6          # V/m per root Hz
+        w = 2 * math.pi * f * 1e6
+        rows[f] = 20 * math.log10(air * w * area / 299792458 * 50 / abs(50 + 1j * w * L) / own)
+    return area, L, rows
 
 
 def main():
@@ -136,8 +136,9 @@ def main():
     r.add("INFO", "KrakenSDR: cable from the whip to the board", f"{max(k5):.0f} mm, all five cut to the same length: {coax(max(k5), 434):.1f} dB lost at 434 MHz, {coax(max(k5), 1090):.1f} dB at 1090 MHz")
 
     a, L, rows = loop_noise()
-    worst = min(rows.values())
-    r.add("OK" if worst > 6 else "RISK", "HF loop: noise in the air over its amplifier's own noise", ", ".join(f"{f} MHz {v:.0f} dB" for f, v in rows.items()), "6 dB", f"{a * 1e4:.0f} cm2, {L * 1e6:.2f} uH; the Mac's and the sled's own HF noise is not known and may drown it")
+    lost = {f: 10 * math.log10(1 + 10 ** (-v / 10)) for f, v in rows.items()}          # how far the receiver's own noise lifts the floor
+    r.add("OK" if max(lost.values()) < 3 else "RISK", "YouLoop on the Airspy: weak signals lost in the receiver's own noise", ", ".join(f"{f} MHz {v:.0f} dB" for f, v in lost.items()), "3 dB",
+          f"{a * 1e4:.0f} cm2, {L * 1e6:.1f} uH, no amplifier, so no power through the coax; hang it 1 to 2 m from the Mac, whose own noise is not in this sum")
 
     # battery and weight
     plan = power_plan.plan(0)

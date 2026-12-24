@@ -67,13 +67,13 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import (  # noqa: E402
-    BASE_T, BRIDGE, COVER, COVER_BW_MARGIN, COVER_ELEMENTS, COVER_FEEDS, COVER_METAL_CLEAR, COVER_MIN_GAP, COVER_MIN_SPACING, COVER_PRINTS, COVER_WHIPS,
+    BASE_T, BRIDGE, COVER, COVER_ELEMENTS, COVER_FEEDS, COVER_MIN_GAP, COVER_MIN_SPACING, COVER_PCB, PRODUCTS, COVER_WHIPS,
     COAX_MIN_BEND, LID_LEAN, MAC, MAC_Z, WHIP,
     COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, ffc_width, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE, KRAKEN_WALL, KRAKEN_LENGTH_TOL,
     KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, POWER_W,
     D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, JAW_TOL, LANES, MAC_PORTS, POWER, USBC_PORTS, W, fan_flow, fin_conductance,
     LEADS, SMA_FERRULE_X,
-    REQUIRED, RFID, RFID_RIM_CLEAR, SCREWED, STUD_CBORE, STUD_WASHER, THERMAL, TOP_Z0, chu_bandwidth, rounded_path,
+    REQUIRED, RFID, RFID_RIM_CLEAR, SCREWED, STUD_CBORE, STUD_WASHER, THERMAL, TOP_Z0, rounded_path,
 )
 import fits  # noqa: E402
 from geom import rbox  # noqa: E402
@@ -84,7 +84,7 @@ MM = 0.001
 EPS = 0.03  # mm
 CHECKED = ["Sled chassis", "Thermal", "Boards", "RF pigtails", "Top plate", "Fasteners", "Mount", "Bridge", "USB wiring",
            "Antenna cover"]
-RF_PREFIXES = ("Pigtail", "MHF4", "SMA bulkhead", "FFC", "Cover coax", "Cover plug", "Lead")
+RF_PREFIXES = ("Pigtail", "MHF4", "SMA bulkhead", "FFC", "Cover coax", "Cover plug", "Cover socket", "Lead")
 BELOW_BASE = ("RF window", "RFID coil board", "Ferrite", "Lead (Proxmark3 coil", "Lead (Flipper Zero coil")        # hang through the base: only this much may stay free
 TABLE_CLEAR = 1.0
 
@@ -465,54 +465,69 @@ if moving:
         if p.hi.z / MM > hz_ - COVER["w"][0] - 0.2:
             fail(f"{p.name} stands proud of the cover's inner face: it would press on the lid")
     lean = math.radians(LID_LEAN[1])
-    for feed, x, v, _ in COVER_WHIPS:         # the lid as a plane that leans back about the Mac's rear edge
+    for feed, x, v, _, prod_ in COVER_WHIPS:         # the lid as a plane that leans back about the Mac's rear edge
         y, hinge_z = hy_ + v, MAC_Z + MAC["base_h"]
-        top = min(hz_ - COVER["w"][0] + WHIP["open"], hinge_z + D * math.cos(lean))
+        top = min(hz_ - COVER["w"][0] + PRODUCTS[prod_]["length"][1] - WHIP["elbow"], hinge_z + D * math.cos(lean))
         room_ = (y - D) * math.cos(lean) - (top - hinge_z) * math.sin(lean) - MAC["lid_h"]
         if room_ < 5.0:
             fail(f"the fully drawn whip {feed} comes within {room_:.0f} mm of the lid when it leans back {LID_LEAN[1]:.0f} deg")
 
-# 12: the antennas in the cover
+# 12: the antennas in the cover, each against the rules of its own maker
 el = {p.name[len("Antenna element ("):-1]: p for p in parts if p.name.startswith("Antenna element (")}
-if set(el) != set(COVER_FEEDS) | {q[0] for q in COVER_PRINTS}:
-    fail(f"the cover's elements {sorted(el)} do not match the feeds")
-missing = set(LANES) - {q[0] for q in COVER_WHIPS} - {q[0] for q in COVER_PRINTS} - {"Airspy HF+"}
-if missing or not any(p.name.startswith("HF loop") for p in parts):
+if set(el) != {q[0] for q in COVER_ELEMENTS}:
+    fail(f"the cover's stick-on antennas {sorted(el)} do not match the list")
+missing = (set(LANES) | set(COVER_FEEDS)) - {q[0] for q in COVER_WHIPS} - {q[0] for q in COVER_ELEMENTS} - {"Airspy HF+", "GNSS"}
+if missing or not any(p.name.startswith("YouLoop cable") for p in parts):
     fail(f"no antenna in the cover for {sorted(missing) or 'the Airspy HF+'}")
-metal_ = mac + collect(["MacBook Pro 16"], lambda o: o.name == "MacBook lid") + [p for p in parts if p.name.startswith("Cover whip")]
+metal_ = {"Mac": mac + collect(["MacBook Pro 16"], lambda o: o.name == "MacBook lid") + [p for p in parts if p.name.startswith(("Cover bracket", "Cover hinge base", "Hinge pin"))], "whip": [p for p in parts if p.name.startswith("Cover whip")],
+          "board": [p for p in parts if p.name.startswith(("Cover board", "Cover jack", "Cover socket", "GNSS patch", "YouLoop cable"))]}
 print("12. antennas in the cover:")
 box_gap = lambda p, q: math.sqrt(sum(max(0.0, p.lo[i] - q.hi[i], q.lo[i] - p.hi[i]) ** 2 for i in range(3))) / MM
 for e in COVER_ELEMENTS:
-    p = el.get(e[0])
+    p, product = el.get(e[0]), PRODUCTS[e[7]]
     if p is None:
         continue
-    length = max(p.hi[i] - p.lo[i] for i in range(3)) / MM + 2 * EPS
+    lo, hi = bounds(p.verts)
+    size = sorted(((hi[i] - lo[i]) / MM for i in range(3)), reverse=True)
+    if any(abs(a - b) > 0.1 for a, b in zip(size, product["size"])):
+        fail(f"antenna {e[0]} is drawn {size[0]:.1f} x {size[1]:.1f} mm, the {e[7]} is {product['size'][0]} x {product['size'][1]} mm")
     near = min(box_gap(p, q) for q in el.values() if q is not p)
     if near < COVER_MIN_GAP - 0.1:
-        fail(f"element {e[0]} is {near:.1f} mm from its neighbour (needs {COVER_MIN_GAP:.0f} mm)")
-    metal = {}
-    for m in metal_:
-        k_ = "whip" if m.name.startswith("Cover whip") else "Mac"
-        for t in range(9):
-            q = p.lo + (p.hi - p.lo) * (t / 8)
-            loc, _, _, d = m.exact.find_nearest(q)
-            metal[k_] = min(metal.get(k_, 1e9), d / MM)
-    if metal["Mac"] < COVER_METAL_CLEAR:
-        fail(f"element {e[0]} is {metal['Mac']:.1f} mm from the Mac's metal (needs {COVER_METAL_CLEAR:.0f} mm)")
-    if metal["whip"] < COVER_MIN_GAP - 0.1:
-        fail(f"element {e[0]} is {metal['whip']:.1f} mm from a folded whip (needs {COVER_MIN_GAP:.0f} mm)")
-    need = 2 * (e[6] - e[5]) / (e[6] + e[5])
-    best = chu_bandwidth(length, e[5])
-    if best < need * COVER_BW_MARGIN:
-        fail(f"element {e[0]}: {length:.0f} mm is too short for {e[5]}-{e[6]} MHz "
-             f"(best possible bandwidth {100 * best:.1f} %, needs {100 * need * COVER_BW_MARGIN:.1f} %)")
-    print(f"     {e[0]:8s} {length:5.1f} mm long, {near:5.1f} mm to the next, {metal['whip']:5.1f} mm to a whip, {metal['Mac']:5.1f} mm to the Mac, "
-          f"bandwidth limit {100 * best:4.1f} % for a {100 * need:.1f} % band")
+        fail(f"antenna {e[0]} is {near:.1f} mm from its neighbour (needs {COVER_MIN_GAP:.0f} mm)")
+    metal = {k: 1e9 for k in metal_}
+    for k_, ms in metal_.items():
+        for m in ms:
+            for t in range(9):
+                q = p.lo + (p.hi - p.lo) * (t / 8)
+                loc, _, _, d = m.exact.find_nearest(q)
+                metal[k_] = min(metal[k_], d / MM)
+        need = product["clear"]
+        if metal[k_] < need:
+            fail(f"antenna {e[0]} is {metal[k_]:.1f} mm from {'the Mac or the hinge' if k_ == 'Mac' else 'a folded whip' if k_ == 'whip' else 'the antenna board'} (needs {need:.0f} mm: {product['clear_from']})")
+    reach = (COVER_PCB["x"][0] - e[3]) + 5
+    if reach + 10 > product["cable"]:
+        fail(f"antenna {e[0]}: its {product['cable']:.0f} mm lead does not reach the board ({reach:.0f} mm away)")
+    print(f"     {e[0]:8s} {e[7]:16s} {near:5.1f} mm to the next, {metal['whip']:5.1f} mm to a whip, {metal['board']:5.1f} mm to the board, {metal['Mac']:5.1f} mm to the Mac or the hinge")
+for feed, x, v, deg, prod_ in COVER_WHIPS:                                  # each whip is as long as the one on sale and sits on its jack
+    w_ = next((p for p in parts if p.name == f"Cover whip ({feed})"), None)
+    j_ = next((p for p in parts if p.name == f"Cover jack ({feed})"), None)
+    if w_ is None or j_ is None:
+        continue                                                            # reported by the parts list
+    u = mathutils.Vector((math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0))
+    at_, jt_ = [q.dot(u) / MM for q in w_.verts], [q.dot(u) / MM for q in j_.verts]
+    long_, want = max(at_) - min(at_), PRODUCTS[prod_]["length"][0]
+    if abs(long_ - want) > 1.0:
+        fail(f"whip {feed} is drawn {long_:.0f} mm long folded, the {prod_} is {want:.0f} mm")
+    c_ = [((p.lo + p.hi) / 2) for p in (w_, j_)]
+    side = abs((c_[0] - c_[1]).dot(mathutils.Vector((-u.y, u.x, 0)))) / MM
+    grip = max(jt_) - min(at_)
+    if side > 0.6 or not 5.0 < grip < 9.6:
+        fail(f"whip {feed} does not sit on its jack ({side:.1f} mm beside it, {grip:.1f} mm of thread)")
 for (n1, n2), need in COVER_MIN_SPACING.items():
     if n1 in el and n2 in el:
         got = ((el[n1].lo + el[n1].hi) / 2 - (el[n2].lo + el[n2].hi) / 2).length / MM
         if got < need:
-            fail(f"elements {n1} and {n2} are {got:.0f} mm apart, need {need:.0f} mm")
+            fail(f"antennas {n1} and {n2} are {got:.0f} mm apart, need {need:.0f} mm")
 for p in [p for p in parts if p.name.startswith("Cover plug (")]:      # every plug of the rail meets its jack
     n = p.name[12:-1]
     jack = next((q for q in parts if q.name == f"SMA bulkhead ({n})"), None)

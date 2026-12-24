@@ -1,6 +1,6 @@
 """The wiring plan: what every cable is, what each of its contacts carries, and how long it is.
 
-    python scripts/wiring.py            writes docs/wiring_plan.md and hardware/cables.csv, hardware/pinouts.csv
+    python scripts/wiring.py            writes docs/wiring_plan.md and hardware/cables.csv, hardware/pinouts.csv, hardware/antennas.csv (the antenna shopping list)
 
 Routes, contact counts and loads come from sled_config.py; coax and lead lengths are measured by build_sled.py
 (model/cable_lengths_mm.json). check_model.py runs problems() below against the finished model.
@@ -14,7 +14,7 @@ import math
 from pathlib import Path
 
 from sled_config import (
-    COVER_FEEDS, COVER_WHIPS, BOARDS, BRIDGE, FFC, FFC_ROUTES, FPC_SIZES, FPC_TABS, HACKRF, HACKRF_HOLES, HEADING_JACK, INNER_LINKS, KRAKEN_RECT, LANES, LEADS, LINUX,
+    COVER_ELEMENTS, COVER_FEEDS, COVER_WHIPS, GNSS_PATCH, PRODUCTS, BOARDS, BRIDGE, FFC, FFC_ROUTES, FPC_SIZES, FPC_TABS, HACKRF, HACKRF_HOLES, HEADING_JACK, INNER_LINKS, KRAKEN_RECT, LANES, LEADS, LINUX,
     LORA_STACK, PCB_Z0, BASE_T, POWER, POWER_W, USB_PADS, USB_TAP_MAX, ffc_signals, ffc_ways, ffc_width,
 )
 
@@ -145,17 +145,17 @@ def cables():
         k += 1
         inner, cover = any(name == q[0] for q in INNER_LINKS), name in COVER_FEEDS
         rows.append(dict(id=f"C{k:02d}", name=name, kind="1.13 mm coax, 50 ohm", start="MHF 4L plug" + (" on a glued tab" if any(name in b.get("ufl", {}) and b.get("retermination") for b in BOARDS) or name in HACKRF["ufl"] else ""),
-                         end="MHF 4L plug (front end)" if inner else "straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover" if cover else "SMA bulkhead jack, crimped, " + f"y = {LANES[name]:g} mm",
-                         length=lengths[name], detail="phase-matched set of five" if name.startswith("Kraken") else "",
+                         end="MHF 4L plug (front end)" if inner else "through rear wall, hinge and cover: MHF 4L plug on the antenna board" if cover else "SMA bulkhead jack, crimped, " + f"y = {LANES[name]:g} mm",
+                         length=lengths[name] - (lengths["cover_after"][name] if cover else 0), detail="phase-matched set of five" if name.startswith("Kraken") else "",
                          bends=f"{'8 bends' if cover else '1 bend'} of {INNER_LINKS[0][3] if inner else 5:g} mm" if cover or inner else "1 bend of 5 mm, S-bend into the jack", amps=0))
-    whips = {q[0] for q in COVER_WHIPS}
+    whips, elements = {q[0]: q[4] for q in COVER_WHIPS}, {q[0]: q[7] for q in COVER_ELEMENTS}
     for name in LANES:                                       # from the rail that plugs onto the SMA jacks, through the hinge, into the cover
         k += 1
         spare = lengths["cover_spare"].get(name, 0.0)
-        end = f"the cover's {'whip knuckle' if name in whips else 'HF loop amplifier' if name == 'Airspy HF+' else 'printed dipole'}, soldered"
+        end = "MHF 4L plug on the antenna board, whose trace leads to " + (f"the {whips[name]}'s SMA jack" if name in whips else "the YouLoop's SMA jack" if name == "Airspy HF+" else f"the {elements[name]}'s own plug")
         note = "one of five cut to the same length" if name.startswith("Kraken") else ""
         rows.append(dict(id=f"C{k:02d}", name=f"{name} (cover)", kind="1.13 mm coax, 50 ohm", start=f"push-on SMA plug in the rail, y = {LANES[name]:g} mm", end=end,
-                         length=lengths["cover"][name], detail=note + (f", {spare:.0f} mm of it laid flat in the cover (not drawn)" if spare > 1 else ""), bends="through the hinge pin, none under 4 mm", amps=0))
+                         length=lengths["cover"][name] - lengths["cover_after"][name], detail=note + (f", {spare:.0f} mm of it laid flat in the cover (not drawn)" if spare > 1 else ""), bends="through the hinge pin, none under 4 mm", amps=0))
     for k, q in enumerate(LEADS, 1):
         rows.append(dict(id=f"W{k:02d}", name=q["name"], kind=f"{q['n']} loose wires, {q['od']} mm over insulation",
                          start="Pico-EZmate plug, 4 contacts, on the hub" if q["conn"] else "soldered to the coil board",
@@ -197,9 +197,20 @@ BEFORE = """## Before you order
 | Fit both blower samples | Neither data sheet says where the leads come out or how long they are, and the outlet shape is not confirmed |
 | Confirm the Pico-EZmate plug and its mating header, and their height with the wires in | The model leaves 7.0 x 5.0 x 1.55 mm for each of the three |
 | Print a paper template of the flexes at 1:1 and lay it in the milled base | Cheapest way to catch a mirrored contact order |
+| Buy one ANT700, one ANT500 and the YouLoop and measure them: tube and elbow diameters, distance from the SMA nut to the elbow, the loop's two boxes | Their makers publish none of it. The slots leave room for 10.6 mm across and an elbow 15 mm behind the nut |
+| Put 3 V on the GNSS coax at the modem carrier (bias tee) | The bought patch has its amplifier inside and draws about 9 mA through the cable |
 | Get Intel's design documents for the Thunderbolt controller (JHL7440) | Its pinout is not public. Without it the dock board cannot be laid out |
 
 """
+
+
+def shopping():
+    """The bought antennas and their sockets, one row per product."""
+    use = {}
+    for feed, *_, product in COVER_WHIPS + COVER_ELEMENTS + [("GNSS", GNSS_PATCH["product"]), ("Airspy HF+", "YouLoop")]:
+        use.setdefault(product, []).append(feed)
+    use["142-0701-881"] = [q[0] for q in COVER_WHIPS] + ["YouLoop"]
+    return [[len(v), PRODUCTS[k]["maker"], k, PRODUCTS[k]["what"], ", ".join(v), PRODUCTS[k]["price"], PRODUCTS[k]["stock"], PRODUCTS[k]["url"]] for k, v in use.items()]
 
 
 def write_docs():
@@ -268,6 +279,10 @@ def write_docs():
         w = csv.writer(f)
         w.writerow(["No.", "Cable", "Contact at the start", "Contact at the end", "Signal"])
         w.writerows(pins)
+    with open(ROOT / "hardware/antennas.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Quantity", "Maker", "Part number", "What", "For", "Price each, untaxed", "Stock when checked", "Shop or maker's page"])
+        w.writerows(shopping())
     return rows
 
 
@@ -275,4 +290,4 @@ if __name__ == "__main__":
     rows_ = write_docs()
     for p_ in problems():
         print("FAIL", p_)
-    print(f"{len(rows_)} cables written to docs/wiring_plan.md, hardware/cables.csv and hardware/pinouts.csv")
+    print(f"{len(rows_)} cables written to docs/wiring_plan.md, hardware/cables.csv, hardware/pinouts.csv and hardware/antennas.csv")

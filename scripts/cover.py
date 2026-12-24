@@ -1,4 +1,4 @@
-"""The antenna cover: a flat panel with every antenna in it, its hinge behind the Mac, and the rail that plugs it into the sled.
+"""The antenna cover: a flat panel that carries every antenna (all of them products on sale), its hinge behind the Mac, and the rail that plugs it into the sled.
 
 Called by build_sled.py. Everything that turns hangs on one empty at the hinge axis: rotation 0 = open (flat on the table behind
 the screen), 180 degrees = closed (on the Mac's closed lid). Panel coordinates (x, v, w): see COVER in sled_config.py."""
@@ -12,8 +12,8 @@ import mathutils
 import parts
 from geom import MM, apply_tf, boolean, boolean_cut, cut_many, cyl, join, lathe, link, mesh_obj, place, poly_curve, polyline_length, prism, rbox, rounded_rect, rounded_slab
 from sled_config import (
-    COAX_D, COAX_R, COVER, COVER_ELEMENTS, COVER_FEEDS, COVER_PRINTS, COVER_WHIPS, WHIP_CABLE_DX, D, FOOT_H, GNSS_LNA, HEADING_JACK, HF_LOOP, LANES, MAC_Z, RAIL, SMA_X,
-    W, WHIP, WHIP_SETTINGS, Z_HIGH, Z_SMA,
+    ARRAY, COAX_D, COAX_R, COVER, COVER_ELEMENTS, COVER_FEEDS, COVER_PCB, COVER_WHIPS, D, FLEX_LEADS, FOOT_H, GNSS_PATCH, HEADING_JACK, LANES, LOOP_BAY, MAC_Z,
+    PRODUCTS, RAIL, SMA_W, W, WHIP, WHIP_SETTINGS, Z_HIGH, Z_SMA,
 )
 
 C = COVER
@@ -23,14 +23,15 @@ W0, W1 = C["w"]                          # inner and outer face, off the axis pl
 YZX = mathutils.Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))      # a prism's (u, v, height) -> (y, z, x)
 RIM, SKIN = C["rim"], C["skin"]
 CABLE_Z = -W1 + SKIN + COAX_R + 0.1      # the cables' layer, on the outer skin (all z here with the cover open, from the axis)
-CORE = (-W1 + SKIN + C["cable_w"] - 0.7, -W0 - SKIN - 0.05)
+CORE = (-W1 + SKIN + C["cable_w"] - 0.7, -W0 - SKIN - 0.25)
 NINE_R = 2.04                            # the same for the rail's nine cables
 HARNESS_R = 2.45                         # 14 coax cables, loose, 1.13 mm each
 BEND = 6.5                               # of the harness: its innermost cable still bends to 4 mm
-DENSITY = {"Cover tray": 1.9, "Cover inner skin": 1.9, "Cover core": 0.075, "Cover whip": 7.5, "Cover hinge base": 2.7, "Cover bracket": 2.7, "Hinge pin": 7.9,
+DENSITY = {"Cover tray": 1.9, "Cover inner skin": 1.9, "Cover core": 0.075, "Cover hinge base": 2.7, "Cover bracket": 2.7, "Hinge pin": 7.9,
            "Cover rail": 1.25, "Cover plug": 8.0, "Cover coax": 3.0, "Cover harness": 2.2, "Cover clamp": 1.4, "Cover foot": 1.1, "Cover pad": 0.3,
-           "Antenna element": 8.9, "HF loop": 8.9, "HF amplifier": 2.0, "GNSS amplifier": 2.0}          # g/cm3
-WHIP_G = 7.0                             # a hollow telescopic whip with its knuckle (typical); the model draws it solid
+           "Cover board": 2.2, "Cover loop bay": 1.2, "Cover loop door": 1.9, "Antenna element": 1.6, "GNSS patch": 4.5}          # g/cm3
+GRAMS = {"Cover jack": 3.0, "Cover socket": 0.05, "YouLoop cable": PRODUCTS["YouLoop"]["grams"] / 2, "YouLoop balun": 0.0, "YouLoop inverter": 0.0,
+         **{f"Cover whip ({q[0]})": PRODUCTS[q[4]]["grams"] for q in COVER_WHIPS}}          # bought parts: shop or typical weights, not volumes
 
 
 def hull(pts):
@@ -104,100 +105,165 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
         apply_tf(o)
     for o in (inside, way, ear_in, bore, bore_l):
         boolean_cut(tray, o)
-    turning(tray)
 
-    # ---------------------------------------------------------------- foam core and printed inner skin, with a trough for every whip
+    # ---------------------------------------------------------------- antenna board, SMA jacks and whips. h = height over the outer face
+    H = lambda h: h - W1
+    pcb = COVER_PCB
+    (px0, px1), (pv0, pv1), (pz0, pz1) = pcb["x"], pcb["v"], pcb["z"]
+    zs = H(SMA_W)
+    bay, (jx, jv) = LOOP_BAY, LOOP_BAY["jack"]
+    ax, av = ARRAY["x"], ARRAY["v"]
     core = rbox("Cover core (rigid foam)", X0 + RIM, V0 + RIM, CORE[0], X1 - RIM, V1 - RIM, CORE[1], M["foam_white"], c_cov, r=C["r"] - RIM, seg=14)
-    skin = rbox("Cover inner skin (printed)", X0 + RIM, V0 + RIM, -W0 - SKIN, X1 - RIM, V1 - RIM, -W0, M["cover_in"], c_cov, r=C["r"] - RIM, seg=14)
-    for o in (core, skin):
+    skin = rbox("Cover inner skin (glass fibre)", X0 + RIM, V0 + RIM, -W0 - SKIN, X1 - RIM, V1 - RIM, -W0, M["cover_in"], c_cov, r=C["r"] - RIM, seg=14)
+    board = rbox("Cover board (0.8 mm antenna board)", px0, pv0, H(pz0), px1, pv1, H(pz1), M["pcb_black"], c_cov, r=3.0)
+    for o in (core, skin, board):
         apply_tf(o)
-    kr, half, floor_ = WHIP["knuckle_r"] + WHIP["room"], WHIP["d"] / 2 + WHIP["room"], -W0 - WHIP["trough"]
-    DIRS = {"+x": (1, 0), "-x": (-1, 0), "-v": (0, -1), "+v": (0, 1)}
-    cuts, whips = [], []
-    zc = -W0 - 0.35 - WHIP["d"] / 2
-    for feed, x, v, way_ in COVER_WHIPS:
-        dx, dv = DIRS[way_]
-        L = WHIP["closed"] + WHIP["room"]
-        x2, v2 = x + dx * L, v + dv * L
-        for z0, z1 in ((floor_, -W0 + 1),):
-            a_ = rbox("cut", min(x, x2) - abs(dv) * half, min(v, v2) - abs(dx) * half, z0, max(x, x2) + abs(dv) * half, max(v, v2) + abs(dx) * half, z1, None, C_STAGE)
-            b_ = cyl("cut", x, v, (z0 + z1) / 2, kr, z1 - z0, None, C_STAGE, verts=40)
-            g_ = cyl("cut", x + dx * (L - 8), v + dv * (L - 8), (z0 + z1) / 2, 8.0, z1 - z0, None, C_STAGE, verts=40)       # finger well at the tip
-            for o in (a_, b_, g_):
-                apply_tf(o)
-                cuts.append(o)
-        # folded: foot, knuckle and the closed tube, lying in the trough
-        foot = lathe("w", [(0, floor_), (WHIP["knuckle_r"], floor_), (WHIP["knuckle_r"], floor_ + 1.0), (0, floor_ + 1.0)], M["steel"], C_STAGE, seg=32)
-        foot.data.transform(mathutils.Matrix.Translation((x * MM, v * MM, 0)))
-        ball = cyl("w", x, v, zc, 2.3, WHIP["knuckle_r"] * 1.6, M["steel"], C_STAGE, axis="Y" if dx else "X", verts=28)
-        apply_tf(ball)
-        n = WHIP["closed"]
-        tube = lathe("w", [(0, 0), (2.3, 0), (2.5, 0.4), (2.5, n - 7), (2.2, n - 6.6), (2.2, n - 5), (2.5, n - 4.6), (2.5, n - 0.6), (1.9, n), (0, n)], M["chrome"], C_STAGE, seg=28)
-        tube.data.transform(mathutils.Vector((0, 0, 1)).rotation_difference(mathutils.Vector((dx, dv, 0))).to_matrix().to_4x4())
-        tube.data.transform(mathutils.Matrix.Translation((x * MM, v * MM, zc * MM)))
-        w_ = join([foot, ball, tube], f"Cover whip ({feed})")
-        link(w_, c_cov)
-        whips.append(turning(w_))
-        # raised, at its 434 MHz setting
-        h = WHIP_SETTINGS[434] if feed != "HackRF" else 200.0
-        base = zc
-        up = [lathe("w", [(0, floor_), (WHIP["knuckle_r"], floor_), (WHIP["knuckle_r"], floor_ + 1.0), (0, floor_ + 1.0)], M["steel"], C_STAGE, seg=32),
-              cyl("w", 0, 0, zc, 2.3, WHIP["knuckle_r"] * 1.6, M["steel"], C_STAGE, axis="Y" if dx else "X", verts=28)]
-        apply_tf(up[1])
-        z, left, rr = base, h, 2.5
-        for k in range(5):
-            seg = min(left, 100.0 if k == 0 else 93.0) if k < 4 else left
-            if k == 0 and h > WHIP["closed"]:
-                seg = 100.0
-            if seg <= 0.5:
-                break
-            up.append(lathe("w", [(0, z), (rr, z), (rr, z + seg - 0.4), (rr - 0.3, z + seg), (0, z + seg)], M["chrome"], C_STAGE, seg=28))
-            z, left, rr = z + seg, left - seg, rr - 0.4
-        up.append(lathe("w", [(0, z), (2.4, z), (2.4, z + 4), (1.8, z + 5), (0, z + 5)], M["chrome"], C_STAGE, seg=28))
-        u_ = join(up, f"Raised whip ({feed})")
-        u_.data.transform(mathutils.Matrix.Translation((x * MM, v * MM, 0)))
-        link(u_, c_up)
-        turning(u_)
+    foam, slots, holes = [], [], []                                             # cutters: foam only, everything, board only
 
-    # ---------------------------------------------------------------- printed antennas, between the inner skin and the foam
+    def at(ob, x, v, deg):
+        """Bake a part drawn along +x from its jack's flange onto the panel."""
+        apply_tf(ob)
+        ob.data.transform(mathutils.Matrix.Translation((x * MM, v * MM, zs * MM)) @ mathutils.Matrix.Rotation(math.radians(deg), 4, "Z"))
+        return ob
+
+    def turned(prof, seg, m):
+        ob = lathe("w", prof, m, C_STAGE, seg=seg, closed=prof[0][0] > 0)
+        ob.data.transform(mathutils.Vector((0, 0, 1)).rotation_difference(mathutils.Vector((1, 0, 0))).to_matrix().to_4x4())
+        return ob
+
+    def jack(name, x, v, deg):
+        """Edge jack for a 0.8 mm board: flange 9.53 mm square, 1/4-36 thread, legs over and under the board."""
+        q = [rbox("j", -1.6, -4.76, -4.76, 0, 4.76, 4.76, M["gold"], C_STAGE, bevel=0.2),
+             turned([(1.0, -0.4), (WHIP["thread_r"], -0.4), (WHIP["thread_r"], WHIP["thread_l"]), (1.0, WHIP["thread_l"])], 32, M["gold"])]
+        q += [rbox("j", -6.4, sgn * 4.0 - 0.7, z0, -1.5, sgn * 4.0 + 0.7, z0 + 1.0, M["gold"], C_STAGE) for sgn in (-1, 1) for z0 in (pz1 - SMA_W, pz0 - SMA_W - 1.0)]
+        ob = at(join(q, f"Cover jack ({name})"), x, v, deg)
+        link(ob, c_cov)
+        turning(ob)
+        holes.append(at(rbox("cut", -1.7, -4.95, -SMA_W, 0.1, 4.95, 6.0, None, C_STAGE), x, v, deg))         # the board ends at the flange's back
+        foam.append(at(rbox("cut", -6.8, -5.2, 0.7 - SMA_W, 0.1, 5.2, 5.05, None, C_STAGE), x, v, deg))
+
+    def whip(feed, product, up):
+        """Nut, elbow and tubes, drawn from the jack's flange; up: height over the elbow, or None for folded."""
+        e, total = WHIP["stud"] + WHIP["elbow"], PRODUCTS[product]["length"][0]
+        nr, d = WHIP["nut_r"], WHIP["d"] / 2
+        q = [turned([(3.6, WHIP["stud"]), (nr, WHIP["stud"]), (nr, WHIP["stud"] + WHIP["nut_l"]), (3.6, WHIP["stud"] + WHIP["nut_l"])], 6, M["gold"]),
+             turned([(3.25, 8.9), (3.9, 8.9), (3.9, 10.3), (3.25, 10.3)], 32, M["gold"]), turned([(0, 9.56), (3.4, 9.56), (3.4, 10.9), (2.4, 11.2), (2.4, e), (0, e)], 28, M["steel"]),
+             cyl("w", e, 0, 0, WHIP["knuckle_r"], 5.0, M["steel"], C_STAGE, axis="Y", verts=32)]
+        apply_tf(q[-1])
+        long_ = total - WHIP["elbow"]                                           # elbow to tip when closed
+        n = 5
+        if up is None:
+            tubes = [turned([(0, e), (d, e), (d, e + long_ - 5), (d - 0.8, e + long_ - 5), (d - 0.8, e + long_ - 4), (d, e + long_ - 4), (d, e + long_ - 0.6), (d - 0.6, e + long_), (0, e + long_)], 28, M["chrome"])]
+        else:
+            tubes, z, k = [], 0.0, 0
+            while z < up - 4.5 and k < n:
+                step = min(long_ - 5, up - 4 - z) if k < n - 1 else up - 4 - z
+                rr = d - 0.5 * k
+                tubes.append(lathe("w", [(0, z), (rr, z), (rr, z + step - 0.4), (rr - 0.3, z + step), (0, z + step)], M["chrome"], C_STAGE, seg=28))
+                z, k = z + step, k + 1
+            tubes.append(lathe("w", [(0, up - 4), (2.3, up - 4), (2.3, up - 0.6), (1.7, up), (0, up)], M["chrome"], C_STAGE, seg=28))
+            for o in tubes:
+                o.data.transform(mathutils.Matrix.Translation((e * MM, 0, 0)))
+        return join(q + tubes, "w"), e + long_
+
+    c0 = -W0 + 1.0 - zs                                                         # slots are open to the inner face
+    for feed, x, v, deg, product in COVER_WHIPS:
+        e = WHIP["stud"] + WHIP["elbow"]
+        a_ = math.radians(deg)
+        fx, fv = x - e * math.cos(a_), v - e * math.sin(a_)
+        jack(feed, fx, fv, deg)
+        folded, tip = whip(feed, product, None)
+        at(folded, fx, fv, deg).name = f"Cover whip ({feed})"
+        link(folded, c_cov)
+        turning(folded)
+        height = {"HackRF": 240.0}.get(feed, WHIP_SETTINGS[434])
+        raised, _ = whip(feed, product, height)
+        at(raised, fx, fv, deg).name = f"Raised whip ({feed})"
+        link(raised, c_up)
+        turning(raised)
+        slots.append(at(rbox("cut", 0.0, -WHIP["half"], 0.7 - SMA_W, tip + 0.8, WHIP["half"], c0, None, C_STAGE), fx, fv, deg))
+        slots.append(at(cyl("cut", tip - 7.0, 0, (pz1 + 0.3 - SMA_W + c0) / 2, 7.5, c0 - (pz1 + 0.3 - SMA_W), None, C_STAGE, verts=40), fx, fv, deg))         # finger well at the tip
+    jack("Airspy HF+", jx, jv, 0.0)
+    holes.append(rbox("cut", jx, jv - 5.2, H(0.7), X1 + 1, jv + 5.2, H(pz1) + 1.4, None, C_STAGE))
+    foam.append(rbox("cut", jx, jv - 5.2, H(0.7), X1 + 1, jv + 5.2, H(SMA_W + 5.05), None, C_STAGE))
+    rim_hole = cyl("cut", X1, jv, zs, 4.95, 12.0, None, C_STAGE, axis="X", verts=40)          # the cable's nut goes in here
+    apply_tf(rim_hole)
+    boolean_cut(tray, rim_hole)
+
+    # ---------------------------------------------------------------- stick-on antennas under the inner skin, their leads, the GNSS patch
     zt = -W0 - SKIN
     el = []
-    for q in COVER_ELEMENTS:
-        el.append(rbox(f"Antenna element ({q[0]})", q[1], q[2], zt - 0.04, q[3], q[4], zt, M["copper"], c_cov))
-    for feed, x0, v0, x1, v1, _ in COVER_PRINTS:
-        if feed == "LTE":
-            xc, vc = (x0 + x1) / 2, (v0 + v1) / 2
-            tie = [prism("e", p, zt - 0.04, zt, M["copper"], C_STAGE) for p in ([(x0, v0), (xc - 1.5, vc - 2.5), (xc - 1.5, vc + 2.5), (x0, v1)], [(xc + 1.5, vc - 2.5), (x1, v0), (x1, v1), (xc + 1.5, vc + 2.5)])]
-            ob = join(tie, f"Antenna element ({feed})")
-            link(ob, c_cov)
-        else:
-            ob = rbox(f"Antenna element ({feed})", x0, v0, zt - 0.04, x1, v1, zt, M["copper"], c_cov)
-        el.append(ob)
-    (lx0, lx1), (lv0, lv1), tw = HF_LOOP["x"], HF_LOOP["v"], HF_LOOP["trace"]
-    loop = rbox("HF loop (Airspy HF+)", lx0, lv0, zt - 0.04, lx1, lv1, zt, M["copper"], c_cov, r=10.0, seg=12)
-    apply_tf(loop)
-    hole = rbox("cut", lx0 + tw, lv0 + tw, zt - 1, lx1 - tw, lv1 - tw, zt + 1, None, C_STAGE, r=10.0 - tw, seg=12)
-    apply_tf(hole)
-    boolean_cut(loop, hole)
-    gap_ = rbox("cut", 332.0, lv0 - 1, zt - 1, 334.0, lv0 + tw + 1, zt + 1, None, C_STAGE)
-    apply_tf(gap_)
-    boolean_cut(loop, gap_)
-    g = next(q for q in COVER_ELEMENTS if q[0] == "GNSS")
-    gl, gd, gh = GNSS_LNA["size"]
-    chips = [("GNSS amplifier (SKY65943-11)", (g[1] - 1.0 - gl, g[2] + 4.0, g[1] - 1.0, g[2] + 4.0 + gd), gh), ("HF amplifier", (327.0, 47.0, 339.0, 55.0), 1.2)]
-    for name, (a0, b0, a1, b1), h in chips:
-        el.append(rbox(name, a0, b0, zt - h, a1, b1, zt, M["chip"], c_cov))
-        cuts.append(rbox("cut", a0 - 0.3, b0 - 0.3, zt - h - 0.2, a1 + 0.3, b1 + 0.3, zt - 0.02, None, C_STAGE))
-        apply_tf(cuts[-1])
-    tool = join(cuts, "cutters")
-    whole = tool.copy()
-    whole.data = tool.data.copy()
-    C_STAGE.objects.link(whole)
-    boolean_cut(core, tool)
-    boolean_cut(skin, whole)
-    for o in (core, skin, loop, *el):
+    for feed, x0, v0, x1, v1, _, _, product in COVER_ELEMENTS:
+        el.append(rbox(f"Antenna element ({feed})", x0, v0, zt - PRODUCTS[product]["size"][2], x1, v1, zt, M["flex"], c_cov, r=1.0))
+        vl, z0, z1 = FLEX_LEADS[feed], zt - PRODUCTS[product]["size"][2] - COAX_R - 0.02, H(pz1) + COAX_R + 0.02
+        xs = [x1 - 3 + (px0 + 5 - x1) * k / 20 for k in range(21)]
+        lead = [(x, vl, z0 + (z1 - z0) * ease(max(0.0, min(1.0, (x - x1) / (px0 - 2 - x1))))) for x in xs]
+        turning(poly_curve(f"Cover coax (lead, {feed})", lead, M["coax"], c_cov, radius=COAX_R))
+        foam.append(rbox("cut", x1 - 5, vl - 1.0, H(pz1), px0 + 6, vl + 1.0, 0, None, C_STAGE))
+    g = PRODUCTS[GNSS_PATCH["product"]]["size"]
+    gx, gv, gt = GNSS_PATCH["x"], GNSS_PATCH["v"], zt - 0.1
+    el.append(rbox("GNSS patch (AP.12F.07.0045A)", gx - g[0] / 2, gv - g[1] / 2, gt - g[2], gx + g[0] / 2, gv + g[1] / 2, gt, M["can"], c_cov, bevel=0.2))
+    apply_tf(el[-1])
+    pat = rbox("t", gx - 6, gv - 6, gt - 3.5, gx + 6, gv + 6, gt - 0.01, M["ptfe"], C_STAGE)
+    apply_tf(pat)
+    for lst, m_ in ((holes, 0.6), (foam, 0.1)):
+        lst.append(rbox("cut", gx - g[0] / 2 - m_, gv - g[1] / 2 - m_, gt - g[2], gx + g[0] / 2 + m_, gv + g[1] / 2 + m_, 0, None, C_STAGE))
+    bpy.data.objects.remove(pat, do_unlink=True)
+    zg = H(pz0) - COAX_R - 0.02
+    turning(poly_curve("Cover coax (lead, GNSS)", [(gx, gv + g[1] / 2 + 0.1, zg), (gx, gv + g[1] / 2 + 14, zg)], M["coax"], c_cov, radius=COAX_R))
+    foam.append(rbox("cut", gx - 1, gv, zg - 0.8, gx + 1, gv + g[1] / 2 + 15, H(pz0), None, C_STAGE))
+
+    # ---------------------------------------------------------------- the YouLoop, rolled up under the board's middle
+    ring = lathe("Cover loop bay (printed)", [(bay["r"], SKIN + 0.62), (bay["r"], pz0 - 0.05), (bay["r"] + bay["wall"], pz0 - 0.05), (bay["r"] + bay["wall"], SKIN), (bay["r"] - 1.0, SKIN), (bay["r"] - 1.0, SKIN + 0.62)],
+                 shell, c_cov, seg=96, closed=True)
+    door = cyl("Cover loop door", ax, av, H(SKIN / 2), bay["r"] - 0.1, SKIN, shell, c_cov, verts=96)
+    ring.data.transform(mathutils.Matrix.Translation((ax * MM, av * MM, -W1 * MM)))
+    way_in = cyl("cut", ax, av, H(SKIN / 2), bay["r"], SKIN + 0.4, None, C_STAGE, verts=96)
+    for o in (door, way_in):
+        apply_tf(o)
+    boolean_cut(tray, way_in)
+    turning(tray)
+    foam.append(cyl("cut", ax, av, H((SKIN + pz0) / 2), bay["r"] + bay["wall"] + 0.02, pz0 - SKIN, None, C_STAGE, verts=96))
+    foam.append(cyl("cut", ax, av, H(6.0 + 3.4), bay["pcb_r"], 6.8, None, C_STAGE, verts=64))
+    holes.append(cyl("cut", ax, av, H(pz0), bay["pcb_r"], 6.0, None, C_STAGE, verts=64))
+    cr = bay["coax_r"]
+    pts, left, pitch = [], bay["metres"] * 1000 / 2, 2 * cr + 0.04
+    ra, step = bay["coil_r"], math.radians(6)
+    while left > 0:
+        pts.append((ra, len(pts) * step))
+        left -= ra * step
+        ra -= pitch * step / (2 * math.pi)
+    assert ra - cr > bay["core_r"], f"the loop's cable does not fit its bay (inner radius {ra - cr:.1f})"
+    lay = lambda q, h: [(ax + r_ * math.cos(t), av + r_ * math.sin(t), H(h)) for r_, t in q]
+    loop = [turning(poly_curve(f"YouLoop cable ({n_})", lay(pts, h), M["copper_coax"], c_cov, radius=cr)) for n_, h in (("lower layer", SKIN - 0.06 + cr), ("upper layer", SKIN - 0.17 + 3 * cr))]
+    for name, lx_, lv_, h, dx, dv in bay["parts"]:
+        o = rbox(f"YouLoop {name} (size assumed)", ax + dx - lx_ / 2, av + dv - lv_ / 2, H(SKIN + 0.05), ax + dx + lx_ / 2, av + dv + lv_ / 2, H(SKIN + 0.05 + h), M["plastic"], c_cov, r=2.0, bevel=0.5)
+        apply_tf(o)
         turning(o)
-    pads = [(x, v) for x in (18.0, W - 18.0) for v in (60.0, 150.0, 225.0)]
+    for o in (ring, door, *el):
+        turning(o)
+
+    # ---------------------------------------------------------------- cut foam, skin and board
+    socket_x = [300.0, 289.0, 278.0, 267.0, 256.0, 245.0, 196.0, 185.0, 174.0, 163.0, 152.0, 141.0, 130.0, 119.0]          # the gap is for a whip's tip
+    foam.append(rbox("cut", 114.0, 24.0, CORE[0] - 1, 305.0, 63.0, H(pz0), None, C_STAGE))
+    foam.append(rbox("cut", px0 - 0.2, pv0 - 0.2, H(pz0), px1 + 0.2, pv1 + 0.2, H(pz1), None, C_STAGE))
+    for o in (*foam, *holes, *slots):
+        apply_tf(o)
+
+    def twin(o):
+        q = o.copy()
+        q.data = o.data.copy()
+        C_STAGE.objects.link(q)
+        return q
+    for o in foam + [twin(q) for q in slots]:
+        boolean_cut(core, o)
+    for o in [twin(q) for q in slots]:
+        boolean_cut(skin, o)
+    for o in holes + slots:
+        boolean_cut(board, o)
+    for o in (core, skin, board):
+        turning(o)
+    pads = [(x, v) for x in (18.0, W - 7.7) for v in (60.0, 150.0, 225.0)]
     for k, (x, v) in enumerate(pads):
         turning(cyl(f"Cover pad {k + 1}", x, v, -W0 + (C["lid_gap"] - 0.1) / 2, 4.0, C["lid_gap"] - 0.1, M["foam"], c_cov, verts=40))
     for k, (x, v) in enumerate([(x, v) for x in (26.0, W - 26.0) for v in (52.0, V1 - 22.0)]):
@@ -222,7 +288,7 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
     room = [rbox("cut", x0 + 1.2, D - 1, 9.1, 346.0, y1 - 1.2, 11.1, None, C_STAGE),                                 # from the rear-wall notch
             rbox("cut", W - 22.8, y0 + 3.4, 9.1, W - 10.0, yb - 1.2, 11.1, None, C_STAGE),
             rbox("cut", W - 16.4, y0 + 3.4, 3.2, W - 0.4, yb - 1.2, 11.0, None, C_STAGE),
-            rbox("cut", xi, HY - 5.2, dz0 + 0.6, W + 2.8, yb - 1.2, 23.4, None, C_STAGE),                            # up inside the lug
+            rbox("cut", xi, HY - 5.2, dz0 + 0.6, W + 2.8, yb - 1.2, HZ + 3.7, None, C_STAGE),                            # up inside the lug
             rbox("cut", xi, y0 + 4.6, dz0 + 0.6, RAIL["duct"]["x"][1] - 0.9, yb - 1.2, dz1 - 0.5, None, C_STAGE),
             rbox("cut", RAIL["duct"]["x"][0] + 0.9, y0 + 2.0, dz0 + 0.6, RAIL["duct"]["x"][1] - 0.9, y0 + 6.0, dz1 - 0.5, None, C_STAGE),
             cyl("cut", lx[1], HY, HZ, C["pin"][0], 2 * (lx[1] - C["pin_x"][0]), None, C_STAGE, axis="X", verts=48)]
@@ -276,7 +342,7 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
     for o in pockets:
         apply_tf(o)
         boolean_cut(rail, o)
-    cover_len, pieces = {}, {}
+    cover_len, pieces, after = {}, {}, {}
     order = sorted(LANES, key=lambda n: LANES[n])
     for k, name in enumerate(order):
         y, xs, zs = LANES[name], slots_x[k % 3], rows_z[k // 3]
@@ -310,10 +376,10 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
     b += [b[-1] + q for q in arc((0, 0, 1), (1, 0, 0), BEND)]
     b.append(V((ex1 - 3.2 - BEND, HY, HZ)))
     fixed = b[:]
-    to = V((0, 25.0, -17.45)).normalized()
+    to = V((0, 25.0, -W1 + 4.25)).normalized()
     m_ = [V((b[-1].x + 0.05, 0, 0))]
     m_ += [m_[-1] + q for q in arc((1, 0, 0), tuple(to), BEND)]
-    m_.append(V((m_[-1].x, 25.0, -17.45)))
+    m_.append(V((m_[-1].x, 25.0, -W1 + 4.25)))
     poly_curve("Cover harness (in the hinge, 14 coax)", fixed, M["coax"], c_cov, radius=HARNESS_R)
     turning(poly_curve("Cover harness (in the ear, 14 coax)", m_, M["coax"], c_cov, radius=HARNESS_R))
     clamp_x = m_[-1].x - HARNESS_R - 0.05
@@ -336,22 +402,19 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
 
     # ---------------------------------------------------------------- cables in the panel: one layer. The cable that goes furthest
     # to the left takes the lane next to the hinge, so none ever crosses another
-    ends = {f: (x + WHIP_CABLE_DX[f], v) for f, x, v, _ in COVER_WHIPS}
-    ends.update({q[0]: ((q[1] + q[3]) / 2, q[2] + 5) for q in COVER_ELEMENTS})
-    ends["GNSS"] = (g[1] - 2.2, g[2] + 5)
-    ends["LTE"] = (177.5, 67.0)
-    ends["Flipper Zero Sub-GHz"] = (173.0, 250.5)
-    ends["Airspy HF+"] = (336.5, 52.0)
-    ends["Wi-Fi A"] = (322.0, 210.0)
-    lane = 40.6
-    for name in sorted(ends, key=lambda q: -ends[q][0]):
-        xe, ve = ends[name]
+    names = ["HackRF", "Flipper Zero Sub-GHz", "GNSS", "Airspy HF+", *[f"Kraken CH{i}" for i in (0, 1, 2, 3, 4)], "LoRa", "LTE", "Wi-Fi B", "BLE", "Wi-Fi A"]
+    lane, sv, zp = 40.6, 60.0, H(pz0) - 1.25                                    # the sockets stand in a row on the board's underside
+    for name, xe in zip(names, socket_x):
         r5 = 5.0
         pts = [(clamp_x - 2.05, lane, CABLE_Z), (xe + r5, lane, CABLE_Z)]
         pts += [(xe + r5 + q.x, lane + q.y, CABLE_Z) for q in arc((-1, 0, 0), (0, 1, 0), r5)]
-        pts.append((xe, ve, CABLE_Z))
+        v0 = lane + r5 + 0.2
+        pts += [(xe, v0 + (sv - 1.5 - v0) * k / 20, CABLE_Z + (zp + 0.6 - CABLE_Z) * ease(k / 20)) for k in range(21)]
         turning(poly_curve(f"Cover coax (panel, {name})", pts, M["coax"], c_cov, radius=COAX_R))
-        cover_len[name] += polyline_length(pts) + hinge_len - (0 if name in LANES else polyline_length(a))
+        turning(rbox(f"Cover socket ({name})", xe - 1.5, sv - 1.5, zp, xe + 1.5, sv + 1.5, H(pz0), M["gold"], c_cov))
+        lead = PRODUCTS[next((q[7] for q in COVER_ELEMENTS if q[0] == name), GNSS_PATCH["product"])]["cable"] if name in COVER_FEEDS or name == "LTE" else 0.0
+        cover_len[name] += polyline_length(pts) + hinge_len - (0 if name in LANES else polyline_length(a)) + COVER_PCB["trace"] + lead
+        after[name] = COVER_PCB["trace"] + lead           # board trace and the antenna's own lead: part of the loss, not of the cable
         pieces[name] = pts
         lane -= COAX_D + 0.15
     longest = max(cover_len[f"Kraken CH{i}"] + lengths[f"Kraken CH{i}"] for i in range(5))
@@ -371,7 +434,7 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
             boolean(s_[0], o, op="UNION")
         s_[0].name = f"Cover strap ({tag})"
         link(s_[0], c_shut)
-    return cover_len, {k: round(v, 1) for k, v in slack.items()}
+    return cover_len, {k: round(v, 1) for k, v in slack.items()}, after
 
 
 def mass(path):
@@ -381,11 +444,16 @@ def mass(path):
     for o in bpy.data.collections["Antenna cover"].objects:
         if o.type not in ("MESH", "CURVE"):
             continue
+        fixed = next((k for k in GRAMS if o.name.startswith(k)), None)
+        if fixed:
+            key = fixed.split(" (")[0]
+            out[key] = out.get(key, 0) + GRAMS[fixed]
+            continue
         key = next(k for k in DENSITY if o.name.startswith(k))
         me = o.evaluated_get(dg).to_mesh()
         bm = bmesh.new()
         bm.from_mesh(me)
-        g = WHIP_G if key == "Cover whip" else abs(bm.calc_volume()) * 1e6 * DENSITY[key]
+        g = abs(bm.calc_volume()) * 1e6 * DENSITY[key]
         bm.free()
         out[key] = out.get(key, 0) + g
     r = dict(parts_g={k: round(v, 1) for k, v in out.items()}, total_g=round(sum(out.values())), closed_mm=round(HZ + W1 + C["feet"] + FOOT_H, 1))

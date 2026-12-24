@@ -1,0 +1,9 @@
+Quantity,Maker,Part number,What,For,"Price each, untaxed",Stock when checked,Shop or maker's page
+6,Great Scott Gadgets,ANT700,"telescopic antenna, 300 to 1100 MHz, SMA plug with elbow","Kraken CH0, Kraken CH1, Kraken CH2, Kraken CH3, Kraken CH4, Flipper Zero Sub-GHz",29.50 USD,in stock at SparkFun and Core Electronics,https://greatscottgadgets.com/ant700
+1,Great Scott Gadgets,ANT500,"telescopic antenna, 75 to 1000 MHz, SMA plug with elbow",HackRF,about 45 USD,in stock at some resellers,https://greatscottgadgets.com/ant500/
+1,Taoglas,FXUB63.07.0150C,"LTE flex antenna, 617 to 5925 MHz",LTE,6.81 USD,"1797 from a DigiKey marketplace seller, else 10 weeks",https://azcus.digikey.com/en/products/detail/taoglas-limited/FXUB63-07-0150C/4965532
+1,Molex,206764-0100,868/915 MHz flex dipole,LoRa,4.86 EUR,4796 at DigiKey,https://www.digikey.de/en/products/detail/molex/2067640100/9520958
+3,Taoglas,FXP830.07.0100C,2.4/5 GHz Wi-Fi flex antenna,"Wi-Fi A, Wi-Fi B, BLE",5.41 GBP,5033 at DigiKey,https://www.digikey.co.uk/en/products/detail/taoglas-limited/FXP830-07-0100C/2690267
+1,Taoglas,AP.12F.07.0045A,"active GPS/Galileo L1 patch, 1.8 to 5.5 V",GNSS,13.57 GBP,998 at DigiKey,https://www.digikey.co.uk/en/products/detail/taoglas-limited/AP-12F-07-0045A/3877418
+1,Airspy,YouLoop,"passive magnetic loop, 10 kHz to 30 MHz (VHF up to 300 MHz), made for the Airspy HF+ Discovery",Airspy HF+,about 30 USD,31 at rtl-sdr.com,https://airspy.com/youloop
+8,Cinch Johnson,142-0701-881,SMA jack for the edge of a 0.8 mm board,"Kraken CH0, Kraken CH1, Kraken CH2, Kraken CH3, Kraken CH4, HackRF, Flipper Zero Sub-GHz, YouLoop",see shop,active part,https://www.digikey.com/en/products/detail/cinch-connectivity-solutions-johnson/142-0701-881/210495

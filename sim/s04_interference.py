@@ -82,10 +82,10 @@ def main():
         r.add("FAULT" if final > limit else ("RISK" if final > limit - 3 else "OK"), what, text, f"{limit:+.0f} dBm before damage", note)
 
     hk = P["rx_max_dbm"]["HackRF"]
-    link("Flipper Sub-GHz", tx["Flipper Sub-GHz"], "HackRF", 433.9, k["Flipper Sub-GHz>HackRF@434"], hk, "dipole at the far edge, whip upright")
-    link("LoRa", tx["LoRa"], "HackRF", F_LORA, k[f"LoRa>HackRF@{F_LORA:.0f}"], hk, "printed element to whip")
-    link("Wi-Fi B", tx["Wi-Fi"], "HackRF", 2442, k["Wi-Fi B>HackRF@2442"], hk, "printed element to whip")
-    link("LTE", tx["LTE"], "HackRF", 836, k["LTE>HackRF@836"], hk, "both in the cover")
+    link("Flipper Sub-GHz", tx["Flipper Sub-GHz"], "HackRF", 433.9, k["Flipper Sub-GHz>HackRF@434"], hk, "two whips 13 cm apart, both up")
+    link("LoRa", tx["LoRa"], "HackRF", F_LORA, k[f"LoRa>HackRF@{F_LORA:.0f}"], hk, "stick-on antenna to whip")
+    link("Wi-Fi B", tx["Wi-Fi"], "HackRF", 2442, k["Wi-Fi B>HackRF@2442"], hk, "stick-on antenna to whip")
+    link("LTE", tx["LTE"], "HackRF", 836, k["LTE>HackRF@836"], hk, "stick-on antenna to whip")
     link("LTE", tx["GSM"], "HackRF", 836, k["LTE>HackRF@836"], hk, "2G fallback, 33 dBm, which the dock locks out")
     kr = max(k[f"LTE>Kraken CH{i}@836"] for i in range(5))
     link("LTE", tx["GSM"], "KrakenSDR", 836, kr, P["rx_max_dbm"]["KrakenSDR"], "the nearest array whip, 2G fallback")
@@ -118,20 +118,20 @@ def main():
     loss = coax(PIG["GNSS"], 1575)
     f_ = lambda db: 10 ** (db / 10)
     nf = 10 * math.log10(f_(LNA["nf"]) + (f_(loss + P["nf_db"]["GNSS"]) - 1) / f_(LNA["gain"]))
-    g_in = tx["LoRa"] - coax(PIG["LoRa"], F_LORA) + k[f"LoRa>GNSS@{F_LORA:.0f}"]
+    most = LNA["p1db_out"] - LNA["gain"]                       # the level that overloads the patch's amplifier in band
+    g_in = tx["LoRa"] - coax(PIG["LoRa"], F_LORA) + k[f"LoRa>GNSS@{F_LORA:.0f}"] - P["patch_off_band_db"]
     g = g_in + LNA["gain"] - LNA["reject"] - loss
-    r.add("OK" if g_in < LNA["max_dbm"] - 3 and g < P["block_dbm"]["GNSS"] else "RISK", "GNSS while LoRa transmits", f"{g_in:.0f} dBm at the amplifier, {g:.0f} dBm behind its filters",
-          f"{LNA['max_dbm']:+.0f} dBm at the amplifier, {P['block_dbm']['GNSS']:.0f} dBm blocking at the modem")
-    w_in = tx["Wi-Fi"] - coax(PIG["Wi-Fi B"], 2442) + k["Wi-Fi B>GNSS@2442"]
-    r.add("OK" if w_in < LNA["max_dbm"] - 3 else "RISK", "GNSS while Wi-Fi transmits next to it", f"{w_in:.0f} dBm at the amplifier, {w_in + LNA['gain'] - LNA['reject'] - loss:.0f} dBm behind its filters", f"{LNA['max_dbm']:+.0f} dBm at the amplifier")
-    h2 = -36 + k[f"LTE>GNSS@{F_LORA:.0f}"] - 6        # their coupling in the LoRa band; about 6 dB less at twice the frequency (assumption)
+    r.add("OK" if g_in < most - 3 and g < P["block_dbm"]["GNSS"] else "RISK", "GNSS while LoRa transmits", f"{g_in:.0f} dBm at the patch's amplifier, {g:.0f} dBm behind its filter",
+          f"{most:+.0f} dBm at the amplifier, {P['block_dbm']['GNSS']:.0f} dBm blocking at the modem", "the position may pause for the length of a LoRa packet; the patch's data sheet names no damage limit")
+    w_in = tx["Wi-Fi"] - coax(PIG["Wi-Fi B"], 2442) + k["Wi-Fi B>GNSS@2442"] - P["patch_off_band_db"]
+    r.add("OK" if w_in < most - 3 else "RISK", "GNSS while Wi-Fi transmits", f"{w_in:.0f} dBm at the amplifier, {w_in + LNA['gain'] - LNA['reject'] - loss:.0f} dBm behind its filter", f"{most:+.0f} dBm at the amplifier")
+    h2 = -36 + k["LTE>GNSS@1575"]
     floor = -174 + 60 + nf
     r.add("INFO" if C.LORA_REGION == "EU868" else "RISK", "LTE band 13/14 second harmonic on GPS L1", f"up to {h2 - floor:.0f} dB over the noise", "0 dB",
           "at the -36 dBm legal spurious limit; only the North American bands 13 and 14 do this, no filter can remove it, more distance to the LTE antenna can")
-    s = solo["GNSS"]
-    cn0 = -128.5 + s["upper_gain_db"] - 3 + 174 - nf
+    cn0 = -128.5 + C.PRODUCTS[C.GNSS_PATCH["product"]]["zenith_dbic"] - 3 + 174 - nf          # the patch overhead, 3 dB less lower down
     lvl = cn0 - 174 + P["nf_db"]["GNSS"]                       # what a bare receiver would need to see for the same quality
-    r.add("OK" if lvl > -138 else "RISK", "GNSS signal quality with the amplifier at the element", f"C/N0 {cn0:.0f} dB-Hz, as good as {lvl:.0f} dBm at the modem", "-146 dBm to acquire (EG25-G), 8 dB margin",
+    r.add("OK" if lvl > -138 else "RISK", "GNSS signal quality with the bought active patch", f"C/N0 {cn0:.0f} dB-Hz, as good as {lvl:.0f} dBm at the modem", "-146 dBm to acquire (EG25-G), 8 dB margin",
           f"open sky; system noise figure {nf:.1f} dB. Without the amplifier the {PIG['GNSS']:.0f} mm coax would cost {loss:.1f} dB")
     r.value("gnss_cn0", cn0)
 

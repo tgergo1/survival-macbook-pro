@@ -5,14 +5,14 @@
   {
    "verdict": "OK",
    "what": "HackRF \u2192 dump1090 (aircraft transponders)",
-   "result": "90 % of frames decoded at -86 dBm",
+   "result": "90 % of frames decoded at -87 dBm",
    "limit": "",
    "note": ""
   },
   {
    "verdict": "INFO",
    "what": "free-space range for a 125 W transponder",
-   "result": "155 km with filter and amplifier, 78 km for the bare HackRF (-80 dBm)",
+   "result": "174 km with filter and amplifier, 87 km for the bare HackRF (-81 dBm)",
    "limit": "",
    "note": "ANT500 whip taken as 0 dBi; the horizon ends it sooner: about 420 km for an aircraft at 10 km"
   },
@@ -39,8 +39,8 @@
   },
   {
    "verdict": "OK",
-   "what": "GPS satellite found at 39 dB-Hz (no amplifier)",
-   "result": "100 % in 10 ms, 100 % in 0.1 s, 100 % in 0.4 s of listening",
+   "what": "GPS satellite found at 35 dB-Hz (no amplifier)",
+   "result": "96 % in 10 ms, 100 % in 0.1 s, 100 % in 0.4 s of listening",
    "limit": "90 %",
    "note": "open sky, any Doppler within 5 kHz; navigation bit flips left out"
   },
@@ -63,7 +63,7 @@
    "what": "LoRa sensitivity, SF7 / SF12",
    "result": "-126 / -139 dBm",
    "limit": "",
-   "note": "about 1.0 km to a 14 dBm node in a built-up area (path-loss exponent 3.5)"
+   "note": "about 0.9 km to a 14 dBm node in a built-up area (path-loss exponent 3.5)"
   }
  ],
  "values": {

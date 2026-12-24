@@ -1,7 +1,7 @@
 """Render a view of model/osint_sled.blend with Cycles (GPU when available).
 
 usage: blender -b --factory-startup --python scripts/render_views.py -- <view> <draft|final>
-views: hero | hero_left | antennas | cover_closed | cover_inside | insert | wiring | exploded | layout | thermal | cooling | power | latch | rear_stop | sma | hinge | underside | fasteners | boards | reference
+views: hero | hero_left | antennas | cover_closed | cover_inside | cover_loop | insert | wiring | exploded | layout | thermal | cooling | power | latch | rear_stop | sma | hinge | underside | fasteners | boards | reference
 
 The studio HDRI (Poly Haven, CC0) is downloaded to build/hdri on first use.
 Set EXPO to override the exposure."""
@@ -19,7 +19,7 @@ import looks  # noqa: E402
 from geom import rbox  # noqa: E402
 from sled_config import COVER, D, FOOT_H, LANES, MAC_Z, W, Z_SMA  # noqa: E402
 
-VIEWS = ("hero", "hero_left", "antennas", "cover_closed", "cover_inside", "insert", "wiring", "exploded", "layout", "thermal", "cooling", "power", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "boards", "reference")
+VIEWS = ("hero", "hero_left", "antennas", "cover_closed", "cover_inside", "cover_loop", "insert", "wiring", "exploded", "layout", "thermal", "cooling", "power", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "boards", "reference")
 MAC_VIEWS = ("hero", "hero_left", "antennas", "cover_inside")       # the studio turned so the display mirrors its dark side
 ROOT = Path(__file__).resolve().parents[1]
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[-2:]
@@ -91,7 +91,7 @@ def fetch(url, path):
     return path
 
 
-EXPOSURE = {"cooling": 0.3, "thermal": 0.3, "layout": 1.2, "boards": 1.0, "rear_stop": 1.5, "cover_closed": 1.0, "cover_inside": 1.0, "hinge": 0.5, "power": 0.7, "exploded": 1.0, "underside": 0.2}
+EXPOSURE = {"cooling": 0.3, "thermal": 0.3, "layout": 1.2, "boards": 1.0, "rear_stop": 1.5, "cover_closed": 1.0, "cover_inside": 1.4, "cover_loop": 1.6, "hinge": 0.5, "power": 0.7, "exploded": 1.0, "underside": 0.2}
 HDRI = os.environ.get("HDRI", "studio_small_09")
 nt = scene.world.node_tree
 bg = next(n for n in nt.nodes if n.type == "BACKGROUND")
@@ -148,7 +148,7 @@ def cover(deg, whips=False):
         o.hide_render = whips
 
 
-if view not in ("hero", "hero_left", "antennas", "cover_closed", "cover_inside", "sma", "hinge", "underside"):
+if view not in ("hero", "hero_left", "antennas", "cover_closed", "cover_inside", "cover_loop", "sma", "hinge", "underside"):
     hide("Antenna cover")
     hide_screws("cover hinge", "cover bracket")
 
@@ -165,7 +165,7 @@ elif view == "insert":
     bpy.data.objects["Lid hinge"].rotation_euler = (0, 0, 0)    # lid closed
     camera((-150, -170, 66), (38, 34, 24), lens=58, fstop=22)
 elif view == "antennas":
-    # in use: the cover lies open behind the screen, its six whips up
+    # in use: the cover lies open behind the screen, its seven whips up
     cover(0, whips=True)
     camera((800, 800, 430), (215, 275, 40), lens=40, fstop=11)
 elif view == "cover_closed":
@@ -176,12 +176,25 @@ elif view == "cover_closed":
     hide("External cables")
     camera((590, -330, 250), (196, 118, 12), lens=50, fstop=14)
 elif view == "cover_inside":
-    # the open cover from behind, without its inner skin and foam: printed antennas, loop, whips and cables
+    # the open cover from behind, without its inner skin and the foam over the antenna board: whips on their sockets, stick-on antennas on
+    # what is left of the foam, the middle of the YouLoop's bay and the cables
     cover(0)
-    for n in ("Cover inner skin", "Cover core", "Cover pad"):
+    for n in ("Cover inner skin", "Cover pad"):
         for o in objs("Antenna cover", n):
             o.hide_render = True
+    box = rbox("Foam cut", 79, D, -10, W + 5, 540, 60, None, col("Stage"))
+    box.hide_render = True
+    md = objs("Antenna cover", "Cover core")[0].modifiers.new("cut", "BOOLEAN")
+    md.operation, md.object = "DIFFERENCE", box
     camera((178, 690, 560), (178, 392, 0), lens=48, fstop=16)
+elif view == "cover_loop":
+    # closed on the lid, the door in the outer face taken off: the YouLoop rolled up in its bay
+    cover(180)
+    bpy.data.objects["Lid hinge"].rotation_euler = (0, 0, 0)
+    hide("External cables")
+    for o in objs("Antenna cover", "Cover loop door"):
+        o.hide_render = True
+    camera((330, -160, 330), (194, 108, 44), lens=52, fstop=14)
 elif view == "wiring":
     # top plate off: the USB flat-flex runs (stuck to its underside) over the boards and the RF pigtails
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):

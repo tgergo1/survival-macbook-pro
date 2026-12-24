@@ -367,7 +367,7 @@ INNER_LINKS = [("HackRF radio", "Guard radio", 60.3, 4.5)]     # board-to-board 
 _LID_TOP = MAC_Z + 16.8
 COVER = dict(
     lid_gap=1.0,             # felt pads between the cover and the lid
-    t=8.5,                   # panel thickness
+    t=13.5,                  # panel thickness: two layers of the YouLoop's cable under the antenna board, and an SMA nut lying flat
     feet=2.0,                # rubber feet on the outer face
     hinge_y=D + 15.3,        # behind the open lid's lower edge (LID_KEEPOUT) and the rear jaws
     x=(0.0, W), v=(19.4, 263.4), r=15.0,
@@ -388,17 +388,52 @@ COVER = dict(
 )
 COVER["hinge_z"] = (_LID_TOP + COVER["lid_gap"] + COVER["t"] - FOOT_H + COVER["feet"]) / 2
 COVER["w"] = (_LID_TOP + COVER["lid_gap"] - COVER["hinge_z"], _LID_TOP + COVER["lid_gap"] + COVER["t"] - COVER["hinge_z"])     # inner and outer face
-# Whips: telescopic, five sections, 5 mm at the thick end, on a knuckle that folds and locks upright. (feed, x, v, direction it folds in)
-WHIP = dict(d=5.0, closed=108.0, open=480.0, knuckle_r=3.6, trough=5.45, room=0.5)
-COVER_WHIPS = [
-    ("Kraken CH0", 326.0, 96.0, "-x"), ("Kraken CH1", 326.0, 236.6, "-x"), ("Kraken CH2", 178.0, 236.6, "-v"),
-    ("Kraken CH3", 30.0, 236.6, "+x"), ("Kraken CH4", 30.0, 96.0, "+x"), ("HackRF", 58.0, 166.0, "+x"),
-]
-# A whip's other half is the braid of its own coax, soldered to its knuckle: there is no ground plate. Each cable runs along v at
-# this distance in x beside its whip's foot, then along the lanes next to the hinge.
-WHIP_CABLE_DX = {"Kraken CH0": 0.0, "Kraken CH1": 4.6, "Kraken CH2": 4.6, "Kraken CH3": 4.0, "Kraken CH4": -2.0, "HackRF": 0.0}
-WHIP_SETTINGS = {150: 480.0, 434: 165.0, 868: 110.0, 1090: 110.0}         # MHz: height to pull the five array whips to, mm
-LID_LEAN = (10.0, 24.0)      # the open lid may lean back this far past upright: more, and a fully drawn whip touches it
+# ---- What is bought, and how its maker wants it mounted. Everything that radiates is a product on sale; prices without tax and stock as
+# the shops' pages showed them in autumn and winter 2026.
+# size: outline from the data sheet, mm. clear: distance to metal, mm (the maker's figure, or "assumed" where it gives none).
+PRODUCTS = {
+    "ANT700": dict(maker="Great Scott Gadgets", what="telescopic antenna, 300 to 1100 MHz, SMA plug with elbow", length=(95.0, 245.0), grams=13.5,
+                   url="https://greatscottgadgets.com/ant700", price="29.50 USD", stock="in stock at SparkFun and Core Electronics"),
+    "ANT500": dict(maker="Great Scott Gadgets", what="telescopic antenna, 75 to 1000 MHz, SMA plug with elbow", length=(200.0, 880.0), grams=25.0,
+                   url="https://greatscottgadgets.com/ant500/", price="about 45 USD", stock="in stock at some resellers"),
+    "YouLoop": dict(maker="Airspy", what="passive magnetic loop, 10 kHz to 30 MHz (VHF up to 300 MHz), made for the Airspy HF+ Discovery", grams=210.0,
+                    url="https://airspy.com/youloop", price="about 30 USD", stock="31 at rtl-sdr.com"),           # weight estimated from 4 m of RG402
+    "FXUB63.07.0150C": dict(maker="Taoglas", what="LTE flex antenna, 617 to 5925 MHz", size=(96.0, 21.0, 0.2), clear=20.0, clear_from="maker: at least 10, ideally 20",
+                            cable=150.0, eff={700: .246, 830: .574, 890: .574, 1750: .675, 1950: .675, 2535: .743}, url="https://azcus.digikey.com/en/products/detail/taoglas-limited/FXUB63-07-0150C/4965532", price="6.81 USD", stock="1797 from a DigiKey marketplace seller, else 10 weeks"),
+    "206764-0100": dict(maker="Molex", what="868/915 MHz flex dipole", size=(87.4, 12.4, 0.2), clear=20.0, clear_from="maker", cable=100.0, eff={866: .70, 915: .70},
+                        url="https://www.digikey.de/en/products/detail/molex/2067640100/9520958", price="4.86 EUR", stock="4796 at DigiKey"),
+    "FXP830.07.0100C": dict(maker="Taoglas", what="2.4/5 GHz Wi-Fi flex antenna", size=(42.0, 7.0, 0.1), clear=20.0, clear_from="assumed, the maker gives none", cable=100.0, eff={2442: .53, 5500: .63},
+                            url="https://www.digikey.co.uk/en/products/detail/taoglas-limited/FXP830-07-0100C/2690267", price="5.41 GBP", stock="5033 at DigiKey"),
+    "AP.12F.07.0045A": dict(maker="Taoglas", what="active GPS/Galileo L1 patch, 1.8 to 5.5 V", size=(13.4, 13.4, 6.3), cable=45.0, zenith_dbic=-5.0,
+                            url="https://www.digikey.co.uk/en/products/detail/taoglas-limited/AP-12F-07-0045A/3877418", price="13.57 GBP", stock="998 at DigiKey"),
+    "142-0701-881": dict(maker="Cinch Johnson", what="SMA jack for the edge of a 0.8 mm board", url="https://www.digikey.com/en/products/detail/cinch-connectivity-solutions-johnson/142-0701-881/210495", price="see shop", stock="active part"),
+}
+# Whips: they screw onto SMA jacks on the edges of the antenna board, lie in its slots and stand up on their own elbows. Where the elbow
+# sits and how thick the tubes are is not in any data sheet: the slots leave room, measure one before milling.
+WHIP = dict(nut_r=4.62, nut_l=8.0, elbow=15.0, d=6.0, knuckle_r=4.0, half=5.3, thread_r=3.05, thread_l=9.5, stud=1.0)
+SMA_W = 7.8                  # the jacks' axis over the outer face
+# The antenna board: one ordinary 0.8 mm two-layer board. Its copper is the whips' ground plane, its edges carry the jacks, its traces
+# (50 ohm, the five KrakenSDR ones of one length) and small coax sockets collect every antenna's signal at the hinge side.
+COVER_PCB = dict(x=(80.0, 348.0), v=(50.0, 259.5), t=0.8, z=(SMA_W + 0.64, SMA_W + 1.44), trace=150.0)
+ARRAY = dict(x=194.0, v=153.0, r=70.0, first=-48.8)         # five whips on a true circle, each folding along the tangent like a pinwheel
+
+
+def _whips():
+    import math
+    out = []
+    for i in range(5):
+        a = math.radians(ARRAY["first"] + 72 * i)
+        out.append((f"Kraken CH{i}", ARRAY["x"] + ARRAY["r"] * math.cos(a), ARRAY["v"] + ARRAY["r"] * math.sin(a), ARRAY["first"] + 72 * i + 90, "ANT700"))
+    return out + [("HackRF", 318.0, 236.0, -90.0, "ANT500"), ("Flipper Zero Sub-GHz", 336.0, 110.0, 90.0, "ANT700")]
+
+
+COVER_WHIPS = _whips()       # (feed, x and v of the elbow, direction it folds in, degrees from +x to +v, product)
+WHIP_SETTINGS = {434: 165.0, 868: 83.0, 1090: 80.0}          # MHz: height over the elbow to pull the five array whips to, mm
+LID_LEAN = (10.0, 24.0)      # the open lid may lean back this far past upright: more, and a whip touches it
+# The YouLoop travels rolled up in a bay under the board's middle, behind a door in the outer face; in use it hangs or stands beside the
+# table on its own 2 m cable and plugs into the jack in the cover's right-hand edge.
+LOOP_BAY = dict(r=63.0, wall=1.2, core_r=34.0, pcb_r=35.0, coil_r=60.1, coax_r=1.79, metres=4.0, jack=(345.0, 204.0),
+                parts=(("balun", 50.0, 32.0, 9.0, 0.0, -6.0), ("inverter", 30.0, 10.5, 9.0, 0.0, 16.5)))      # their sizes are guesses: Airspy gives none
 RAIL = dict(                 # one rigid bar plugs into all nine SMA jacks at once and takes their cables back to the hinge
     x=(W + 4.4, W + 14.3), y=(13.5, 183.0), z=(-2.5, 12.0), wall=1.0,
     duct=dict(x=(W + 8.4, W + 14.3), z=(-2.5, 2.9)),       # behind the jacks only a low duct is left, clear of the right-hand louvres
@@ -414,40 +449,23 @@ COVER_FEEDS = {
     "GNSS": (88.2, 323.5),              # between the Airspy's processor and its USB connector
     "LoRa": (127.5, 322.25),
 }
-LORA_REGION = "EU868"        # or "US915": one element cannot cover both bands
+LORA_REGION = "EU868"        # or "US915": the bought antenna covers both, the radio's settings differ
 LORA_BANDS = {"EU868": (863, 870), "US915": (902, 928)}
 LORA_TX_DBM = {"EU868": 16, "US915": 22}       # setting for the SX1262: about 14 dBm radiated is the limit in most EU 868 MHz channels
-# Printed elements, flat in the cover, their long side along x: (feed, x0, v0, x1, v1, lowest MHz, highest MHz, what).
-# The BLE sniffer sits on the far side from the Wi-Fi. The GNSS element carries its amplifier (Skyworks SKY65943-11, with
-# SAW filters) at its feed, so the neighbours cannot block it and the long coax costs nothing.
+# Stick-on antennas under the inner skin, clear of the board's copper. The LTE one lies square to the nearest array
+# whip: that puts 2 dB less into the KrakenSDR than the other end of the strip. (feed, x0, v0, x1, v1, lowest MHz, highest MHz, product)
 COVER_ELEMENTS = [
-    ("Wi-Fi A", 310.0, 205.0, 338.0, 216.0, 2400, 2483.5, "2.4/5 GHz dual-band"),
-    ("GNSS", 205.0, 125.0, 235.0, 136.0, 1565, 1586, "GNSS L1 with amplifier"),
-    ("Wi-Fi B", 205.0, 195.0, 227.0, 206.0, 2400, 2483.5, "2.4/5 GHz dual-band"),
-    ("LoRa", 255.0, 150.0, 319.0, 161.0, *LORA_BANDS[LORA_REGION], f"{LORA_REGION} meander dipole"),
-    ("BLE", 14.0, 125.0, 37.0, 136.0, 2400, 2483.5, "2.4 GHz, far from the Wi-Fi"),
+    ("LTE", 8.0, 124.4, 29.0, 220.4, 698, 2690, "FXUB63.07.0150C"),
+    ("LoRa", 12.0, 27.0, 24.4, 114.4, *LORA_BANDS[LORA_REGION], "206764-0100"),
+    ("Wi-Fi A", 40.0, 55.0, 47.0, 97.0, 2400, 2483.5, "FXP830.07.0100C"),
+    ("Wi-Fi B", 40.0, 130.0, 47.0, 172.0, 2400, 2483.5, "FXP830.07.0100C"),
+    ("BLE", 40.0, 210.0, 47.0, 252.0, 2400, 2483.5, "FXP830.07.0100C"),
 ]
-# The large printed ones: (feed, x0, v0, x1, v1, what)
-COVER_PRINTS = [
-    ("LTE", 95.0, 48.0, 260.0, 86.0, "wide bow-tie dipole, 698 to 2690 MHz"),
-    ("Flipper Zero Sub-GHz", 14.0, 249.0, 342.0, 252.0, "433 MHz half-wave dipole along the far edge"),
-]
-HF_LOOP = dict(feed="Airspy HF+", x=(5.0, W - 5.0), v=(44.0, 258.0), trace=1.5)      # receive loop round the cover with its own amplifier (0.5 to 30 MHz)
-GNSS_LNA = dict(gain=15.0, nf=2.0, max_dbm=10.0, reject=75.0, size=(2.5, 2.5, 1.0))   # SKY65943-11, worst case of the data sheet
-COVER_MIN_GAP = 10.0         # mm between neighbouring elements
-COVER_METAL_CLEAR = 25.0     # mm from any element to the Mac's metal, cover open (Taoglas flex-antenna guidance)
-COVER_BW_MARGIN = 1.5        # the size-limited bandwidth must be this much wider than the band
+FLEX_LEADS = {"LTE": 191.0, "LoRa": 106.0, "Wi-Fi A": 76.0, "Wi-Fi B": 151.0, "BLE": 231.0}        # v where each one's own lead runs to the board
+GNSS_PATCH = dict(product="AP.12F.07.0045A", x=336.0, v=228.0)          # looks up through a cut-out in the board
+GNSS_LNA = dict(gain=28.0, nf=2.0, p1db_out=5.0, reject=25.0)           # inside the patch, data sheet at 3 V; reject at 100 MHz or more from L1
+COVER_MIN_GAP = 10.0         # mm between neighbouring antennas
 COVER_MIN_SPACING = {("Wi-Fi A", "Wi-Fi B"): 300e3 / 2400 / 2}    # lambda/2 centre to centre, for MIMO
-
-
-def chu_bandwidth(length_mm, f_mhz):
-    """Best possible fractional 2:1-VSWR bandwidth of a lossless antenna that fits in a
-    sphere of this length (Chu limit). Real strips do worse: this only rules out the impossible."""
-    import math
-    ka = 2 * math.pi * f_mhz * 1e6 / 299792458 * length_mm / 2000
-    return 0.7071 / (1 / ka ** 3 + 1 / ka)
-
-
 KRAKEN_LENGTH_TOL = 0.5      # mm, max spread across the 5 Kraken pigtails
 
 # ------------------------------------------------------------------ power budget (estimates)
@@ -774,11 +792,11 @@ def lead_runs(q):
 
 # ------------------------------------------------------------------ antennas behind each SMA jack (all in the cover, over the rail)
 ANTENNAS = {
-    **{f"Kraken CH{i}": "telescopic whip in the cover; the five stand in a U of 296 x 141 mm" for i in range(5)},
-    "Flipper Zero Sub-GHz": "433 MHz half-wave dipole, printed along the cover's far edge",
-    "LTE": "wide dipole, 698-2690 MHz, printed in the cover",
-    "HackRF": "telescopic whip in the cover",
-    "Airspy HF+": "receive loop round the cover with its amplifier, 0.5 to 30 MHz",
+    **{f"Kraken CH{i}": "Great Scott Gadgets ANT700 in the cover; the five stand in a circle of 140 mm" for i in range(5)},
+    "Flipper Zero Sub-GHz": "Great Scott Gadgets ANT700 in the cover",
+    "LTE": "Taoglas FXUB63 flex antenna in the cover",
+    "HackRF": "Great Scott Gadgets ANT500 in the cover",
+    "Airspy HF+": "Airspy YouLoop, rolled up in the cover, 10 kHz to 30 MHz",
 }
 # RFID / NFC: each coil is its own thin antenna board in a polycarbonate tub that hangs through a window
 # of the base plate, so the coil lies BELOW the metal, with a 1 mm ferrite sheet between them. The window's rim
@@ -798,7 +816,7 @@ JOINTS = {
     "Fin stack": "soldered to the heat pipes", "Plenum duct": "bonded", "Front duct": "bonded", "Exhaust deflector": "bonded to the rear wall",
     "housing": "blowers on foam tape", "BLE sniffer": "VHB pad", "Wi-Fi adapter": "VHB pads", "HackRF front end": "VHB pad", "Linux module": "two board-to-board connectors and the carrier's four screws",
     "Radio silence": "tab soldered to the dock board, switch soldered to the tab", "Heading jack": "bonded into the wall, soldered to its board",
-    "RF window": "bonded into the base plate", "GNSS amplifier": "soldered",
+    "RF window": "bonded into the base plate", "GNSS patch": "taped into the foam", "YouLoop": "lies in its bay, held by its own spring and the door", "Cover loop door": "clips into the bay's lip",
     "Cover core": "bonded into the tray", "Cover inner skin": "bonded to the core and the rim", "Cover rail": "held by its nine plugs, bonded to the hinge base",
     "Hinge pin": "pressed in",
 }
@@ -811,8 +829,9 @@ REQUIRED = [*[f"Lead ({q['name']}) {k + 1}" for q in LEADS for k in range(q["n"]
             *[f"{f['name']} {q}" for f in FANS for q in ("housing", "impeller")],
             *[name for name, _ in HEAT_PIPES], "KrakenSDR", "HackRF Pro PCB", "Airspy HF+", "LTE + GNSS modem",
             "Linux computer carrier", "Linux module (", *[f"Linux board connector {k + 1}" for k in range(2)], "HackRF front end",
-            "Radio silence switch", "Radio silence tab", "Heading jack (", "Heading jack board", *[f"Bridge plug ({q})" for link_ in BRIDGE["links"] for q in link_], "GNSS amplifier",
+            "Radio silence switch", "Radio silence tab", "Heading jack (", "Heading jack board", *[f"Bridge plug ({q})" for link_ in BRIDGE["links"] for q in link_], "GNSS patch (",
             "Locating pin (Jaw FL)", "Locating pin (Jaw FR)",
-            "Bridge (", "Cover tray", "Cover core", "Cover inner skin", "Cover hinge base", "Cover bracket", "Hinge pin (right", "Hinge pin (left", "Cover rail", "HF loop (",
-            *[f"Cover whip ({q[0]})" for q in COVER_WHIPS], *[f"Cover plug ({q})" for q in LANES], *[f"Antenna element ({q[0]})" for q in COVER_ELEMENTS + COVER_PRINTS],
+            "Bridge (", "Cover tray", "Cover core", "Cover inner skin", "Cover hinge base", "Cover bracket", "Hinge pin (right", "Hinge pin (left", "Cover rail", "Cover board", "Cover loop door", "Cover loop bay", "YouLoop cable", "YouLoop balun", "YouLoop inverter", "Cover jack (Airspy HF+)",
+            *[f"Cover jack ({q[0]})" for q in COVER_WHIPS],
+            *[f"Cover whip ({q[0]})" for q in COVER_WHIPS], *[f"Cover plug ({q})" for q in LANES], *[f"Antenna element ({q[0]})" for q in COVER_ELEMENTS],
             *[f"{q} ({r[0]})" for r in RFID for q in ("RF window", "RFID coil board", "Ferrite")]]

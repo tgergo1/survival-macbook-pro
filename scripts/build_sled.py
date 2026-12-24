@@ -121,6 +121,8 @@ M = {
     "cover": mat("Glass fibre, satin black", (0.022, 0.023, 0.026), 0.0, 0.36, coat=0.25, bump=0.05, bump_scale=1800),
     "cover_in": mat("Glass fibre inside, graphite", (0.040, 0.042, 0.047), 0.0, 0.5, bump=0.05, bump_scale=2200),
     "foam_white": mat("Rigid foam", (0.72, 0.70, 0.64), 0.0, 0.95, bump=0.2, bump_scale=1200),
+    "flex": mat("Flex antenna, black polyimide", (0.016, 0.016, 0.018), 0.0, 0.3, coat=0.4),
+    "copper_coax": mat("RG402, tinned copper", (0.66, 0.62, 0.56), 1.0, 0.32),
     "chrome": mat("Chromed brass", (0.62, 0.63, 0.65), 1.0, 0.16),
     "radome": mat("Radome PC-ABS", (0.03, 0.03, 0.034), 0.0, 0.42, coat=0.15, bump=0.06, bump_scale=2500),
     "keepout": mat("Keep-out", (1.0, 0.1, 0.1), 0.0, 0.5, alpha=0.3),
@@ -1122,10 +1124,10 @@ for name, y in LANES.items():         # nut driver / mating SMA plug around ever
     parts.envelope_cyl(f"Keep-out SMA access ({name})", (W + 0.6, y, Z_SMA), "+X", 5.6, 22.0, C_KEEP, M["keepout"])
 
 # ================================================================ antenna cover
-cover_len, slack = cover.build(M, coll, C_FAST, C_STAGE, screw, T, lengths)
+cover_len, slack, after = cover.build(M, coll, C_FAST, C_STAGE, screw, T, lengths)
 scene["cover_coax_mm"] = {k: round(v, 1) for k, v in cover_len.items()}
 (ROOT / "model/cable_lengths_mm.json").write_text(json.dumps({**{k: round(v + (cover_len[k] if k in COVER_FEEDS else 0), 1) for k, v in lengths.items()},
-                                                              "cover": {k: round(v, 1) for k, v in cover_len.items() if k not in COVER_FEEDS}, "cover_spare": slack,
+                                                              "cover": {k: round(v, 1) for k, v in cover_len.items() if k not in COVER_FEEDS}, "cover_spare": slack, "cover_after": after,
                                                               "leads": scene["lead_lengths_mm"].to_dict()},
                                                              indent=1, sort_keys=True) + "\n")       # read by sim/s04_interference.py
 bpy.context.view_layer.update()

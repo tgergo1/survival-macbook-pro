@@ -46,6 +46,8 @@ MEASURE = [   # what no source gives: part, what to measure, what depends on it
     ("Airspy HF+ Discovery", "hole places, can height, USB socket", "pocket bosses and the USB tab (sizes so far come from a photo)"),
     ("Proxmark3 RDV4", "hole places, tallest part on the chip side, USB pads and coil pads", "pocket bosses, 4.3 mm pocket, coil wires"),
     ("SparkLAN Wi-Fi module", "chip and U.FL places, height without its wafer connector", "Wi-Fi pedestal and the start of two coax cables"),
+    ("ANT700 and ANT500 whips", "diameter of tubes and elbow, distance from the SMA nut to the elbow", "the slots in the antenna cover: 10.6 mm wide, elbow drawn 15 mm behind the nut's end"),
+    ("YouLoop", "its balun and phase inverter boxes, how tightly its cable coils", "the bay in the antenna cover: 126 mm across, 7.8 mm deep, 70 mm hole in the middle"),
     ("nRF52840 Dongle", "USB pads and the re-worked antenna feed", "USB tab and one coax cable"),
 ]
 
@@ -125,7 +127,7 @@ def _seg_dist(p, q, u, v):
 # ------------------------------------------------------------------ gaps between rigid parts (check 22)
 # How far a face of each kind of part can be from where it is drawn, mm. Two parts of different kinds need the sum between them.
 KINDS = [   # kind, tolerance, how the parts' names start
-    ("soft", None, ("Pigtail", "Cover coax", "Cover harness", "Cover clamp", "Cover core", "Cover foot", "Cover pad", "FFC (", "Lead (", "Thermal putty", "Latch spring", "Sled foot", "Mac foot", "Silicone rail",
+    ("soft", None, ("Pigtail", "Cover coax", "Cover harness", "Cover clamp", "Cover core", "YouLoop cable", "Cover foot", "Cover pad", "FFC (", "Lead (", "Thermal putty", "Latch spring", "Sled foot", "Mac foot", "Silicone rail",
                     "Jaw FL foam", "Jaw FR foam", "Jaw RL foam", "Jaw RR foam", "Jaw RL rear stop", "Jaw RR rear stop")),       # gives way: covered by the stacks
     ("chassis", 0.10, ("Base plate", "Side walls", "Top plate (", "Pocket wall", "HackRF shield fence", "Pedestal", "RF window", "Exhaust deflector")),
     ("duct", 0.10, ("Fin stack", "Plenum duct", "Front duct", "Heat pipe")),
@@ -134,7 +136,7 @@ KINDS = [   # kind, tolerance, how the parts' names start
     ("connector", 0.20, ("FFC connector", "FFC tab", "Lead connector", "MHF4", "SMA bulkhead", "USB-C receptacle", "Heading jack (", "Radio silence")),
     ("bridge", 0.10, ("Bridge",)),
     ("mount", 0.10, ("Jaw", "Latch")),
-    ("cover", 0.10, ("Cover", "Antenna element", "GNSS amplifier", "HF ", "Hinge pin")),
+    ("cover", 0.10, ("Cover", "Antenna element", "GNSS patch", "Hinge pin")),
     ("Mac", 0.10, ("MacBook",)),
     ("board", 0.25, ("",)),                                         # everything else: outline 0.15 and holes 0.1
 ]
@@ -148,6 +150,13 @@ FITS = [
     ("Cover bracket", "Hinge pin (left", 0.0, 0.05, "pressed in"),
     ("Cover tray", "Hinge pin", 0.0, 0.05, "reamed bore on a ground pin"),
     ("Cover tray", "Cover inner skin", 0.0, 0.1, "bonded to the rim"),
+    ("Cover tray", "Cover loop door", 0.0, 0.2, "the door lies in its opening with 0.1 all round"),
+    ("Cover tray", "YouLoop", 0.0, 0.3, "lies in the bay on the door; bay and door leave 1 mm in height"),
+    ("Cover loop door", "YouLoop", 0.0, 0.3, "lies on the door"),
+    ("Cover inner skin", "GNSS patch", 0.0, 0.2, "taped to it"),
+    ("Cover board", "Cover loop bay", 0.0, 0.1, "bonded"),
+    ("Cover board", "Cover jack", 0.0, 0.2, "soldered"),
+    ("Cover jack", "Cover whip", 0.0, 0.8, "SMA standard: nut on its thread"),
     ("Cover tray", "Cover hinge base", 0.2, 0.4, "running gap of the hinge, set by a shim"),
     ("Cover tray", "Cover bracket", 0.2, 0.4, "running gap of the hinge, set by a shim"),
     ("Cover hinge base", "Cover rail", 0.0, 0.1, "bonded"),
@@ -182,7 +191,7 @@ FITS = [
     ("Top plate", "Bridge (", 0.15, 0.5, "the same"),
 ]
 # in these rows the parts may be close, but not every part of the second kind has to meet the first
-NEED_NOT_MEET = {("Cover bracket", "Screw"), ("Side walls", "Screw"), ("Bridge (", "Screw"), ("Side walls", "Pocket wall"), ("Pocket wall", "Pedestal")}
+NEED_NOT_MEET = {("Cover tray", "YouLoop"), ("Cover bracket", "Screw"), ("Side walls", "Screw"), ("Bridge (", "Screw"), ("Side walls", "Pocket wall"), ("Pocket wall", "Pedestal")}
 # parts of one sub-assembly may touch: they are soldered or screwed together on the bench
 TOGETHER = ("Front blower", "Rear blower", "Right blower", "Linux", "Radio silence", "Heading jack", "RFID coil board", "Ferrite")
 
