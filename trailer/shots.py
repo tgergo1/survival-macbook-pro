@@ -470,7 +470,7 @@ def s_hero():
         g = ease(t, 0, .25) * (1 + 1.2 * math.exp(-max(0, t - 4) * 4) * (t >= 4))
         big_rig(t, 1.15 * g)
         lamp("edge", (-330, -640, 34), (W / 2, 0, 10), (800, 50), 2.8 * g, WHITE)
-        lamp("sweep", (mix(-500, 900, ease(t, .4, 4.2)), -60, 520), (mix(-60, 420, ease(t, .4, 4.2)), 100, 20), (60, 700), 7, WHITE)
+        lamp("sweep", (mix(-500, 900, ease(t, .4, 4.2)), -60, 520), (mix(-60, 420, ease(t, .4, 4.2)), 100, 20), (60, 700), 7, WHITE).visible_glossy = False   # else a white bar crosses the display
         screen("rx", 11 + t, 1.7)
     return f
 
@@ -486,9 +486,6 @@ SHOTS = {            # name: (start in the film, length), seconds
     "wiring": (32, 4, s_wiring), "cooling": (36, 4, s_cooling), "blade": (40, 4, s_blade), "silence": (44, 4, s_silence),
     "assemble": (48, 4, s_assemble), "map": (52, 4, s_map), "hero": (56, 8, s_hero),
 }
-
-
-HALF = ("sma", "edge")   # slow moves: every second frame, edit.py fills in the rest
 
 
 def main():
@@ -524,7 +521,7 @@ def main():
     scene.view_settings.exposure = float(os.environ.get("EXPO", "0.6"))
     for name in names:
         _, seconds, setup = SHOTS[name]
-        a, b, st = (0, seconds * FPS + 1, 2) if name in HALF else (0, seconds * FPS, 1)
+        a, b, st = 0, seconds * FPS, 1
         if len(argv) > 2:
             v = [int(x) for x in argv[2].split(":")]
             a, b, st = v[0], min(b, v[1]), v[2] if len(v) > 2 else 1

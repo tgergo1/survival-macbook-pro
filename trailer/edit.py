@@ -1,7 +1,6 @@
 """Cut the rendered frames, titles and sound into the trailer.
 
 usage: python trailer/edit.py <frames dir> <mix.wav> <out.mp4> [--stills t,t,...]
-Frames that were not rendered (see HALF in shots.py) are filled in from their neighbours with optical flow.
 --stills writes <out>_<t>.jpg for those times instead of the film. Needs ffmpeg, OpenCV, Pillow and NumPy."""
 import math
 import subprocess
@@ -43,7 +42,7 @@ TITLES = [
     (40.4, 43.8, L, 120, "l", two("Five antennas\nin one blade", "It folds flat when you travel")),
     (45.2, 47.8, L, B, "l", two("Radio silence", "One switch cuts every transmitter in the sled")),
     (50.1, 51.9, W - L, B, "r", two("One cable", "Powers the sled and charges the Mac")),
-    (52.4, 55.8, L, B, "l", two("One map", "Everything the radios hear, on one timeline")),
+    (52.4, 55.8, L, 120, "l", two("One map", "Everything the radios hear, on one timeline")),
     (64.15, 70.4, W / 2, 350, "m", [("SURVIVAL MACBOOK PRO", 104, "Bold", 7, WHITE)]),
     (65.6, 70.4, W / 2, 470, "m", [("The listening sled under your Mac", 36, "Regular", 1, SOFT)]),
     (66.6, 70.4, W / 2, 716, "m", [("Concept design, not yet built. Screens show simulated data. Independent project, not affiliated with Apple.", 22, "Regular", .3, (140, 148, 160))]),
@@ -105,7 +104,6 @@ def add_titles(img, t):
 class Shot:
     def __init__(self, folder, name, seconds):
         self.dir, self.name, self.n = Path(folder), name, seconds * FPS
-        self.flow = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
 
     def path(self, k):
         return self.dir / f"{self.name}_{k:04d}.png"
@@ -118,20 +116,8 @@ class Shot:
         return cv2.cvtColor(im, cv2.COLOR_BGR2RGB)
 
     def frame(self, k):
-        if self.path(k).exists():
-            im = self.read(k)
-        else:
-            im = self.between(self.read(k - 1), self.read(k + 1))
+        im = self.read(k)
         return cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC) if im.shape[1] != W else im
-
-    def between(self, a, b):
-        ga, gb = (cv2.cvtColor(x, cv2.COLOR_RGB2GRAY) for x in (a, b))
-        h, w = ga.shape
-        f, g = self.flow.calc(ga, gb, None), self.flow.calc(gb, ga, None)
-        gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
-        wa = cv2.remap(a, gx - f[..., 0] / 2, gy - f[..., 1] / 2, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        wb = cv2.remap(b, gx - g[..., 0] / 2, gy - g[..., 1] / 2, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        return cv2.addWeighted(wa, .5, wb, .5, 0)
 
 
 yy, xx = np.mgrid[0:H, 0:W]
@@ -155,6 +141,9 @@ def film(t, shots):
     for name, start, length in CUT:
         if start * FPS <= k < (start + length) * FPS:
             img = shots[name].frame(k - start * FPS)
+            if name == "hero":                                                     # push in from the right: keeps the end of the charger cable out of frame
+                z = 1 + .055 * (k / FPS - start) / length
+                img = cv2.warpAffine(img, np.float32([[z, 0, 0], [0, z, -H * (z - 1) * .55]]), (W, H), flags=cv2.INTER_CUBIC)
             if name in EXPOSE:
                 img = cv2.convertScaleAbs(img, alpha=EXPOSE[name])
             img = grade(img)
