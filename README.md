@@ -179,7 +179,7 @@ What it takes, and what it costs:
 - **Measure the table.** The one in the repository is calculated. Turn the sled once round in front of a steady transmitter for each band and lid angle. The KrakenSDR's own software only knows ideal arrays, so feeding it this method is still to be done.
 - **Lean the lid back 10 to 24° past upright.** Further back, a fully drawn whip touches it, and at 45° the bearings at 868 MHz are useless.
 - **Fold the HackRF's whip and pause the modem while taking bearings.** That whip shifts bearings by 20° at 434 MHz and 41° at 868 MHz, and the modem's transmitter deafens the KrakenSDR.
-- **Keep the modem out of 2G.** Its 2G bursts would reach the KrakenSDR at 8 dBm, only 2 dB below damage. The dock's logic locks 2G out; set the modem to LTE only as well.
+- **Keep the modem out of 2G.** Its 2G bursts would reach the KrakenSDR at 8 dBm, only 2 dB below damage. The dock sets the modem to LTE only at start-up, and that setting is the only protection: check that the modem accepts it.
 - **The array is small.** Two signals on one frequency, or echoes indoors, will confuse it more than a wide array on a mast would. The simulation has neither.
 - **The HF loop is weak above about 7 MHz**, and the noise of the Mac and the sled in that range is unknown. Its amplifier takes its power over the coax: whether the Airspy HF+ Discovery can supply that is not confirmed, otherwise its pigtail board needs a coil and 5 V.
 - **The Mac must run on the table with its back free**: open, the package needs 527 mm of depth.
