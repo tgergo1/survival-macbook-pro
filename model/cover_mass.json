@@ -1,0 +1,24 @@
+{
+ "parts_g": {
+  "Cover tray": 158.2,
+  "Cover core": 33.1,
+  "Cover inner skin": 90.0,
+  "Cover whip": 42.0,
+  "Antenna element": 2.2,
+  "HF loop": 0.6,
+  "GNSS amplifier": 0.0,
+  "HF amplifier": 0.2,
+  "Cover pad": 0.1,
+  "Cover foot": 1.0,
+  "Cover hinge base": 20.6,
+  "Hinge pin": 2.8,
+  "Cover bracket": 8.4,
+  "Cover rail": 21.1,
+  "Cover plug": 25.7,
+  "Cover coax": 16.3,
+  "Cover harness": 2.9,
+  "Cover clamp": 0.1
+ },
+ "total_g": 425,
+ "closed_mm": 47.4
+}

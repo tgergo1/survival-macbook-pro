@@ -201,7 +201,7 @@ def acquire(cn0, coh_ms, noncoh, trials=40, seed=6, span=5000):
 # ------------------------------------------------------------------ KrakenSDR direction finding
 def doa(mhz, sigma_mm, snr_db=20, spacing=0.45, trials=150, cal_db=25, seed=7):
     """RMS bearing error, 5-element circular array, MUSIC. Tuner phases are random at start-up and are
-    removed by the KrakenSDR's own noise source; pigtail and harness errors sit outside it and stay."""
+    removed by the KrakenSDR's own noise source; errors of the pigtails and the cover's cables sit outside it and stay."""
     rng = np.random.default_rng(seed)
     lam = 299.792458 / mhz
     R = spacing * lam / (2 * math.sin(math.pi / 5))
@@ -282,7 +282,7 @@ def main():
     curves = {f: [doa(f, s) for s in mism] for f in (433, 868, 1700)}
     r.add("OK" if curves[868][1] < 1.5 else "FAULT", "KrakenSDR bearing error with pigtails matched to 0.5 mm, 868 MHz", f"{curves[868][1]:.1f} deg rms", "1.5 deg")
     r.add("RISK", "same with ordinary cut-to-length cables (5 mm)", f"{curves[868][4]:.1f} deg at 868 MHz, {curves[1700][4]:.1f} deg at 1.7 GHz", "1.5 deg",
-          "the KrakenSDR's own calibration cannot see the pigtails or the harness, so order both as a matched set")
+          "the KrakenSDR's own calibration cannot see the pigtails or the cover's cables, so order both as matched sets")
     r.value("doa", {str(k): v for k, v in curves.items()})
 
     sn = np.arange(-26, 0, 1.0)

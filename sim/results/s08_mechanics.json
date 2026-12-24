@@ -1,6 +1,6 @@
 {
  "title": "Strength",
- "tool": "CalculiX shells; hand formulas for the blade and fasteners",
+ "tool": "CalculiX shells; hand formulas for the antenna cover and fasteners",
  "findings": [
   {
    "verdict": "INFO",
@@ -66,18 +66,32 @@
    "note": "both are aluminium"
   },
   {
-   "verdict": "RISK",
-   "what": "sideways push at the blade's tip that starts to break the radome",
-   "result": "41 N (4.2 kg)",
-   "limit": "",
-   "note": "a 5 N nudge bends the tip 18 mm; fold it before travelling"
+   "verdict": "OK",
+   "what": "closed cover pressed in the middle with 100 N",
+   "result": "sinks 0.58 mm",
+   "limit": "1.0 mm to the lid",
+   "note": "touches the lid at about 172 N; 356 x 244 mm plate on pads, troughs counted as half the inner skin"
   },
   {
    "verdict": "OK",
-   "what": "hinge screws at that load",
-   "result": "812 N each",
-   "limit": "1220 N",
-   "note": "the radome gives way first"
+   "what": "machine lifted by its cover, 2 g: left bracket's M2 screws",
+   "result": "160 N of shear each",
+   "limit": "559 N",
+   "note": "it holds, but it is not a handle"
+  },
+  {
+   "verdict": "OK",
+   "what": "the same: right hinge base's M2.5 screws",
+   "result": "39 N of pull and 87 N of shear each",
+   "limit": "1220 N combined",
+   "note": ""
+  },
+  {
+   "verdict": "RISK",
+   "what": "sideways push at the tip that bends a fully drawn whip",
+   "result": "2.2 N (221 g)",
+   "limit": "",
+   "note": "0.25 mm tube walls assumed; fold the whips before you move the machine"
   }
  ],
  "values": {}

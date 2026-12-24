@@ -1,7 +1,7 @@
 """Render a view of model/osint_sled.blend with Cycles (GPU when available).
 
 usage: blender -b --factory-startup --python scripts/render_views.py -- <view> <draft|final>
-views: hero | hero_left | antennas | antennas_stowed | insert | wiring | exploded | layout | thermal | cooling | power | latch | rear_stop | sma | hinge | underside | fasteners | boards | reference
+views: hero | hero_left | antennas | cover_closed | cover_inside | insert | wiring | exploded | layout | thermal | cooling | power | latch | rear_stop | sma | hinge | underside | fasteners | boards | reference
 
 The studio HDRI (Poly Haven, CC0) is downloaded to build/hdri on first use.
 Set EXPO to override the exposure."""
@@ -17,10 +17,10 @@ import mathutils
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import looks  # noqa: E402
 from geom import rbox  # noqa: E402
-from sled_config import D, FOOT_H, LANES, MAC_Z, W, Z_SMA  # noqa: E402
+from sled_config import COVER, D, FOOT_H, LANES, MAC_Z, W, Z_SMA  # noqa: E402
 
-VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed", "insert", "wiring", "exploded", "layout", "thermal", "cooling", "power", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "boards", "reference")
-MAC_VIEWS = ("hero", "hero_left", "antennas", "antennas_stowed")       # the studio turned so the display mirrors its dark side
+VIEWS = ("hero", "hero_left", "antennas", "cover_closed", "cover_inside", "insert", "wiring", "exploded", "layout", "thermal", "cooling", "power", "latch", "rear_stop", "sma", "hinge", "underside", "fasteners", "boards", "reference")
+MAC_VIEWS = ("hero", "hero_left", "antennas", "cover_inside")       # the studio turned so the display mirrors its dark side
 ROOT = Path(__file__).resolve().parents[1]
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[-2:]
 view, quality = args[0], args[1]
@@ -91,7 +91,7 @@ def fetch(url, path):
     return path
 
 
-EXPOSURE = {"cooling": 0.3, "thermal": 0.3, "layout": 1.2, "boards": 1.0, "rear_stop": 1.5, "hinge": 0.5, "power": 0.7, "exploded": 1.0, "underside": 0.2}
+EXPOSURE = {"cooling": 0.3, "thermal": 0.3, "layout": 1.2, "boards": 1.0, "rear_stop": 1.5, "cover_closed": 1.0, "cover_inside": 1.0, "hinge": 0.5, "power": 0.7, "exploded": 1.0, "underside": 0.2}
 HDRI = os.environ.get("HDRI", "studio_small_09")
 nt = scene.world.node_tree
 bg = next(n for n in nt.nodes if n.type == "BACKGROUND")
@@ -135,16 +135,22 @@ table.location.z = -FOOT_H * MM
 
 hide("Reference - real assets")
 hide("Keep-out envelopes")
-hide("Antennas")
-BLADE = bpy.data.objects["Antenna blade radome"]
+hide("Cover whips raised")
+hide("Cover straps")
+HINGE = bpy.data.objects["Cover hinge"]
 
 
-def blade(deg):
-    """Antenna blade angle: 0 = upright, 90 = folded flat along the right side."""
-    BLADE.rotation_euler = (math.radians(deg), 0, 0)
+def cover(deg, whips=False):
+    """Antenna cover: 0 = open, flat behind the screen, 180 = closed on the lid. whips: raised."""
+    HINGE.rotation_euler = (math.radians(deg), 0, 0)
+    hide("Cover whips raised", not whips)
+    for o in objs("Antenna cover", "Cover whip"):
+        o.hide_render = whips
 
 
-blade(90)                      # folded is how it travels and how most views show it
+if view not in ("hero", "hero_left", "antennas", "cover_closed", "cover_inside", "sma", "hinge", "underside"):
+    hide("Antenna cover")
+    hide_screws("cover hinge", "cover bracket")
 
 if view == "hero":
     camera((700, -570, 330), (196, 160, 88), lens=52, fstop=11)
@@ -159,15 +165,23 @@ elif view == "insert":
     bpy.data.objects["Lid hinge"].rotation_euler = (0, 0, 0)    # lid closed
     camera((-150, -170, 66), (38, 34, 24), lens=58, fstop=22)
 elif view == "antennas":
-    # everything deployed: the blade up, the HackRF whip up, the Kraken harness and the HF loop cable plugged in
-    hide("Antennas", False)
-    blade(0)
-    camera((780, -380, 360), (255, 130, 95), lens=38, fstop=11)
-elif view == "antennas_stowed":
-    # travelling: the blade folded flat over the SMA row, nothing plugged in
-    blade(90)
+    # in use: the cover lies open behind the screen, its six whips up
+    cover(0, whips=True)
+    camera((800, 800, 430), (215, 275, 40), lens=40, fstop=11)
+elif view == "cover_closed":
+    # travelling: the cover on the closed lid, two straps under the front latches, nothing plugged in
+    cover(180)
+    bpy.data.objects["Lid hinge"].rotation_euler = (0, 0, 0)
+    hide("Cover straps", False)
     hide("External cables")
-    camera((690, -230, 170), (286, 118, 18), lens=50, fstop=14)
+    camera((590, -330, 250), (196, 118, 12), lens=50, fstop=14)
+elif view == "cover_inside":
+    # the open cover from behind, without its inner skin and foam: printed antennas, loop, whips and cables
+    cover(0)
+    for n in ("Cover inner skin", "Cover core", "Cover pad"):
+        for o in objs("Antenna cover", n):
+            o.hide_render = True
+    camera((178, 690, 560), (178, 392, 0), lens=48, fstop=16)
 elif view == "wiring":
     # top plate off: the USB flat-flex runs (stuck to its underside) over the boards and the RF pigtails
     for c in ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge"):
@@ -194,7 +208,7 @@ elif view == "exploded":
             o.location.x -= 95 * MM
         elif "stud bolt" in o.name:            # these come up from below (see the underside view)
             pass
-        elif "antenna hinge" in o.name:
+        elif "cover hinge" in o.name:
             o.location.y += 45 * MM
         elif "latch" in o.name:
             o.location.y -= 62 * MM
@@ -212,12 +226,12 @@ elif view == "layout":
     hide_screws("top plate", "countersunk", "bridge", "latch")
     camera((W / 2, D / 2, 800), (W / 2, D / 2, 0), ortho=0.44)
 elif view == "thermal":
-    for c in ("MacBook Pro 16", "Top plate", "Boards", "RF pigtails", "Mount", "External cables", "Fasteners", "Bridge", "USB wiring", "Antenna blade"):
+    for c in ("MacBook Pro 16", "Top plate", "Boards", "RF pigtails", "Mount", "External cables", "Fasteners", "Bridge", "USB wiring"):
         hide(c)
     camera((520, 540, 380), (178, 122, 0), lens=44)
 elif view == "cooling":
     # close-up of the front cooling module: blower, duct, fins over the dock's two heat pipes
-    for c in ("MacBook Pro 16", "Top plate", "Boards", "RF pigtails", "Mount", "External cables", "Fasteners", "Bridge", "USB wiring", "Antenna blade"):
+    for c in ("MacBook Pro 16", "Top plate", "Boards", "RF pigtails", "Mount", "External cables", "Fasteners", "Bridge", "USB wiring"):
         hide(c)
     camera((60, -95, 150), (134, 58, 4), lens=48, fstop=11)
 elif view == "power":
@@ -235,27 +249,30 @@ elif view == "rear_stop":
     bpy.data.objects["Lid hinge"].rotation_euler = (0, 0, 0)    # lid closed
     camera((W + 125, D + 120, 95), (W - 14, D - 8, MAC_Z), lens=66, fstop=16)
 elif view == "sma":
+    # the nine jacks, with the cover's rail taken off
     hide("External cables")
     hide("Bridge")
-    blade(0)                   # blade up: the connectors it covers when folded
+    hide("Antenna cover")
+    hide_screws("cover hinge", "cover bracket")
     mid = (LANES["Kraken CH0"] + LANES["Kraken CH2"]) / 2
     camera((W + 85, mid - 95, 42), (W + 2, mid + 8, Z_SMA + 2), lens=70, fstop=22)
 elif view == "hinge":
-    # the radome is made see-through: coax out of the rear wall, through the hollow pin, up behind the element board
-    hide("External cables")
-    hide("Top plate")
-    hide("MacBook Pro 16")
-    hide("Mount")
-    blade(0)
-    for n in ("Antenna blade radome", "Antenna blade hinge base"):
+    # tray, hinge base and rail made see-through: all 14 cables from the rail and the rear wall through the hollow pin into the cover
+    for c in ("External cables", "Top plate", "MacBook Pro 16", "Mount"):
+        hide(c)
+    hide_screws("top plate", "countersunk")
+    for n in ("Cover tray", "Cover hinge base", "Cover rail"):
         ghost = bpy.data.materials.new("ghost")
         gb = next(x for x in ghost.node_tree.nodes if x.type == "BSDF_PRINCIPLED")
         gb.inputs["Base Color"].default_value = (0.10, 0.16, 0.24, 1)
         gb.inputs["Alpha"].default_value = 0.22
-        ob = bpy.data.objects[n]
-        ob.data.materials.clear()
-        ob.data.materials.append(ghost)
-    camera((W + 95, D + 120, 75), (W - 8, D + 5, 16), lens=60, fstop=16)
+        for ob in objs("Antenna cover", n):
+            ob.data.materials.clear()
+            ob.data.materials.append(ghost)
+    for n in ("Cover inner skin", "Cover core", "Cover pad"):
+        for o in objs("Antenna cover", n):
+            o.hide_render = True
+    camera((W + 150, D + 110, 130), (W - 10, D + 22, 8), lens=60, fstop=16)
 elif view == "underside":
     # seen from below: the four floating stud bolts, the RFID windows and the feet
     hide("External cables")

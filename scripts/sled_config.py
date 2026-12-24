@@ -120,7 +120,7 @@ def rounded_path(pts, r=HP_BEND_R, n=10):
 # and plate convection, to catch a cooling path that cannot work at all.
 THERMAL = dict(
     entry_k=1.5,                           # losses in velocity heads of each fin block's open area: grille, entry, turn, exit
-    turn_k=2.0,                            # more for the blade cables over the right blower and the rear plenum's long turn
+    turn_k=2.0,                            # more for the cover cables over the right blower and the rear plenum's long turn
     fin_eta=0.9,                           # fin efficiency
     recirc_k=2.0,                          # K, exhaust air drawn back in under the sled
     plate_ua=0.6,                          # W/K from the outside of the base and walls (natural convection + radiation)
@@ -356,64 +356,85 @@ LANES.update({               # the other bulkheads sit in front of the Kraken gr
 
 INNER_LINKS = [("HackRF radio", "Guard radio", 60.3, 4.5)]     # board-to-board pigtails: from, to, lane, corner radius
 
-# ------------------------------------------------------------------ antenna blade
-# Wi-Fi x2, BLE, LoRa and GNSS share one fold-flat blade at the rear-right
-# corner. LTE and Sub-GHz are NOT on it: at 698 and 315 MHz an element that fits
-# the blade is too small to work (see chu_bandwidth), and an LTE transmitter next
-# to the GNSS element would jam it. They get SMA jacks instead.
-# The blade swings about an x-axis hinge: upright (0 deg) beside the open lid,
-# or folded forward (90 deg) flat along the right side, outboard of the SMA row.
-# Its micro-coax leaves through a notch in the rear wall, runs through a channel
-# in the hinge base and the hollow hinge pin, and turns up into the blade inside
-# a round hub, where there is room for the cable's bend radius.
-BLADE = dict(
-    x0=W + 7.5,              # radome inner face: clears the SMA barrels (W + 6.6) when folded
-    t=6.5,                   # radome thickness
-    width=16.0,
-    length=236.0,            # hinge axis to tip
-    wall=1.2,                # radome shell
-    board_t=0.8,             # FR4 element board against the outer face; the coax runs behind it
-    hinge_y=D + 6.5,
-    hinge_z=5.0,
-    base=(318.5, D, -2.0, W + 2.0, D + 13.0, 11.9),          # hinge base block (x0, y0, z0, x1, y1, z1)
-    drum_r=6.8,              # friction-hinge drum on the base, coaxial with the hinge
-    pin=(3.4, 2.4),          # hollow stainless hinge pin: outer and inner radius
-    hub=dict(r=8.0, x1=W + 15.8),                            # local bulge of the radome over the hinge
-    notch=(320.8, 328.6, 9.3, 11.0),                         # rear-wall cable notch: x0, x1, z0, z1
+# ------------------------------------------------------------------ antenna cover
+# Every antenna lives in one flat cover, so nothing has to be carried or plugged in. Closed, it lies on the Mac's closed lid and
+# protects it. Open, it turns half round about a hinge behind the Mac and lies flat on the table behind the screen, inner face up:
+# six telescopic whips fold up out of it, everything else is printed on the inside of its inner skin.
+# The hinge axis is halfway between the two positions, so one plain hinge does both: closed the inner face is lid_gap above the
+# lid, open the outer face stands on 2 mm feet on the table.
+# Panel coordinates: x as in the sled; v = distance from the hinge axis along the panel; w = height off the axis plane.
+# Closed: y = hinge_y - v, z = hinge_z + w. Open: y = hinge_y + v, z = hinge_z - w.
+_LID_TOP = MAC_Z + 16.8
+COVER = dict(
+    lid_gap=1.0,             # felt pads between the cover and the lid
+    t=8.5,                   # panel thickness
+    feet=2.0,                # rubber feet on the outer face
+    hinge_y=D + 15.3,        # behind the open lid's lower edge (LID_KEEPOUT) and the rear jaws
+    x=(0.0, W), v=(19.4, 263.4), r=15.0,
+    skin=0.6,                # glass-fibre skins, outer and inner
+    rim=2.5,                 # solid rim round the foam
+    cable_w=2.4,             # space for two crossing layers of coax between the outer skin and the foam
+    ear_r=7.5,               # hinge ears: radius round the axis
+    ear_x=((-10.3, -4.9), (W + 4.3, W + 16.3)),          # left, right (the right one is hollow: all cables pass through it)
+    ear_v=46.0,              # the ears reach this far into the panel
+    lug_x=((-4.6, -0.3), (W - 6.0, W + 4.0)),            # the sled's side of the hinge
+    base=(318.5, D, -2.0, W + 4.0, D + 13.0, 11.9),      # right-hand hinge base (x0, y0, z0, x1, y1, z1)
+    notch=(320.8, 328.6, 9.3, 11.0),                     # rear-wall cable notch: x0, x1, z0, z1
     screws=((323.5, 4.6), (335.5, 4.6)), screw_y=D + 5.5, screw_len=12,   # 2 x ISO 4762 M2.5 into bosses in the rear wall
+    left_y=(216.5, 270.5), left_screws=((220.5, 4.8), (229.5, 4.8)),      # left bracket: 2 x M2x8 into bosses in the left wall (y, z)
+    left_cbore_x=-2.4,
+    pin=(4.6, 3.3), pin_x=(W + 2.0, W + 8.0),            # hollow stainless pin on the right: outer and inner radius
+    pin_left=(2.5, -9.1, -0.8),                          # solid pin on the left: radius, from, to
 )
+COVER["hinge_z"] = (_LID_TOP + COVER["lid_gap"] + COVER["t"] - FOOT_H + COVER["feet"]) / 2
+COVER["w"] = (_LID_TOP + COVER["lid_gap"] - COVER["hinge_z"], _LID_TOP + COVER["lid_gap"] + COVER["t"] - COVER["hinge_z"])     # inner and outer face
+# Whips: telescopic, five sections, 5 mm at the thick end, on a knuckle that folds and locks upright. (feed, x, v, direction it folds in)
+WHIP = dict(d=5.0, closed=108.0, open=480.0, knuckle_r=3.6, trough=5.45, room=0.5)
+COVER_WHIPS = [
+    ("Kraken CH0", 326.0, 96.0, "-x"), ("Kraken CH1", 326.0, 236.6, "-x"), ("Kraken CH2", 178.0, 236.6, "-v"),
+    ("Kraken CH3", 30.0, 236.6, "+x"), ("Kraken CH4", 30.0, 96.0, "+x"), ("HackRF", 58.0, 166.0, "+x"),
+]
+WHIP_SETTINGS = {150: 480.0, 434: 165.0, 868: 110.0, 1090: 110.0}         # MHz: height to pull the five array whips to, mm
+LID_LEAN = (10.0, 24.0)      # the open lid may lean back this far past upright: more, and a fully drawn whip touches it
+RAIL = dict(                 # one rigid bar plugs into all nine SMA jacks at once and takes their cables back to the hinge
+    x=(W + 4.4, W + 14.3), y=(13.5, 183.0), z=(-2.5, 12.0), wall=1.0,
+    duct=dict(x=(W + 8.4, W + 14.3), z=(-2.5, 2.9)),       # behind the jacks only a low duct is left, clear of the right-hand louvres
+    plug_r=4.4, plug_x=(W + 3.6, W + 9.6), window_r=3.6)   # push-on SMA plugs; a window leaves the heading jack free
 # Feeds: name -> (lane y, column x). Each pigtail runs along y (upper layer) to
 # its lane, along x (lower layer) to its column, then along y (upper layer, over
 # the blower) out through the rear-wall notch. Lower lanes take columns further
 # right, so no bend sits under another cable's run.
-BLADE_FEEDS = {
+COVER_FEEDS = {
     "Wi-Fi B": (57.5, 327.25),
     "BLE": (70.5, 326.0),
     "Wi-Fi A": (75.0, 324.75),
     "GNSS": (88.2, 323.5),              # between the Airspy's processor and its USB connector
     "LoRa": (127.5, 322.25),
 }
-# Elements on the blade's element board, one above the other in a single column:
-# (feed, s0, s1, lowest MHz, highest MHz, what). s = distance from the hinge axis.
-# The two Wi-Fi elements sit low, the BLE sniffer at the tip, as far from them as the blade allows,
-# with the 868 MHz element between. The GNSS element carries its amplifier (Skyworks SKY65943-11, with
-# SAW filters) at its feed, so the neighbours cannot block it and the long coax costs nothing.
 LORA_REGION = "EU868"        # or "US915": one element cannot cover both bands
 LORA_BANDS = {"EU868": (863, 870), "US915": (902, 928)}
 LORA_TX_DBM = {"EU868": 16, "US915": 22}       # setting for the SX1262: about 14 dBm radiated is the limit in most EU 868 MHz channels
-BLADE_ELEMENTS = [
-    ("Wi-Fi A", 24, 52, 2400, 2483.5, "2.4/5 GHz dual-band"),
-    ("GNSS", 62, 92, 1565, 1586, "GNSS L1 with amplifier"),
-    ("Wi-Fi B", 102, 124, 2400, 2483.5, "2.4/5 GHz dual-band"),
-    ("LoRa", 134, 198, *LORA_BANDS[LORA_REGION], f"{LORA_REGION} meander dipole"),
-    ("BLE", 208, 229.5, 2400, 2483.5, "2.4 GHz, at the tip"),
+# Printed elements, flat in the cover, their long side along x: (feed, x0, v0, x1, v1, lowest MHz, highest MHz, what).
+# The BLE sniffer sits on the far side from the Wi-Fi. The GNSS element carries its amplifier (Skyworks SKY65943-11, with
+# SAW filters) at its feed, so the neighbours cannot block it and the long coax costs nothing.
+COVER_ELEMENTS = [
+    ("Wi-Fi A", 310.0, 205.0, 338.0, 216.0, 2400, 2483.5, "2.4/5 GHz dual-band"),
+    ("GNSS", 205.0, 125.0, 235.0, 136.0, 1565, 1586, "GNSS L1 with amplifier"),
+    ("Wi-Fi B", 205.0, 195.0, 227.0, 206.0, 2400, 2483.5, "2.4/5 GHz dual-band"),
+    ("LoRa", 255.0, 150.0, 319.0, 161.0, *LORA_BANDS[LORA_REGION], f"{LORA_REGION} meander dipole"),
+    ("BLE", 14.0, 125.0, 37.0, 136.0, 2400, 2483.5, "2.4 GHz, far from the Wi-Fi"),
 ]
+# The large printed ones: (feed, x0, v0, x1, v1, what)
+COVER_PRINTS = [
+    ("LTE", 95.0, 48.0, 260.0, 86.0, "wide bow-tie dipole, 698 to 2690 MHz"),
+    ("Flipper Zero Sub-GHz", 14.0, 249.0, 342.0, 252.0, "433 MHz half-wave dipole along the far edge"),
+]
+HF_LOOP = dict(feed="Airspy HF+", x=(5.0, W - 5.0), v=(44.0, 258.0), trace=1.5)      # receive loop round the cover with its own amplifier (0.5 to 30 MHz)
 GNSS_LNA = dict(gain=15.0, nf=2.0, max_dbm=10.0, reject=75.0, size=(2.5, 2.5, 1.0))   # SKY65943-11, worst case of the data sheet
-BLADE_ELEMENT_W = 11.0       # element width across the blade
-BLADE_MIN_GAP = 10.0         # mm between neighbouring elements
-BLADE_METAL_CLEAR = 10.0     # mm from any element to the Mac's metal, blade upright (Taoglas flex-antenna guidance)
-BLADE_BW_MARGIN = 1.5        # the size-limited bandwidth must be this much wider than the band
-BLADE_MIN_SPACING = {("Wi-Fi A", "Wi-Fi B"): 300e3 / 2400 / 2}    # lambda/2 centre to centre, for MIMO
+COVER_MIN_GAP = 10.0         # mm between neighbouring elements
+COVER_METAL_CLEAR = 25.0     # mm from any element to the Mac's metal, cover open (Taoglas flex-antenna guidance)
+COVER_BW_MARGIN = 1.5        # the size-limited bandwidth must be this much wider than the band
+COVER_MIN_SPACING = {("Wi-Fi A", "Wi-Fi B"): 300e3 / 2400 / 2}    # lambda/2 centre to centre, for MIMO
 
 
 def chu_bandwidth(length_mm, f_mhz):
@@ -748,15 +769,13 @@ def lead_runs(q):
     return [[tuple(a + b for a, b in zip(p, step(o, k))) for p, o in q["pts"]] for k in range(q["n"])]
 
 
-# ------------------------------------------------------------------ antennas (what plugs into each SMA)
-# type: whip = folding dipole on an SMA hinge, length in mm; cable = SMA plug and a coax
-# run leaving the sled; gang = the five Kraken jacks share one gang plug and one sleeved harness
+# ------------------------------------------------------------------ antennas behind each SMA jack (all in the cover, over the rail)
 ANTENNAS = {
-    **{f"Kraken CH{i}": ("gang", "KrakenTenna array on one 5-way phase-matched harness (gang plug), with the true-heading unit's lead in it") for i in range(5)},
-    "Flipper Zero Sub-GHz": ("whip", 60.0, "433 MHz helical stub (swap for a 315 or 868 MHz one)"),
-    "LTE": ("cable", "LTE antenna, 698-2690 MHz, magnetic base on 1 m of coax, away from the receivers"),
-    "HackRF": ("whip", 200.0, "Great Scott Gadgets ANT500 telescopic, 75 MHz-1 GHz (collapsed), or any SMA antenna"),
-    "Airspy HF+": ("cable", "HF loop or long wire (e.g. YouLoop) on a coax run"),
+    **{f"Kraken CH{i}": "telescopic whip in the cover; the five stand in a U of 296 x 141 mm" for i in range(5)},
+    "Flipper Zero Sub-GHz": "433 MHz half-wave dipole, printed along the cover's far edge",
+    "LTE": "wide dipole, 698-2690 MHz, printed in the cover",
+    "HackRF": "telescopic whip in the cover",
+    "Airspy HF+": "receive loop round the cover with its amplifier, 0.5 to 30 MHz",
 }
 # RFID / NFC: each coil is its own thin antenna board in a polycarbonate tub that hangs through a window
 # of the base plate, so the coil lies BELOW the metal, with a 1 mm ferrite sheet between them. The window's rim
@@ -777,8 +796,10 @@ JOINTS = {
     "housing": "blowers on foam tape", "BLE sniffer": "VHB pad", "Wi-Fi adapter": "VHB pads", "HackRF front end": "VHB pad", "Linux module": "two board-to-board connectors and the carrier's four screws",
     "Radio silence": "tab soldered to the dock board, switch soldered to the tab", "Heading jack": "bonded into the wall, soldered to its board",
     "RF window": "bonded into the base plate", "GNSS amplifier": "soldered",
+    "Cover core": "bonded into the tray", "Cover inner skin": "bonded to the core and the rim", "Cover rail": "held by its nine plugs, bonded to the hinge base",
+    "Hinge pin": "pressed in",
 }
-SCREWED = {"Antenna blade hinge base": 2, "Bridge (": 2, "Latch block": 2, "Jaw FL (": 1, "Jaw FR (": 1, "Jaw RL (": 2,
+SCREWED = {"Cover hinge base": 2, "Cover bracket": 2, "Bridge (": 2, "Latch block": 2, "Jaw FL (": 1, "Jaw FR (": 1, "Jaw RL (": 2,
            "Jaw RR (": 2, "HackRF Pro PCB": 4, "Airspy HF+": 4, "LTE + GNSS modem": 4, "USB 2.0 hub": 4, "KrakenSDR (": 4,
            "Proxmark3 RDV4 (bare)": 4, "Flipper Zero (its": 4, "LoRa node": 4, "Dock board": 4, "Linux computer carrier": 4,
            "Top plate (": 15}
@@ -789,5 +810,6 @@ REQUIRED = [*[f"Lead ({q['name']}) {k + 1}" for q in LEADS for k in range(q["n"]
             "Linux computer carrier", "Linux module (", *[f"Linux board connector {k + 1}" for k in range(2)], "HackRF front end",
             "Radio silence switch", "Radio silence tab", "Heading jack (", "Heading jack board", *[f"Bridge plug ({q})" for link_ in BRIDGE["links"] for q in link_], "GNSS amplifier",
             "Locating pin (Jaw FL)", "Locating pin (Jaw FR)",
-            "Bridge (", "Antenna blade radome", "Antenna blade element board", "Antenna blade hinge base", "Hinge pin",
+            "Bridge (", "Cover tray", "Cover core", "Cover inner skin", "Cover hinge base", "Cover bracket", "Hinge pin (right", "Hinge pin (left", "Cover rail", "HF loop (",
+            *[f"Cover whip ({q[0]})" for q in COVER_WHIPS], *[f"Cover plug ({q})" for q in LANES], *[f"Antenna element ({q[0]})" for q in COVER_ELEMENTS + COVER_PRINTS],
             *[f"{q} ({r[0]})" for r in RFID for q in ("RF window", "RFID coil board", "Ferrite")]]

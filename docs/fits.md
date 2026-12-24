@@ -82,16 +82,23 @@ Thickest cable, thickest board, highest chip and lowest plate at the same time.
 | connector | 0.20 |
 | bridge | 0.10 |
 | mount | 0.10 |
-| blade | 0.10 |
+| cover | 0.10 |
 | Mac | 0.10 |
 | board | 0.25 |
 
 | Close on purpose | and | Gap | Why it holds |
 |---|---|---|---|
 | Side walls | Exhaust deflector | 0 to 0.1 | bonded |
-| Antenna blade | Hinge pin | 0 to 0.05 | reamed bore on a ground pin |
-| Antenna blade radome | Antenna blade element board | 0 to 0.1 | bonded |
-| Antenna blade hinge base | Antenna blade radome | 0.08 to 0.2 | running gap of the hinge, set by a shim |
+| Cover hinge base | Hinge pin (right | 0 to 0.05 | pressed in |
+| Cover bracket | Hinge pin (left | 0 to 0.05 | pressed in |
+| Cover tray | Hinge pin | 0 to 0.05 | reamed bore on a ground pin |
+| Cover tray | Cover inner skin | 0 to 0.1 | bonded to the rim |
+| Cover tray | Cover hinge base | 0.2 to 0.4 | running gap of the hinge, set by a shim |
+| Cover tray | Cover bracket | 0.2 to 0.4 | running gap of the hinge, set by a shim |
+| Cover hinge base | Cover rail | 0 to 0.1 | bonded |
+| Side walls | Cover bracket | 0.2 to 0.4 | 0.3 beside the wall; its screws pull it against the two bosses |
+| Cover bracket | Screw | 0 to 0.3 | screw head in its counterbore |
+| Cover rail | Cover plug | 0 to 0.5 | each plug floats 0.4 in its pocket and finds its jack |
 | USB-C receptacle | Bridge plug (140 W to | 0.02 to 0.1 | USB-C standard: plug in socket |
 | USB-C receptacle | Bridge plug (Thunderbolt to | 0.02 to 0.1 | USB-C standard: plug in socket |
 | Bridge | Bridge plug | 0 to 0.1 | flange rests on its lip; beside it the plug floats 1.0 (check 14) |

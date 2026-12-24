@@ -125,7 +125,7 @@ def _seg_dist(p, q, u, v):
 # ------------------------------------------------------------------ gaps between rigid parts (check 22)
 # How far a face of each kind of part can be from where it is drawn, mm. Two parts of different kinds need the sum between them.
 KINDS = [   # kind, tolerance, how the parts' names start
-    ("soft", None, ("Pigtail", "Hinge coax", "Blade coax", "FFC (", "Lead (", "Thermal putty", "Latch spring", "Sled foot", "Mac foot", "Silicone rail",
+    ("soft", None, ("Pigtail", "Cover coax", "Cover harness", "Cover clamp", "Cover core", "Cover foot", "Cover pad", "FFC (", "Lead (", "Thermal putty", "Latch spring", "Sled foot", "Mac foot", "Silicone rail",
                     "Jaw FL foam", "Jaw FR foam", "Jaw RL foam", "Jaw RR foam", "Jaw RL rear stop", "Jaw RR rear stop")),       # gives way: covered by the stacks
     ("chassis", 0.10, ("Base plate", "Side walls", "Top plate (", "Pocket wall", "HackRF shield fence", "Pedestal", "RF window", "Exhaust deflector")),
     ("duct", 0.10, ("Fin stack", "Plenum duct", "Front duct", "Heat pipe")),
@@ -134,19 +134,26 @@ KINDS = [   # kind, tolerance, how the parts' names start
     ("connector", 0.20, ("FFC connector", "FFC tab", "Lead connector", "MHF4", "SMA bulkhead", "USB-C receptacle", "Heading jack (", "Radio silence")),
     ("bridge", 0.10, ("Bridge",)),
     ("mount", 0.10, ("Jaw", "Latch")),
-    ("blade", 0.10, ("Antenna", "GNSS amplifier", "Hinge pin")),
+    ("cover", 0.10, ("Cover", "Antenna element", "GNSS amplifier", "HF ", "Hinge pin")),
     ("Mac", 0.10, ("MacBook",)),
     ("board", 0.25, ("",)),                                         # everything else: outline 0.15 and holes 0.1
 ]
 NEVER_TOUCH = [("board", "board"), ("connector", "connector"), ("board", "blower"), ("board", "duct"), ("blower", "blower"), ("blower", "duct"), ("connector", "blower"),
-               ("connector", "duct"), ("connector", "fastener"), ("fastener", "blower"), ("fastener", "duct"), ("mount", "bridge"), ("mount", "blade"), ("bridge", "Mac"),
-               ("bridge", "chassis"), ("blade", "Mac")]
+               ("connector", "duct"), ("connector", "fastener"), ("fastener", "blower"), ("fastener", "duct"), ("mount", "bridge"), ("mount", "cover"), ("bridge", "Mac"),
+               ("bridge", "chassis"), ("cover", "Mac")]
 # Pairs that are meant to be closer than that: name of one, name of the other, smallest and largest gap, why it holds
 FITS = [
     ("Side walls", "Exhaust deflector", 0.0, 0.1, "bonded"),
-    ("Antenna blade", "Hinge pin", 0.0, 0.05, "reamed bore on a ground pin"),
-    ("Antenna blade radome", "Antenna blade element board", 0.0, 0.1, "bonded"),
-    ("Antenna blade hinge base", "Antenna blade radome", 0.08, 0.2, "running gap of the hinge, set by a shim"),
+    ("Cover hinge base", "Hinge pin (right", 0.0, 0.05, "pressed in"),
+    ("Cover bracket", "Hinge pin (left", 0.0, 0.05, "pressed in"),
+    ("Cover tray", "Hinge pin", 0.0, 0.05, "reamed bore on a ground pin"),
+    ("Cover tray", "Cover inner skin", 0.0, 0.1, "bonded to the rim"),
+    ("Cover tray", "Cover hinge base", 0.2, 0.4, "running gap of the hinge, set by a shim"),
+    ("Cover tray", "Cover bracket", 0.2, 0.4, "running gap of the hinge, set by a shim"),
+    ("Cover hinge base", "Cover rail", 0.0, 0.1, "bonded"),
+    ("Side walls", "Cover bracket", 0.2, 0.4, "0.3 beside the wall; its screws pull it against the two bosses"),
+    ("Cover bracket", "Screw", 0.0, 0.3, "screw head in its counterbore"),
+    ("Cover rail", "Cover plug", 0.0, 0.5, "each plug floats 0.4 in its pocket and finds its jack"),
     ("USB-C receptacle", "Bridge plug (140 W to", 0.02, 0.1, "USB-C standard: plug in socket"),
     ("USB-C receptacle", "Bridge plug (Thunderbolt to", 0.02, 0.1, "USB-C standard: plug in socket"),
     ("Bridge (", "Bridge plug", 0.0, 0.1, "flange rests on its lip; beside it the plug floats 1.0 (check 14)"),
@@ -175,7 +182,7 @@ FITS = [
     ("Top plate", "Bridge (", 0.15, 0.5, "the same"),
 ]
 # in these rows the parts may be close, but not every part of the second kind has to meet the first
-NEED_NOT_MEET = {("Side walls", "Screw"), ("Bridge (", "Screw"), ("Side walls", "Pocket wall"), ("Pocket wall", "Pedestal")}
+NEED_NOT_MEET = {("Cover bracket", "Screw"), ("Side walls", "Screw"), ("Bridge (", "Screw"), ("Side walls", "Pocket wall"), ("Pocket wall", "Pedestal")}
 # parts of one sub-assembly may touch: they are soldered or screwed together on the bench
 TOGETHER = ("Front blower", "Rear blower", "Right blower", "Linux", "Radio silence", "Heading jack", "RFID coil board", "Ferrite")
 

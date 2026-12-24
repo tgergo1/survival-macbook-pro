@@ -39,13 +39,14 @@ def move(prefix, dx=0, dy=0, dz=0):
 
 
 def shrink(prefix, factor):
-    """Shorten a part along z, about its own middle."""
+    """Shorten a part along its longest side, about its own middle."""
     def f():
         for o in objs(prefix):
-            z = [v.co.z for v in o.data.vertices]
-            mid = (min(z) + max(z)) / 2
+            i = max(range(3), key=lambda k: o.dimensions[k])
+            c = [v.co[i] for v in o.data.vertices]
+            mid = (min(c) + max(c)) / 2
             for v in o.data.vertices:
-                v.co.z = mid + (v.co.z - mid) * factor
+                v.co[i] = mid + (v.co[i] - mid) * factor
     return f
 
 
@@ -113,9 +114,23 @@ def config(old, new):
     return (old, new)
 
 
+def cover_cable(name, by):
+    """One cable between the rail and its antenna cut to another length than the drawing says."""
+    return {name: by}
+
+
 FAULTS = [   # name, what to break, text the check must print
-    ("hinge moved 20 mm off the wall", move("Antenna blade hinge base", dy=20), "FAIL"),
-    ("hinge screws missing", delete("Screw M2.5x12"), "Antenna blade hinge base is held by 0 screw"),
+    ("cover hinge moved 20 mm off the wall", move("Cover hinge base", dy=20), "FAIL"),
+    ("cover hinge screws missing", delete("Screw M2.5x12"), "Cover hinge base"),
+    ("cover bracket screws missing", delete("Screw M2x8 socket head (cover bracket"), "Cover bracket"),
+    ("cover hinge 1.5 mm too low", config("- FOOT_H + COVER[\"feet\"]) / 2", "- FOOT_H + COVER[\"feet\"]) / 2 - 1.5"), "pads are"),
+    ("post in the way of the turning cover", slab("Side walls post", 150, 284, 20, 170, 290, 60), "turning the antenna cover"),
+    ("cover's feet 1 mm off the table", move("Cover foot", dz=1.0), "the cover's feet stand"),
+    ("folded whip proud of the cover", move("Cover whip (Kraken CH2)", dz=1.5), "stands proud"),
+    ("raised whips under the open lid", config("LID_LEAN = (10.0, 24.0)", "LID_LEAN = (10.0, 40.0)"), "when it leans back"),
+    ("rail plug beside its jack", move("Cover plug (HackRF)", dy=1.0), "misses its jack"),
+    ("HF loop missing", delete("HF loop"), "Airspy HF+"),
+    ("one KrakenSDR cable shorter", cover_cable("Kraken CH3", -5.0), "KrakenSDR cables from board to whip"),
     ("fins deleted", delete("Fin stack (front)"), "required part missing: Fin stack (front)"),
     ("blower deleted", delete("Rear blower"), "required part missing: Rear blower"),
     ("front exhaust closed", slab("Side walls patch", 130, -0.5, 2.5, 182, 0, 11), "of its outlet through the wall is open"),
@@ -149,7 +164,8 @@ FAULTS = [   # name, what to break, text the check must print
     ("USB cable turns too close to its plug", config("(191.2, 106.1), (191.2, 117.9)", "(191.2, 109), (191.2, 116.5)"), "too short to reach the connector"),
     ("USB cable for the hub torn in two", tear("FFC (Dock -> USB hub)"), "separate pieces"),
     ("one 5 V contact for the KrakenSDR", config('"Dock -> KrakenSDR", ', None), "A per 5 V contact"),
-    ("antenna elements 5 mm apart", move("Antenna element (BLE)", dz=-6), "from its neighbour"),
+    ("antenna elements side by side", move("Antenna element (Wi-Fi B)", dy=-52), "from its neighbour"),
+    ("antenna element under a folded whip", move("Antenna element (BLE)", dy=-24), "from a folded whip"),
     ("LoRa element far too short", shrink("Antenna element (LoRa)", 0.35), "is too short for"),
     ("heat pipe bent too tight", config("HP_BEND_R = 15.0", "HP_BEND_R = 8.0"), "bend radius"),
     ("blowers with a tenth of the airflow", config("q_max=", None), "above ambient"),
@@ -219,6 +235,12 @@ def main():
             d = Path(tmp) / str(k)
             shutil.copytree(ROOT / "scripts", d / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
             (d / "model").mkdir()
+            lengths = json.loads((MODEL.parent / "cable_lengths_mm.json").read_text())
+            if isinstance(change, dict):
+                for cable, by in change.items():
+                    lengths["cover"][cable] += by
+                change = None
+            (d / "model/cable_lengths_mm.json").write_text(json.dumps(lengths))
             if callable(change):
                 bpy.ops.wm.open_mainfile(filepath=str(MODEL))
                 bpy.context.view_layer.update()

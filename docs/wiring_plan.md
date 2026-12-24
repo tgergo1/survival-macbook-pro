@@ -10,7 +10,8 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 
 - Coordinates are in mm from the sled's front left corner: x to the right, y to the rear.
 - **Drawn** is the length of the route. **Order** adds what the ends need: 1 mm per flex end, 5 mm of slack for a coax that ends in a crimp or
-  solder joint, 25 mm for loose wires. The five KrakenSDR cables are ordered at one length, matched to 0.5 mm (they are cut together, not one by one).
+  solder joint, 25 mm for loose wires. The five KrakenSDR pigtails are ordered at one length, matched to 0.5 mm (they are cut together, not one by one),
+  and so are their five cables in the antenna cover.
 - **Contact numbers swap on every flat flex.** It is never folded, and its two connectors face each other, so contact 1 at the start is the last
   contact at the end. The pinouts give both numbers. Lay out the boards from these tables, not by copying contact numbers across.
 - All flex contacts face down, towards the boards. The ground plane is on the upper face, towards the top plate. The ends need a stiffener that
@@ -38,7 +39,7 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 
 ## Coax
 
-50 ohm micro-coax, 1.13 mm. "On a glued tab" means the bought board has no such connector: a 5 x 5 mm board with one is soldered to its freed antenna pads.
+50 ohm micro-coax, 1.13 mm. "On a glued tab" means the bought board has no such connector: a 5 x 5 mm board with one is soldered to its freed antenna pads. The rows marked (cover) run from the rail on the SMA jacks to the antennas in the cover. All 14 coax cables of the cover pass through the hollow hinge pin and turn 180 degrees with it: use the PFA or FEP jacketed kind and test one hinge for wear first.
 
 | No. | Cable | From | To | Drawn, mm | Order, mm | Bends | Notes |
 |---|---|---|---|---|---|---|---|
@@ -52,11 +53,20 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 | C08 | LTE | MHF 4L plug | SMA bulkhead jack, crimped, y = 31.5 mm | 279.7 | 285 | 1 bend of 5 mm, S-bend into the jack |  |
 | C09 | Airspy HF+ | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 42.5 mm | 196.7 | 205 | 1 bend of 5 mm, S-bend into the jack |  |
 | C10 | HackRF | MHF 4L plug | SMA bulkhead jack, crimped, y = 53.5 mm | 69.2 | 75 | 1 bend of 5 mm, S-bend into the jack |  |
-| C11 | Wi-Fi B | MHF 4L plug | bare end, soldered to its blade element | 408.4 | 415 | 4 bends of 5 mm |  |
-| C12 | BLE | MHF 4L plug on a glued tab | bare end, soldered to its blade element | 520.3 | 530 | 4 bends of 5 mm |  |
-| C13 | Wi-Fi A | MHF 4L plug | bare end, soldered to its blade element | 307.6 | 315 | 4 bends of 5 mm |  |
-| C14 | GNSS | MHF 4L plug | bare end, soldered to its blade element | 504.0 | 510 | 4 bends of 5 mm |  |
-| C15 | LoRa | MHF 4L plug | bare end, soldered to its blade element | 350.4 | 360 | 4 bends of 5 mm |  |
+| C11 | Wi-Fi B | MHF 4L plug | straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover | 653.5 | 660 | 8 bends of 5 mm |  |
+| C12 | BLE | MHF 4L plug on a glued tab | straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover | 791.7 | 800 | 8 bends of 5 mm |  |
+| C13 | Wi-Fi A | MHF 4L plug | straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover | 532.3 | 540 | 8 bends of 5 mm |  |
+| C14 | GNSS | MHF 4L plug | straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover | 735.6 | 745 | 8 bends of 5 mm |  |
+| C15 | LoRa | MHF 4L plug | straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover | 447.1 | 455 | 8 bends of 5 mm |  |
+| C16 | Kraken CH0 (cover) | push-on SMA plug in the rail, y = 64.9 mm | the cover's whip knuckle, soldered | 719.2 | 724.2 | through the hinge pin, none under 4 mm | one of five cut to the same length, 360 mm of it laid flat in the cover (not drawn) |
+| C17 | Kraken CH1 (cover) | push-on SMA plug in the rail, y = 92.8 mm | the cover's whip knuckle, soldered | 719.2 | 724.2 | through the hinge pin, none under 4 mm | one of five cut to the same length, 253 mm of it laid flat in the cover (not drawn) |
+| C18 | Kraken CH2 (cover) | push-on SMA plug in the rail, y = 120.7 mm | the cover's whip knuckle, soldered | 719.2 | 724.2 | through the hinge pin, none under 4 mm | one of five cut to the same length, 126 mm of it laid flat in the cover (not drawn) |
+| C19 | Kraken CH3 (cover) | push-on SMA plug in the rail, y = 148.6 mm | the cover's whip knuckle, soldered | 719.2 | 724.2 | through the hinge pin, none under 4 mm | one of five cut to the same length |
+| C20 | Kraken CH4 (cover) | push-on SMA plug in the rail, y = 176.5 mm | the cover's whip knuckle, soldered | 719.2 | 724.2 | through the hinge pin, none under 4 mm | one of five cut to the same length, 161 mm of it laid flat in the cover (not drawn) |
+| C21 | Flipper Zero Sub-GHz (cover) | push-on SMA plug in the rail, y = 20.5 mm | the cover's printed dipole, soldered | 720.4 | 730 | through the hinge pin, none under 4 mm |  |
+| C22 | LTE (cover) | push-on SMA plug in the rail, y = 31.5 mm | the cover's printed dipole, soldered | 520.2 | 530 | through the hinge pin, none under 4 mm |  |
+| C23 | Airspy HF+ (cover) | push-on SMA plug in the rail, y = 42.5 mm | the cover's HF loop amplifier, soldered | 324.9 | 330 | through the hinge pin, none under 4 mm |  |
+| C24 | HackRF (cover) | push-on SMA plug in the rail, y = 53.5 mm | the cover's whip knuckle, soldered | 718.8 | 725 | through the hinge pin, none under 4 mm |  |
 
 ## Loose wires
 

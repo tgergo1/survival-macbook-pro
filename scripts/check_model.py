@@ -31,10 +31,10 @@ Checks
   9. Keep-out envelopes are clear: SMA nut driver and mating plug, USB-C plugs
      at the sled, plugs in the Mac's own ports, and the lid's swing.
   1b. No part is buried inside another one (surfaces that never cross).
- 11. The antenna blade folds from upright to flat along the right side without
-     hitting the sled, the SMA jacks, the mount or the Mac, in 1.5 deg steps.
- 12. Blade antennas: one element per feed, spaced from ALL its neighbours, clear
-     of the Mac's metal, long enough for its band (Chu limit), MIMO pair apart.
+ 11. The antenna cover turns 180 deg from flat on the table to flat on the closed lid without hitting the
+     sled, the mount or the Mac; it rests on its feet and pads; folded whips are flush, raised ones miss the lid.
+ 12. Antennas in the cover: one per radio, spaced from their neighbours, the whips and
+     the Mac's metal, long enough for their band (Chu limit), MIMO pair apart, KrakenSDR cables of one length.
  13. USB power: no FPC contact carries more than its derated current, and every
      board still gets a good 5 V at the end of its cable. Every cable is one piece.
  14. Tolerances: every stud can sit MOUNT_TOL off in any direction and the bridge's
@@ -67,8 +67,8 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import (  # noqa: E402
-    BASE_T, BLADE, BLADE_BW_MARGIN, BLADE_ELEMENTS, BLADE_FEEDS, BLADE_METAL_CLEAR, BLADE_MIN_GAP, BLADE_MIN_SPACING, BRIDGE,
-    COAX_MIN_BEND,
+    BASE_T, BRIDGE, COVER, COVER_BW_MARGIN, COVER_ELEMENTS, COVER_FEEDS, COVER_METAL_CLEAR, COVER_MIN_GAP, COVER_MIN_SPACING, COVER_PRINTS, COVER_WHIPS,
+    COAX_MIN_BEND, LID_LEAN, MAC, MAC_Z, WHIP,
     COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, ffc_width, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE, KRAKEN_WALL, KRAKEN_LENGTH_TOL,
     KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, POWER_W,
     D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, JAW_TOL, LANES, MAC_PORTS, POWER, USBC_PORTS, W, fan_flow, fin_conductance,
@@ -76,14 +76,15 @@ from sled_config import (  # noqa: E402
     REQUIRED, RFID, RFID_RIM_CLEAR, SCREWED, STUD_CBORE, STUD_WASHER, THERMAL, TOP_Z0, chu_bandwidth, rounded_path,
 )
 import fits  # noqa: E402
+from geom import rbox  # noqa: E402
 import wiring  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 MM = 0.001
 EPS = 0.03  # mm
 CHECKED = ["Sled chassis", "Thermal", "Boards", "RF pigtails", "Top plate", "Fasteners", "Mount", "Bridge", "USB wiring",
-           "Antenna blade"]
-RF_PREFIXES = ("Pigtail", "MHF4", "SMA bulkhead", "FFC", "Hinge coax", "Blade coax", "Antenna element", "Lead")
+           "Antenna cover"]
+RF_PREFIXES = ("Pigtail", "MHF4", "SMA bulkhead", "FFC", "Cover coax", "Cover plug", "Lead")
 BELOW_BASE = ("RF window", "RFID coil board", "Ferrite", "Lead (Proxmark3 coil", "Lead (Flipper Zero coil")        # hang through the base: only this much may stay free
 TABLE_CLEAR = 1.0
 
@@ -139,8 +140,11 @@ def shrunk_bvh(verts, tris, normals, offset=(0, 0, 0)):
 
 def tag(name):
     """Parts of one RF chain may touch and overlap (crimp, mated connectors)."""
+    if name.startswith("Cover harness"):
+        return "harness"
     if name.startswith(RF_PREFIXES):
         t = name[name.find("(") + 1:name.rfind(")")]
+        t = t.split(", ")[-1] if name.startswith("Cover coax") else t
         return next((a for a, b, *_ in INNER_LINKS if b == t), t)          # both ends of a board-to-board pigtail
     return None
 
@@ -404,8 +408,8 @@ for k in keepouts:
     for p in parts + mac:
         if boxes_apart(k, p):
             continue
-        if own and p.tag == own:
-            continue
+        if own and (p.tag == own or p.name.startswith("Cover")):
+            continue                # the cover's rail is what plugs in here: it comes off with its plugs
         if p in mac and ("Mac plug" in k.name or "lid" in k.name or "vent" in k.name):
             continue
         if p.coll == "Bridge" and any(f"({mac_port})" in k.name for _, mac_port in BRIDGE["links"]):
@@ -420,75 +424,107 @@ for msg in power_plan.problems():
     fail(f"power: {msg}")
 print("10. power plan:\n" + power_plan.table())
 
-# 11: the antenna blade folds flat without hitting anything
-MOVING = ("Antenna blade radome", "Antenna blade element board", "Antenna element", "Blade coax", "GNSS amplifier")
-moving = [p for p in parts if p.name.startswith(MOVING)]
-radome = next((p for p in parts if p.name == "Antenna blade radome"), None)
-axis_pt = mathutils.Vector((0, BLADE["hinge_y"] * MM, BLADE["hinge_z"] * MM))
-if radome:
-    # the hinge pin turns in the radome's bore, and the coax runs through it
-    fold_static = [p for p in parts + mac if p not in moving and not p.name.startswith(("Hinge pin", "Hinge coax"))]
-    hits11 = set()
-    STEP = 1.5
-    a = 0.0
-    while a <= 90.0 + 1e-6:
+# 11: the antenna cover turns from open to closed without hitting anything, lies flat both ways, and its raised whips miss the lid
+STATIC_COVER = ("Cover hinge base", "Cover bracket", "Cover rail", "Cover plug", "Hinge pin", "Cover harness (in the hinge", "Cover harness (rail", "Cover coax (rail", "Cover coax (hinge")
+moving = [p for p in parts if p.coll == "Antenna cover" and not p.name.startswith(STATIC_COVER)]
+hy_, hz_ = COVER["hinge_y"], COVER["hinge_z"]
+axis_pt = mathutils.Vector((0, hy_ * MM, hz_ * MM))
+LID_TOP = MAC_Z + MAC["H"]
+if moving:
+    lid_box = rbox("Closed lid", 0, 0, MAC_Z + MAC["base_h"], W, D, LID_TOP, None, bpy.data.collections["Stage"], r=MAC["r_plan"])
+    bpy.context.view_layer.update()
+    lid_shut = Part(lid_box)
+    bpy.data.objects.remove(lid_box, do_unlink=True)
+    outside = [p for p in moving if p.name.startswith(("Cover tray", "Cover inner", "Cover pad", "Cover foot", "Cover whip"))]      # the rest is inside it
+    fold_static = [p for p in parts + mac + [lid_shut] if p not in moving and not p.name.startswith(("Hinge pin", "Cover harness", "Cover coax (hinge"))]
+    hits11, spans = set(), {}
+    for a in range(0, 181, 3):
         rot = mathutils.Matrix.Rotation(math.radians(a), 3, "X")
-        rv = [rot @ (v - axis_pt) + axis_pt for v in radome.verts]
-        rn = [rot @ n for n in radome.normals]
-        bvh, lo, hi = shrunk_bvh(rv, radome.tris, rn)
-        for s_ in fold_static:
-            if any(lo[i] > s_.hi[i] or s_.lo[i] > hi[i] for i in range(3)):
-                continue
-            if bvh.overlap(s_.bvh):
-                hits11.add((s_.name, round(a, 1)))
-        if abs(a - 90.0) < 1e-6:
-            folded_lo, folded_hi = lo / MM, hi / MM
-        a += STEP
-    for sname, aa in sorted(hits11, key=lambda h: h[1])[:20]:
-        fail(f"folding the antenna blade: hits {sname} at {aa} deg")
-    print(f"11. antenna blade fold: 0-90 deg in {STEP} deg steps, {len(hits11)} hits; folded it spans "
-          f"x {folded_lo.x:.1f}-{folded_hi.x:.1f}, y {folded_lo.y:.1f}-{folded_hi.y:.1f}, z {folded_lo.z:.1f}-{folded_hi.z:.1f} mm")
-    if folded_lo.z < -4.0 + 0.3:
-        fail(f"folded blade reaches z={folded_lo.z:.1f} mm, too close to the table (sled feet at -4 mm)")
+        lo_, hi_ = [], []
+        for q in outside:
+            rv = [rot @ (v - axis_pt) + axis_pt for v in q.verts]
+            bvh, lo, hi = shrunk_bvh(rv, q.tris, [rot @ n for n in q.normals])
+            lo_.append(lo)
+            hi_.append(hi)
+            for s_ in fold_static:
+                if not any(lo[i] > s_.hi[i] or s_.lo[i] > hi[i] for i in range(3)) and bvh.overlap(s_.bvh):
+                    hits11.add((s_.name, q.name, a))
+        spans[a] = [mathutils.Vector([f(v[i] for v in w) / MM for i in range(3)]) for f, w in ((min, lo_), (max, hi_))]
+    for sname, qname, aa in sorted(hits11, key=lambda h: h[2])[:20]:
+        fail(f"turning the antenna cover: {qname} hits {sname} at {aa} deg")
+    print("11. antenna cover: 0-180 deg in 3 deg steps, %d hits; " % len(hits11) + "; ".join(
+        f"{n} it spans x {q[0].x:.0f} to {q[1].x:.0f}, y {q[0].y:.0f} to {q[1].y:.0f}, z {q[0].z:.1f} to {q[1].z:.1f} mm" for n, q in (("open", spans[0]), ("closed", spans[180]))))
+    if abs(spans[0][0].z + FOOT_H) > 0.15:
+        fail(f"open, the cover's feet stand at z={spans[0][0].z:.1f} mm, the table is at {-FOOT_H:.1f}")
+    pads = [p for p in moving if p.name.startswith("Cover pad")]
+    rest_ = min(((2 * hz_ - p.hi.z / MM) - LID_TOP for p in pads), default=9)
+    if not 0.0 <= rest_ <= 0.3:
+        fail(f"closed, the cover's pads are {rest_:.2f} mm off the lid (0 to 0.3)")
+    whip_top = [p for p in moving if p.name.startswith("Cover whip")]
+    for p in whip_top:
+        if p.hi.z / MM > hz_ - COVER["w"][0] - 0.2:
+            fail(f"{p.name} stands proud of the cover's inner face: it would press on the lid")
+    lean = math.radians(LID_LEAN[1])
+    for feed, x, v, _ in COVER_WHIPS:         # the lid as a plane that leans back about the Mac's rear edge
+        y, hinge_z = hy_ + v, MAC_Z + MAC["base_h"]
+        top = min(hz_ - COVER["w"][0] + WHIP["open"], hinge_z + D * math.cos(lean))
+        room_ = (y - D) * math.cos(lean) - (top - hinge_z) * math.sin(lean) - MAC["lid_h"]
+        if room_ < 5.0:
+            fail(f"the fully drawn whip {feed} comes within {room_:.0f} mm of the lid when it leans back {LID_LEAN[1]:.0f} deg")
 
-# 12: blade antennas
+# 12: the antennas in the cover
 el = {p.name[len("Antenna element ("):-1]: p for p in parts if p.name.startswith("Antenna element (")}
-if set(el) != set(BLADE_FEEDS):
-    fail(f"blade elements {sorted(el)} do not match the feeds {sorted(BLADE_FEEDS)}")
-mac_metal = mac + collect(["MacBook Pro 16"], lambda o: o.name == "MacBook lid")
-print("12. blade antennas:")
-for e in sorted(BLADE_ELEMENTS, key=lambda e: e[1]):
+if set(el) != set(COVER_FEEDS) | {q[0] for q in COVER_PRINTS}:
+    fail(f"the cover's elements {sorted(el)} do not match the feeds")
+missing = set(LANES) - {q[0] for q in COVER_WHIPS} - {q[0] for q in COVER_PRINTS} - {"Airspy HF+"}
+if missing or not any(p.name.startswith("HF loop") for p in parts):
+    fail(f"no antenna in the cover for {sorted(missing) or 'the Airspy HF+'}")
+metal_ = mac + collect(["MacBook Pro 16"], lambda o: o.name == "MacBook lid") + [p for p in parts if p.name.startswith("Cover whip")]
+print("12. antennas in the cover:")
+box_gap = lambda p, q: math.sqrt(sum(max(0.0, p.lo[i] - q.hi[i], q.lo[i] - p.hi[i]) ** 2 for i in range(3))) / MM
+for e in COVER_ELEMENTS:
     p = el.get(e[0])
     if p is None:
         continue
     length = max(p.hi[i] - p.lo[i] for i in range(3)) / MM + 2 * EPS
-    gaps = [math.sqrt(sum(max(0.0, p.lo[i] - q.hi[i], q.lo[i] - p.hi[i]) ** 2 for i in range(3))) / MM for q in el.values() if q is not p]
-    if gaps and min(gaps) < BLADE_MIN_GAP - 0.1:
-        fail(f"blade element {e[0]} is {min(gaps):.1f} mm from its neighbour (needs {BLADE_MIN_GAP:.0f} mm)")
-    metal = 1e9
-    for t in range(9):
-        q = p.lo + (p.hi - p.lo) * (t / 8)
-        for m in mac_metal:
+    near = min(box_gap(p, q) for q in el.values() if q is not p)
+    if near < COVER_MIN_GAP - 0.1:
+        fail(f"element {e[0]} is {near:.1f} mm from its neighbour (needs {COVER_MIN_GAP:.0f} mm)")
+    metal = {}
+    for m in metal_:
+        k_ = "whip" if m.name.startswith("Cover whip") else "Mac"
+        for t in range(9):
+            q = p.lo + (p.hi - p.lo) * (t / 8)
             loc, _, _, d = m.exact.find_nearest(q)
-            if loc is not None:
-                metal = min(metal, d / MM)
-    if metal < BLADE_METAL_CLEAR:
-        fail(f"blade element {e[0]} is {metal:.1f} mm from the Mac's metal (needs {BLADE_METAL_CLEAR:.0f} mm)")
-    need = 2 * (e[4] - e[3]) / (e[4] + e[3])
-    best = chu_bandwidth(length, e[3])
-    if best < need * BLADE_BW_MARGIN:
-        fail(f"blade element {e[0]}: {length:.0f} mm is too short for {e[3]}-{e[4]} MHz "
-             f"(best possible bandwidth {100 * best:.1f} %, needs {100 * need * BLADE_BW_MARGIN:.1f} %)")
-    print(f"     {e[0]:8s} {length:5.1f} mm long, {min(gaps):4.1f} mm to the next, {metal:4.1f} mm to the Mac, "
+            metal[k_] = min(metal.get(k_, 1e9), d / MM)
+    if metal["Mac"] < COVER_METAL_CLEAR:
+        fail(f"element {e[0]} is {metal['Mac']:.1f} mm from the Mac's metal (needs {COVER_METAL_CLEAR:.0f} mm)")
+    if metal["whip"] < COVER_MIN_GAP - 0.1:
+        fail(f"element {e[0]} is {metal['whip']:.1f} mm from a folded whip (needs {COVER_MIN_GAP:.0f} mm)")
+    need = 2 * (e[6] - e[5]) / (e[6] + e[5])
+    best = chu_bandwidth(length, e[5])
+    if best < need * COVER_BW_MARGIN:
+        fail(f"element {e[0]}: {length:.0f} mm is too short for {e[5]}-{e[6]} MHz "
+             f"(best possible bandwidth {100 * best:.1f} %, needs {100 * need * COVER_BW_MARGIN:.1f} %)")
+    print(f"     {e[0]:8s} {length:5.1f} mm long, {near:5.1f} mm to the next, {metal['whip']:5.1f} mm to a whip, {metal['Mac']:5.1f} mm to the Mac, "
           f"bandwidth limit {100 * best:4.1f} % for a {100 * need:.1f} % band")
-bend = bpy.context.scene.get("hinge_min_bend_mm", 0.0)
-if bend < COAX_MIN_BEND:
-    fail(f"coax in the hinge bends to {bend} mm radius (needs {COAX_MIN_BEND} mm)")
-for (n1, n2), need in BLADE_MIN_SPACING.items():
+for (n1, n2), need in COVER_MIN_SPACING.items():
     if n1 in el and n2 in el:
         got = ((el[n1].lo + el[n1].hi) / 2 - (el[n2].lo + el[n2].hi) / 2).length / MM
         if got < need:
-            fail(f"blade elements {n1} and {n2} are {got:.0f} mm apart, need {need:.0f} mm")
+            fail(f"elements {n1} and {n2} are {got:.0f} mm apart, need {need:.0f} mm")
+for p in [p for p in parts if p.name.startswith("Cover plug (")]:      # every plug of the rail meets its jack
+    n = p.name[12:-1]
+    jack = next((q for q in parts if q.name == f"SMA bulkhead ({n})"), None)
+    miss = 9.0 if jack is None else math.hypot((p.lo.y + p.hi.y - jack.lo.y - jack.hi.y) / 2, 0) / MM
+    grip = 0.0 if jack is None else (jack.hi.x - p.lo.x) / MM
+    if miss > 0.3 or grip < 2.5:
+        fail(f"the rail's plug {n} misses its jack ({miss:.1f} mm beside it, {grip:.1f} mm of grip)")
+lens12 = json.loads((ROOT / "model/cable_lengths_mm.json").read_text()) if (ROOT / "model/cable_lengths_mm.json").exists() else None
+if lens12:
+    k5 = [lens12[f"Kraken CH{i}"] + lens12["cover"][f"Kraken CH{i}"] for i in range(5)]
+    if max(k5) - min(k5) > KRAKEN_LENGTH_TOL:
+        fail(f"KrakenSDR cables from board to whip differ by {max(k5) - min(k5):.1f} mm")
 
 def pieces(part):
     """Number of separate pieces in a part's mesh (points closer than 1 um count as joined)."""
@@ -703,8 +739,9 @@ def min_bend(pts, ds=0.5):
     return best
 
 
-coax = [p for p in parts if p.name.startswith(("Pigtail", "Hinge coax", "Blade coax"))]
-tightest = min(((min_bend(curve_points(p.ob)), p.name) for p in coax), default=(0, "no coax"))
+coax = [p for p in parts if p.name.startswith(("Pigtail", "Cover coax", "Cover harness"))]
+HALF = {"Cover harness (rail": 2.04, "Cover harness (in": 2.45}      # a bundle's innermost cable bends tighter than its centre
+tightest = min(((min_bend(curve_points(p.ob)) - next((h - 0.565 for k_, h in HALF.items() if p.name.startswith(k_)), 0.0), p.name) for p in coax), default=(0, "no coax"))
 if tightest[0] < COAX_MIN_BEND - 1e-9:
     fail(f"wiring: {tightest[1]} bends to {tightest[0]:.1f} mm, tighter than {COAX_MIN_BEND} mm")
 jacks = {p.name[p.name.find("(") + 1:p.name.rfind(")")]: (p.lo + p.hi) / 2 / MM for p in parts if p.name.startswith("MHF4 receptacle (")}
@@ -716,7 +753,7 @@ for p in [p for p in coax if p.name.startswith("Pigtail")]:
         ends21.append((far, q[-1]))
     elif n in LANES and (abs(q[-1].y - LANES[n]) > 0.1 or abs(q[-1].x - SMA_FERRULE_X) > 0.1):
         fail(f"wiring: the coax {n} does not end in its SMA jack")
-    elif n in BLADE_FEEDS and abs(q[-1].x - BLADE_FEEDS[n][1]) > 0.1:
+    elif n in COVER_FEEDS and abs(q[-1].x - COVER_FEEDS[n][1]) > 0.1:
         fail(f"wiring: the coax {n} misses its place in the rear-wall notch")
     for j, e in ends21:
         if j not in jacks or math.hypot(e.x - jacks[j].x, e.y - jacks[j].y) > 0.3:

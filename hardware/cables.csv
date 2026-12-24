@@ -22,11 +22,20 @@ C07,Flipper Zero Sub-GHz,"1.13 mm coax, 50 ohm",MHF 4L plug,"SMA bulkhead jack, 
 C08,LTE,"1.13 mm coax, 50 ohm",MHF 4L plug,"SMA bulkhead jack, crimped, y = 31.5 mm",279.7,285,"1 bend of 5 mm, S-bend into the jack",
 C09,Airspy HF+,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,"SMA bulkhead jack, crimped, y = 42.5 mm",196.7,205,"1 bend of 5 mm, S-bend into the jack",
 C10,HackRF,"1.13 mm coax, 50 ohm",MHF 4L plug,"SMA bulkhead jack, crimped, y = 53.5 mm",69.2,75,"1 bend of 5 mm, S-bend into the jack",
-C11,Wi-Fi B,"1.13 mm coax, 50 ohm",MHF 4L plug,"bare end, soldered to its blade element",408.4,415,4 bends of 5 mm,
-C12,BLE,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,"bare end, soldered to its blade element",520.3,530,4 bends of 5 mm,
-C13,Wi-Fi A,"1.13 mm coax, 50 ohm",MHF 4L plug,"bare end, soldered to its blade element",307.6,315,4 bends of 5 mm,
-C14,GNSS,"1.13 mm coax, 50 ohm",MHF 4L plug,"bare end, soldered to its blade element",504.0,510,4 bends of 5 mm,
-C15,LoRa,"1.13 mm coax, 50 ohm",MHF 4L plug,"bare end, soldered to its blade element",350.4,360,4 bends of 5 mm,
+C11,Wi-Fi B,"1.13 mm coax, 50 ohm",MHF 4L plug,"straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover",653.5,660,8 bends of 5 mm,
+C12,BLE,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,"straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover",791.7,800,8 bends of 5 mm,
+C13,Wi-Fi A,"1.13 mm coax, 50 ohm",MHF 4L plug,"straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover",532.3,540,8 bends of 5 mm,
+C14,GNSS,"1.13 mm coax, 50 ohm",MHF 4L plug,"straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover",735.6,745,8 bends of 5 mm,
+C15,LoRa,"1.13 mm coax, 50 ohm",MHF 4L plug,"straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover",447.1,455,8 bends of 5 mm,
+C16,Kraken CH0 (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 64.9 mm","the cover's whip knuckle, soldered",719.2,724.2,"through the hinge pin, none under 4 mm","one of five cut to the same length, 360 mm of it laid flat in the cover (not drawn)"
+C17,Kraken CH1 (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 92.8 mm","the cover's whip knuckle, soldered",719.2,724.2,"through the hinge pin, none under 4 mm","one of five cut to the same length, 253 mm of it laid flat in the cover (not drawn)"
+C18,Kraken CH2 (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 120.7 mm","the cover's whip knuckle, soldered",719.2,724.2,"through the hinge pin, none under 4 mm","one of five cut to the same length, 126 mm of it laid flat in the cover (not drawn)"
+C19,Kraken CH3 (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 148.6 mm","the cover's whip knuckle, soldered",719.2,724.2,"through the hinge pin, none under 4 mm",one of five cut to the same length
+C20,Kraken CH4 (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 176.5 mm","the cover's whip knuckle, soldered",719.2,724.2,"through the hinge pin, none under 4 mm","one of five cut to the same length, 161 mm of it laid flat in the cover (not drawn)"
+C21,Flipper Zero Sub-GHz (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 20.5 mm","the cover's printed dipole, soldered",720.4,730,"through the hinge pin, none under 4 mm",
+C22,LTE (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 31.5 mm","the cover's printed dipole, soldered",520.2,530,"through the hinge pin, none under 4 mm",
+C23,Airspy HF+ (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 42.5 mm","the cover's HF loop amplifier, soldered",324.9,330,"through the hinge pin, none under 4 mm",
+C24,HackRF (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 53.5 mm","the cover's whip knuckle, soldered",718.8,725,"through the hinge pin, none under 4 mm",
 W01,Front blower,"4 loose wires, 0.7 mm over insulation","Pico-EZmate plug, 4 contacts, on the hub","the blower's own leads, cut to length",31.8,60,"free, no sharp folds","5V_FAN, GND, PWM1, TACH1"
 W02,Right blower,"4 loose wires, 0.7 mm over insulation","Pico-EZmate plug, 4 contacts, on the hub","the blower's own leads, cut to length",82.7,110,"free, no sharp folds","5V_FAN, GND, PWM3, TACH3"
 W03,Rear blower,"4 loose wires, 0.7 mm over insulation","Pico-EZmate plug, 4 contacts, on the hub","the blower's own leads, cut to length",144.7,170,"free, no sharp folds","5V_FAN, GND, PWM2, TACH2"

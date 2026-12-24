@@ -14,7 +14,7 @@ import math
 from pathlib import Path
 
 from sled_config import (
-    BLADE_FEEDS, BOARDS, BRIDGE, FFC, FFC_ROUTES, FPC_SIZES, FPC_TABS, HACKRF, HACKRF_HOLES, HEADING_JACK, INNER_LINKS, KRAKEN_RECT, LANES, LEADS, LINUX,
+    COVER_FEEDS, COVER_WHIPS, BOARDS, BRIDGE, FFC, FFC_ROUTES, FPC_SIZES, FPC_TABS, HACKRF, HACKRF_HOLES, HEADING_JACK, INNER_LINKS, KRAKEN_RECT, LANES, LEADS, LINUX,
     LORA_STACK, PCB_Z0, BASE_T, POWER, POWER_W, USB_PADS, USB_TAP_MAX, ffc_signals, ffc_ways, ffc_width,
 )
 
@@ -141,13 +141,21 @@ def cables():
                          length=flex_length(pts), detail=f"{n} contacts, {0.5 * (n + 1):.1f} mm wide",
                          bends=f"{len(pts) - 2} L-corner" + ("s" if len(pts) - 2 != 1 else "") + ", not folded", amps=sum(POWER_W[q] for q in loads) / 5))
     k = 0
-    for name in [n for n, *_ in INNER_LINKS] + list(LANES) + list(BLADE_FEEDS):
+    for name in [n for n, *_ in INNER_LINKS] + list(LANES) + list(COVER_FEEDS):
         k += 1
-        inner, blade = any(name == q[0] for q in INNER_LINKS), name in BLADE_FEEDS
+        inner, cover = any(name == q[0] for q in INNER_LINKS), name in COVER_FEEDS
         rows.append(dict(id=f"C{k:02d}", name=name, kind="1.13 mm coax, 50 ohm", start="MHF 4L plug" + (" on a glued tab" if any(name in b.get("ufl", {}) and b.get("retermination") for b in BOARDS) or name in HACKRF["ufl"] else ""),
-                         end="MHF 4L plug (front end)" if inner else "bare end, soldered to its blade element" if blade else "SMA bulkhead jack, crimped, " + f"y = {LANES[name]:g} mm",
+                         end="MHF 4L plug (front end)" if inner else "straight through rear wall, hinge and cover: bare end, soldered to its element in the antenna cover" if cover else "SMA bulkhead jack, crimped, " + f"y = {LANES[name]:g} mm",
                          length=lengths[name], detail="phase-matched set of five" if name.startswith("Kraken") else "",
-                         bends=f"{'4 bends' if blade else '1 bend'} of {INNER_LINKS[0][3] if inner else 5:g} mm" if blade or inner else "1 bend of 5 mm, S-bend into the jack", amps=0))
+                         bends=f"{'8 bends' if cover else '1 bend'} of {INNER_LINKS[0][3] if inner else 5:g} mm" if cover or inner else "1 bend of 5 mm, S-bend into the jack", amps=0))
+    whips = {q[0] for q in COVER_WHIPS}
+    for name in LANES:                                       # from the rail that plugs onto the SMA jacks, through the hinge, into the cover
+        k += 1
+        spare = lengths["cover_spare"].get(name, 0.0)
+        end = f"the cover's {'whip knuckle' if name in whips else 'HF loop amplifier' if name == 'Airspy HF+' else 'printed dipole'}, soldered"
+        note = "one of five cut to the same length" if name.startswith("Kraken") else ""
+        rows.append(dict(id=f"C{k:02d}", name=f"{name} (cover)", kind="1.13 mm coax, 50 ohm", start=f"push-on SMA plug in the rail, y = {LANES[name]:g} mm", end=end,
+                         length=lengths["cover"][name], detail=note + (f", {spare:.0f} mm of it laid flat in the cover (not drawn)" if spare > 1 else ""), bends="through the hinge pin, none under 4 mm", amps=0))
     for k, q in enumerate(LEADS, 1):
         rows.append(dict(id=f"W{k:02d}", name=q["name"], kind=f"{q['n']} loose wires, {q['od']} mm over insulation",
                          start="Pico-EZmate plug, 4 contacts, on the hub" if q["conn"] else "soldered to the coil board",
@@ -172,7 +180,8 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 
 - Coordinates are in mm from the sled's front left corner: x to the right, y to the rear.
 - **Drawn** is the length of the route. **Order** adds what the ends need: 1 mm per flex end, 5 mm of slack for a coax that ends in a crimp or
-  solder joint, 25 mm for loose wires. The five KrakenSDR cables are ordered at one length, matched to 0.5 mm (they are cut together, not one by one).
+  solder joint, 25 mm for loose wires. The five KrakenSDR pigtails are ordered at one length, matched to 0.5 mm (they are cut together, not one by one),
+  and so are their five cables in the antenna cover.
 - **Contact numbers swap on every flat flex.** It is never folded, and its two connectors face each other, so contact 1 at the start is the last
   contact at the end. The pinouts give both numbers. Lay out the boards from these tables, not by copying contact numbers across.
 - All flex contacts face down, towards the boards. The ground plane is on the upper face, towards the top plate. The ends need a stiffener that
@@ -199,7 +208,8 @@ def write_docs():
     out = [HEAD]
     for letter, title, intro in (
             ("F", "Flat flexes (USB, 5 V, control)", "0.5 mm pitch, two copper layers of 35 um, 0.15 mm thick. All 13 fit one flex-board order."),
-            ("C", "Coax", "50 ohm micro-coax, 1.13 mm. \"On a glued tab\" means the bought board has no such connector: a 5 x 5 mm board with one is soldered to its freed antenna pads."),
+            ("C", "Coax", "50 ohm micro-coax, 1.13 mm. \"On a glued tab\" means the bought board has no such connector: a 5 x 5 mm board with one is soldered to its freed antenna pads. "
+             "The rows marked (cover) run from the rail on the SMA jacks to the antennas in the cover. All 14 coax cables of the cover pass through the hollow hinge pin and turn 180 degrees with it: use the PFA or FEP jacketed kind and test one hinge for wear first."),
             ("W", "Loose wires", "The first three belong to the blowers, the last two to the RFID coils under the base plate.")):
         out += [f"## {title}", "", intro, "", "| No. | Cable | From | To | Drawn, mm | Order, mm | Bends | Notes |", "|---|---|---|---|---|---|---|---|"]
         for r in [q for q in rows if q["id"][0] == letter]:

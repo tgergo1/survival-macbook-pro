@@ -1,5 +1,5 @@
 """Strength and stiffness: the sled as a box of shells (base, top plate, walls, pocket ribs) in
-CalculiX, with the Mac's weight on its four studs; the blade, bolts and studs by hand formulas."""
+CalculiX, with the Mac's weight on its four studs; the antenna cover, bolts and studs by hand formulas."""
 import math
 import subprocess
 import tempfile
@@ -129,7 +129,7 @@ def solve(case, step=6.0, freq=False):
 
 
 def main():
-    r = Report("s08_mechanics", "Strength", "CalculiX shells; hand formulas for the blade and fasteners")
+    r = Report("s08_mechanics", "Strength", "CalculiX shells; hand formulas for the antenna cover and fasteners")
     m = plt()
     alu = {"base": C.W * C.D * C.BASE_T * .9, "top": C.W * C.D, "walls": 25144 + 14000}
     sled = sum(alu.values()) * 2.7e-6 + BOARDS_KG
@@ -159,20 +159,34 @@ def main():
     r.add("INFO", "tightening torque for the M2 stud bolts", f"{need:.2f} N m", "", "hold the stud's flats, or this torque reaches the Mac's thread")
     grow = 23.6e-6 * C.W * 25
     r.add("OK" if grow / 2 < C.MOUNT_TOL else "FAULT", "sled 25 K warmer than the Mac", f"grows {grow:.2f} mm across its width", f"{2 * C.MOUNT_TOL} mm of float", "both are aluminium")
-    # blade: radome box plus FR4 board, bent sideways (its weak axis)
-    b = C.BLADE
-    w, t, q = b["width"], b["t"], b["wall"]
-    I = (w * t ** 3 - (w - 2 * q) * (t - 2 * q) ** 3) / 12
-    off = t / 2 - q - b["board_t"] / 2
-    EI = P["E_pc"] * I + 20000 * (12.4 * b["board_t"] ** 3 / 12 + 12.4 * b["board_t"] * off ** 2)
-    L = b["length"]
-    f1 = 5.0
-    sag = f1 * L ** 3 / (3 * EI)
-    fy = P["yield_pc"] * EI / (P["E_pc"] * (t / 2) * L)
-    r.add("RISK", "sideways push at the blade's tip that starts to break the radome", f"{fy:.0f} N ({fy / G:.1f} kg)", "", f"a 5 N nudge bends the tip {sag:.0f} mm; fold it before travelling")
-    x = b["screws"]
-    ten = fy * L / (x[1][0] - x[0][0])
-    r.add("OK" if ten < 3.39 * 450 * .8 else "FAULT", "hinge screws at that load", f"{ten:.0f} N each", f"{3.39 * 450 * .8:.0f} N", "the radome gives way first")
+    # antenna cover closed: a sandwich plate on its pads, pressed in the middle
+    c = C.COVER
+    span, long_ = c["v"][1] - c["v"][0], c["x"][1] - c["x"][0]
+    arm = c["t"] - c["skin"]                                      # between the middles of the two skins
+    D = P["E_gf"] * c["skin"] / 2 * arm ** 2 / 2 / (1 - .15 ** 2)  # the inner skin counts half: the whip troughs cut it
+    push = 100.0
+    bend = .0152 * push * span ** 2 / D                           # simply supported, sides 1 : 1.46
+    shear = push / (2 * math.pi * P["G_foam"] * arm) * math.log(span / 2 / 15)      # hand of 30 mm across
+    r.add("OK" if bend + shear < c["lid_gap"] else "RISK", "closed cover pressed in the middle with 100 N", f"sinks {bend + shear:.2f} mm", f"{c['lid_gap']} mm to the lid",
+          f"touches the lid at about {push * c['lid_gap'] / (bend + shear):.0f} N; {long_:.0f} x {span:.0f} mm plate on pads, troughs counted as half the inner skin")
+    # the whole machine picked up by the open cover: half the weight at each hinge, 2 g
+    kg = sled + C.MAC["mass_kg"]
+    f = kg * G * 2 / 2
+    (y1, z1), (y2, _) = c["left_screws"]
+    left = f * (c["hinge_y"] - (y1 + y2) / 2) / (y2 - y1) + f / 2          # couple of the two screws in the bracket, no friction counted
+    r.add("OK" if left < P["m2_a2_70_n"] * .6 else "FAULT", "machine lifted by its cover, 2 g: left bracket's M2 screws", f"{left:.0f} N of shear each", f"{P['m2_a2_70_n'] * .6:.0f} N",
+          "it holds, but it is not a handle")
+    (x1, zs), (x2, _) = c["screws"]
+    base = c["base"]
+    pull = f * (c["hinge_y"] - base[1]) / (zs - base[2]) / 2
+    side = f * ((c["lug_x"][1][0] + c["lug_x"][1][1]) / 2 - (x1 + x2) / 2) / (x2 - x1) + f / 2
+    both = math.hypot(pull, side / .6)
+    r.add("OK" if both < 3.39 * 450 * .8 else "FAULT", "the same: right hinge base's M2.5 screws", f"{pull:.0f} N of pull and {side:.0f} N of shear each", f"{3.39 * 450 * .8:.0f} N combined")
+    # a whip drawn out fully and pushed at its tip: five tubes, the thickest at the bottom
+    w = C.WHIP
+    n = 5
+    tip = min(math.pi / 32 * (d ** 4 - max(d - .5, 0) ** 4) / d * P["yield_whip"] / (w["open"] * (1 - k / n)) for k, d in enumerate(np.linspace(w["d"], 1.8, n)))
+    r.add("RISK", "sideways push at the tip that bends a fully drawn whip", f"{tip:.1f} N ({1000 * tip / G:.0f} g)", "", "0.25 mm tube walls assumed; fold the whips before you move the machine")
 
     fig, ax = m.subplots(1, 2, figsize=(10, 3.2))
     for a, k, ti in ((ax[0], "corner", "Held by the front-left corner: sag, mm"), (ax[1], "bump", f"{P['drop_g']:.0f} g bump: base plate movement, mm")):

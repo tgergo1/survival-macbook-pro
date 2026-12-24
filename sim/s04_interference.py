@@ -7,8 +7,9 @@ from common import RES, Report, plt
 from params import C, P, ROOT
 
 MM_ = json.loads((ROOT / "model/cable_lengths_mm.json").read_text())          # measured by build_sled.py
-PIG = {**{k: MM_[k] for k in ("HackRF", "HackRF radio", "Airspy HF+", "LTE", "Wi-Fi A", "Wi-Fi B", "BLE", "LoRa", "GNSS")},
-       "KrakenSDR": MM_["Kraken CH0"], "Flipper Sub-GHz": MM_["Flipper Zero Sub-GHz"]}
+_ALL = {k: v + MM_["cover"].get(k, 0) for k, v in MM_.items() if isinstance(v, (int, float))}      # from each radio all the way to its antenna in the cover
+PIG = {**{k: _ALL[k] for k in ("HackRF", "HackRF radio", "Airspy HF+", "LTE", "Wi-Fi A", "Wi-Fi B", "BLE", "LoRa", "GNSS")},
+       "KrakenSDR": _ALL["Kraken CH0"], "Flipper Sub-GHz": _ALL["Flipper Zero Sub-GHz"]}
 GD, LNA, FE = C.GUARD, C.GNSS_LNA, C.FRONT_END
 F_LORA = sum(C.LORA_BANDS[C.LORA_REGION]) / 2
 
@@ -81,14 +82,20 @@ def main():
         r.add("FAULT" if final > limit else ("RISK" if final > limit - 3 else "OK"), what, text, f"{limit:+.0f} dBm before damage", note)
 
     hk = P["rx_max_dbm"]["HackRF"]
-    link("Flipper Sub-GHz", tx["Flipper Sub-GHz"], "HackRF", 433.9, k["Flipper Sub-GHz>HackRF@434"], hk, "jacks 33 mm apart")
-    link("LoRa", tx["LoRa"], "HackRF", F_LORA, k[f"LoRa>HackRF@{F_LORA:.0f}"], hk, "blade to whip")
-    link("Wi-Fi B", tx["Wi-Fi"], "HackRF", 2442, k["Wi-Fi B>HackRF@2442"], hk, "blade to whip")
-    d = P["lte_ext_m"]
-    link("LTE", tx["LTE"], "HackRF", 836, friis(d, 836, 2), hk, f"LTE antenna {d:.0f} m away")
-    link("LTE", tx["GSM"], "HackRF", 836, friis(d, 836, 2), hk, "2G fallback, 33 dBm, which the dock locks out")
-    link("LTE", tx["GSM"], "KrakenSDR", 836, friis(2 * d, 836, 2), P["rx_max_dbm"]["KrakenSDR"], "array 2 m away, assumed")
-    link("Wi-Fi B", tx["Wi-Fi"], "BLE", 2442, k["Wi-Fi B>BLE@2442"], P["ble_max_dbm"], "elements 11 mm apart on the blade")
+    link("Flipper Sub-GHz", tx["Flipper Sub-GHz"], "HackRF", 433.9, k["Flipper Sub-GHz>HackRF@434"], hk, "dipole at the far edge, whip upright")
+    link("LoRa", tx["LoRa"], "HackRF", F_LORA, k[f"LoRa>HackRF@{F_LORA:.0f}"], hk, "printed element to whip")
+    link("Wi-Fi B", tx["Wi-Fi"], "HackRF", 2442, k["Wi-Fi B>HackRF@2442"], hk, "printed element to whip")
+    link("LTE", tx["LTE"], "HackRF", 836, k["LTE>HackRF@836"], hk, "both in the cover")
+    link("LTE", tx["GSM"], "HackRF", 836, k["LTE>HackRF@836"], hk, "2G fallback, 33 dBm, which the dock locks out")
+    kr = max(k[f"LTE>Kraken CH{i}@836"] for i in range(5))
+    link("LTE", tx["GSM"], "KrakenSDR", 836, kr, P["rx_max_dbm"]["KrakenSDR"], "the nearest array whip, 2G fallback")
+    lv = tx["LTE"] - coax(PIG["LTE"], 836) + kr - coax(PIG["KrakenSDR"], 836)
+    r.add("RISK" if lv > P["block_dbm"]["KrakenSDR"] else "OK", "direction finding while the modem transmits", f"{lv:+.0f} dBm at the KrakenSDR", f"{P['block_dbm']['KrakenSDR']:+.0f} dBm before it goes deaf",
+          "the price of having every antenna in one cover: switch the modem off while you take bearings, or accept gaps")
+    for src, f_ in (("Flipper Sub-GHz", 434), ("LoRa", round(F_LORA))):
+        kr = max(k[f"{src}>Kraken CH{i}@{f_}"] for i in range(5))
+        link(src, tx[src], "KrakenSDR", f_, kr, P["rx_max_dbm"]["KrakenSDR"], "the nearest array whip")
+    link("Wi-Fi B", tx["Wi-Fi"], "BLE", 2442, k["Wi-Fi B>BLE@2442"], P["ble_max_dbm"], "at opposite sides of the cover")
     link("HackRF", tx["HackRF"], "BLE", 2442, k["HackRF>BLE@2442"], P["ble_max_dbm"], "")
     r.add("INFO", "price of the front end", "with the amplifier bypassed the HackRF hears 5 to 7 dB less than on a plain cable", "", "that is the case whenever a neighbour may transmit; with the amplifier on it hears 6 to 8 dB more")
     r.value("levels", rows)
@@ -117,7 +124,7 @@ def main():
           f"{LNA['max_dbm']:+.0f} dBm at the amplifier, {P['block_dbm']['GNSS']:.0f} dBm blocking at the modem")
     w_in = tx["Wi-Fi"] - coax(PIG["Wi-Fi B"], 2442) + k["Wi-Fi B>GNSS@2442"]
     r.add("OK" if w_in < LNA["max_dbm"] - 3 else "RISK", "GNSS while Wi-Fi transmits next to it", f"{w_in:.0f} dBm at the amplifier, {w_in + LNA['gain'] - LNA['reject'] - loss:.0f} dBm behind its filters", f"{LNA['max_dbm']:+.0f} dBm at the amplifier")
-    h2 = -36 + friis(d, 1575, 0)
+    h2 = -36 + k["LTE>GNSS@866"] - 6        # their coupling at 866 MHz; about 6 dB less at twice the frequency (assumption)
     floor = -174 + 60 + nf
     r.add("INFO" if C.LORA_REGION == "EU868" else "RISK", "LTE band 13/14 second harmonic on GPS L1", f"up to {h2 - floor:.0f} dB over the noise", "0 dB",
           "at the -36 dBm legal spurious limit; only the North American bands 13 and 14 do this, no filter can remove it, more distance to the LTE antenna can")

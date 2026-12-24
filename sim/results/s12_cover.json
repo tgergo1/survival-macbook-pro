@@ -1,0 +1,132 @@
+{
+ "title": "Antenna cover",
+ "tool": "NEC2 with the open Mac in the model; scripts/cover_bearing.py; link and power sums",
+ "findings": [
+  {
+   "verdict": "OK",
+   "what": "bearing error at 150 MHz, table for this Mac, whips at 480 mm",
+   "result": "1.7 degrees RMS, 95 % within 3",
+   "limit": "5 degrees RMS",
+   "note": "one signal, 15 dB over the noise, no echoes; without the table 167 degrees, with the HackRF's whip up 3.2, lid leaning 45 degrees 2"
+  },
+  {
+   "verdict": "OK",
+   "what": "bearing error at 434 MHz, table for this Mac, whips at 165 mm",
+   "result": "2.6 degrees RMS, 95 % within 6",
+   "limit": "5 degrees RMS",
+   "note": "one signal, 15 dB over the noise, no echoes; without the table 125 degrees, with the HackRF's whip up 4.3, lid leaning 45 degrees 7"
+  },
+  {
+   "verdict": "OK",
+   "what": "bearing error at 868 MHz, table for this Mac, whips at 110 mm",
+   "result": "1.1 degrees RMS, 95 % within 2",
+   "limit": "5 degrees RMS",
+   "note": "one signal, 15 dB over the noise, no echoes; without the table 39 degrees, with the HackRF's whip up 44.3, lid leaning 45 degrees 12"
+  },
+  {
+   "verdict": "OK",
+   "what": "bearing error at 1090 MHz, table for this Mac, whips at 110 mm",
+   "result": "0.9 degrees RMS, 95 % within 2",
+   "limit": "5 degrees RMS",
+   "note": "one signal, 15 dB over the noise, no echoes; without the table 113 degrees, with the HackRF's whip up 2.3, lid leaning 45 degrees 9"
+  },
+  {
+   "verdict": "RISK",
+   "what": "the table is calculated, not measured",
+   "result": "turn the sled once round in front of a steady transmitter for each band",
+   "limit": "",
+   "note": "a metal table, a hand or a wall beside the cover changes it; echoes in a room are not in this simulation"
+  },
+  {
+   "verdict": "INFO",
+   "what": "KrakenSDR: cable from the whip to the board",
+   "result": "1067 mm, all five cut to the same length: 2.6 dB lost at 434 MHz, 4.2 dB at 1090 MHz",
+   "limit": "",
+   "note": ""
+  },
+  {
+   "verdict": "RISK",
+   "what": "HF loop: noise in the air over its amplifier's own noise",
+   "result": "1 MHz 13 dB, 3 MHz 9 dB, 7 MHz 7 dB, 14 MHz 4 dB, 28 MHz 2 dB",
+   "limit": "6 dB",
+   "note": "740 cm2, 1.30 uH; the Mac's and the sled's own HF noise is not known and may drown it"
+  },
+  {
+   "verdict": "INFO",
+   "what": "running time on the Mac's battery: direction finding (KrakenSDR and Linux computer on)",
+   "result": "2.5 h, 4.7 h with a 99 Wh USB-C power bank",
+   "limit": "",
+   "note": "sled 26 W, Mac 12 W (light use, assumed)"
+  },
+  {
+   "verdict": "INFO",
+   "what": "running time on the Mac's battery: radios off, dock only",
+   "result": "5.5 h, 10.3 h with a 99 Wh USB-C power bank",
+   "limit": "",
+   "note": "sled 5 W, Mac 12 W (light use, assumed)"
+  },
+  {
+   "verdict": "INFO",
+   "what": "cover, hinge, rail and all antennas",
+   "result": "425 g; 47.4 mm thick closed, feet included",
+   "limit": "",
+   "note": "volumes from the model"
+  }
+ ],
+ "values": {
+  "bearing": {
+   "150": {
+    "rms": 1.663538731473094,
+    "p95": 3.0,
+    "ideal": 166.70970277701295,
+    "hackrf_up": 3.2446537223219645,
+    "lid45": 1.9930434571835665
+   },
+   "434": {
+    "rms": 2.5761549010247955,
+    "p95": 6.0,
+    "ideal": 124.6602048236191,
+    "hackrf_up": 4.262237284181474,
+    "lid45": 6.90611645170022
+   },
+   "868": {
+    "rms": 1.1118053386771944,
+    "p95": 2.0,
+    "ideal": 38.583783294712475,
+    "hackrf_up": 44.325813898650274,
+    "lid45": 11.776860551286342
+   },
+   "1090": {
+    "rms": 0.8858454843945541,
+    "p95": 2.0,
+    "ideal": 113.32132289301173,
+    "hackrf_up": 2.3333333333333335,
+    "lid45": 9.097466069675054
+   }
+  },
+  "mass": {
+   "parts_g": {
+    "Cover tray": 158.2,
+    "Cover core": 33.1,
+    "Cover inner skin": 90.0,
+    "Cover whip": 42.0,
+    "Antenna element": 2.2,
+    "HF loop": 0.6,
+    "GNSS amplifier": 0.0,
+    "HF amplifier": 0.2,
+    "Cover pad": 0.1,
+    "Cover foot": 1.0,
+    "Cover hinge base": 20.6,
+    "Hinge pin": 2.8,
+    "Cover bracket": 8.4,
+    "Cover rail": 21.1,
+    "Cover plug": 25.7,
+    "Cover coax": 16.3,
+    "Cover harness": 2.9,
+    "Cover clamp": 0.1
+   },
+   "total_g": 425,
+   "closed_mm": 47.4
+  }
+ }
+}
