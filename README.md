@@ -163,20 +163,23 @@ A 356 × 244 × 8.5 mm panel of glass-fibre skins on foam. **Closed**, it lies o
 
 **No cable to plug.** One rigid rail on the right edge pushes onto all nine SMA jacks at once and takes their cables back to the hinge. The cables of the other five radios leave through the rear wall. All 14 pass through the hollow hinge pin. For another antenna, take the rail off and use any jack. The cover comes off with four screws, but five of its cables are plugged in under the top plate, so it is not a daily job.
 
-**Direction finding needs its own bearing table.** The five whips stand beside a laptop, and its metal bends the waves: taken as an ideal array, they give useless bearings (39 to 167° of error in the simulation). So [`scripts/cover_bearing.py`](scripts/cover_bearing.py) compares the signals with a table of what each whip receives from every direction, for the present angle of the lid, which the Mac measures itself. With it the [simulated](sim/results/summary.md) error is 1 to 3° RMS.
+**Direction finding needs its own bearing table.** The five whips stand beside a laptop, and its metal bends the waves: taken as an ideal array, they give useless bearings (53 to 99° of error in the simulation). So [`scripts/cover_bearing.py`](scripts/cover_bearing.py) compares the signals with a table of what each whip receives from every direction, for the present angle of the lid, which the Mac measures itself. With it the [simulated](sim/results/summary.md) error is 1 to 3° RMS.
 
 | Frequency | Pull the array whips to | Bearing error, RMS |
 |---|---|---|
-| 150 MHz | 480 mm | 1.7° |
-| 434 MHz | 165 mm | 2.6° |
+| 150 MHz | 480 mm | 2.4° |
+| 434 MHz | 165 mm | 2.3° |
 | 868 MHz | 110 mm | 1.1° |
-| 1090 MHz | 110 mm | 0.9° |
+| 1090 MHz | 110 mm | 1.3° |
+
+Each whip's other half is the braid of its own coax, soldered to its foot; there is no ground plate. The simulation includes the braids as drawn, and a plugged-in charger cable (at most 4° of error).
 
 What it takes, and what it costs:
 
 - **Measure the table.** The one in the repository is calculated. Turn the sled once round in front of a steady transmitter for each band and lid angle. The KrakenSDR's own software only knows ideal arrays, so feeding it this method is still to be done.
-- **Lean the lid back 10 to 24° past upright.** Further back, a fully drawn whip touches it and the bearings get worse.
-- **Fold the HackRF's whip and pause the modem while taking bearings.** That whip shifts bearings by up to 44° at 868 MHz, and the modem's transmitter deafens the KrakenSDR.
+- **Lean the lid back 10 to 24° past upright.** Further back, a fully drawn whip touches it, and at 45° the bearings at 868 MHz are useless.
+- **Fold the HackRF's whip and pause the modem while taking bearings.** That whip shifts bearings by 20° at 434 MHz and 41° at 868 MHz, and the modem's transmitter deafens the KrakenSDR.
+- **Keep the modem out of 2G.** Its 2G bursts would reach the KrakenSDR at 8 dBm, only 2 dB below damage. The dock's logic locks 2G out; set the modem to LTE only as well.
 - **The array is small.** Two signals on one frequency, or echoes indoors, will confuse it more than a wide array on a mast would. The simulation has neither.
 - **The HF loop is weak above about 7 MHz**, and the noise of the Mac and the sled in that range is unknown. Its amplifier takes its power over the coax: whether the Airspy HF+ Discovery can supply that is not confirmed, otherwise its pigtail board needs a coil and 5 V.
 - **The Mac must run on the table with its back free**: open, the package needs 527 mm of depth.
@@ -404,7 +407,7 @@ To edit it by hand, open `model/osint_sled.blend`. To change the design, edit `s
 - **A pulled charger restarts the KrakenSDR**, which then has to calibrate again.
 - **The plate gets warm.** With the Linux computer and everything else on, about 4 in 10 plausible cases pass the 25 K comfort limit until the dock slows the Mac's charging.
 - **The KrakenSDR software on the built-in Linux computer is untried**, and so is the LTE modem's data connection on macOS. The modem's position and AT commands work natively through its USB-serial bridge.
-- **The BLE sniffer may miss packets while the Wi-Fi adapter transmits**: 30 dB between them, just the 30 dB wanted. Use 5 GHz Wi-Fi while sniffing.
+- **The BLE sniffer misses packets while the Wi-Fi adapter transmits**: 29 dB between them, 30 dB wanted. Use 5 GHz Wi-Fi while sniffing.
 - **Order the five KrakenSDR pigtails and their five cables in the cover as matched sets.** Cables cut to ± 5 mm put 2 to 4° of error on the bearing.
 - **The bearing table is calculated, not measured,** and the modem must pause while you take bearings: see [the antenna cover](#the-antenna-cover).
 

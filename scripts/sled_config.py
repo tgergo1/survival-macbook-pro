@@ -394,6 +394,9 @@ COVER_WHIPS = [
     ("Kraken CH0", 326.0, 96.0, "-x"), ("Kraken CH1", 326.0, 236.6, "-x"), ("Kraken CH2", 178.0, 236.6, "-v"),
     ("Kraken CH3", 30.0, 236.6, "+x"), ("Kraken CH4", 30.0, 96.0, "+x"), ("HackRF", 58.0, 166.0, "+x"),
 ]
+# A whip's other half is the braid of its own coax, soldered to its knuckle: there is no ground plate. Each cable runs along v at
+# this distance in x beside its whip's foot, then along the lanes next to the hinge.
+WHIP_CABLE_DX = {"Kraken CH0": 0.0, "Kraken CH1": 4.6, "Kraken CH2": 4.6, "Kraken CH3": 4.0, "Kraken CH4": -2.0, "HackRF": 0.0}
 WHIP_SETTINGS = {150: 480.0, 434: 165.0, 868: 110.0, 1090: 110.0}         # MHz: height to pull the five array whips to, mm
 LID_LEAN = (10.0, 24.0)      # the open lid may lean back this far past upright: more, and a fully drawn whip touches it
 RAIL = dict(                 # one rigid bar plugs into all nine SMA jacks at once and takes their cables back to the hinge

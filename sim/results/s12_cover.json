@@ -5,30 +5,30 @@
   {
    "verdict": "OK",
    "what": "bearing error at 150 MHz, table for this Mac, whips at 480 mm",
-   "result": "1.7 degrees RMS, 95 % within 3",
+   "result": "2.4 degrees RMS, 95 % within 5",
    "limit": "5 degrees RMS",
-   "note": "one signal, 15 dB over the noise, no echoes; without the table 167 degrees, with the HackRF's whip up 3.2, lid leaning 45 degrees 2"
+   "note": "one signal, 15 dB over the noise, no echoes; without the table 99 degrees, with the HackRF's whip up 4.2, lid leaning 45 degrees 5, charger cable plugged in 1.6"
   },
   {
    "verdict": "OK",
    "what": "bearing error at 434 MHz, table for this Mac, whips at 165 mm",
-   "result": "2.6 degrees RMS, 95 % within 6",
+   "result": "2.3 degrees RMS, 95 % within 4",
    "limit": "5 degrees RMS",
-   "note": "one signal, 15 dB over the noise, no echoes; without the table 125 degrees, with the HackRF's whip up 4.3, lid leaning 45 degrees 7"
+   "note": "one signal, 15 dB over the noise, no echoes; without the table 53 degrees, with the HackRF's whip up 20.0, lid leaning 45 degrees 6, charger cable plugged in 4.1"
   },
   {
    "verdict": "OK",
    "what": "bearing error at 868 MHz, table for this Mac, whips at 110 mm",
    "result": "1.1 degrees RMS, 95 % within 2",
    "limit": "5 degrees RMS",
-   "note": "one signal, 15 dB over the noise, no echoes; without the table 39 degrees, with the HackRF's whip up 44.3, lid leaning 45 degrees 12"
+   "note": "one signal, 15 dB over the noise, no echoes; without the table 82 degrees, with the HackRF's whip up 41.4, lid leaning 45 degrees 66, charger cable plugged in 0.8"
   },
   {
    "verdict": "OK",
    "what": "bearing error at 1090 MHz, table for this Mac, whips at 110 mm",
-   "result": "0.9 degrees RMS, 95 % within 2",
+   "result": "1.3 degrees RMS, 95 % within 3",
    "limit": "5 degrees RMS",
-   "note": "one signal, 15 dB over the noise, no echoes; without the table 113 degrees, with the HackRF's whip up 2.3, lid leaning 45 degrees 9"
+   "note": "one signal, 15 dB over the noise, no echoes; without the table 98 degrees, with the HackRF's whip up 2.3, lid leaning 45 degrees 33, charger cable plugged in 0.8"
   },
   {
    "verdict": "RISK",
@@ -76,32 +76,36 @@
  "values": {
   "bearing": {
    "150": {
-    "rms": 1.663538731473094,
-    "p95": 3.0,
-    "ideal": 166.70970277701295,
-    "hackrf_up": 3.2446537223219645,
-    "lid45": 1.9930434571835665
+    "rms": 2.4061071987448632,
+    "p95": 5.0,
+    "ideal": 99.28214564786785,
+    "hackrf_up": 4.245913067618999,
+    "lid45": 4.94694069321861,
+    "charger": 1.5545631755148024
    },
    "434": {
-    "rms": 2.5761549010247955,
-    "p95": 6.0,
-    "ideal": 124.6602048236191,
-    "hackrf_up": 4.262237284181474,
-    "lid45": 6.90611645170022
+    "rms": 2.280655363900668,
+    "p95": 4.0,
+    "ideal": 53.24015297582163,
+    "hackrf_up": 19.98263134713633,
+    "lid45": 6.452820227535312,
+    "charger": 4.097763617714749
    },
    "868": {
-    "rms": 1.1118053386771944,
+    "rms": 1.1375330683024039,
     "p95": 2.0,
-    "ideal": 38.583783294712475,
-    "hackrf_up": 44.325813898650274,
-    "lid45": 11.776860551286342
+    "ideal": 82.45175356938546,
+    "hackrf_up": 41.37548254166416,
+    "lid45": 66.31396283337821,
+    "charger": 0.8498365855987975
    },
    "1090": {
-    "rms": 0.8858454843945541,
-    "p95": 2.0,
-    "ideal": 113.32132289301173,
-    "hackrf_up": 2.3333333333333335,
-    "lid45": 9.097466069675054
+    "rms": 1.2592252174047929,
+    "p95": 3.0,
+    "ideal": 98.08867869886356,
+    "hackrf_up": 2.3063920838496745,
+    "lid45": 33.363527990906476,
+    "charger": 0.816496580927726
    }
   },
   "mass": {

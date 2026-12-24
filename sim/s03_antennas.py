@@ -3,7 +3,7 @@
 Each small element is a copper meander that fills its box in COVER_ELEMENTS and is tuned to
 its band; a real-inductor L-network then matches it. NEC2 cannot model the plastic cover, the
 board under the copper or the table, which pull the tuning down by several percent: that is a retune, not a fault, but
-it means the exact dimensions here are not a drawing to build from. The coax under the elements is not modelled either."""
+it means the exact dimensions here are not a drawing to build from. The coax of the printed antennas is not modelled either."""
 import math
 from concurrent.futures import ProcessPoolExecutor
 
@@ -11,6 +11,7 @@ import numpy as np
 
 from common import RES, Report, plt
 from nec import Direct, Match, Model, coupling_db, meander
+import whips
 from params import C, P
 
 ZE = (C.COVER["hinge_z"] - C.COVER["w"][0] - C.COVER["skin"]) / 1000      # height of the copper, cover open
@@ -57,16 +58,8 @@ def add_print(m, name, mhz):
     m.port(name, t)
 
 
-def add_whip(m, name, mhz, h):
-    """A raised whip over a cross of ground strips printed round its foot."""
-    _, x, v, _ = next(q for q in C.COVER_WHIPS if q[0] == name)
-    x, y, z = x / 1000, HY + v / 1000, ZE - .003
-    seg = 300 / mhz / 14
-    t = m.wire((x, y, z), (x, y, z + .006), 1, 1e-3, True)
-    m.path([(x, y, z + .006), (x, y, z + h)], seg, 1e-3)
-    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        m.path([(x, y, z), (x + dx * .022, y + dy * .022, z)], seg, 5e-4)
-    m.port(name, t)
+def add_whips(m, heights, mhz):
+    whips.add(m, mhz, heights, lossy=True)
 
 
 def tune(name):
@@ -153,9 +146,9 @@ def main():
     with ProcessPoolExecutor(4) as ex:
         tuned = {n: (rows, amp, ok) for n, rows, amp, ok in ex.map(tune, BANDS)}
         so = {n: ex.submit(solo, n, tuned) for n in BANDS}
-        ew, el, es, ek = (add_whip, "HackRF"), (add_print, "LTE"), (add_print, "Flipper Zero Sub-GHz"), [(add_whip, n) for n in ARRAY]
-        at = lambda f, hk=.2: [(*ew, f, hk), (*el, f), (*es, f)] + [(*k, f, .165 if f < 600 else .11) for k in ek]
-        bc = [ex.submit(couple, tuned, 2441.75, ["Wi-Fi A", "Wi-Fi B", "BLE"], [(*ew, 2441.75, .2)]), ex.submit(couple, tuned, 2442.0, ["Wi-Fi B", "GNSS"]),
+        el, es = (add_print, "LTE"), (add_print, "Flipper Zero Sub-GHz")
+        at = lambda f: [(add_whips, {"HackRF": .2, **{n: .165 if f < 600 else .11 for n in ARRAY}}, f), (*el, f), (*es, f)]
+        bc = [ex.submit(couple, tuned, 2441.75, ["Wi-Fi A", "Wi-Fi B", "BLE"], [(add_whips, {"HackRF": .2}, 2441.75)]), ex.submit(couple, tuned, 2442.0, ["Wi-Fi B", "GNSS"]),
               ex.submit(couple, tuned, LORA, ["LoRa", "GNSS"], at(LORA)), ex.submit(couple, tuned, 1575.42, ["GNSS", "LoRa"]),
               ex.submit(couple, tuned, 433.92, ["LoRa"], at(433.92)), ex.submit(couple, tuned, 836.0, [], at(836.0))]
         lt = [ex.submit(couple, tuned, (a + b) / 2, [], [(*el, (a + b) / 2)]) for a, b in LTE_BANDS]

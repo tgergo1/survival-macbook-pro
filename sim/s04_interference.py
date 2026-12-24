@@ -124,7 +124,7 @@ def main():
           f"{LNA['max_dbm']:+.0f} dBm at the amplifier, {P['block_dbm']['GNSS']:.0f} dBm blocking at the modem")
     w_in = tx["Wi-Fi"] - coax(PIG["Wi-Fi B"], 2442) + k["Wi-Fi B>GNSS@2442"]
     r.add("OK" if w_in < LNA["max_dbm"] - 3 else "RISK", "GNSS while Wi-Fi transmits next to it", f"{w_in:.0f} dBm at the amplifier, {w_in + LNA['gain'] - LNA['reject'] - loss:.0f} dBm behind its filters", f"{LNA['max_dbm']:+.0f} dBm at the amplifier")
-    h2 = -36 + k["LTE>GNSS@866"] - 6        # their coupling at 866 MHz; about 6 dB less at twice the frequency (assumption)
+    h2 = -36 + k[f"LTE>GNSS@{F_LORA:.0f}"] - 6        # their coupling in the LoRa band; about 6 dB less at twice the frequency (assumption)
     floor = -174 + 60 + nf
     r.add("INFO" if C.LORA_REGION == "EU868" else "RISK", "LTE band 13/14 second harmonic on GPS L1", f"up to {h2 - floor:.0f} dB over the noise", "0 dB",
           "at the -36 dBm legal spurious limit; only the North American bands 13 and 14 do this, no filter can remove it, more distance to the LTE antenna can")

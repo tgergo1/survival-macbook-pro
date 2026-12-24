@@ -24,7 +24,7 @@ python sim/run_all.py          # about 90 s on four cores; "s04 s07" runs only t
 | `s12_cover.py` | How good are bearings from whips beside a laptop, what does the HF loop hear, how long does the battery last, what does the cover weigh? | NEC2 responses into `scripts/cover_bearing.py`, hand formulas |
 | `verify.py` | Can the solvers be trusted? | 13 textbook problems with known answers |
 
-`params.py` holds every number that is not part of the design, each marked D (datasheet), S (standard), T (typical for that kind of part) or A (assumption).
+`whips.py` holds the cover's whips and the coax braids they stand on, used by s03 and s12. `params.py` holds every number that is not part of the design, each marked D (datasheet), S (standard), T (typical for that kind of part) or A (assumption).
 
 ## What this does not show
 

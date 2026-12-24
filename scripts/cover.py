@@ -12,7 +12,7 @@ import mathutils
 import parts
 from geom import MM, apply_tf, boolean, boolean_cut, cut_many, cyl, join, lathe, link, mesh_obj, place, poly_curve, polyline_length, prism, rbox, rounded_rect, rounded_slab
 from sled_config import (
-    COAX_D, COAX_R, COVER, COVER_ELEMENTS, COVER_FEEDS, COVER_PRINTS, COVER_WHIPS, D, FOOT_H, GNSS_LNA, HEADING_JACK, HF_LOOP, LANES, MAC_Z, RAIL, SMA_X,
+    COAX_D, COAX_R, COVER, COVER_ELEMENTS, COVER_FEEDS, COVER_PRINTS, COVER_WHIPS, WHIP_CABLE_DX, D, FOOT_H, GNSS_LNA, HEADING_JACK, HF_LOOP, LANES, MAC_Z, RAIL, SMA_X,
     W, WHIP, WHIP_SETTINGS, Z_HIGH, Z_SMA,
 )
 
@@ -336,7 +336,7 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
 
     # ---------------------------------------------------------------- cables in the panel: one layer. The cable that goes furthest
     # to the left takes the lane next to the hinge, so none ever crosses another
-    ends = {f: (x + {"Kraken CH1": 4.6, "Kraken CH2": 4.6, "Kraken CH3": 4.0, "Kraken CH4": -2.0}.get(f, 0.0), v) for f, x, v, _ in COVER_WHIPS}
+    ends = {f: (x + WHIP_CABLE_DX[f], v) for f, x, v, _ in COVER_WHIPS}
     ends.update({q[0]: ((q[1] + q[3]) / 2, q[2] + 5) for q in COVER_ELEMENTS})
     ends["GNSS"] = (g[1] - 2.2, g[2] + 5)
     ends["LTE"] = (177.5, 67.0)

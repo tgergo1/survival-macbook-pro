@@ -14,23 +14,23 @@ import numpy as np
 from common import RES, Report, plt
 from nec import Model
 from params import C, P, ROOT
+import whips
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import cover_bearing as cb  # noqa: E402
 import power_plan  # noqa: E402
 
-HY, Z0 = C.COVER["hinge_y"] / 1000, (C.COVER["hinge_z"] - C.COVER["w"][0]) / 1000 - .001
 ARRAY = [q for q in C.COVER_WHIPS if q[0].startswith("Kraken")]
-POS = [(x / 1000, HY + v / 1000) for _, x, v, _ in ARRAY]
-HACKRF = next((x / 1000, HY + v / 1000) for n, x, v, _ in C.COVER_WHIPS if n == "HackRF")
+POS = [whips.FEET[q[0]] for q in ARRAY]
 STEP = 5
 LEANS = (10, 13, 17, 21, 24)                            # degrees past upright, inside LID_LEAN
 TESTS = (12, 15, 19, 23)
 LIMIT = 5.0                                              # degrees RMS, the usual claim for a small five-element array
 
 
-def model(mhz, h, lean, pos, hackrf):
-    """Mac + sled as a box, the lid leaning back, the whips over ground strips that join them at the array's middle."""
+def model(mhz, h, lean, pos, extra):
+    """Mac + sled as a box, the lid leaning back, the whips over the braids of their coax.
+    extra: "" or "HackRF" (its whip up) or "charger" (1.2 m of cable at the sled's left edge)."""
     lam, m, W, D = 300 / mhz, Model(), C.W / 1000, C.D / 1000
     cell = max(.03, min(.06, lam / 9))
     nx, ny, l = max(2, round(W / cell)), max(2, round(D / cell)), math.radians(lean)
@@ -41,20 +41,18 @@ def model(mhz, h, lean, pos, hackrf):
     for x in (0, W):
         m.grid([x, 0, 0], [0, 0, .0275], [0, D, 0], 1, ny)
     m.grid([0, D, .0275], [W, 0, 0], [0, .2455 * math.sin(l), .2455 * math.cos(l)], nx, ny)
-    c = np.mean(POS, 0)
-    whips = [(str(i), p, h) for i, p in enumerate(pos)] + ([("HackRF", HACKRF, .2)] if hackrf else [])
-    for name, (x, y), high in whips:
-        m.port(name, m.wire((x, y, Z0), (x, y, Z0 + .006), 1, 1e-3))
-        m.wire((x, y, Z0 + .006), (x, y, Z0 + high), max(5, math.ceil(high / (lam / 14)) | 1), 1e-3)
-        m.wire((x, y, Z0), (*c, Z0), max(2, math.ceil(math.dist((x, y), c) / (lam / 12))), 1e-3)
+    names = [q[0] for q in ARRAY]
+    whips.add(m, mhz, {**{n: h for n in names}, **({"HackRF": .2} if extra == "HackRF" else {})}, dict(zip(names, pos)))
+    if extra == "charger":
+        m.wire((0, 0, 0), (-1.2, 0, 0), math.ceil(1.2 / (lam / 12)), 2e-3)
     return m
 
 
 def response(a):
     """Voltage each of the five receivers sees for a vertically polarised wave from every direction, 5 degrees over the horizon
     (by reciprocity: from the field each whip radiates, and the port matrix with 50 ohm behind every whip)."""
-    mhz, h, lean, pos, hackrf = a
-    m = model(mhz, h, lean, pos, hackrf)
+    mhz, h, lean, pos, extra = a
+    m = model(mhz, h, lean, pos, extra)
     names, Y = m.y_matrix(mhz)
     E = []
     for n in names:
@@ -105,12 +103,13 @@ def main():
         for mhz, h in C.WHIP_SETTINGS.items():
             h /= 1000
             for l in LEANS:
-                jobs[mhz, "table", l] = ex.submit(response, (mhz, h, l, POS, False))
+                jobs[mhz, "table", l] = ex.submit(response, (mhz, h, l, POS, ""))
             for l in TESTS:
                 pos = [(x + dx, y + dy) for (x, y), (dx, dy) in zip(POS, rng.normal(0, .001, (5, 2)))]
-                jobs[mhz, "real", l] = ex.submit(response, (mhz, h * 1.01, l, pos, False))
-            jobs[mhz, "HackRF whip up", 17] = ex.submit(response, (mhz, h, 17, POS, True))
-            jobs[mhz, "lid wide open", 45] = ex.submit(response, (mhz, h, 45, POS, False))
+                jobs[mhz, "real", l] = ex.submit(response, (mhz, h * 1.01, l, pos, ""))
+            jobs[mhz, "HackRF whip up", 17] = ex.submit(response, (mhz, h, 17, POS, "HackRF"))
+            jobs[mhz, "charger", 17] = ex.submit(response, (mhz, h, 17, POS, "charger"))
+            jobs[mhz, "lid wide open", 45] = ex.submit(response, (mhz, h, 45, POS, ""))
         got = {k: j.result() for k, j in jobs.items()}
     ph = np.radians(np.arange(0, 360, STEP))
     res = {}
@@ -121,12 +120,13 @@ def main():
         it = cb.Table({l: ideal for l in LEANS})
         e0 = errors(got[mhz, "real", 15], it, 15, rng, 2)
         ek = errors(got[mhz, "HackRF whip up", 17], table, 17, rng, 2)
+        ec = errors(got[mhz, "charger", 17], table, 17, rng, 2)
         ew = errors(got[mhz, "lid wide open", 45], table, 24, rng, 2)
         rms = lambda q: float(np.sqrt(np.mean(q ** 2)))
-        res[mhz] = dict(rms=rms(e), p95=float(np.percentile(e, 95)), ideal=rms(e0), hackrf_up=rms(ek), lid45=rms(ew))
+        res[mhz] = dict(rms=rms(e), p95=float(np.percentile(e, 95)), ideal=rms(e0), hackrf_up=rms(ek), lid45=rms(ew), charger=rms(ec))
         v = "FAULT" if res[mhz]["rms"] > 2 * LIMIT else "RISK" if res[mhz]["rms"] > LIMIT or res[mhz]["p95"] > 2 * LIMIT else "OK"
         r.add(v, f"bearing error at {mhz} MHz, table for this Mac, whips at {C.WHIP_SETTINGS[mhz]:.0f} mm", f"{res[mhz]['rms']:.1f} degrees RMS, 95 % within {res[mhz]['p95']:.0f}", f"{LIMIT:.0f} degrees RMS",
-              f"one signal, 15 dB over the noise, no echoes; without the table {res[mhz]['ideal']:.0f} degrees, with the HackRF's whip up {res[mhz]['hackrf_up']:.1f}, lid leaning 45 degrees {res[mhz]['lid45']:.0f}")
+              f"one signal, 15 dB over the noise, no echoes; without the table {res[mhz]['ideal']:.0f} degrees, with the HackRF's whip up {res[mhz]['hackrf_up']:.1f}, lid leaning 45 degrees {res[mhz]['lid45']:.0f}, charger cable plugged in {res[mhz]['charger']:.1f}")
     r.value("bearing", res)
     r.add("RISK", "the table is calculated, not measured", "turn the sled once round in front of a steady transmitter for each band", "", "a metal table, a hand or a wall beside the cover changes it; echoes in a room are not in this simulation")
     lens = json.loads((ROOT / "model/cable_lengths_mm.json").read_text())

@@ -5,77 +5,77 @@
   {
    "verdict": "OK",
    "what": "Flipper Sub-GHz transmitting into HackRF, 434 MHz",
-   "result": "-23 dBm at the guard, -24 dBm at the HackRF",
+   "result": "-25 dBm at the guard, -27 dBm at the HackRF",
    "limit": "-5 dBm before damage",
    "note": "dipole at the far edge, whip upright"
   },
   {
    "verdict": "OK",
    "what": "LoRa transmitting into HackRF, 866 MHz",
-   "result": "-16 dBm at the guard, -18 dBm at the HackRF",
+   "result": "-13 dBm at the guard, -15 dBm at the HackRF",
    "limit": "-5 dBm before damage",
    "note": "printed element to whip"
   },
   {
    "verdict": "OK",
    "what": "Wi-Fi B transmitting into HackRF, 2442 MHz",
-   "result": "-27 dBm at the guard, -28 dBm at the HackRF",
+   "result": "-19 dBm at the guard, -20 dBm at the HackRF",
    "limit": "-5 dBm before damage",
    "note": "printed element to whip"
   },
   {
    "verdict": "OK",
    "what": "LTE transmitting into HackRF, 836 MHz",
-   "result": "-17 dBm at the guard, -18 dBm at the HackRF",
+   "result": "-14 dBm at the guard, -15 dBm at the HackRF",
    "limit": "-5 dBm before damage",
    "note": "both in the cover"
   },
   {
    "verdict": "OK",
    "what": "LTE transmitting into HackRF, 836 MHz",
-   "result": "-7 dBm at the guard, -8 dBm at the HackRF",
+   "result": "-4 dBm at the guard, which opens: -55 dBm at the HackRF",
    "limit": "-5 dBm before damage",
-   "note": "2G fallback, 33 dBm, which the dock locks out"
+   "note": "2G fallback, 33 dBm, which the dock locks out; for the first 0.2 us the limiter alone holds it to about -4 dBm"
   },
   {
-   "verdict": "OK",
+   "verdict": "RISK",
    "what": "LTE transmitting into KrakenSDR, 836 MHz",
-   "result": "-1 dBm at the receiver",
+   "result": "+8 dBm at the receiver",
    "limit": "+10 dBm before damage",
    "note": "the nearest array whip, 2G fallback"
   },
   {
    "verdict": "RISK",
    "what": "direction finding while the modem transmits",
-   "result": "-11 dBm at the KrakenSDR",
+   "result": "-2 dBm at the KrakenSDR",
    "limit": "-30 dBm before it goes deaf",
    "note": "the price of having every antenna in one cover: switch the modem off while you take bearings, or accept gaps"
   },
   {
    "verdict": "OK",
    "what": "Flipper Sub-GHz transmitting into KrakenSDR, 434 MHz",
-   "result": "-5 dBm at the receiver",
+   "result": "-10 dBm at the receiver",
    "limit": "+10 dBm before damage",
    "note": "the nearest array whip"
   },
   {
    "verdict": "OK",
    "what": "LoRa transmitting into KrakenSDR, 866 MHz",
-   "result": "-3 dBm at the receiver",
+   "result": "+5 dBm at the receiver",
    "limit": "+10 dBm before damage",
    "note": "the nearest array whip"
   },
   {
    "verdict": "OK",
    "what": "Wi-Fi B transmitting into BLE, 2442 MHz",
-   "result": "-19 dBm at the receiver",
+   "result": "-17 dBm at the receiver",
    "limit": "+10 dBm before damage",
    "note": "at opposite sides of the cover"
   },
   {
    "verdict": "OK",
    "what": "HackRF transmitting into BLE, 2442 MHz",
-   "result": "-22 dBm at the receiver",
+   "result": "-19 dBm at the receiver",
    "limit": "+10 dBm before damage",
    "note": ""
   },
@@ -131,7 +131,7 @@
   {
    "verdict": "OK",
    "what": "GNSS while LoRa transmits",
-   "result": "-10 dBm at the amplifier, -74 dBm behind its filters",
+   "result": "-13 dBm at the amplifier, -76 dBm behind its filters",
    "limit": "+10 dBm at the amplifier, -40 dBm blocking at the modem",
    "note": ""
   },
@@ -145,7 +145,7 @@
   {
    "verdict": "INFO",
    "what": "LTE band 13/14 second harmonic on GPS L1",
-   "result": "up to 28 dB over the noise",
+   "result": "up to 25 dB over the noise",
    "limit": "0 dB",
    "note": "at the -36 dBm legal spurious limit; only the North American bands 13 and 14 do this, no filter can remove it, more distance to the LTE antenna can"
   },
@@ -198,62 +198,62 @@
     "src": "Flipper Sub-GHz",
     "victim": "HackRF",
     "mhz": 433.9,
-    "level": -23.294287342956707,
+    "level": -25.426977124858425,
     "limit": -5.0,
     "gsm": false,
-    "jack": -18.401119636223875,
+    "jack": -20.533809418125593,
     "opens_amplified": true,
-    "after": -24.494287342956707
+    "after": -26.626977124858424
    },
    {
     "src": "LoRa",
     "victim": "HackRF",
     "mhz": 866.5,
-    "level": -16.34577830925363,
+    "level": -13.3220193155186,
     "limit": -5.0,
     "gsm": false,
-    "jack": -10.66889814654122,
+    "jack": -7.645139152806188,
     "opens_amplified": true,
-    "after": -17.54577830925363
+    "after": -14.5220193155186
    },
    {
     "src": "Wi-Fi B",
     "victim": "HackRF",
     "mhz": 2442,
-    "level": -26.874320747570113,
+    "level": -19.059789371216578,
     "limit": -5.0,
     "gsm": false,
-    "jack": -18.273995106166847,
+    "jack": -10.459463729813312,
     "opens_amplified": true,
-    "after": -28.074320747570113
+    "after": -20.259789371216577
    },
    {
     "src": "LTE",
     "victim": "HackRF",
     "mhz": 836,
-    "level": -17.16930934109459,
+    "level": -14.250795826925321,
     "limit": -5.0,
     "gsm": false,
-    "jack": -11.540041603367186,
+    "jack": -8.621528089197916,
     "opens_amplified": true,
-    "after": -18.36930934109459
+    "after": -15.45079582692532
    },
    {
     "src": "LTE",
     "victim": "HackRF",
     "mhz": 836,
-    "level": -7.169309341094591,
+    "level": -4.250795826925321,
     "limit": -5.0,
     "gsm": true,
-    "jack": -1.5400416033671864,
+    "jack": 1.3784719108020838,
     "opens_amplified": true,
-    "after": -8.36930934109459
+    "after": -55.45079582692532
    },
    {
     "src": "LTE",
     "victim": "KrakenSDR",
     "mhz": 836,
-    "level": -0.9650338679677968,
+    "level": 8.1000413368874,
     "limit": 10.0,
     "gsm": true
    },
@@ -261,7 +261,7 @@
     "src": "Flipper Sub-GHz",
     "victim": "KrakenSDR",
     "mhz": 434,
-    "level": -5.386614960312772,
+    "level": -9.70509486651606,
     "limit": 10.0,
     "gsm": false
    },
@@ -269,7 +269,7 @@
     "src": "LoRa",
     "victim": "KrakenSDR",
     "mhz": 866,
-    "level": -2.8371934541799324,
+    "level": 5.457510122792833,
     "limit": 10.0,
     "gsm": false
    },
@@ -277,7 +277,7 @@
     "src": "Wi-Fi B",
     "victim": "BLE",
     "mhz": 2442,
-    "level": -18.578103811568884,
+    "level": -17.448113481652335,
     "limit": 10.0,
     "gsm": false
    },
@@ -285,7 +285,7 @@
     "src": "HackRF",
     "victim": "BLE",
     "mhz": 2442,
-    "level": -22.222479479821857,
+    "level": -18.74397489709664,
     "limit": 10.0,
     "gsm": false
    }
