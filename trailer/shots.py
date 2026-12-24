@@ -335,7 +335,7 @@ def s_explode():
     return f
 
 
-def board_shot(names, center, azs, radius, lens, lookz=60, seconds=2, tilt=(62, 40), places=None):
+def board_shot(names, center, azs, radius, lens, lookz=60, seconds=2, tilt=(62, 40), places=None, light=1.0):
     """A board floats chip side up in the dark while the light runs over it."""
     def setup():
         reset([c.name for c in COL if c.name not in ("Boards", "Board detail")], .012)
@@ -356,7 +356,7 @@ def board_shot(names, center, azs, radius, lens, lookz=60, seconds=2, tilt=(62, 
                     shift([o], z=lookz, turn=turn @ Matrix.Translation(Vector((p[0] - b.x, p[1] - b.y, 0)) * MM))
             camera(orbit((cx, cy), radius, mix(*azs, out(t, 0, seconds * 1.2)), lookz + radius * math.tan(math.radians(mix(*tilt, u)))), (cx, cy, lookz), lens, 5.6, room=.13)
             q = ease(t, -.3, seconds)
-            lamp("top", (cx + mix(-260, 260, q), cy + 60, lookz + 260), (cx + mix(-60, 60, q), cy, lookz), (50, 420), 1.7, WHITE)
+            lamp("top", (cx + mix(-260, 260, q), cy + 60, lookz + 260), (cx + mix(-60, 60, q), cy, lookz), (50, 420), 1.7 * light, WHITE)
             lamp("rim", (cx, cy + 420, lookz + 120), (cx, cy, lookz), (560, 60), 3.2, COOL)
             lamp("left", (cx - 330, cy - 160, lookz + 90), (cx, cy, lookz), (60, 300), 1.3, WARM)
         return f
@@ -482,13 +482,13 @@ SHOTS = {            # name: (start in the film, length), seconds
     "hackrf": (24, 2, board_shot(["HackRF Pro PCB"], (235, 176), (-62, -96), 150, 38)),
     "airspy": (26, 2, board_shot(["Airspy", "Proxmark3"], (222, 58), (-122, -86), 150, 36)),
     "flipper": (28, 2, board_shot(["Flipper Zero", "BLE", "LoRa", "Wi-Fi adapter"], (294, 94), (-66, -98), 158, 36, places={"Flipper Zero": (265, 76), "Wi-Fi": (265, 114), "LoRa": (324, 76), "BLE": (324, 108)})),
-    "linux": (30, 2, board_shot(["Linux", "LTE + GNSS"], (62, 86), (-118, -82), 118, 38)),
+    "linux": (30, 2, board_shot(["Linux", "LTE + GNSS"], (62, 86), (-118, -82), 118, 38, light=.45)),
     "wiring": (32, 4, s_wiring), "cooling": (36, 4, s_cooling), "blade": (40, 4, s_blade), "silence": (44, 4, s_silence),
     "assemble": (48, 4, s_assemble), "map": (52, 4, s_map), "hero": (56, 8, s_hero),
 }
 
 
-HALF = ("sma", "edge", "wiring", "silence", "map", "kraken", "hackrf", "airspy", "flipper", "linux")   # slow moves: every second frame, edit.py fills in the rest
+HALF = ("sma", "edge")   # slow moves: every second frame, edit.py fills in the rest
 
 
 def main():

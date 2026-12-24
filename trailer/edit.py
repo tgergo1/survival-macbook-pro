@@ -24,23 +24,23 @@ WHITE, SOFT, BLUE = (255, 255, 255), (196, 204, 216), (120, 200, 255)
 
 
 def two(big, small, size=64):
-    return [(big, size, "SemiBold", 2, WHITE), (small, 32, "Medium", .5, (224, 230, 240))]
+    return [*((line, size, "SemiBold", 2, WHITE) for line in big.split("\n")), (small, 32, "Medium", .5, (224, 230, 240))]
 
 
 L, B = 104, 634
 TITLES = [
-    (1.0, 3.7, W / 2, 700, "m", [("THE AIR AROUND YOU IS FULL OF SIGNALS", 34, "Medium", 9, WHITE)]),
-    (5.0, 7.7, W / 2, 700, "m", [("MOST MACHINES NEVER HEAR THEM", 34, "Medium", 9, WHITE)]),
-    (12.9, 15.4, W / 2, 700, "m", [("THIS ONE LISTENS", 34, "Medium", 9, WHITE)]),
+    (1.0, 3.7, W / 2, 700, "m", [("THE AIR AROUND YOU IS FULL OF SIGNALS", 38, "Medium", 9, WHITE)]),
+    (5.0, 7.7, W / 2, 700, "m", [("MOST MACHINES NEVER HEAR THEM", 38, "Medium", 9, WHITE)]),
+    (12.9, 15.5, W / 2, 402, "m", [("THIS ONE LISTENS", 84, "Bold", 12, WHITE)]),
     (17.2, 21.8, L, 330, "l", [("NINE RADIOS.", 104, "Bold", 0, WHITE), ("ONE SLED.", 104, "Bold", 0, BLUE)]),
     (22.1, 23.95, L, B, "l", two("KrakenSDR", "Five receivers in step, to find where a signal comes from")),
     (24.1, 25.95, L, B, "l", two("HackRF Pro", "Wide-band radio with its own filters and amplifier")),
-    (26.1, 27.95, L, B, "l", two("Airspy HF+ and Proxmark3", "Shortwave listening and RFID")),
-    (28.1, 29.95, L, B, "l", two("Flipper Zero circuits, Wi-Fi, LoRa, BLE", "From remote controls to mesh networks", 50)),
-    (30.1, 31.95, L, B, "l", two("LTE, GNSS and a Linux computer", "For the software macOS cannot run", 56)),
+    (26.1, 27.95, L, B - 74, "l", two("Airspy HF+\nProxmark3", "Shortwave listening and RFID")),
+    (28.1, 29.95, L, B - 74, "l", two("Flipper Zero circuits,\nWi-Fi, LoRa, BLE", "From remote controls to mesh networks", 56)),
+    (30.1, 31.95, L, B - 74, "l", two("LTE and GNSS.\nA Linux computer.", "For the software macOS cannot run")),
     (32.3, 35.8, L, B, "l", two("33 cables", "Every one planned from end to end")),
     (36.3, 39.8, L, B, "l", two("Six heat pipes. Three blowers.", "The heat leaves at the front, the rear and the right")),
-    (40.4, 43.8, L, 120, "l", two("Five antennas in one blade", "It folds flat when you travel")),
+    (40.4, 43.8, L, 120, "l", two("Five antennas\nin one blade", "It folds flat when you travel")),
     (45.2, 47.8, L, B, "l", two("Radio silence", "One switch cuts every transmitter in the sled")),
     (50.1, 51.9, W - L, B, "r", two("One cable", "Powers the sled and charges the Mac")),
     (52.4, 55.8, L, B, "l", two("One map", "Everything the radios hear, on one timeline")),
