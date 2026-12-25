@@ -12,12 +12,13 @@ from pathlib import Path
 
 import bpy
 import mathutils
+import numpy as np
 from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "trailer")]
 import screens  # noqa: E402
-from sled_config import D, FOOT_H, W  # noqa: E402
+from sled_config import COVER, COVER_WHIPS, D, FOOT_H, PRODUCTS, SMA_W, W, WHIP  # noqa: E402
 
 FPS, MM = 24, 0.001
 OPEN = -108.0                                   # lid angle, degrees
@@ -51,9 +52,8 @@ scene = bpy.context.scene
 OB, COL = bpy.data.objects, bpy.data.collections
 for o in COL["Stage"].objects:
     o.hide_render = True
-OPTIONAL = ("Reference - real assets", "Keep-out envelopes", "Antennas")
+OPTIONAL = ("Reference - real assets", "Keep-out envelopes", "Cover whips raised", "Cover straps")
 BASE = {o.name: o.matrix_world.copy() for o in OB if o.parent is None}
-LOCAL = {n: OB[n].matrix_basis.copy() for n in ("Lid hinge", "Antenna blade radome")}
 
 
 def shift(obs, x=0.0, y=0.0, z=0.0, turn=None):
@@ -77,8 +77,47 @@ def lid(deg):
     OB["Lid hinge"].rotation_euler = (math.radians(deg), 0, 0)
 
 
-def blade(deg):
-    OB["Antenna blade radome"].rotation_euler = (math.radians(deg), 0, 0)
+class Whip:
+    """A telescopic whip that stands up on its elbow. Drawn from the raised one: its tubes are turned and shortened in the mesh."""
+
+    def __init__(self, feed, x, v, deg, product):
+        self.me = OB[f"Raised whip ({feed})"].data
+        co = np.empty(len(self.me.vertices) * 3, np.float32)
+        self.me.vertices.foreach_get("co", co)
+        self.co = co.reshape(-1, 3)
+        chrome = [i for i, m in enumerate(self.me.materials) if m == bpy.data.materials[CHROME]]
+        self.tube = np.unique([k for q in self.me.polygons if q.material_index in chrome for k in q.vertices])
+        self.elbow = np.array((x, v, SMA_W - COVER["w"][1]), np.float32) * MM
+        self.dir = np.array((math.cos(math.radians(deg)), math.sin(math.radians(deg)), 0), np.float32)
+        up = self.co[self.tube] - self.elbow
+        self.short = (PRODUCTS[product]["length"][0] - WHIP["elbow"]) * MM / up[:, 2].max()
+        self.up = up
+
+    def raise_(self, turn, pull):
+        """turn: 0 = lying in its slot, 1 = upright. pull: 0 = pushed in, 1 = pulled out."""
+        a, z = math.radians(90 * turn), np.array((0, 0, 1), np.float32)
+        along, side = self.dir * math.cos(a) + z * math.sin(a), -self.dir * math.sin(a) + z * math.cos(a)       # images of "up" and of "back"
+        cross = np.cross(z, self.dir)
+        q, co = self.up, self.co.copy()
+        co[self.tube] = self.elbow + (q[:, 2:] * mix(self.short, 1, pull)) * along - (q @ self.dir)[:, None] * side + (q @ cross)[:, None] * cross
+        self.me.vertices.foreach_set("co", co.ravel())
+        self.me.update()
+
+
+def cover(deg, up=None):
+    """Antenna cover: 180 = closed on the lid, 0 = open behind the screen. up: None = whips in their slots, or (turn, pull) per whip."""
+    OB["Cover hinge"].rotation_euler = (math.radians(deg), 0, 0)
+    COL["Cover whips raised"].hide_render = up is None
+    for o in FOLDED:
+        o.hide_render = up is not None
+    for w, u in zip(WHIPS, up or ()):
+        w.raise_(*u)
+
+
+CHROME = next(m.name for m in OB["Raised whip (HackRF)"].data.materials if "hrom" in m.name)
+FOLDED = [o for o in COL["Antenna cover"].objects if o.name.startswith("Cover whip (")]
+WHIPS = [Whip(*q) for q in COVER_WHIPS]
+UP = [(1, 1)] * len(WHIPS)
 
 
 # black studio: a dark mirror-like floor and softboxes that only exist as light and reflections
@@ -203,6 +242,18 @@ def glow(mat_name, color, strength):
     p.inputs["Emission Strength"].default_value = strength
 
 
+lm = principled("Silence light", (.02, .02, .02), .3, emit=(1, .02, .01), strength=0)
+lp = OB["Radio silence light pipe"]
+lp.data = lp.data.copy()
+lp.data.materials.clear()
+lp.data.materials.append(lm)
+
+
+def light_on(strength):
+    """The red light of the radio silence switch."""
+    next(n for n in lm.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Emission Strength"].default_value = strength
+
+
 def reset(hidden=(), env=0.012):
     for c in COL:
         if c.name != "Stage":
@@ -215,7 +266,8 @@ def reset(hidden=(), env=0.012):
         if n in OB:
             OB[n].matrix_world = m
     lid(OPEN)
-    blade(90)
+    cover(0)
+    light_on(0)
     floor.hide_render = False
     bg.inputs["Strength"].default_value = env
     for o in RIG.values():
@@ -235,13 +287,20 @@ def fasteners(*words):
     return [o for o in COL["Fasteners"].objects if any(w in o.name for w in words)]
 
 
+def no_cover():
+    """The sled on its own, as in the close-ups of the README."""
+    COL["Antenna cover"].hide_render = True
+    hide_obs(fasteners("cover hinge", "cover bracket"))
+
+
 OUTER = ("MacBook Pro 16", "Top plate", "Mount", "External cables", "Bridge")
 C = (W / 2, D / 2, 10)
 
 
 # ---------------------------------------------------------------- shots: (seconds, set-up, per-frame)
 def s_sma():
-    reset(("External cables", "Bridge", "Antenna blade"))
+    reset(("External cables", "Bridge"))
+    no_cover()
 
     def f(t):
         camera((W + 62, mix(-10, 12, t / 4), 24), (W + 4, mix(48, 66, t / 4), 6), 56, 8, (W + 6, mix(31, 53, t / 4), 7))
@@ -256,6 +315,7 @@ def s_edge():
 
     def f(t):
         lid(0)
+        cover(180)
         x = mix(-120, -70, t / 4)
         camera((x, -170, 30), (mix(40, 90, t / 4), 0, 13), 62, 5.6, (20, -4, 12))
         lamp("top", (mix(-300, 500, ease(t, 0, 4)), -40, 260), (mix(-60, 240, ease(t, 0, 4)), 40, 20), (90, 500), 4.2, WHITE)
@@ -269,13 +329,14 @@ def s_open():
     reset(("External cables",))
 
     def f(t):
-        k = ease(t, .3, 3.6)
-        lid(mix(-3, OPEN, k))
+        k = ease(t, 1.3, 3.8)
+        cover(180 * (1 - ease(t, .1, 2.0)))
+        lid(OPEN * k)
         camera(mix((W / 2 - 90, -640, 64), (W / 2, -560, 150), ease(t, -.5, 4.3)), (W / 2, 100, mix(46, 118, k)), 35, 8, (W / 2, 120, 60))
         lamp("rim", (W / 2, 560, 420), (W / 2, 140, 60), (700, 60), 7 * ease(t, 0, 1), COOL)
         lamp("left", (-380, 60, 120), (60, 80, 20), (40, 400), 1.6, WARM)
         lamp("front", (W / 2 + 160, -700, 30), (W / 2, 0, 12), (420, 40), 2.2 * ease(t, 0, 1.5), WHITE)
-        screen("rx", t, 1.9 * ease(t, 1.2, 2.6))
+        screen("rx", t, 1.9 * ease(t, 1.9, 3.0))
     return f
 
 
@@ -303,8 +364,8 @@ def explode(k, km):
         shift([o], z=0 if "Latch" in o.name else 190 * k, y=-45 * k if "Latch" in o.name else 165 * k)
     for o in roots("Fasteners"):
         n = o.name
-        d = ((0, 165, 182) if "top plate" in n else (0, 165, 212) if "countersunk" in n else (-105, 0, 0) if "bridge" in n else (0, 0, 0) if "stud bolt" in n
-             else (0, 45, 0) if "antenna hinge" in n else (0, -66, 0) if "latch" in n else (0, 0, 78))
+        d = ((0, 165, 182) if "top plate" in n else (0, 165, 212) if "countersunk" in n else (-105, 0, 0) if "bridge" in n
+             else (0, 0, 0) if "stud bolt" in n or "cover" in n else (0, -66, 0) if "latch" in n else (0, 0, 78))
         shift([o], *(v * k for v in d))
 
 
@@ -324,6 +385,7 @@ def big_rig(t, gain=1.0):
 
 def s_explode():
     reset()
+    no_cover()
 
     def f(t):
         k, km = out(t, .45, 3.6), out(t, 0, 3.2) ** 1.6
@@ -365,6 +427,7 @@ def board_shot(names, center, azs, radius, lens, lookz=60, seconds=2, tilt=(62, 
 
 def s_wiring():
     reset(OUTER)
+    no_cover()
     hide_obs(fasteners("top plate", "countersunk", "bridge", "latch"))
 
     def f(t):
@@ -379,7 +442,8 @@ def s_wiring():
 
 
 def s_cooling():
-    reset((*OUTER, "Boards", "Board detail", "RF pigtails", "Fasteners", "USB wiring", "Antenna blade"))
+    reset((*OUTER, "Boards", "Board detail", "RF pigtails", "Fasteners", "USB wiring"))
+    no_cover()
 
     def f(t):
         u = ease(t, -.8, 4.8)
@@ -392,19 +456,16 @@ def s_cooling():
     return f
 
 
-def s_blade():
+def s_cover():
     reset(("External cables",))
-    COL["Antennas"].hide_render = False
-    ant = {n: roots("Antennas", n) for n in ("HackRF", "Flipper", "Kraken", "LTE", "Airspy")}
+    glare(False)
 
     def f(t):
-        blade(mix(90, 0, out(t, .35, 2.0)))
-        for k, n in enumerate(("HackRF", "Flipper", "Kraken", "LTE", "Airspy")):
-            shift(ant[n], x=170 * (1 - out(t, .7 + .3 * k, 1.7 + .3 * k)))
-        camera(mix((W + 330, -210, 60), (W + 390, -90, 110), ease(t, -.5, 4.5)), (W - 30, 150, mix(48, 104, ease(t, .2, 2.4))), 27, 8)
-        lamp("rim", (W + 40, 700, 330), (W, 180, 90), (700, 90), 13, COOL)
-        lamp("top", (W + 120, 40, 620), (W, 130, 60), (260, 300), 4, WHITE)
-        lamp("left", (W + 460, 120, 200), (W, 130, 60), (60, 420), 2.2, WHITE)
+        cover(mix(48, 0, out(t, -.2, 1.0)), [(ease(t, .55 + .16 * k, 1.35 + .16 * k), ease(t, 1.1 + .16 * k, 2.0 + .16 * k)) for k in range(len(WHIPS))])
+        camera(orbit((178, 330), mix(800, 740, ease(t, -.5, 4.5)), mix(24, 50, ease(t, -1, 5)), mix(400, 270, ease(t, -.5, 4.5))), (178, 330, mix(50, 64, ease(t, 0, 3))), 30, 11, room=.14)
+        lamp("top", (120, 420, 900), (178, 330, 0), (600, 300), 5, WHITE)
+        lamp("rim", (-320, -160, 420), (178, 330, 60), (700, 160), 9, COOL)
+        lamp("edge", (720, 60, 260), (240, 330, 60), (60, 500), 4, WARM)
         screen("rx", 9 + t, 1.5)
     return f
 
@@ -412,17 +473,11 @@ def s_blade():
 def s_silence():
     reset(("External cables",))
     sw = OB["Radio silence switch"]
-    lp = OB["Radio silence light pipe"]
-    lm = principled("Silence light", (.02, .02, .02), .3, emit=(1, .02, .01), strength=0)
-    lp.data = lp.data.copy()
-    lp.data.materials.clear()
-    lp.data.materials.append(lm)
-    lm_p = next(n for n in lm.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
 
     def f(t):
         k = out(t, 1.0, 1.16)
         shift([sw], x=1.8 * k)
-        lm_p.inputs["Emission Strength"].default_value = 9 * k
+        light_on(9 * k)
         lamp("led", (92.5, -5, 7.5), (92.5, 0, 7.5), (2, 2), .0011 * k, (1, .03, .01))
         camera(mix((60, -78, 22), (72, -60, 17), t / 4), mix((88, 0, 8.5), (89, 0, 8), t / 4), 64, 8, (88, -1, 7))
         lamp("top", (60, -120, 160), (90, 0, 6), (260, 24), mix(.75, .28, k), WHITE)
@@ -439,6 +494,7 @@ def s_assemble():
         k = 1 - ease(t, 0, 1.75) ** 1.5
         explode(k, 1 - ease(t, .35, 2.0) ** 1.6)
         shift(roots("External cables"), x=-170 * (1 - out(t, 2.1, 2.9)))
+        shift(roots("Antenna cover"), y=300 * (1 - out(t, 1.9, 2.9)))
         s = math.exp(-max(0, t - 2) * 7) * math.sin(max(0, t - 2) * 60) * 1.2 if t > 2 else 0
         camera(orbit((172, 118), mix(700, 600, ease(t, 0, 3)), mix(-150, -128, t / 4), mix(380, 190, ease(t, 0, 2.6)) + s), (165, 108, mix(105, 84, ease(t, 0, 2.2)) + s), 31, 11)
         big_rig(t)
@@ -461,12 +517,11 @@ def s_map():
 def s_hero():
     reset()
     glare(False)
-    COL["Antennas"].hide_render = False
 
     def f(t):
-        blade(0)
+        cover(0, UP)
         u = ease(t, -1.5, 8.5)
-        camera(orbit((190, 120), mix(560, 900, u), mix(-66, -48, u), mix(120, 270, u)), (mix(180, 205, u), 120, mix(82, 100, u)), 36, 11)
+        camera(orbit((190, 120), mix(560, 980, u), mix(-66, -30, u), mix(120, 300, u)), (mix(180, 215, u), mix(120, 190, u), mix(82, 95, u)), 36, 11)
         g = ease(t, 0, .25) * (1 + 1.2 * math.exp(-max(0, t - 4) * 4) * (t >= 4))
         big_rig(t, 1.15 * g)
         lamp("edge", (-330, -640, 34), (W / 2, 0, 10), (800, 50), 2.8 * g, WHITE)
@@ -483,7 +538,7 @@ SHOTS = {            # name: (start in the film, length), seconds
     "airspy": (26, 2, board_shot(["Airspy", "Proxmark3"], (222, 58), (-122, -86), 150, 36)),
     "flipper": (28, 2, board_shot(["Flipper Zero", "BLE", "LoRa", "Wi-Fi adapter"], (294, 94), (-66, -98), 158, 36, places={"Flipper Zero": (265, 76), "Wi-Fi": (265, 114), "LoRa": (324, 76), "BLE": (324, 108)})),
     "linux": (30, 2, board_shot(["Linux", "LTE + GNSS"], (62, 86), (-118, -82), 118, 38, light=.45)),
-    "wiring": (32, 4, s_wiring), "cooling": (36, 4, s_cooling), "blade": (40, 4, s_blade), "silence": (44, 4, s_silence),
+    "wiring": (32, 4, s_wiring), "cooling": (36, 4, s_cooling), "cover": (40, 4, s_cover), "silence": (44, 4, s_silence),
     "assemble": (48, 4, s_assemble), "map": (52, 4, s_map), "hero": (56, 8, s_hero),
 }
 

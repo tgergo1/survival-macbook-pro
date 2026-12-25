@@ -12,5 +12,5 @@ python trailer/edit.py frames mix.wav trailer.mp4                  # titles, col
 - The film is cut on a two-second grid because the music runs at 120 BPM. `SHOTS` in `shots.py` and `CUT` in `edit.py` hold the same times.
 - `python trailer/edit.py frames mix.wav out --stills 18,45` writes single pictures to check titles.
 - The audio files are not in the repo. `mix.py` lists the names it expects.
-- The shots use the sled as it was when the film was made, with the old antenna blade. To render them again, check out commit `159e9cc`; they do not run on the current model with the antenna cover.
+- The film shows the sled with the antenna cover. If the model changes again, check the titles in `edit.py` against the README too: the number of cables and antennas is written there.
 - On a 4-core machine without a graphics card the frames take about 4 hours.
