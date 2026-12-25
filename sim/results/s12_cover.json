@@ -7,7 +7,7 @@
    "what": "bearing error at 434 MHz, table for this Mac, whips at 165 mm",
    "result": "2.3 degrees RMS, 95 % within 5",
    "limit": "5 degrees RMS",
-   "note": "one signal, 15 dB over the noise, no echoes; without the table 59 degrees, with the HackRF's whip up 9.8, lid leaning 45 degrees 15, charger cable plugged in 4.5"
+   "note": "one signal, 15 dB over the noise, no echoes; without the table 59 degrees, with the HackRF's whip up 9.7, lid leaning 45 degrees 15, charger cable plugged in 4.5"
   },
   {
    "verdict": "OK",
@@ -47,21 +47,21 @@
   {
    "verdict": "INFO",
    "what": "running time on the Mac's battery: direction finding (KrakenSDR and Linux computer on)",
-   "result": "2.5 h, 4.7 h with a 99 Wh USB-C power bank",
+   "result": "2.5 h, 4.8 h with a 99 Wh USB-C power bank",
    "limit": "",
-   "note": "sled 26 W, Mac 12 W (light use, assumed)"
+   "note": "sled 25 W, Mac 12 W (light use, assumed)"
   },
   {
    "verdict": "INFO",
    "what": "running time on the Mac's battery: radios off, dock only",
-   "result": "5.5 h, 10.3 h with a 99 Wh USB-C power bank",
+   "result": "6.5 h, 12.2 h with a 99 Wh USB-C power bank",
    "limit": "",
-   "note": "sled 5 W, Mac 12 W (light use, assumed)"
+   "note": "sled 3 W, Mac 12 W (light use, assumed)"
   },
   {
    "verdict": "INFO",
    "what": "cover, hinge, rail and all antennas",
-   "result": "846 g; 52.4 mm thick closed, feet included",
+   "result": "837 g; 52.7 mm thick closed, feet included",
    "limit": "",
    "note": "volumes from the model"
   }
@@ -69,11 +69,11 @@
  "values": {
   "bearing": {
    "434": {
-    "rms": 2.346441355976543,
+    "rms": 2.344467482772533,
     "p95": 5.0,
-    "ideal": 59.05211916415683,
-    "hackrf_up": 9.763879010584539,
-    "lid45": 15.010181729597932,
+    "ideal": 59.07645705166973,
+    "hackrf_up": 9.733247716518424,
+    "lid45": 15.01156961220985,
     "charger": 4.4628092796652945
    },
    "868": {
@@ -85,24 +85,24 @@
     "charger": 1.4092945437739803
    },
    "1090": {
-    "rms": 1.536590742882148,
+    "rms": 1.5362140813388294,
     "p95": 3.0,
-    "ideal": 49.92410907233765,
+    "ideal": 49.93175898719727,
     "hackrf_up": 6.780281868935997,
-    "lid45": 36.824093863785556,
+    "lid45": 36.82107639201585,
     "charger": 1.296362432175337
    }
   },
   "mass": {
    "parts_g": {
-    "Cover tray": 177.4,
-    "Cover core": 44.6,
+    "Cover tray": 177.3,
+    "Cover core": 43.2,
     "Cover inner skin": 85.7,
     "Cover board": 76.8,
     "Cover jack": 24.0,
     "Cover whip": 106.0,
     "Antenna element": 1.1,
-    "Cover coax": 12.4,
+    "Cover coax": 12.0,
     "GNSS patch": 5.1,
     "Cover loop bay": 4.8,
     "Cover loop door": 14.2,
@@ -110,18 +110,19 @@
     "YouLoop balun": 0.0,
     "YouLoop inverter": 0.0,
     "Cover pad": 0.1,
-    "Cover foot": 1.0,
-    "Cover hinge base": 21.0,
-    "Hinge pin": 2.8,
+    "Cover foot": 0.5,
+    "Cover hinge base": 21.2,
+    "Hinge pin": 2.4,
     "Cover bracket": 8.7,
-    "Cover rail": 21.1,
-    "Cover plug": 25.7,
+    "Cover rail": 8.3,
+    "Cover rail board": 2.9,
+    "Cover plug": 28.8,
     "Cover harness": 3.1,
     "Cover clamp": 0.1,
     "Cover socket": 0.7
    },
-   "total_g": 846,
-   "closed_mm": 52.4
+   "total_g": 837,
+   "closed_mm": 52.7
   }
  }
 }

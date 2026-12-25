@@ -30,7 +30,7 @@
 #define PIN_SHED_ARM GPIOB, 2
 #define PIN_SHED_REF GPIOA, 4
 #define PIN_SILENCE_N GPIOC, 7
-#define PIN_TB_POWER_EN GPIOD, 2
+#define PIN_USB_HUB_RUN GPIOD, 2
 #define PIN_USB_KRAKEN_OFF GPIOB, 7
 #define PIN_USB_KRAKEN_SEL GPIOB, 6
 #define PIN_VCHG_DIV GPIOA, 7
@@ -38,7 +38,7 @@
 #define B_KRAKENSDR 0   /* KrakenSDR (5 tuners, onboard hub) */
 #define B_LINUX_COMPUTER 1   /* Linux computer (CM5, clock capped) */
 #define B_LTE 2   /* LTE + GNSS modem (est., LTE active) */
-#define B_DOCK_BOARD 3   /* Dock board (TB controller, 2x xHCI) */
+#define B_DOCK_BOARD 3   /* Dock board (controllers, USB 2.0 hub) */
 #define B_HACKRF 4   /* HackRF (RX) */
 #define B_HACKRF_FRONT_END 5   /* HackRF front end (amplifier, filters) */
 #define B_WI_FI_ADAPTER 6   /* Wi-Fi adapter */
@@ -54,10 +54,10 @@
 #define M_VICTIMS 0x10
 #define M_TX_RISK 0x1804
 #define M_HUB_ORDER 0x2d7   /* boards that may be shed */
-static const int32_t LOAD_UW[14] = {11000000, 5000000, 4000000, 4000000, 2500000, 600000, 2000000, 1000000, 3000000, 800000, 700000, 300000, 200000, 100000};
+static const int32_t LOAD_UW[14] = {11000000, 5000000, 4000000, 1500000, 2500000, 600000, 2000000, 1000000, 3250000, 800000, 700000, 300000, 200000, 100000};
 static const uint8_t SHED_ORDER[7] = {2, 4, 6, 9, 0, 1, 7};
 static const uint8_t HEAT_ORDER[7] = {0, 2, 4, 6, 9, 1, 7};
-static const uint8_t START_ORDER[14] = {13, 12, 11, 5, 10, 9, 7, 6, 4, 8, 3, 2, 1, 0};
+static const uint8_t START_ORDER[14] = {13, 12, 11, 5, 10, 9, 7, 3, 6, 4, 8, 2, 1, 0};
 static const uint8_t COMPANION[2][2] = {{5, 4}, {10, 0}};
 static const uint8_t HUB_SWITCH[9] = {2, 5, 6, 7, 9, 10, 11, 12, 13};
 #define HUB_WIFI_SEL 9
@@ -72,7 +72,7 @@ static const uint8_t MAC_V[5] = {28, 20, 15, 9, 5};
 #define SURGE_PM 250
 #define RIPPLE_PM 30
 #define FAN_BATTERY_PM 690
-#define FANS_BATTERY_UW 985527
+#define FANS_BATTERY_UW 1067654
 #define SHED_DROP_PM 100
 #define T_FAN 4000   /* 0.01 C */
 #define T_SHED 6200   /* 0.01 C */

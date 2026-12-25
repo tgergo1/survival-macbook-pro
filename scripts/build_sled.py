@@ -29,7 +29,7 @@ from geom import (MM, apply_tf, boolean, boolean_cut, cut_many, cyl, join, lathe
                   smooth_by_angle, to_mesh)
 from sled_config import (  # noqa: E402
     BASE_T, BOARDS, BOARD_MAX_X, BOSS_R, CABLE_DESCENT_X, CORNER_R,
-    CORNER_R_CABLE, COAX_R, D, EXHAUST, FINS, FLANGE_T, FLANGE_W, FOOT_H, HACKRF, HACKRF_AT, HACKRF_HOLES,
+    CORNER_R_CABLE, COAX_R, D, EXHAUST, FINS, FLANGE_T, FLANGE_W, FOOT_H, FOOT_R, BULK_RELIEF, HACKRF, HACKRF_AT, HACKRF_HOLES,
     HEAT_PIPES, HOLE_INSET, HP_FIT, HP_T, HP_W, JAWS, JAW_PINS, JAW_SCREWS, JAW_SCREW_X, JAW_T, LANES,
     LATCH, LID_KEEPOUT, LINER_SQUEEZE, LINER_T, MAC, MAC_FOOT_T, MAC_PLUG_LEN, MAC_PORTS, MAC_PORT_CZ, MAC_Z,
     MHF4_RECEPT_H, PAD_GAP, PAD_T, PCB_T, PCB_TOP, PCB_Z0, PEDESTALS, PLENUM, RAIL_T,
@@ -269,7 +269,7 @@ for f in FANS:
 cut_many(base, grille)
 cut_many(base, [cyl("cut", x, y, BASE_T / 2, STUD_CBORE[0], BASE_T + 1, None, C_STAGE, verts=40) for x, y in MAC_STUDS])
 for i, (x, y) in enumerate(SLED_FEET):
-    f = lathe(f"Sled foot {i + 1}", [(0, -FOOT_H), (4.2, -FOOT_H), (5, -FOOT_H + 0.8), (5, 0), (0, 0)], M["rubber"], C_SLED, seg=32)
+    f = lathe(f"Sled foot {i + 1}", [(0, -FOOT_H), (FOOT_R - 1.5, -FOOT_H), (FOOT_R, 0), (0, 0)], M["rubber"], C_SLED, seg=32)
     f.data.transform(mathutils.Matrix.Translation((x * MM, y * MM, 0)))
 
 # ================================================================ thermal
@@ -293,6 +293,7 @@ for name, pts in HEAT_PIPES:
     path = rounded_path(pts)
     prism(name, ribbon(path, HP_W / 2), BASE_T - HP_T, BASE_T, M["copper"], C_THERMAL)
     grooves.append(prism("cut", ribbon(path, HP_W / 2 + HP_FIT[0], 0.3), BASE_T - HP_T - HP_FIT[1], BASE_T + 1, None, C_STAGE))
+grooves += [rbox("cut", x0, y0, BASE_T - d, x1, y1, BASE_T + 1, None, C_STAGE) for x0, y0, x1, y1, d in BULK_RELIEF]      # the dock's bulk capacitors dip in here
 cut_many(base, grooves)
 
 lte_y = LANES["LTE"]
@@ -487,7 +488,7 @@ for k, (cx, cy) in enumerate(LX["connectors"]):
     w, d = LX["conn"]
     rbox(f"Linux board connector {k + 1} (2 x 50 contacts, 1.5 mm stack)", cx - w / 2, cy - d / 2, mz1, cx + w / 2, cy + d / 2, lc0, M["chip"], C_BOARDS)
 for k, (hx, hy) in enumerate(LX["holes"]):
-    sp = lathe(f"Linux spacer {k + 1}", [(1.2, mz1), (2.2, mz1), (2.2, lc0), (1.2, lc0)], M["nickel"], C_BOARDS, seg=32, closed=True)
+    sp = lathe(f"Linux spacer {k + 1} (5 washers DIN 433 M2)", [(1.1, mz1), (2.25, mz1), (2.25, lc0), (1.1, lc0)], M["nickel"], C_BOARDS, seg=32, closed=True)
     sp.data.transform(mathutils.Matrix.Translation((hx * MM, hy * MM, 0)))
     screw("pan", "M2", 8, (hx, hy, lc1), "+Z", C_FAST, f"Screw M2x8 (Linux computer #{k + 1})", into="boss and base plate", grip=lc1 - mz0)
 pocket_wall(LX["name"], *LX["rect"], LX["holes"], z1=lc0, boss_z1=mz0, tap_depth=mz0 - BASE_T + 0.1)
@@ -868,7 +869,7 @@ def jaw(j):
         c.data.transform(mathutils.Matrix.Translation((x * MM, y * MM, 0)))
         cuts.append(c)
     if j["name"] in JAW_PINS:    # pressed locating pin through flange and top plate
-        px, py, ph = sx(JAW_SCREW_X), JAW_PINS[j["name"]], 1.0 + FLANGE_T
+        px, py, ph = sx(JAW_SCREW_X), JAW_PINS[j["name"]], 3.0       # 1.5 x 3 mm, the shortest one shops stock: 0.8 mm stays above the flange
         cuts.append(cyl("cut", px, py, TOP_Z1 + 0.5, 0.75, 4.0, None, C_STAGE, verts=24))
         cyl(f"Locating pin ({j['name']})", px, py, TOP_Z0 + ph / 2, 0.75, ph, M["steel"], C_MOUNT, verts=24)
     cut_many(body, cuts)
@@ -1038,8 +1039,8 @@ for o in C_MAC.objects:
 
 # ================================================================ external cables (renders) and keep-out envelopes
 # ---- bridge: one slim rigid part replaces every jumper cable on the left side.
-# A machined aluminium shell around a rigid-flex PCB carries Thunderbolt from the sled's data port to the Mac's L2 port
-# and power (28 V EPR to the Mac, 5 V back from it) between the two charging ports. Its low run passes under the
+# A machined aluminium shell around a rigid-flex PCB carries USB 2.0 and 5 V between the sled's data port and the Mac's L2 port
+# and USB 2.0 (the HackRF) and power (28 V EPR to the Mac, 5 V back from it) between the two charging ports. Its low run passes under the
 # Mac's side intake vents, it steps up after them, and it has a window for the headphone jack. All four plugs float on flex tails.
 B = BRIDGE
 zc2 = MAC_Z + MAC_PORT_CZ

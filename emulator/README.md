@@ -43,7 +43,7 @@ pip install numpy unicorn pyelftools meshtastic
 ## What only hardware can show
 
 Whether the circuit works as drawn: stability of the converters, ringing, noise, real part tolerances. Whether the PD controllers can be set up
-this way. Whether a Mac behaves like the model when the charger goes, and delivers 15 W from both ports. Thunderbolt and the USB controllers.
+this way. Whether a Mac behaves like the model when the charger goes, and delivers 15 W from both ports. The USB hubs, and the role swap that keeps the Mac the USB host while the sled charges it.
 Whether a CM5 can keep up with krakensdr_doa. The macOS drivers. Reception with real antennas next to a real computer. Heat.
 
 ## The test

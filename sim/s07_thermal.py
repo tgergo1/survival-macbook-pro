@@ -38,9 +38,9 @@ def heat_sources(mac_w=140.0):
     s += [("Linux", x, y, w, d, POCKET - (C.LINUX_Z0 - h - C.BASE_T), share[n] * lx, f"Linux {n}") for n, x, y, w, d, h in LX["chips"] if n in share]
     s += [("HackRF front end", 291.5, 63.8, 4, 4, .9, .8 * W["HackRF front end (amplifier, filters)"], "HackRF amplifier")]
     s += [("USB 2.0 hub", 205, 124, 7, 7, .9, .5, "USB hub chip")]
-    s += [("Dock", 92, 31, 12, 12, 1.2, 2.5, "Thunderbolt chip"), ("Dock", 107, 31, 7, 7, .9, .5, "USB controller A"), ("Dock", 118, 31, 7, 7, .9, .5, "USB controller B")]
-    s += [("Dock", 47, 31, 10, 10, 3.0, .35 * B5, "5 V converter inductor"), ("Dock", 34, 31, 8.5, 7.5, 1.0, .65 * B5, "5 V converter switches")]
-    s += [("Dock", 75, 31, 10, 10, 3.0, .35 * B28, "Mac converter inductor"), ("Dock", 62, 31, 8.5, 7.5, 1.0, .65 * B28, "Mac converter switches")]
+    s += [("Dock", 92, 31, 6, 6, .9, .5, "Dock USB hub chip"), ("Dock", 84, 47.5, 7, 7, 1.0, W["Dock board (controllers, USB 2.0 hub)"] - .5, "Dock controllers")]
+    s += [("Dock", 47, 31, 13.2, 12.9, 3.5, .35 * B5, "5 V converter inductor"), ("Dock", 34, 31, 8.5, 7.5, 1.0, .65 * B5, "5 V converter switches")]
+    s += [("Dock", 75, 31, 13.2, 12.9, 3.5, .35 * B28, "Mac converter inductor"), ("Dock", 62, 31, 8.5, 7.5, 1.0, .65 * B28, "Mac converter switches")]
     return s
 
 

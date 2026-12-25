@@ -51,6 +51,7 @@ Checks
      two connectors; every blower and coil has its leads; the bridge's marker chips allow what runs through it; the LoRa radio fits its pocket.
  22. Fits at the worst case (fits.py): the height stacks, the putty, the liners and the grooves add up with every tolerance against them, and
      every gap between two rigid parts is at least the sum of their tolerances, or inside the range written down for that pair.
+ 23. Shopping list (bom.py): every part of the model is on it, in the right number, with a link to a shop.
  20. The bridge plugs into two different Mac ports, and only one of them can charge the Mac; the KrakenSDR and the Linux computer run on the battery.
 """
 import itertools
@@ -77,6 +78,7 @@ from sled_config import (  # noqa: E402
 )
 import fits  # noqa: E402
 from geom import rbox  # noqa: E402
+import bom  # noqa: E402
 import wiring  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -837,6 +839,11 @@ for prefix, need in SCREWED.items():
             fail(f"{p.name} is held by {n} screw(s), needs {need}")
 print(f"16. attachment: {len(parts) - len(rest)} of {len(parts)} parts connected to the base plate, {len(SCREWED)} screw rules, "
       f"{len(JOINTS)} bonded or soldered joints")
+
+# 23: everything can be bought
+for p_ in bom.problems() + bom.uncovered([o.name for o in bpy.data.objects if o.type in ("MESH", "CURVE") and not o.get("cosmetic")]):
+    fail(p_)
+print(f"23. shopping list: {len(bom.ROWS)} kinds of part, each with a link")
 
 # 22: tolerances. Every pair of rigid parts keeps the gap its tolerances need
 for p_ in fits.problems():

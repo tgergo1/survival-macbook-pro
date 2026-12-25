@@ -12,8 +12,8 @@
   {
    "verdict": "OK",
    "what": "5.2 V converter inductor peak current",
-   "result": "8.2 A",
-   "limit": "12.0 A saturation",
+   "result": "7.8 A",
+   "limit": "24.0 A saturation",
    "note": ""
   },
   {
@@ -40,7 +40,7 @@
   {
    "verdict": "OK",
    "what": "on the Mac's two ports, every mix of 4.75 to 5.25 V",
-   "result": "5.00 V at LTE + GNSS modem at worst, 2.47 and 2.47 A from the ports",
+   "result": "5.09 V at Wi-Fi adapter at worst, 2.65 and 2.84 A from the ports",
    "limit": "4.75 V design, 3 A from each port",
    "note": "modem, HackRF and Wi-Fi shed, the Proxmark3 too if both ports are low; the port with the higher voltage gives most, its limiter hands the rest to the other"
   },
@@ -49,166 +49,166 @@
    "what": "15 W from both left ports at once",
    "result": "not in Apple's documents, not measured by anyone we found",
    "limit": "15 W each",
-   "note": "the dock plans with the current each port advertises; with one port it keeps 11.6 W running, with the Linux computer but without the KrakenSDR"
+   "note": "the dock plans with the current each port advertises; with one port it keeps 12.0 W running, with the Linux computer but without the KrakenSDR"
   },
   {
    "verdict": "OK",
    "what": "20 V charger pulled: boards that stay on",
-   "result": "never below 5.02 V (Airspy HF+ Discovery); converter input down to 4.8 V",
+   "result": "never below 5.02 V (Wi-Fi adapter); converter input down to 4.8 V",
    "limit": "4.75 V design, 4.4 V USB minimum",
    "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 0.4 ms"
   },
   {
    "verdict": "OK",
    "what": "28 V charger pulled: boards that stay on",
-   "result": "never below 5.02 V (Airspy HF+ Discovery); converter input down to 4.8 V",
+   "result": "never below 5.02 V (Wi-Fi adapter); converter input down to 4.8 V",
    "limit": "4.75 V design, 4.4 V USB minimum",
-   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 0.8 ms"
+   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 0.9 ms"
   },
   {
    "verdict": "OK",
    "what": "48 V charger pulled: boards that stay on",
-   "result": "never below 5.02 V (Airspy HF+ Discovery); converter input down to 4.8 V",
+   "result": "never below 5.02 V (Wi-Fi adapter); converter input down to 4.8 V",
    "limit": "4.75 V design, 4.4 V USB minimum",
-   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 2.4 ms"
+   "note": "the data port already offers 5 V; the big loads are off after 0.2 ms, the capacitors alone would last 2.6 ms"
   },
   {
    "verdict": "RISK",
    "what": "what a pulled charger still costs",
    "result": "the KrakenSDR restarts once the charging port has turned round (up to 1.3 s)",
    "limit": "",
-   "note": "the Linux computer, the Airspy and the Thunderbolt link keep running, because the data port never changes its direction; must be tried on the real Mac"
+   "note": "the Linux computer, the Airspy and the USB link keep running, because the data port never changes its direction; must be tried on the real Mac"
   },
   {
    "verdict": "OK",
    "what": "240 W charger, 48.0 V in (nominal): 28 V 5 A for the Mac",
    "result": "27.93 V, 17 mV ripple, coil peaks at 7.0 A",
-   "limit": "28 V +-5 %, 10.0 A",
+   "limit": "28 V +-5 %, 18.0 A",
    "note": "steps down"
   },
   {
    "verdict": "OK",
    "what": "240 W charger, 45.6 V in (5 % low): 28 V 5 A for the Mac",
    "result": "27.93 V, 16 mV ripple, coil peaks at 6.9 A",
-   "limit": "28 V +-5 %, 10.0 A",
+   "limit": "28 V +-5 %, 18.0 A",
    "note": "steps down"
   },
   {
    "verdict": "OK",
-   "what": "140 W charger, 28.0 V in (nominal): 28 V 2.95 A for the Mac",
-   "result": "27.95 V, 66 mV ripple, coil peaks at 4.0 A",
-   "limit": "28 V +-5 %, 10.0 A",
+   "what": "140 W charger, 28.0 V in (nominal): 28 V 3.05 A for the Mac",
+   "result": "27.95 V, 56 mV ripple, coil peaks at 4.0 A",
+   "limit": "28 V +-5 %, 18.0 A",
    "note": "steps up and down"
   },
   {
    "verdict": "OK",
-   "what": "140 W charger, 26.6 V in (5 % low): 28 V 2.95 A for the Mac",
-   "result": "27.96 V, 43 mV ripple, coil peaks at 4.2 A",
-   "limit": "28 V +-5 %, 10.0 A",
+   "what": "140 W charger, 26.6 V in (5 % low): 28 V 3.05 A for the Mac",
+   "result": "27.95 V, 44 mV ripple, coil peaks at 4.3 A",
+   "limit": "28 V +-5 %, 18.0 A",
    "note": "steps up and down"
   },
   {
    "verdict": "OK",
-   "what": "100 W charger, 20.0 V in (nominal): 20 V 2.4 A for the Mac",
-   "result": "19.96 V, 36 mV ripple, coil peaks at 3.2 A",
-   "limit": "20 V +-5 %, 10.0 A",
+   "what": "100 W charger, 20.0 V in (nominal): 20 V 2.55 A for the Mac",
+   "result": "19.96 V, 49 mV ripple, coil peaks at 3.4 A",
+   "limit": "20 V +-5 %, 18.0 A",
    "note": "steps up and down"
   },
   {
    "verdict": "OK",
-   "what": "100 W charger, 19.0 V in (5 % low): 20 V 2.4 A for the Mac",
-   "result": "19.96 V, 25 mV ripple, coil peaks at 3.4 A",
-   "limit": "20 V +-5 %, 10.0 A",
+   "what": "100 W charger, 19.0 V in (5 % low): 20 V 2.55 A for the Mac",
+   "result": "19.96 V, 15 mV ripple, coil peaks at 3.6 A",
+   "limit": "20 V +-5 %, 18.0 A",
    "note": "steps up and down"
   },
   {
    "verdict": "OK",
-   "what": "65 W charger, 20.0 V in (nominal): 15 V 1.2 A for the Mac",
-   "result": "14.98 V, 5 mV ripple, coil peaks at 1.8 A",
-   "limit": "15 V +-5 %, 10.0 A",
-   "note": "steps down"
+   "what": "65 W charger, 20.0 V in (nominal): 20 V 1 A for the Mac",
+   "result": "19.98 V, 11 mV ripple, coil peaks at 1.5 A",
+   "limit": "20 V +-5 %, 18.0 A",
+   "note": "steps up and down"
   },
   {
    "verdict": "OK",
-   "what": "65 W charger, 19.0 V in (5 % low): 15 V 1.2 A for the Mac",
-   "result": "14.98 V, 4 mV ripple, coil peaks at 1.7 A",
-   "limit": "15 V +-5 %, 10.0 A",
-   "note": "steps down"
+   "what": "65 W charger, 19.0 V in (5 % low): 20 V 1 A for the Mac",
+   "result": "19.98 V, 8 mV ripple, coil peaks at 1.6 A",
+   "limit": "20 V +-5 %, 18.0 A",
+   "note": "steps up and down"
   }
  ],
  "values": {
   "board_voltage_charger": {
-   "KrakenSDR": 5.09323384,
-   "HackRF": 5.08509327,
-   "Linux computer": 5.14676227,
-   "Airspy HF+ Discovery": 5.01896281,
-   "LTE + GNSS modem": 4.9874746,
-   "Proxmark3 RDV4": 5.03123185,
-   "LoRa node": 5.04733575,
-   "Wi-Fi adapter": 5.01764058,
-   "Flipper Zero": 5.04365086,
-   "BLE sniffer": 5.0529915,
-   "HackRF front end": 5.03440877,
-   "True-heading unit": 5.01798941
+   "KrakenSDR": 5.09292805,
+   "HackRF": 5.08472931,
+   "Linux computer": 5.14645809,
+   "Airspy HF+ Discovery": 5.01862427,
+   "LTE + GNSS modem": 4.98707519,
+   "Proxmark3 RDV4": 5.0308576,
+   "LoRa node": 5.04699003,
+   "Wi-Fi adapter": 5.0172431,
+   "Flipper Zero": 5.04330497,
+   "BLE sniffer": 5.05259754,
+   "HackRF front end": 5.03405173,
+   "True-heading unit": 5.01769139
   },
   "harmonics_rail_v": {
-   "1": 0.0023628750726829356,
-   "2": 0.0012057646788194514,
-   "3": 0.0008580899845383733,
-   "4": 0.0006489270398057778,
-   "5": 0.00048007341929311105,
-   "6": 0.0003308979759992769,
-   "7": 0.00019862334810578645,
-   "8": 8.551023303786346e-05,
-   "9": 6.518895176460354e-06,
-   "10": 7.439319654514212e-05,
-   "11": 0.00011893210209021029,
-   "12": 0.00014076691722613046,
-   "13": 0.0001424042900879526,
-   "14": 0.00012748942846848408,
-   "15": 0.00010050090465784559,
-   "16": 6.638431797217797e-05,
-   "17": 2.994201741151941e-05,
-   "18": 5.3896292676031675e-06,
-   "19": 3.375799535080038e-05,
-   "20": 5.473110696988204e-05,
-   "21": 6.658356663165954e-05,
-   "22": 6.910192778633962e-05,
-   "23": 6.329775854487988e-05,
-   "24": 5.082072096535723e-05,
-   "25": 3.4014209725512723e-05
+   "1": 0.002365481959029193,
+   "2": 0.0012068750528891764,
+   "3": 0.0008586170736923269,
+   "4": 0.0006490207943470108,
+   "5": 0.00047978545608222617,
+   "6": 0.0003302837961516999,
+   "7": 0.00019776150488284733,
+   "8": 8.450131785450729e-05,
+   "9": 7.34054702007495e-06,
+   "10": 7.530999889555399e-05,
+   "11": 0.00011966835259314617,
+   "12": 0.00014124654793059747,
+   "13": 0.00014258770138805607,
+   "14": 0.00012736639468748976,
+   "15": 0.00010010243547081353,
+   "16": 6.575653244386156e-05,
+   "17": 2.9136358498089115e-05,
+   "18": 5.745149465105291e-06,
+   "19": 3.4463307283076024e-05,
+   "20": 5.5350781700435295e-05,
+   "21": 6.70361726335116e-05,
+   "22": 6.933736347933543e-05,
+   "23": 6.32911408027942e-05,
+   "24": 5.056805168702629e-05,
+   "25": 3.3523632537027826e-05
   },
   "harmonics_airspy_v": {
-   "1": 3.500142543155821e-07,
-   "2": 1.111742065427131e-07,
-   "3": 3.598513767924112e-08,
-   "4": 1.4002684377006803e-08,
-   "5": 6.2539768366705215e-09,
-   "6": 2.888164899002909e-09,
-   "7": 1.2259805535669715e-09,
-   "8": 3.841883066415366e-10,
-   "9": 9.677238794726613e-11,
-   "10": 2.911409048031189e-10,
-   "11": 2.641180110615369e-10,
-   "12": 2.4364131243498945e-10,
-   "13": 2.366027699838233e-10,
-   "14": 1.6288234787311695e-10,
-   "15": 1.5618425264845407e-10,
-   "16": 1.1109477252822298e-10,
-   "17": 5.234802624003791e-11,
-   "18": 5.202880487226237e-11,
-   "19": 3.5977074517586554e-11,
-   "20": 4.829596857057026e-11,
-   "21": 4.82937662662956e-11,
-   "22": 4.92257814957946e-11,
-   "23": 3.492840973998457e-11,
-   "24": 4.608760997464531e-11,
-   "25": 3.474438719639432e-11
+   "1": 3.5035034172982114e-07,
+   "2": 1.111956735551281e-07,
+   "3": 3.608209719772635e-08,
+   "4": 1.4008812353873378e-08,
+   "5": 6.259220249064466e-09,
+   "6": 2.8703194626086035e-09,
+   "7": 1.2019247856230633e-09,
+   "8": 3.24740575788798e-10,
+   "9": 6.610946507609315e-11,
+   "10": 2.464989060053622e-10,
+   "11": 3.2774048468147905e-10,
+   "12": 2.769134567143928e-10,
+   "13": 2.267932426807836e-10,
+   "14": 2.0128372701350586e-10,
+   "15": 1.2782182491144894e-10,
+   "16": 4.953010964959345e-11,
+   "17": 8.386141452956388e-11,
+   "18": 4.7317069050870075e-11,
+   "19": 4.933120191846343e-11,
+   "20": 4.6636776856687366e-11,
+   "21": 2.3399874351045845e-11,
+   "22": 2.4668753900840957e-11,
+   "23": 4.019233471319461e-11,
+   "24": 4.5471081008308864e-11,
+   "25": 2.027380472965828e-11
   },
   "pulled": {
-   "20": 5.18875319,
-   "28": 5.18875319,
-   "48": 5.18875319
+   "20": 5.18938774,
+   "28": 5.18938774,
+   "48": 5.18938774
   }
  }
 }

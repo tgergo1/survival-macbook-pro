@@ -110,6 +110,12 @@ def tear(prefix):
     return f
 
 
+def rename(prefix, name):
+    def f():
+        objs(prefix)[0].name = name
+    return f
+
+
 def config(old, new):
     return (old, new)
 
@@ -136,13 +142,13 @@ FAULTS = [   # name, what to break, text the check must print
     ("fins deleted", delete("Fin stack (front)"), "required part missing: Fin stack (front)"),
     ("blower deleted", delete("Rear blower"), "required part missing: Rear blower"),
     ("front exhaust closed", slab("Side walls patch", 130, -0.5, 2.5, 182, 0, 11), "of its outlet through the wall is open"),
-    ("blower beside its intake grille", config("rect=(121.5, 57.25, 174.25, 118.53)", "rect=(81.5, 57.25, 134.25, 118.53)"), "intake grille is only"),
+    ("blower beside its intake grille", config("rect=(124.25, 57.25, 174.25, 107.25)", "rect=(84.25, 57.25, 134.25, 107.25)"), "intake grille is only"),
     ("Linux computer missing", delete("Linux module"), "required part missing: Linux module"),
     ("Mac's converter stops too late after unplugging", config("shed_lag_s=20e-6", "shed_lag_s=1e-3"), "the input capacitors last"),
     ("input capacitors far too small", config("bulk_f=100e-6", "bulk_f=30e-6"), "the input capacitors last"),
     ("Mac port limits not trimmed", config("port_limit_tol=0.02", "port_limit_tol=0.10"), "current limit can come out at"),
     ("bridge feeds from one Mac port only", config("mac_ports_w=(15.0, 15.0)", "mac_ports_w=(15.0,)"), "no direction finding"),
-    ("both bridge links charge the Mac", config('("Thunderbolt to the Mac, 15 W from it", "Thunderbolt 4 L2")', '("140 W to the Mac, 15 W from it", "Thunderbolt 4 L2")'), "exactly one of the two links"),
+    ("both bridge links charge the Mac", config('("Data to the Mac, 15 W from it", "Thunderbolt 4 L2")', '("140 W to the Mac, 15 W from it", "Thunderbolt 4 L2")'), "exactly one of the two links"),
     ("bridge plug 3 mm beside the Mac's port", move("Bridge plug (Thunderbolt 4 L1)", dy=3), "no plug in front of Thunderbolt 4 L1"),
     ("radio silence forgets the modem", config('silenced=["LTE + GNSS modem (est., LTE active)", ', "silenced=["), "can transmit but the switch does not cut it"),
     ("radio silence without its wire to the HackRF", config('"Dock -> HackRF": (1, 1)', '"Dock -> HackRF": (1, 0)'), "no control wire in Dock -> HackRF"),
@@ -176,13 +182,17 @@ FAULTS = [   # name, what to break, text the check must print
     ("HackRF screws off the real holes", shift_real_holes, "real mounting hole"),
     ("processor legs drawn into a cable", move("Small parts (Airspy HF+", dy=3), "small part: Small parts (Airspy HF+"),
     ("GPS cable over the Airspy's processor", move("Pigtail (GNSS)", dy=-6), "Pigtail (GNSS)"),
+    ("a part that is not on the shopping list", rename("Latch spring (front left)", "Mystery spring"), "nobody says where to buy it"),
+    ("one spring less than the shopping list says", rename("Latch spring (front left)", "Cover foot 9"), "but the model has"),
     ("one screw shifted 2 mm", move("Screw M2x4 (top plate #1)", dy=2), "FAIL"),
     ("flex connector in a size nobody sells", config("return next(k for k in FPC_SIZES if k >= ffc_signals(n5v, name))", "return ffc_signals(n5v, name)"), "-contact connector is sold"),
     ("hub cable without room for the fast shut-off", config('"Dock -> USB hub": (2, 6)', '"Dock -> USB hub": (2, 5)'), "signals planned, but the cable is drawn for"),
     ("HackRF cable ends far from its USB socket", config("(48, 157), (284, 157)]", "(48, 157), (188, 157)]"), "from the board's USB socket"),
     ("flex ends beside its board", config("(250.2, 128), (250.2, 98)]", "(250.2, 128), (250.2, 109)]"), "its connector is not on the Wi-Fi board"),
     ("bridge without a 5 A marker chip", config('"140 W to the Mac, 15 W from it": (50, 5, 0.48)', '"140 W to the Mac, 15 W from it": (20, 3, 0.48)'), "marker chip allows"),
-    ("bridge without a Thunderbolt marker chip", config("(20, 3, 40)", "(20, 3, 0.48)"), "so Thunderbolt stays off"),
+    ("coax bought too short", config('"LTE": ("MHF4 to SMA jack", 12)', '"LTE": ("MHF4 to SMA jack", 10)'), "coax LTE: the bought cable"),
+    ("cover coax bought too short", cover_cable("Kraken CH0", -3.0), "coax Kraken CH0 (cover): the bought cable"),
+    ("heat pipe in a length nobody sells", config("(150, 200), (28, 200)", "(158, 200), (28, 200)"), "Heat pipe 1"),
     ("LoRa radio on its plug-in board", config("LORA_STACK = dict(module=3.0", "LORA_STACK = dict(module=4.4"), "does not fit the"),
     ("blower without its wires", delete("Lead (Rear blower)"), "required part missing: Lead (Rear blower) 1"),
     ("blower wires stop short", move("Lead (Right blower)", dy=-4), "from the blower"),
@@ -196,9 +206,9 @@ FAULTS = [   # name, what to break, text the check must print
     ("screw driven into a duct", move("Screw M2x4 (top plate #5)", dx=-5.35), "FAIL"),
     ("top plate too low for thick boards", config("TOP_CLEAR = 3.1 ", "TOP_CLEAR = 2.7 "), "fit: two crossing coax"),
     ("thermal pads that cannot give", config("PAD_RANGE = (0.2, 1.2)", "PAD_RANGE = (0.45, 0.6)"), "fit: thermal putty"),
-    ("thin hard jaw liners", config("LINER_SQUEEZE = 0.35", "LINER_SQUEEZE = 0.15"), "fit: jaw liners"),
+    ("thin hard jaw liners", config("LINER_SQUEEZE = 0.45", "LINER_SQUEEZE = 0.15"), "fit: jaw liners"),
     ("bridge plugs with half the float", config("float=1.0", "float=0.5"), "fit: bridge plugs"),
-    ("heat pipe grooves run into each other", config("(28, 235.2), (170, 235.2)", "(28, 235.6), (170, 235.6)"), "of metal between the grooves"),
+    ("heat pipe grooves run into each other", config("(28, 235.2), (183.68, 235.2)", "(28, 235.6), (183.68, 235.6)"), "of metal between the grooves"),
     ("KrakenSDR bay for a small board only", config("KRAKEN_RECT = (3.7, 119.3", "KRAKEN_RECT = (8.0, 119.3"), "smaller than the largest board"),
     ("coax bent too tight", config("COAX_MIN_BEND = 4.0", "COAX_MIN_BEND = 5.5"), "tighter than"),
 ]
@@ -237,10 +247,13 @@ def main():
             d = Path(tmp) / str(k)
             shutil.copytree(ROOT / "scripts", d / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
             (d / "model").mkdir()
+            (d / "hardware/dock").mkdir(parents=True)
+            shutil.copy(ROOT / "hardware/dock/bom.csv", d / "hardware/dock")          # the shopping list counts the dock's parts from it
             lengths = json.loads((MODEL.parent / "cable_lengths_mm.json").read_text())
             if isinstance(change, dict):
                 for cable, by in change.items():
                     lengths["cover"][cable] += by
+                    lengths["cover_spare"][cable] += by
                 change = None
             (d / "model/cable_lengths_mm.json").write_text(json.dumps(lengths))
             if callable(change):

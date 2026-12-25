@@ -9,9 +9,10 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 ## How to read it
 
 - Coordinates are in mm from the sled's front left corner: x to the right, y to the rear.
-- **Drawn** is the length of the route. **Order** adds what the ends need: 1 mm per flex end, 5 mm of slack for a coax that ends in a crimp or
-  solder joint, 25 mm for loose wires. The five KrakenSDR pigtails are ordered at one length, matched to 0.5 mm (they are cut together, not one by one),
-  and so are their five cables in the antenna cover.
+- **Drawn** is the length of the route. **Order** adds what the ends need: 1 mm per flex end and 25 mm for loose wires.
+  Every coax is a ready-made cable from [Data Alliance](https://www.data-alliance.net/) in the next stock length, so nothing is crimped. What is too long
+  is laid flat under the boards or in the cover's foam. The five KrakenSDR cables are one article, and so are their five in the cover. The shop does not
+  promise how equal they are, so the KrakenSDR's own calibration has to take out the rest.
 - **Contact numbers swap on every flat flex.** It is never folded, and its two connectors face each other, so contact 1 at the start is the last
   contact at the end. The pinouts give both numbers. Lay out the boards from these tables, not by copying contact numbers across.
 - All flex contacts face down, towards the boards. The ground plane is on the upper face, towards the top plate. The ends need a stiffener that
@@ -26,7 +27,7 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 | F01 | Dock -> KrakenSDR | Dock board, FH34SRJ-20S-0.5SH(50) | FH34SRJ-20S-0.5SH(50) on a glued tab on the KrakenSDR board | 122.5 | 124.5 | 1 L-corner, not folded | 20 contacts, 10.5 mm wide, 2.20 A |
 | F02 | Dock -> HackRF | Dock board, FH34SRJ-14S-0.5SH(50) | FH34SRJ-14S-0.5SH(50) on a glued tab on the HackRF board | 367.5 | 369.5 | 1 L-corner, not folded | 14 contacts, 7.5 mm wide, 0.50 A |
 | F03 | Dock -> Linux | Dock board, FH34SRJ-22S-0.5SH(50) | FH34SRJ-22S-0.5SH(50) on the Linux board | 41.5 | 43.5 | 0 L-corners, not folded | 22 contacts, 11.5 mm wide, 1.00 A |
-| F04 | Dock -> USB hub | Dock board, FH34SRJ-30S-0.5SH(50) | FH34SRJ-30S-0.5SH(50) on the USB hub board | 218.6 | 220.6 | 2 L-corners, not folded | 30 contacts, 15.5 mm wide, 2.54 A |
+| F04 | Dock -> USB hub | Dock board, FH34SRJ-30S-0.5SH(50) | FH34SRJ-30S-0.5SH(50) on the USB hub board | 218.6 | 220.6 | 2 L-corners, not folded | 30 contacts, 15.5 mm wide, 2.59 A |
 | F05 | Hub -> Airspy HF+ | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the Airspy HF+ board | 55.1 | 57.1 | 1 L-corner, not folded | 8 contacts, 4.5 mm wide, 0.20 A |
 | F06 | Hub -> LTE modem | Hub board, FH34SRJ-16S-0.5SH(50) | FH34SRJ-16S-0.5SH(50) on the LTE modem board | 175.0 | 177.0 | 1 L-corner, not folded | 16 contacts, 8.5 mm wide, 0.80 A |
 | F07 | Hub -> Proxmark3 | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the Proxmark3 board | 80.0 | 82.0 | 0 L-corners, not folded | 8 contacts, 4.5 mm wide, 0.16 A |
@@ -34,39 +35,39 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 | F09 | Hub -> Wi-Fi | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the Wi-Fi board | 30.0 | 32.0 | 0 L-corners, not folded | 8 contacts, 4.5 mm wide, 0.40 A |
 | F10 | Hub -> Flipper Zero | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on the Flipper Zero board | 115.0 | 117.0 | 1 L-corner, not folded | 8 contacts, 4.5 mm wide, 0.06 A |
 | F11 | Hub -> BLE dongle | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the BLE dongle board | 19.6 | 21.6 | 0 L-corners, not folded | 8 contacts, 4.5 mm wide, 0.02 A |
-| F12 | Hub -> front end | Hub board, FH34SRJ-9S-0.5SH(50) | FH34SRJ-9S-0.5SH(50) on the front end board | 100.8 | 102.8 | 1 L-corner, not folded | 9 contacts, 5.0 mm wide, 0.12 A |
+| F12 | Hub -> front end | Hub board, FH34SRJ-10S-0.5SH(50) | FH34SRJ-10S-0.5SH(50) on the front end board | 100.8 | 102.8 | 1 L-corner, not folded | 10 contacts, 5.5 mm wide, 0.12 A |
 | F13 | Hub -> heading jack | Hub board, FH34SRJ-6S-0.5SH(50) | FH34SRJ-6S-0.5SH(50) on the heading jack board | 65.7 | 67.7 | 1 L-corner, not folded | 6 contacts, 3.5 mm wide, 0.14 A |
 
 ## Coax
 
-50 ohm micro-coax, 1.13 mm. "On a glued tab" means the bought board has no such connector: a 5 x 5 mm board with one is soldered to its freed antenna pads. The rows marked (cover) run from the rail on the SMA jacks to the antennas in the cover. All 14 coax cables of the cover pass through the hollow hinge pin and turn 180 degrees with it: use the PFA or FEP jacketed kind and test one hinge for wear first.
+50 ohm micro-coax, 1.13 mm, bought ready-made with both ends on. "On a glued tab" means the bought board has no such connector: a 5 x 5 mm board with one is soldered to its freed antenna pads. The rows marked (cover) run from the rail on the SMA jacks to the antennas in the cover. All 14 coax cables of the cover pass through the hollow hinge pin and turn 180 degrees with it: test one hinge for wear first.
 
 | No. | Cable | From | To | Drawn, mm | Order, mm | Bends | Notes |
 |---|---|---|---|---|---|---|---|
-| C01 | HackRF radio | MHF 4L plug on a glued tab | MHF 4L plug (front end) | 227.8 | 235 | 1 bend of 4.5 mm |  |
-| C02 | Kraken CH0 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 64.9 mm | 348.1 | 353.1 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
-| C03 | Kraken CH1 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 92.8 mm | 348.1 | 353.1 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
-| C04 | Kraken CH2 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 120.7 mm | 348.1 | 353.1 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
-| C05 | Kraken CH3 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 148.6 mm | 348.1 | 353.1 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
-| C06 | Kraken CH4 | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 176.5 mm | 348.1 | 353.1 | 1 bend of 5 mm, S-bend into the jack | phase-matched set of five |
-| C07 | Flipper Zero Sub-GHz | MHF 4L plug | SMA bulkhead jack, crimped, y = 20.5 mm | 82.7 | 90 | 1 bend of 5 mm, S-bend into the jack |  |
-| C08 | LTE | MHF 4L plug | SMA bulkhead jack, crimped, y = 31.5 mm | 279.7 | 285 | 1 bend of 5 mm, S-bend into the jack |  |
-| C09 | Airspy HF+ | MHF 4L plug on a glued tab | SMA bulkhead jack, crimped, y = 42.5 mm | 196.7 | 205 | 1 bend of 5 mm, S-bend into the jack |  |
-| C10 | HackRF | MHF 4L plug | SMA bulkhead jack, crimped, y = 53.5 mm | 69.2 | 75 | 1 bend of 5 mm, S-bend into the jack |  |
-| C11 | Wi-Fi B | MHF 4L plug | through rear wall, hinge and cover: MHF 4L plug on the antenna board | 599.6 | 605 | 8 bends of 5 mm |  |
-| C12 | BLE | MHF 4L plug on a glued tab | through rear wall, hinge and cover: MHF 4L plug on the antenna board | 619.3 | 625 | 8 bends of 5 mm |  |
-| C13 | Wi-Fi A | MHF 4L plug | through rear wall, hinge and cover: MHF 4L plug on the antenna board | 601.4 | 610 | 8 bends of 5 mm |  |
-| C14 | GNSS | MHF 4L plug | through rear wall, hinge and cover: MHF 4L plug on the antenna board | 589.4 | 595 | 8 bends of 5 mm |  |
-| C15 | LoRa | MHF 4L plug | through rear wall, hinge and cover: MHF 4L plug on the antenna board | 486.0 | 495 | 8 bends of 5 mm |  |
-| C16 | Kraken CH0 (cover) | push-on SMA plug in the rail, y = 64.9 mm | MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack | 405.8 | 410.8 | through the hinge pin, none under 4 mm | one of five cut to the same length, 6 mm of it laid flat in the cover (not drawn) |
-| C17 | Kraken CH1 (cover) | push-on SMA plug in the rail, y = 92.8 mm | MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack | 405.8 | 410.8 | through the hinge pin, none under 4 mm | one of five cut to the same length, 22 mm of it laid flat in the cover (not drawn) |
-| C18 | Kraken CH2 (cover) | push-on SMA plug in the rail, y = 120.7 mm | MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack | 405.8 | 410.8 | through the hinge pin, none under 4 mm | one of five cut to the same length |
-| C19 | Kraken CH3 (cover) | push-on SMA plug in the rail, y = 148.6 mm | MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack | 405.8 | 410.8 | through the hinge pin, none under 4 mm | one of five cut to the same length, 16 mm of it laid flat in the cover (not drawn) |
-| C20 | Kraken CH4 (cover) | push-on SMA plug in the rail, y = 176.5 mm | MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack | 405.8 | 410.8 | through the hinge pin, none under 4 mm | one of five cut to the same length, 31 mm of it laid flat in the cover (not drawn) |
-| C21 | Flipper Zero Sub-GHz (cover) | push-on SMA plug in the rail, y = 20.5 mm | MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack | 407.9 | 415 | through the hinge pin, none under 4 mm |  |
-| C22 | LTE (cover) | push-on SMA plug in the rail, y = 31.5 mm | MHF 4L plug on the antenna board, whose trace leads to the FXUB63.07.0150C's own plug | 544.7 | 550 | through the hinge pin, none under 4 mm |  |
-| C23 | Airspy HF+ (cover) | push-on SMA plug in the rail, y = 42.5 mm | MHF 4L plug on the antenna board, whose trace leads to the YouLoop's SMA jack | 410.2 | 420 | through the hinge pin, none under 4 mm |  |
-| C24 | HackRF (cover) | push-on SMA plug in the rail, y = 53.5 mm | MHF 4L plug on the antenna board, whose trace leads to the ANT500's SMA jack | 362.4 | 370 | through the hinge pin, none under 4 mm |  |
+| C01 | HackRF radio | MHF4 plug on a glued tab | MHF4 plug (front end) | 227.8 | 254 | 1 bend of 4.5 mm |  |
+| C02 | Kraken CH0 | MHF4 plug on a glued tab | SMA bulkhead jack, y = 64.9 mm | 348.1 | 356 | 1 bend of 5 mm, S-bend into the jack | five of the same article |
+| C03 | Kraken CH1 | MHF4 plug on a glued tab | SMA bulkhead jack, y = 92.8 mm | 348.1 | 356 | 1 bend of 5 mm, S-bend into the jack | five of the same article |
+| C04 | Kraken CH2 | MHF4 plug on a glued tab | SMA bulkhead jack, y = 120.7 mm | 348.1 | 356 | 1 bend of 5 mm, S-bend into the jack | five of the same article |
+| C05 | Kraken CH3 | MHF4 plug on a glued tab | SMA bulkhead jack, y = 148.6 mm | 348.1 | 356 | 1 bend of 5 mm, S-bend into the jack | five of the same article |
+| C06 | Kraken CH4 | MHF4 plug on a glued tab | SMA bulkhead jack, y = 176.5 mm | 348.1 | 356 | 1 bend of 5 mm, S-bend into the jack | five of the same article |
+| C07 | Flipper Zero Sub-GHz | MHF4 plug | SMA bulkhead jack, y = 20.5 mm | 82.7 | 102 | 1 bend of 5 mm, S-bend into the jack |  |
+| C08 | LTE | MHF4 plug | SMA bulkhead jack, y = 31.5 mm | 279.7 | 305 | 1 bend of 5 mm, S-bend into the jack |  |
+| C09 | Airspy HF+ | MHF4 plug on a glued tab | SMA bulkhead jack, y = 42.5 mm | 196.7 | 203 | 1 bend of 5 mm, S-bend into the jack |  |
+| C10 | HackRF | MHF4 plug | SMA bulkhead jack, y = 53.5 mm | 69.2 | 76 | 1 bend of 5 mm, S-bend into the jack |  |
+| C11 | Wi-Fi B | U.FL plug | through rear wall, hinge and cover: MHF4 plug on the antenna board | 599.9 | 813 | 8 bends of 5 mm |  |
+| C12 | BLE | MHF4 plug on a glued tab | through rear wall, hinge and cover: U.FL plug on the antenna board | 619.6 | 813 | 8 bends of 5 mm |  |
+| C13 | Wi-Fi A | U.FL plug | through rear wall, hinge and cover: MHF4 plug on the antenna board | 601.8 | 813 | 8 bends of 5 mm |  |
+| C14 | GNSS | MHF4 plug | through rear wall, hinge and cover: U.FL plug on the antenna board | 589.7 | 813 | 8 bends of 5 mm |  |
+| C15 | LoRa | MHF4 plug | through rear wall, hinge and cover: U.FL plug on the antenna board | 486.4 | 813 | 8 bends of 5 mm |  |
+| C16 | Kraken CH0 (cover) | U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 64.9 mm | MHF4 plug on the antenna board, whose trace leads to the ANT700's SMA jack | 401.5 | 406 | through the hinge pin, none under 4 mm | five of the same article |
+| C17 | Kraken CH1 (cover) | U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 92.8 mm | MHF4 plug on the antenna board, whose trace leads to the ANT700's SMA jack | 375.9 | 406 | through the hinge pin, none under 4 mm | five of the same article |
+| C18 | Kraken CH2 (cover) | U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 120.7 mm | MHF4 plug on the antenna board, whose trace leads to the ANT700's SMA jack | 401.8 | 406 | through the hinge pin, none under 4 mm | five of the same article |
+| C19 | Kraken CH3 (cover) | U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 148.6 mm | MHF4 plug on the antenna board, whose trace leads to the ANT700's SMA jack | 389.7 | 406 | through the hinge pin, none under 4 mm | five of the same article |
+| C20 | Kraken CH4 (cover) | U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 176.5 mm | MHF4 plug on the antenna board, whose trace leads to the ANT700's SMA jack | 385.7 | 406 | through the hinge pin, none under 4 mm | five of the same article |
+| C21 | Flipper Zero Sub-GHz (cover) | U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 20.5 mm | MHF4 plug on the antenna board, whose trace leads to the ANT700's SMA jack | 348.3 | 406 | through the hinge pin, none under 4 mm |  |
+| C22 | LTE (cover) | U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 31.5 mm | MHF4 plug on the antenna board, whose trace leads to the FXUB63.07.0150C's own plug | 500.0 | 813 | through the hinge pin, none under 4 mm |  |
+| C23 | Airspy HF+ (cover) | U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 42.5 mm | MHF4 plug on the antenna board, whose trace leads to the YouLoop's SMA jack | 384.3 | 406 | through the hinge pin, none under 4 mm |  |
+| C24 | HackRF (cover) | U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 53.5 mm | MHF4 plug on the antenna board, whose trace leads to the ANT500's SMA jack | 344.0 | 406 | through the hinge pin, none under 4 mm |  |
 
 ## Loose wires
 
@@ -240,16 +241,17 @@ Route (centre line): (280.4, 128) → (300, 128). Width 4.5 mm.
 
 ### F12 Hub -> front end
 
-Route (centre line): (258.5, 126) → (258.5, 60.2) → (293.5, 60.2). Width 5.0 mm.
+Route (centre line): (258.5, 126) → (258.5, 60.2) → (293.5, 60.2). Width 5.5 mm.
 
 | Contact at the start | Contact at the end | Signal |
 |---|---|---|
-| 1 to 2 | 9 to 8 | 5V |
-| 3 to 5 | 7 to 5 | GND |
-| 6 | 4 | I2C_SDA: dock microcontroller to the hub's load switches, blower controller and the HackRF front end |
-| 7 | 3 | I2C_SCL: clock of the same bus |
-| 8 | 2 | GND |
-| 9 | 1 | SILENCE_N: low: the radio silence switch is on; opens the load switches of everything that transmits, without software |
+| 1 to 2 | 10 to 9 | 5V |
+| 3 to 5 | 8 to 6 | GND |
+| 6 | 5 | I2C_SDA: dock microcontroller to the hub's load switches, blower controller and the HackRF front end |
+| 7 | 4 | I2C_SCL: clock of the same bus |
+| 8 | 3 | GND |
+| 9 | 2 | SILENCE_N: low: the radio silence switch is on; opens the load switches of everything that transmits, without software |
+| 10 | 1 | GND |
 
 ### F13 Hub -> heading jack
 
@@ -285,10 +287,10 @@ To both ports the bridge is a USB-C cable, so it has to behave like one:
 
 | Link | Conductors | Marker chip must declare |
 |---|---|---|
-| Thunderbolt to the Mac, 15 W from it → Thunderbolt 4 L2 | VBUS, GND, CC, VCONN, four 90 ohm high-speed pairs, SBU1, SBU2 (SuperSpeed and SBU cross over as in any full-featured cable) | 20 V, 3 A, 40 Gbit/s passive |
-| 140 W to the Mac, 15 W from it → Thunderbolt 4 L1 | VBUS, GND, CC, VCONN, D+, D- | 50 V, 5 A, USB 2.0, EPR |
+| Data to the Mac, 15 W from it → Thunderbolt 4 L2 | VBUS, GND, CC, D+, D- (all other radios' USB) | nothing: 5 V, 3 A and USB 2.0 need no marker chip |
+| 140 W to the Mac, 15 W from it → Thunderbolt 4 L1 | VBUS, GND, CC, VCONN, D+, D- (the HackRF's USB) | 50 V, 5 A, USB 2.0, EPR |
 
-Without the marker chips the Mac would charge at 3 A at most and Thunderbolt would not start. They were missing from the design until now.
+Without the marker chip (Hynetek HUSB332) the Mac would charge at 20 V and 3 A at most. Both links are plain USB 2.0. The Mac must stay the USB host on the port that charges it, so the dock's PD controller asks for a data role swap there; try that on the real Mac before ordering boards.
 
 ## Heading jack and radio silence switch
 
@@ -307,7 +309,7 @@ The radio silence switch and its LED sit on a tab soldered to the dock board, so
 | Print a paper template of the flexes at 1:1 and lay it in the milled base | Cheapest way to catch a mirrored contact order |
 | Buy one ANT700, one ANT500 and the YouLoop and measure them: tube and elbow diameters, distance from the SMA nut to the elbow, the loop's two boxes | Their makers publish none of it. The slots leave room for 10.6 mm across and an elbow 15 mm behind the nut |
 | Put 3 V on the GNSS coax at the modem carrier (bias tee) | The bought patch has its amplifier inside and draws about 9 mA through the cable |
-| Get Intel's design documents for the Thunderbolt controller (JHL7440) | Its pinout is not public. Without it the dock board cannot be laid out |
+| Plug one MHF4 end into each board's own coax jack | Several makers sell this size under several names (MHF4, MHF 4L, W.FL2); they are meant to mate, but nobody guarantees every pair |
 
 
 ## Why the LoRa radio is a bare module

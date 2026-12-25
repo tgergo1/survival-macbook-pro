@@ -25,7 +25,7 @@ MARKS = {
     "Proxmark3": ["XC2S30\nVQ100", "AT91SAM7\nS512"],
     "Flipper Zero": ["STM32\nWB55RG", "CC1101"],
     "BLE sniffer": ["nRF52840"],
-    "Dock board": ["TPS26750", "TPS26750", "TPS65987\nDDJ", "", "", "", "10 uH", "", "10 uH", "JHL7440", "xHCI", "xHCI", "LM5177", "LM5177", "MCU"] + [""] * 17,
+    "Dock board": ["TPS26750", "TPS26750", "TPS26750", "", "", "", "", "4.7 uH", "", "6.8 uH", "USB2514B", "22 63V", "22 63V", "22 63V", "LM5177", "LM5177", "MCU"] + [""] * 17,
     "HackRF front end": ["PE42442", "", "", "PE42442", "", "", "ADL5904", "HMC849A"],
 }
 CANS = {"KrakenSDR": [f"CH{i}" for i in range(5)], "LTE + GNSS": ["QUECTEL\nEG25-G"], "LoRa": ["RAK4630"]}

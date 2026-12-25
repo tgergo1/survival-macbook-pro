@@ -25,7 +25,7 @@ HUB = dict(expander=0x20, fans=0x2E, front_end=0x38)
 # order of the load switches on the hub's port expander (TCA9535 class), port 0 then port 1
 HUB_SWITCHES = [n for n in BOARDS if SHORT[n] in ("LTE", "WI_FI_ADAPTER", "PROXMARK3_RDV4", "AIRSPY_HF_DISCOVERY", "TRUE_HEADING_UNIT", "FLIPPER_ZERO", "LORA_NODE", "BLE_SNIFFER", "HACKRF_FRONT_END")]
 WIFI_SEL = len(HUB_SWITCHES)          # next bit: the Wi-Fi adapter's USB, 1 = to the Linux computer
-# The three PD controllers share one I2C bus. Their addresses are set by the resistors the diagram still marks TBD:
+# The three PD controllers share one I2C bus. Their addresses are set by the start-up straps in the diagram (STRAPS):
 PD = dict(CHG=0x20, MCC=0x21, MCD=0x23)
 NTC_B, NTC_R25, NTC_PULL = 3950, 10e3, 10e3
 
