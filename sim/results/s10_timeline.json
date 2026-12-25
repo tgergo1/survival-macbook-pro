@@ -82,7 +82,7 @@
   {
    "verdict": "INFO",
    "what": "speed and size",
-   "result": "9198 reports a second on one core",
+   "result": "13752 reports a second on one core",
    "limit": "",
    "note": "the week makes 82880 rows, a log of 24 MB and a page of 1.2 MB"
   },
