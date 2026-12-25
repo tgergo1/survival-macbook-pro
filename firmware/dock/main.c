@@ -1,0 +1,360 @@
+/* Firmware of the dock board's microcontroller (STM32G0B1, sheet 6 of hardware/dock). First version, run only on the
+ * emulated chip in emulator/, never on hardware.
+ *
+ * Every 5 ms: read the switches, voltages and temperatures; ask the three USB PD controllers what is plugged in; let logic.c
+ * decide; set the load switches, the Mac's supply, the blowers and the fast shut-off; talk to the Mac over a serial line.
+ *
+ * Things that must happen in this order when a charger is pulled (hardware/dock/README.md): the Mac's supply and the big loads
+ * are asked off first, and only then is the fast shut-off disarmed, or they would come back on without a charger. */
+#include <string.h>
+#include "logic.h"
+#include "stm32g0b1.h"
+
+#define TICK_US 5000
+#define MIN_CHARGER_W 27                 /* a weaker source than this is no help beside the Mac's two ports */
+#define LINUX_OFF_TICKS 6000             /* 30 s for the Linux computer to shut down when the user switches it off */
+#define GRANT_TICKS 2000                 /* transmit permissions lapse 10 s after the Mac last asked */
+#define SET_ONE(port, n) ((port)->BSRR = 1u << (n))
+#define SET_(port, n, v) ((port)->BSRR = 1u << ((n) + ((v) ? 0 : 16)))
+#define SET(pin, v) SET_(pin, v)
+#define GET_(port, n) (((port)->IDR >> (n)) & 1u)
+#define GET(pin) GET_(pin)
+#define MODE_(port, n, m) ((port)->MODER = ((port)->MODER & ~(3u << 2 * (n))) | (uint32_t)(m) << 2 * (n))
+#define MODE(pin, m) MODE_(pin, m)       /* 0 input, 1 output, 2 alternate, 3 analog */
+#define AF_(port, n, f) (*((n) < 8 ? &(port)->AFRL : &(port)->AFRH) |= (uint32_t)(f) << 4 * ((n) & 7))
+#define AF(pin, f) AF_(pin, f)
+#define OD_(port, n) ((port)->OTYPER |= 1u << (n))
+#define OD(pin) OD_(pin)
+
+static dock_t dock;
+static uint32_t errors, now;                /* failed bus transfers; ticks since start */
+static set_t want = (1u << N_BOARDS) - 1, tx_requests;
+static bool exposed = true, to_linux = true;
+static uint32_t asked_at, linux_off_at;
+static bool linux_stopping;
+
+/* ------------------------------------------------------------------ I2C */
+static bool wait_isr(I2C_t *b, uint32_t flag) {
+    for (uint32_t n = 0; n < 2000; n++) {
+        uint32_t s = b->ISR;
+        if (s & (I2C_ISR_NACKF | I2C_ISR_BERR | I2C_ISR_ARLO)) break;
+        if (s & flag) return true;
+    }
+    b->ICR = I2C_ICR_NACKCF | I2C_ICR_STOPCF | I2C_ICR_BERRCF | I2C_ICR_ARLOCF;
+    b->CR1 &= ~I2C_CR1_PE;                   /* lets go of the bus and clears its state */
+    (void)b->CR1, (void)b->CR1, (void)b->CR1;
+    b->CR1 |= I2C_CR1_PE;
+    errors++;
+    return false;
+}
+
+static bool i2c_write(I2C_t *b, uint8_t addr, const uint8_t *p, uint8_t n) {
+    b->CR2 = (uint32_t)addr << 1 | (uint32_t)n << I2C_CR2_NBYTES_Pos | I2C_CR2_AUTOEND | I2C_CR2_START;
+    while (n--) {
+        if (!wait_isr(b, I2C_ISR_TXIS)) return false;
+        b->TXDR = *p++;
+    }
+    if (!wait_isr(b, I2C_ISR_STOPF)) return false;
+    b->ICR = I2C_ICR_STOPCF;
+    return true;
+}
+
+static bool i2c_read(I2C_t *b, uint8_t addr, uint8_t reg, uint8_t *p, uint8_t n) {
+    b->CR2 = (uint32_t)addr << 1 | 1u << I2C_CR2_NBYTES_Pos | I2C_CR2_START;
+    if (!wait_isr(b, I2C_ISR_TXIS)) return false;
+    b->TXDR = reg;
+    if (!wait_isr(b, I2C_ISR_TC)) return false;
+    b->CR2 = (uint32_t)addr << 1 | I2C_CR2_RD_WRN | (uint32_t)n << I2C_CR2_NBYTES_Pos | I2C_CR2_AUTOEND | I2C_CR2_START;
+    while (n--) {
+        if (!wait_isr(b, I2C_ISR_RXNE)) return false;
+        *p++ = (uint8_t)b->RXDR;
+    }
+    if (!wait_isr(b, I2C_ISR_STOPF)) return false;
+    b->ICR = I2C_ICR_STOPCF;
+    return true;
+}
+
+static bool put2(uint8_t addr, uint8_t reg, uint8_t v) { return i2c_write(I2C2, addr, (uint8_t[]){reg, v}, 2); }
+
+/* ------------------------------------------------------------------ USB PD controllers: TI's host interface (SLVUCR7).
+ * Every register is read and written with its byte count in front. */
+enum { PD_CMD1 = 0x08, PD_TX_SOURCE_CAPS = 0x32, PD_ACTIVE_PDO = 0x34, PD_POWER_STATUS = 0x3F };
+typedef struct { bool there, sink; contract_t pdo; } port_t;
+
+static port_t pd_port(uint8_t addr) {
+    uint8_t s[3], q[7];
+    port_t p = {0};
+    if (!i2c_read(I2C1, addr, PD_POWER_STATUS, s, 3) || s[0] < 2 || !(s[1] & 1)) return p;
+    p.there = true;
+    p.sink = s[1] >> 1 & 1;
+    uint8_t current = s[1] >> 2 & 3;                     /* 0 USB default, 1 1.5 A, 2 3 A, 3 a PD contract */
+    if (current != 3) {
+        p.pdo = (contract_t){5000, current == 2 ? 3000 : current == 1 ? 1500 : 500};
+    } else if (i2c_read(I2C1, addr, PD_ACTIVE_PDO, q, 7) && q[0] >= 4 && !(q[4] >> 6)) {      /* fixed supply */
+        uint32_t w = q[1] | (uint32_t)q[2] << 8 | (uint32_t)q[3] << 16 | (uint32_t)q[4] << 24;
+        p.pdo = (contract_t){(uint16_t)((w >> 10 & 0x3FF) * 50), (uint16_t)((w & 0x3FF) * 10)};
+    }
+    return p;
+}
+
+static void pd_command(uint8_t addr, const char *name) {
+    uint8_t m[6] = {PD_CMD1, 4};
+    memcpy(m + 2, name, 4);
+    i2c_write(I2C1, addr, m, sizeof m);
+}
+
+static void pdo_at(uint8_t *caps, uint8_t slot, uint32_t mv, uint32_t ma) {        /* slot 0..: PDO 1.. at byte 3 */
+    uint32_t w = mv / 50 << 10 | ma / 10;
+    for (uint8_t i = 0; i < 4; i++) caps[3 + 4 * slot + i] = (uint8_t)(w >> 8 * i);
+}
+
+static void offer_to_mac(contract_t c) {
+    uint8_t m[2 + 3 + 4 * 8] = {PD_TX_SOURCE_CAPS, 3 + 4 * 8};
+    uint8_t *caps = m + 2, spr = 1;
+    uint32_t mw = (uint32_t)c.mv * c.ma / 1000, a5 = mw / 5;
+    pdo_at(caps, 0, 5000, c.mv && a5 < 3000 ? a5 / 10 * 10 : 3000);         /* PD wants 5 V first */
+    if (c.mv > 5000 && c.mv <= 20000) pdo_at(caps, spr++, c.mv, c.ma);
+    if (c.mv > 20000) {                                                      /* extended range: slots 8 and up */
+        uint32_t a20 = mw / 20;
+        pdo_at(caps, spr++, 20000, a20 > 5000 ? 5000 : a20 / 10 * 10);
+        pdo_at(caps, 7, c.mv, c.ma);
+    }
+    caps[0] = (uint8_t)(spr | (c.mv > 20000 ? 1 << 3 : 0));
+    i2c_write(I2C1, PD_MCC, m, sizeof m);
+    pd_command(PD_MCC, "SSrC");
+}
+
+/* ------------------------------------------------------------------ analog */
+static uint16_t adc(uint8_t channel) {
+    ADC->ISR = ADC_ISR_CCRDY | ADC_ISR_EOC | ADC_ISR_EOS;
+    if (ADC->CHSELR != 1u << channel) {
+        ADC->CHSELR = 1u << channel;
+        while (!(ADC->ISR & ADC_ISR_CCRDY)) {}
+    }
+    ADC->CR |= ADC_CR_ADSTART;
+    while (!(ADC->ISR & ADC_ISR_EOC)) {}
+    return (uint16_t)ADC->DR;
+}
+
+#define CHANNEL_(port, n) (n)                            /* port A pin n is input n */
+#define CHANNEL(pin) CHANNEL_(pin)
+static uint32_t behind_divider(uint16_t code) { return (uint32_t)code * 3300u / 4095u * 28u; }        /* 270k over 10k, mV */
+
+static int32_t ntc_cc(uint16_t code) {                   /* 0.01 C; a broken or shorted sensor reads as very hot */
+    enum { N = sizeof NTC_CODE / sizeof *NTC_CODE };
+    if (code > NTC_CODE[0] + 200 || code < NTC_CODE[N - 1]) return 12000;
+    for (uint8_t i = 1; i < N; i++)
+        if (code >= NTC_CODE[i]) {
+            int32_t step = NTC_CODE[i - 1] - NTC_CODE[i], in = NTC_CODE[i - 1] - code;
+            return (NTC_T0 + i - 1) * 100 + (in < 0 ? 0 : in * 100 / step);
+        }
+    return 12000;
+}
+
+/* ------------------------------------------------------------------ serial line to the Mac, 9600 baud: lines "$...*XX" */
+static char out[512], line[48];
+static uint16_t out_w, out_r;
+static uint8_t line_n;
+
+static void put(char c) {
+    if ((uint16_t)(out_w - out_r) < sizeof out) out[out_w++ % sizeof out] = c;
+}
+
+static uint8_t sum_;
+static void say(char c) { sum_ ^= (uint8_t)c; put(c); }
+static void num(int32_t v, bool hex) {
+    char b[12];
+    uint8_t n = 0;
+    uint32_t base = hex ? 16 : 10, u = v < 0 && !hex ? (uint32_t)-v : (uint32_t)v;
+    if (v < 0 && !hex) say('-');
+    do b[n++] = "0123456789abcdef"[u % base]; while (u /= base);
+    while (n) say(b[--n]);
+}
+static void field(int32_t v) { say(','); num(v, false); }
+static void field_hex(uint32_t v) { say(','); num((int32_t)v, true); }
+
+static uint8_t digit(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : 255; }
+
+static bool parse(const char **p, bool hex, uint32_t *v) {
+    if (**p != ',') return false;
+    (*p)++;
+    *v = 0;
+    uint8_t n = 0;
+    for (;; n++, (*p)++) {
+        uint8_t d = digit(**p);
+        if (d >= (hex ? 16 : 10) || n > 8) break;
+        *v = *v * (hex ? 16 : 10) + d;
+    }
+    return n > 0 && n <= 8;
+}
+
+static void obey(void) {                                 /* $W,boards  $T,boards,exposed  $L,linux: numbers of boards in hex */
+    uint8_t k = 0, n = 0;
+    while (n < line_n && line[n] != '*') k ^= (uint8_t)line[n++];
+    if (n + 2 != line_n - 1) return;
+    line[n] = 0;
+    if (digit(line[n + 1]) != k >> 4 || digit(line[n + 2]) != (k & 15)) return;
+    const char *p = line + 1;
+    uint32_t a, b;
+    if (line[0] == 'W' && parse(&p, true, &a)) {
+        set_t w = (set_t)(a & ((1u << N_BOARDS) - 1));
+        /* the wish is repeated every second: only the first one that leaves Linux out starts its time to shut down */
+        if (w >> B_LINUX_COMPUTER & 1) linux_stopping = false;
+        else if (want >> B_LINUX_COMPUTER & 1 && dock.on >> B_LINUX_COMPUTER & 1) linux_stopping = true, linux_off_at = now + LINUX_OFF_TICKS;
+        want = w;
+    } else if (line[0] == 'T' && parse(&p, true, &a) && parse(&p, false, &b)) {
+        tx_requests = (set_t)(a & M_TX_RISK), exposed = b != 0, asked_at = now;
+    } else if (line[0] == 'L' && parse(&p, false, &a)) to_linux = a != 0;
+}
+
+static void serial(void) {
+    while (USART1->ISR & USART_ISR_RXFNE) {
+        char c = (char)USART1->RDR;
+        if (c == '$') line_n = 1, line[0] = 0;
+        else if (c == '\n' && line_n) {
+            memmove(line, line + 1, line_n - 1u);
+            line_n--;
+            if (line_n && line[line_n - 1] == '\r') line_n--;
+            obey();
+            line_n = 0;
+        } else if (line_n && line_n < sizeof line - 1) line[line_n++] = c;
+        else line_n = 0;
+    }
+    if (USART1->ISR & USART_ISR_ORE) USART1->ICR = USART_ICR_ORECF;
+    while (out_r != out_w && USART1->ISR & USART_ISR_TXFNF) USART1->TDR = (uint8_t)out[out_r++ % sizeof out];
+}
+
+/* ------------------------------------------------------------------ start */
+static bool same_or_less(contract_t a, contract_t b) { return a.mv && (uint32_t)a.mv * a.ma <= (uint32_t)b.mv * b.ma; }
+
+static void setup(void) {
+    RCC->IOPENR = 0xF;
+    RCC->APBENR1 = RCC_APBENR1_I2C1EN | RCC_APBENR1_I2C2EN | RCC_APBENR1_TIM3EN | RCC_APBENR1_TIM6EN | RCC_APBENR1_DAC1EN;
+    RCC->APBENR2 = RCC_APBENR2_ADCEN | RCC_APBENR2_USART1EN;
+    /* levels first, then direction, so nothing blinks. The two gates that are "on by itself" stay on */
+    SET(PIN_CHG_ON, 1), SET(PIN_MACD_ON, 1), SET(PIN_LINUX_OFF_N, 1), SET(PIN_USB_KRAKEN_OFF, 1);
+    MODE(PIN_KRAKEN_REQ, 1), MODE(PIN_HACKRF_REQ, 1), MODE(PIN_LINUX_REQ, 1), MODE(PIN_USB_KRAKEN_SEL, 1), MODE(PIN_USB_KRAKEN_OFF, 1);
+    MODE(PIN_CHG_ON, 1), MODE(PIN_MACD_ON, 1), MODE(PIN_MACC_BACK_ON, 1), MODE(PIN_MACC_SRC_REQ, 1), MODE(PIN_MAC_CONV_REQ, 1);
+    MODE(PIN_SHED_ARM, 1), MODE(PIN_HACKRF_TX_REQ, 1), OD(PIN_LINUX_OFF_N), MODE(PIN_LINUX_OFF_N, 1), MODE(PIN_TB_POWER_EN, 1);
+    MODE(PIN_SILENCE_N, 0), MODE(PIN_PD_IRQ_N, 0), MODE(PIN_GATE_FLT_N, 0), MODE(PIN_C5_PG, 0), MODE(PIN_CM_PG, 0);
+    OD(PIN_PD_SCL), OD(PIN_PD_SDA), OD(PIN_HUB_SCL), OD(PIN_HUB_SDA);
+    AF(PIN_PD_SCL, 6), AF(PIN_PD_SDA, 6), AF(PIN_HUB_SCL, 6), AF(PIN_HUB_SDA, 6), AF(PIN_MAC_VSET, 1), AF(PIN_HOST_TX, 1), AF(PIN_HOST_RX, 1);
+    MODE(PIN_PD_SCL, 2), MODE(PIN_PD_SDA, 2), MODE(PIN_HUB_SCL, 2), MODE(PIN_HUB_SDA, 2), MODE(PIN_MAC_VSET, 2), MODE(PIN_HOST_TX, 2), MODE(PIN_HOST_RX, 2);
+    I2C1->TIMINGR = I2C2->TIMINGR = 1u << I2C_TIMINGR_SCLDEL_Pos | 15u << I2C_TIMINGR_SCLH_Pos | 21u << I2C_TIMINGR_SCLL_Pos;      /* about 400 kHz from 16 MHz */
+    I2C1->CR1 = I2C2->CR1 = I2C_CR1_PE;
+    ADC->CFGR2 = 1u << ADC_CFGR2_CKMODE_Pos;             /* 8 MHz */
+    ADC->CR = ADC_CR_ADVREGEN;
+    for (volatile uint32_t n = 0; n < 200; n++) {}
+    ADC->CR |= ADC_CR_ADCAL;
+    while (ADC->CR & ADC_CR_ADCAL) {}
+    ADC->CR |= ADC_CR_ADEN;
+    while (!(ADC->ISR & ADC_ISR_ADRDY)) {}
+    ADC->SMPR = 7u << ADC_SMPR_SMP1_Pos;                 /* 160 cycles: the dividers are 10 kohm */
+    DAC->CR = DAC_CR_EN1;
+    TIM3->ARR = 279;                                     /* 57 kHz, 0.1 V a step. TO CHECK: the LM5177's limits for DTRK */
+    TIM3->CCMR1 = 6u << 4 | TIM_CCMR1_OC1PE;             /* OC1M = PWM mode 1 */
+    TIM3->CCER = TIM_CCER_CC1E;
+    TIM3->CR1 = TIM_CR1_CEN | TIM_CR1_ARPE;
+    USART1->BRR = 1667;
+    USART1->CR1 = USART_CR1_FIFOEN | USART_CR1_TE | USART_CR1_RE | USART_CR1_UE;
+    TIM6->PSC = 15, TIM6->ARR = TICK_US - 1, TIM6->EGR = TIM_EGR_UG, TIM6->SR = 0;
+    TIM6->DIER = TIM_DIER_UIE;
+    TIM6->CR1 = TIM_CR1_CEN;
+    IWDG->KR = 0xCCCC, IWDG->KR = 0x5555, IWDG->PR = 4, IWDG->RLR = 50, IWDG->KR = 0xAAAA;         /* 32 kHz / 64: a stuck program restarts after 100 ms */
+}
+
+#define NVIC_ISER (*(volatile uint32_t *)0xE000E100)
+#define NVIC_ICPR (*(volatile uint32_t *)0xE000E280)
+
+static void sleep_until_tick(void) {                     /* interrupts stay masked: the timer only wakes the core */
+    while (!(TIM6->SR & TIM_SR_UIF)) __asm volatile("wfi");
+    TIM6->SR = 0;
+    NVIC_ICPR = 1u << IRQ_TIM6;
+}
+
+/* ------------------------------------------------------------------ the 5 ms tick */
+static void hub(bool all) {
+    uint16_t o = 0;
+    static uint16_t was = 0xFFFF;
+    for (uint8_t i = 0; i < sizeof HUB_SWITCH; i++) o |= (uint16_t)((dock.on >> HUB_SWITCH[i] & 1) << i);
+    if (to_linux && dock.on >> B_LINUX_COMPUTER & 1) o |= 1u << HUB_WIFI_SEL;
+    if (o != was || all) {
+        bool ok = i2c_write(I2C2, HUB_EXPANDER, (uint8_t[]){0x02, (uint8_t)o, (uint8_t)(o >> 8)}, 3);
+        ok = i2c_write(I2C2, HUB_EXPANDER, (uint8_t[]){0x06, 0, 0}, 3) && ok;          /* outputs, again each time: the hub may have restarted */
+        was = ok ? o : 0xFFFF;
+    }
+    if (all) {
+        static const uint8_t DRIVE[3] = {0x30, 0x40, 0x50};
+        put2(HUB_FANS, 0x20, 0x20);                      /* watchdog: full speed if this program falls silent for 4 s */
+        for (uint8_t i = 0; i < 3; i++) put2(HUB_FANS, DRIVE[i], (uint8_t)(dock.fan_pm * 255u / 1000u));
+        if (dock.on >> B_HACKRF_FRONT_END & 1) put2(HUB_FRONT_END, 0x03, 0), put2(HUB_FRONT_END, 0x01, dock.amplifier);
+    }
+}
+
+int main(void) {
+    uint32_t good_at = 0, last_on = 0;
+    int32_t shed_mv = 0;
+    contract_t sent = {0, 0};
+    setup();
+    NVIC_ISER = 1u << IRQ_TIM6;
+    dock_init(&dock);
+    for (;; now++) {
+        sleep_until_tick();
+        IWDG->KR = 0xAAAA;
+        serial();
+        /* ---- what is out there */
+        int32_t vchg = (int32_t)behind_divider(adc(CHANNEL(PIN_VCHG_DIV))), v5 = adc(CHANNEL(PIN_5V_MON)) * 6600 / 4095;
+        int32_t front = ntc_cc(adc(CHANNEL(PIN_NTC_FRONT))), rear = ntc_cc(adc(CHANNEL(PIN_NTC_REAR)));
+        port_t chg = pd_port(PD_CHG), mcc = pd_port(PD_MCC), mcd = pd_port(PD_MCD);
+        int32_t w = chg.there && chg.sink ? (int32_t)chg.pdo.mv * chg.pdo.ma / 1000000 : 0;
+        if (vchg < chg.pdo.mv - chg.pdo.mv * SHED_DROP_PM / 1000 || w < MIN_CHARGER_W) w = 0;
+        if (tx_requests && now - asked_at > GRANT_TICKS) tx_requests = 0;
+        if (linux_stopping && (int32_t)(now - linux_off_at) >= 0) linux_stopping = false;
+        input_t in = {.charger_w = w, .want = want | (linux_stopping ? 1u << B_LINUX_COMPUTER : 0), .tx_requests = tx_requests, .hackrf_exposed = exposed,
+                      .plate_cc = front > rear ? front : rear, .silent = !GET(PIN_SILENCE_N)};
+        const port_t *mac[2] = {&mcd, &mcc};
+        for (uint8_t i = 0; i < 2; i++)
+            if (mac[i]->there && mac[i]->sink) {
+                int32_t uw = (int32_t)mac[i]->pdo.mv * mac[i]->pdo.ma;
+                in.port_uw[i] = uw > 15000000 ? 15000000 : uw;
+            }
+        /* a Mac that takes less than it is offered has accepted too, or no board could ever be added */
+        if (mcc.there && !mcc.sink && dock.offer.mv && same_or_less(mcc.pdo, dock.offer)) in.accepted = dock.offer;
+        else if (mcc.there && !mcc.sink) in.accepted = mcc.pdo;
+        /* ---- decide */
+        dock_step(&dock, &in);
+        /* ---- act: the Mac's supply */
+        bool feed = dock.offer.mv != 0;
+        if (feed && !(mcc.there && mcc.sink)) {
+            uint32_t mv = mcc.there && !mcc.sink && mcc.pdo.mv ? mcc.pdo.mv : 5000;
+            TIM3->CCR1 = (mv * 280u + 14000u) / 28000u;
+        } else if (!feed) TIM3->CCR1 = 50;
+        SET(PIN_MAC_CONV_REQ, feed), SET(PIN_MACC_SRC_REQ, feed && !(mcc.there && mcc.sink));
+        SET(PIN_MACC_BACK_ON, !feed);
+        if (feed && (dock.offer.mv != sent.mv || dock.offer.ma != sent.ma)) offer_to_mac(dock.offer);
+        if (feed && mcc.there && mcc.sink && now % 40 == 0) pd_command(PD_MCC, "SWSr");      /* the Mac feeds us: ask to swap */
+        sent = dock.offer;
+        /* ---- act: load switches, then the hub's */
+        SET(PIN_KRAKEN_REQ, dock.on >> B_KRAKENSDR & 1), SET(PIN_HACKRF_REQ, dock.on >> B_HACKRF & 1), SET(PIN_LINUX_REQ, dock.on >> B_LINUX_COMPUTER & 1);
+        SET(PIN_LINUX_OFF_N, !linux_stopping), SET(PIN_TB_POWER_EN, v5 > 4900);
+        SET(PIN_USB_KRAKEN_SEL, to_linux && dock.on >> B_LINUX_COMPUTER & 1), SET(PIN_USB_KRAKEN_OFF, !(dock.on >> B_KRAKENSDR & 1));
+        hub(now % 20 == 0 || dock.on != last_on);
+        last_on = dock.on;
+        /* ---- act: the fast shut-off. Armed only once the charger's voltage has been right for 100 ms, disarmed last */
+        if (!w || shed_mv != chg.pdo.mv) {
+            SET(PIN_SHED_ARM, 0);
+            shed_mv = w ? chg.pdo.mv : 0;
+            good_at = now;
+            DAC->DHR12R1 = (uint32_t)(shed_mv * (1000 - SHED_DROP_PM) / 1000) * 4095u / 28u / 3300u;
+        } else if (now - good_at == 20) SET(PIN_SHED_ARM, 1);
+        /* ---- tell the Mac, once a second */
+        if (now % 200 == 0) {
+            sum_ = 0;
+            put('$'), say('D');
+            field(w), field(dock.offer.mv), field(dock.offer.ma), field_hex(dock.on), field_hex(want), field_hex(dock.hot), field(dock.trim), field(in.plate_cc), field(dock.fan_pm);
+            field_hex(dock.tx_ok), field(dock.amplifier), field(in.silent), field(in.port_uw[0] / 1000000), field(in.port_uw[1] / 1000000), field((int32_t)errors);
+            uint8_t k = sum_;
+            put('*'), put("0123456789abcdef"[k >> 4]), put("0123456789abcdef"[k & 15]), put('\n');
+        }
+    }
+}
