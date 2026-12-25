@@ -24,8 +24,8 @@ SOFTWARE.
 Third-party geometry in this repository keeps its own licence and is NOT
 covered by the MIT licence above:
 
-  model/assets/hackrf-one.glb (and the HackRF geometry inside model/osint_sled.blend)
-      HackRF One hardware (c) Great Scott Gadgets, CERN-OHL-P-2.0,
+  model/assets/hackrf-pro.glb (and the HackRF geometry inside model/osint_sled.blend)
+      HackRF Pro hardware (c) Great Scott Gadgets, CERN-OHL-P-2.0,
       with embedded KiCad 3D models under CC-BY-SA 4.0 + KiCad libraries exception
   model/assets/flipper-zero.glb (and the Flipper Zero body inside model/osint_sled.blend)
       Flipper Zero 3D models (c) Flipper Devices, GPL-3.0

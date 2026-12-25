@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Radio timeline</title>
+<style>
+:root{color-scheme:light;--bg:#f6f6f4;--card:#fff;--ink:#191919;--soft:#666;--line:#e3e3df;--sled:#9a9a94;--says:#257de0;--heard:#f47230;--ray:#00b894;--pick:#191919;--wash:#eef4fc}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--sled:#75756f;--says:#338ced;--heard:#e76624;--ray:#00a888;--pick:#fff;--wash:#1d2836}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111;--card:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--sled:#75756f;--says:#338ced;--heard:#e76624;--ray:#00a888;--pick:#fff;--wash:#1d2836}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,"Segoe UI",system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:16px 20px;display:grid;gap:12px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+header,#lanes{grid-column:1/-1}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+h1{font-size:18px;margin:0 8px 0 0}
+h2{font-size:13px;margin:0;font-weight:600}
+.sub,#note{color:var(--soft);font-size:12px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+input{width:230px}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--says);outline-offset:1px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+section>div:first-child{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:8px;flex-wrap:wrap}
+canvas{display:block;width:100%;touch-action:none}
+#map{height:520px;cursor:grab}
+#chart{cursor:crosshair}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--soft)}
+.key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.key i.l{height:2px;width:16px;border-radius:0;vertical-align:middle}
+#scroll{height:520px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--card);text-align:left;font-weight:600;font-size:12px;color:var(--soft);padding:4px 6px;border-bottom:1px solid var(--line)}
+td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}tbody tr:hover,tr.on{background:var(--wash)}
+#flag{font-size:12px;flex-basis:100%}#flag:empty{display:none}
+td small{display:block;color:var(--soft);overflow-wrap:anywhere}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;box-shadow:0 2px 10px #0002;display:none;max-width:320px;white-space:pre-line;z-index:9}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Radio timeline</h1>
+<select id="range" aria-label="Time range"></select>
+<select id="kind" aria-label="Kind"></select>
+<select id="again" aria-label="Which things"><option value="">Everything</option><option value="2">Came back (2 or more visits)</option><option value="3">3 or more visits</option></select>
+<input id="q" type="search" placeholder="Name or identity" aria-label="Search">
+<button id="reset">Reset</button>
+<span class="sub" id="count"></span>
+<strong id="flag"></strong>
+</header>
+<section id="lanes"><div><h2>Different things heard</h2><span class="sub">Drag across to pick a time. Each row has its own scale; its highest value is on the right.</span></div><canvas id="chart"></canvas></section>
+<section><div><h2>Map</h2><span class="key"><span><i style="background:var(--says)"></i>where it says it is</span><span><i style="background:var(--heard)"></i>heard while the sled was here</span><span><i class="l" style="background:var(--ray)"></i>bearing</span><span><i class="l" style="background:var(--sled)"></i>sled's path</span></span></div><canvas id="map" tabindex="0" aria-label="Map. The table lists the same things."></canvas></section>
+<section><div><h2>Things</h2><span class="sub" id="more"></span></div><div id="scroll"><table><thead><tr><th>What</th><th>Kind</th><th>Visits</th><th>Last heard</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<div id="note" style="grid-column:1/-1"></div>
+</main>
+<div id="tip"></div>
+<script>
+"use strict";
+const D=/*DATA*/null;
+const KINDS={aircraft:"Aircraft",aprs:"APRS stations",mesh:"LoRa mesh nodes",bearing:"Bearings",cell:"Cell towers",wifi:"Wi-Fi networks",ble:"Bluetooth",sensor:"Radio sensors",remote:"Remote controls",tag:"RFID tags"};
+const ONE={aircraft:"Aircraft",aprs:"APRS",mesh:"LoRa mesh",bearing:"Bearing",cell:"Cell tower",wifi:"Wi-Fi",ble:"Bluetooth",sensor:"Sensor",remote:"Remote",tag:"RFID tag"};
+const $=id=>document.getElementById(id),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const day=86400,fmt=(t,o)=>new Date(t*1e3).toLocaleString(undefined,o),stamp=t=>fmt(t,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const S={t0:D.since,t1:D.until,kind:"",again:0,q:"",pick:null};
+const kinds=Object.keys(KINDS).filter(k=>D.things.some(e=>e.k===k));
+for(const[l,n]of[["All of it",0],["Last 24 hours",1],["Last 3 days",3]])$("range").add(new Option(l,n));
+$("kind").add(new Option("All kinds",""));for(const k of kinds)$("kind").add(new Option(KINDS[k],k));
+let shown=[];
+function filter(){
+  const q=S.q.toLowerCase();
+  shown=[];
+  for(const e of D.things){
+    if(S.kind&&e.k!==S.kind||q&&!(e.n+" "+e.i).toLowerCase().includes(q))continue;
+    const v=e.v.filter(w=>w[1]>=S.t0&&w[0]<=S.t1);
+    if(v.length&&(!S.again||e.s&&v.length>=S.again))shown.push({e,v});
+  }
+  if(S.pick&&!shown.some(s=>s.e===S.pick))S.pick=null;
+}
+function size(c,h){const r=devicePixelRatio||1,w=c.clientWidth;c.width=w*r;c.height=h*r;c.style.height=h+"px";const g=c.getContext("2d");g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.font="12px system-ui,sans-serif";return[g,w,h]}
+
+/* ---- lanes */
+const LEFT=130,RIGHT=40,LANE=34;let bins=[];
+function lanes(){
+  const ks=S.kind?[S.kind]:kinds,[g,w,h]=size($("chart"),ks.length*LANE+22),W=w-LEFT-RIGHT,N=Math.max(20,Math.floor(W/6)),dt=(S.t1-S.t0)/N;
+  bins=ks.map(()=>new Float64Array(N));
+  for(const{e,v}of shown){const b=bins[ks.indexOf(e.k)],on=new Set;for(const x of v)for(let i=Math.max(0,Math.floor((x[0]-S.t0)/dt));i<=Math.min(N-1,Math.floor((x[1]-S.t0)/dt));i++)on.add(i);for(const i of on)b[i]++}
+  g.textBaseline="middle";
+  const span=S.t1-S.t0,step=[900,3600,3*3600,6*3600,12*3600,day,2*day,7*day,30*day].find(s=>W/(span/s)>74)||90*day;
+  const off=new Date(S.t0*1e3).getTimezoneOffset()*60;
+  g.textAlign="center";
+  for(let t=Math.ceil((S.t0-off)/step)*step+off;t<S.t1;t+=step){const x=LEFT+(t-S.t0)/span*W;g.fillStyle=css("--line");g.fillRect(x,0,1,h-20);g.fillStyle=css("--soft");if(x>LEFT+16)g.fillText(fmt(t,step<day&&new Date(t*1e3).getHours()?{hour:"2-digit",minute:"2-digit"}:{weekday:"short",day:"numeric"}),x,h-9)}
+  ks.forEach((k,r)=>{const y=(r+1)*LANE-4,top=Math.max(...bins[r],1);
+    g.textAlign="left";g.fillStyle=css("--ink");g.fillText(KINDS[k],0,y-11);g.textAlign="right";g.fillStyle=css("--soft");g.fillText(Math.max(...bins[r]),w-2,y-11);
+    g.fillStyle=css("--line");g.fillRect(LEFT,y,W,1);
+    const mine=S.pick&&S.pick.k===k;g.fillStyle=css("--says");g.globalAlpha=mine?.3:1;
+    bins[r].forEach((n,i)=>{if(n){const q=Math.max(2,n/top*(LANE-9));g.beginPath();g.roundRect(LEFT+i*W/N,y-q,Math.max(1,W/N-2),q,[2,2,0,0]);g.fill()}});g.globalAlpha=1;
+    if(mine){g.fillStyle=css("--pick");for(const v of S.pick.v)if(v[1]>=S.t0&&v[0]<=S.t1){const a=Math.max(LEFT,LEFT+(v[0]-S.t0)/span*W),b=Math.min(LEFT+W,LEFT+(v[1]-S.t0)/span*W);g.fillRect(a,y-6,Math.max(3,b-a),6)}}});
+  if(drag){g.fillStyle=css("--says");g.globalAlpha=.15;g.fillRect(Math.min(drag[0],drag[1]),0,Math.abs(drag[1]-drag[0]),h-20);g.globalAlpha=1}
+  lanes.at=(x,y)=>{const i=Math.floor((x-LEFT)/W*N),r=Math.floor(y/LANE);return i>=0&&i<N&&r<ks.length?[ks[r],bins[r][i],S.t0+i*dt,S.t0+(i+1)*dt]:null};
+  lanes.time=x=>S.t0+Math.min(1,Math.max(0,(x-LEFT)/W))*span;
+}
+let drag=null;const ch=$("chart");
+ch.onpointerdown=e=>{drag=[e.offsetX,e.offsetX];ch.setPointerCapture(e.pointerId)};
+ch.onpointermove=e=>{if(drag){drag[1]=e.offsetX;lanes()}const a=lanes.at(e.offsetX,e.offsetY);tip(e,a&&`${KINDS[a[0]]}: ${a[1]}\n${stamp(a[2])} to ${fmt(a[3],{hour:"2-digit",minute:"2-digit"})}`)};
+ch.onpointerup=()=>{if(drag&&Math.abs(drag[1]-drag[0])>5){const[a,b]=[lanes.time(Math.min(...drag)),lanes.time(Math.max(...drag))];S.t0=a;S.t1=b;drag=null;tip();draw(true)}else{drag=null;lanes()}};
+ch.onpointercancel=()=>{drag=null;lanes()};ch.onpointerleave=()=>tip();
+
+/* ---- map: metres east and north of the middle, no tiles */
+const M={lat:0,lon:0,x:0,y:0,k:.05,fit:false};let marks=[];
+const px=(lat,lon,w,h)=>[w/2+((lon-M.lon)*111320*Math.cos(M.lat*Math.PI/180)-M.x)*M.k,h/2-((lat-M.lat)*110574-M.y)*M.k];
+function fit(){
+  const p=D.sled.filter(s=>s[0]>=S.t0&&s[0]<=S.t1).map(s=>[s[1],s[2]]);
+  for(const{v,e}of shown){if(!S.pick||e===S.pick)for(const x of v)if(x[3]!=null)p.push([x[3],x[4]]);if(S.pick===e||e.k==="aprs"||e.k==="mesh")for(const o of e.p)p.push([o[1],o[2]])}
+  if(!p.length)for(const{e}of shown)for(const o of e.p)p.push([o[1],o[2]]);
+  if(!p.length)return;
+  let a=90,b=-90,c=180,d=-180;for(const q of p){a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);d=Math.max(d,q[1])}
+  M.lat=(a+b)/2;M.lon=(c+d)/2;M.x=M.y=0;const cv=$("map");
+  M.k=.82*Math.min(cv.clientWidth/Math.max(600,(d-c)*111320*Math.cos(M.lat*Math.PI/180)),520/Math.max(600,(b-a)*110574));
+}
+function map(){
+  const[g,w,h]=size($("map"),520),at=(a,b)=>px(a,b,w,h);marks=[];
+  /* scale */
+  let s=[10,20,50,100,200,500,1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5].find(q=>q*M.k>70)||1e6;
+  g.lineWidth=1.5;g.lineJoin="round";g.strokeStyle=css("--sled");g.beginPath();let last=null;
+  for(const q of D.sled){if(q[0]<S.t0||q[0]>S.t1)continue;const[x,y]=at(q[1],q[2]);last&&q[0]-last<1800?g.lineTo(x,y):g.moveTo(x,y);last=q[0]}g.stroke();
+  const vis=new Set(shown.map(q=>q.e.e));
+  g.strokeStyle=css("--ray");
+  for(const r of D.rays){if(!vis.has(r[4])||r[0]<S.t0||r[0]>S.t1)continue;const me=S.pick&&S.pick.e===r[4];if(S.pick&&!me)continue;const[x,y]=at(r[1],r[2]),a=r[3]*Math.PI/180,L=me?2000:Math.max(60,3000*M.k);g.globalAlpha=me?.8:.3;g.lineWidth=me?1.5:1;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(a)*L,y-Math.cos(a)*L);g.stroke()}
+  g.globalAlpha=1;
+  /* things that say where they are */
+  for(const{e}of shown){if(!e.p.length||S.pick&&S.pick!==e)continue;const p=e.p.filter(o=>o[0]>=S.t0&&o[0]<=S.t1);if(!p.length)continue;
+    g.strokeStyle=g.fillStyle=css("--says");g.globalAlpha=S.pick===e?1:.35;g.lineWidth=S.pick===e?2:1;g.beginPath();let l=null,xy;
+    for(const o of p){xy=at(o[1],o[2]);l&&o[0]-l<600?g.lineTo(...xy):g.moveTo(...xy);l=o[0]}g.stroke();g.globalAlpha=1;
+    dot(g,xy,4,"--says");marks.push([...xy,`${e.n||e.i}\n${ONE[e.k]}, ${stamp(l)}`,e])}
+  /* heard here: one dot per spot of about 100 m, or 24 px */
+  const cell=Math.max(100,26/M.k),spots=new Map;
+  for(const{e,v}of shown){if(S.pick&&S.pick!==e)continue;for(const x of v){if(x[3]==null)continue;const X=(x[4]-M.lon)*111320*Math.cos(M.lat*Math.PI/180),Y=(x[3]-M.lat)*110574,c=Math.round(X/cell)+","+Math.round(Y/cell);let o=spots.get(c);if(!o)spots.set(c,o={x:0,y:0,n:0,s:new Set});o.x+=x[3];o.y+=x[4];o.n++;o.s.add(e)}}
+  const big=Math.max(1,...[...spots.values()].map(o=>o.s.size));
+  for(const o of[...spots.values()].sort((a,b)=>b.s.size-a.s.size)){const xy=at(o.x/o.n,o.y/o.n);dot(g,xy,4+9*Math.sqrt(o.s.size/big),"--heard");marks.push([...xy,`${o.s.size} thing${o.s.size>1?"s":""} heard here\n${[...o.s].slice(0,6).map(e=>e.n||e.i).join("\n")}${o.s.size>6?"\n…":""}`,o.s.size===1?[...o.s][0]:null])}
+  g.fillStyle=css("--soft");g.textAlign="left";g.fillRect(12,h-14,s*M.k,2);g.fillText(s>=1e3?s/1e3+" km":s+" m",12,h-20);g.textAlign="right";g.fillText("north is up",w-10,h-12);
+}
+function dot(g,[x,y],r,c){g.beginPath();g.arc(x,y,r+1.5,0,7);g.fillStyle=css("--card");g.fill();g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=css(c);g.fill()}
+const mp=$("map");let pan=null;
+mp.onpointerdown=e=>{pan=[e.offsetX,e.offsetY,M.x,M.y,0];mp.setPointerCapture(e.pointerId)};
+const near=e=>{let b=null,d=20;for(const m of marks){const q=Math.hypot(m[0]-e.offsetX,m[1]-e.offsetY);if(q<d){d=q;b=m}}return b};
+mp.onpointermove=e=>{if(pan){M.x=pan[2]-(e.offsetX-pan[0])/M.k;M.y=pan[3]+(e.offsetY-pan[1])/M.k;pan[4]+=1;map();tip()}else{const b=near(e);tip(e,b&&b[2])}};
+mp.onpointerup=e=>{const p=pan;pan=null;if(p&&p[4]<4){const b=near(e);if(b&&b[3])pick(b[3]);else if(S.pick)pick(S.pick)}};
+mp.onpointercancel=()=>pan=null;mp.onpointerleave=()=>tip();
+function zoom(f,x,y){const w=mp.clientWidth,ax=(x-w/2)/M.k+M.x,ay=-(y-260)/M.k+M.y;M.k=Math.min(5,Math.max(1e-4,M.k*f));M.x=ax-(x-w/2)/M.k;M.y=ay+(y-260)/M.k;map()}
+mp.addEventListener("wheel",e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)},{passive:false});
+mp.onkeydown=e=>{const c=mp.clientWidth/2,s=60/M.k,k={"+":()=>zoom(1.4,c,260),"=":()=>zoom(1.4,c,260),"-":()=>zoom(1/1.4,c,260),ArrowLeft:()=>M.x-=s,ArrowRight:()=>M.x+=s,ArrowUp:()=>M.y+=s,ArrowDown:()=>M.y-=s}[e.key];if(k){e.preventDefault();k();map()}};
+function tip(e,t){const o=$("tip");if(!t){o.style.display="none";return}o.textContent=t;o.style.display="block";o.style.left=Math.min(innerWidth-o.offsetWidth-8,e.clientX+14)+"px";o.style.top=Math.min(innerHeight-o.offsetHeight-8,e.clientY+14)+"px"}
+
+/* ---- table */
+function table(){
+  const b=$("rows"),list=[...shown].sort((a,c)=>(c.e===S.pick)-(a.e===S.pick)||c.v.at(-1)[1]-a.v.at(-1)[1]),f=document.createDocumentFragment();
+  for(const{e,v}of list.slice(0,300)){
+    const r=document.createElement("tr"),td=(t,s,c)=>{const d=document.createElement("td");d.textContent=t;if(c)d.className=c;if(s){const q=document.createElement("small");q.textContent=s;d.append(q)}r.append(d)};
+    const det=e===S.pick?Object.entries(e.x).map(([k,x])=>`${k.replaceAll("_"," ")} ${x}`).join(", "):"";
+    td(e.n||e.i,[e.n&&e.n!==e.i?e.i:"",e.m?"yours":"",e.s?"":"no lasting identity",det].filter(Boolean).join(" · "));td(ONE[e.k],e===S.pick?e.r:"");td(v.length,"","n");td(stamp(v.at(-1)[1]),e===S.pick?v.slice(-6,-1).reverse().map(x=>stamp(x[1])).join(", "):"");
+    r.tabIndex=0;r.className=e===S.pick?"on":"";r.onclick=()=>pick(e);r.onkeydown=k=>{if(k.key==="Enter")pick(e)};f.append(r)}
+  b.replaceChildren(f);
+  $("more").textContent=list.length>300?`latest 300 of ${list.length}`:"";
+  $("count").textContent=`${shown.length} things, ${stamp(S.t0)} to ${stamp(S.t1)}`;
+}
+function pick(e){S.pick=S.pick===e?null:e;$("scroll").scrollTop=0;draw(true)}
+function draw(refit){filter();if(refit)fit();lanes();map();table()}
+$("range").onchange=e=>{S.t1=D.until;S.t0=+e.target.value?D.until-e.target.value*day:D.since;draw(true)};
+$("kind").onchange=e=>{S.kind=e.target.value;draw(true)};$("again").onchange=e=>{S.again=+e.target.value;draw(true)};$("q").oninput=e=>{S.q=e.target.value;draw(true)};
+$("reset").onclick=()=>{Object.assign(S,{t0:D.since,t1:D.until,kind:"",again:0,q:"",pick:null});for(const i of["range","kind","again"])$(i).selectedIndex=0;$("q").value="";draw(true)};
+$("flag").textContent=D.note;$("note").textContent=[D.left_out?`${D.left_out} older things are not on this page.`:"",`Made ${stamp(D.made)}. Times are in this computer's time zone.`].filter(Boolean).join(" ");
+new ResizeObserver(()=>{lanes();map()}).observe(document.querySelector("main"));matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>draw());new MutationObserver(()=>draw()).observe(document.documentElement,{attributeFilter:["data-theme"]});
+draw(true);
+</script>
+</body>
+</html>

@@ -16,6 +16,7 @@ RHO = 1.72e-8 / (F["power_w"] * F["copper"] * 1e-6)
 LTE = "LTE + GNSS modem (est., LTE active)"
 AIRSPY = "Airspy HF+ Discovery"
 KRAKEN = "KrakenSDR (5 tuners, onboard hub)"
+BULK = C.POWER["bulk_f"]
 
 
 def spice(netlist, vectors, tran):
@@ -76,8 +77,9 @@ def node(route):
     return "n" + "".join(ch for ch in route if ch.isalnum()).lower()
 
 
-def network(src, off=(), lte_burst=False, t_off=None, fan=1.0):
-    """5 V flex network with constant-power boards. off: loads shed; t_off: moment they are shed."""
+def network(src, off=(), lte_burst=False, t_off=None, fan=1.0, t_on=None, back=(), ramp=0.0):
+    """5 V flex network with constant-power boards. off: loads shed; t_off: moment they are shed; back: those that return at t_on.
+    ramp: seconds over which the loads rise from nothing, as when the dock switches boards on one by one."""
     s = ""
     for name, pts, n5, loads, parent in C.FFC_ROUTES:
         length = sum(math.dist(a, b) for a, b in zip(pts, pts[1:])) / 1000
@@ -90,9 +92,11 @@ def network(src, off=(), lte_burst=False, t_off=None, fan=1.0):
             continue
         k = loads[0]
         w = C.POWER_W[k]
-        gate = "1"
+        gate = "1" if not ramp else f"min(1,time/{ramp})"
         if k in off:
             gate = "0" if t_off is None else f"(time<{t_off}?1:0)"
+            if k in back:
+                gate = f"(time<{t_off}?1:(time<{t_on}?0:min(1,(time-{t_on})/{P['loadswitch_ms'] * 1e-3})))"
         s += f"C{n} {n} {n}c {P['board_cin']} IC=5\nR{n}c {n}c {n}d {P['board_esr']}\nL{n}c {n}d 0 {P['board_esl']} IC=0\nR{n}d {n}d 0 1\n"
         if k == LTE and lte_burst:      # GSM: 577 us bursts every 4.615 ms on top of about 1 W
             pk = P["lte_burst_a"] * 3.8 / P["lte_conv_eff"]
@@ -118,53 +122,65 @@ def sw_run(gsm):
     return spice(net, ["v(bus)", "i(Val)"] + [f"v({n})" for n in ENDS], "0.05u 3.2m 0.8m 0.05u uic")
 
 
-def battery_run(vmac):
-    """The Mac's port (through the bridge) feeds the 5.2 V converter."""
+def port(n, volts, to, limit):
+    """One of the Mac's ports: the bridge's resistance, then an eFuse that limits the current and never lets any back."""
+    return f"Bp{n} 0 {to} I=max(0,min({limit:.4g},(({volts})-V({to}))/{0.03 + P['efuse_ohm']}))\n"
+
+
+LIM_LO, LIM_HI = (C.POWER["port_limit_a"] * (1 + s * C.POWER["port_limit_tol"]) for s in (-1, 1))
+
+
+def battery_run(v_data, v_charge):
+    """The Mac's two ports (through the bridge) feed the 5.2 V converter; they never agree exactly on their voltage."""
     from power_plan import plan
-    shed = plan(0)["shed"]
-    net = (f"Vmac m 0 {vmac}\nRb m vin {0.03 + P['or_ohm']}\nCin vin 0 {P['cin48']} IC={vmac}\n"
-           + buckboost("a", vmac, V5, "vin", "bus", switching=False, **CONV5) + network("bus", off=shed, fan=FAN_BAT))
-    return spice(net, ["v(bus)", "i(Vmac)"] + [f"v({n})" for n in ENDS], "5u 10m 6m 5u uic"), shed
+    shed = plan(0, ports_w=(3 * v_data, 3 * v_charge))["shed"]                    # the dock budgets with the voltage it measures
+    net = (port("a", v_data, "vin", LIM_LO) + port("b", v_charge, "vin", LIM_LO) + f"Cin vin 0 {BULK} IC={max(v_data, v_charge)}\n"
+           + buckboost("a", 5.0, V5, "vin", "bus", switching=False, **CONV5) + network("bus", off=shed, fan=FAN_BAT, ramp=5e-3))
+    q = spice(net, ["v(bus)", "v(vin)"] + [f"v({n})" for n in ENDS], "5u 16m 12m 5u uic")
+    vin = q["v(vin)"][-200:].mean()
+    return q, shed, [max(0.0, min(LIM_LO, (v - vin) / (0.03 + P["efuse_ohm"]))) for v in (v_data, v_charge)]
 
 
 def mac_run(vch, vout, amps, sled_a):
     """A charger at vch volts, its cable, and the Mac's converter at its contract; switching."""
-    net = (f"Vch ch 0 {vch}\nRc ch vin {P['cable_ohm']}\nCin vin 0 {P['cin48']} IC={vch - 0.4}\nIsled vin 0 {sled_a:.4g}\n"
+    net = (f"Vch ch 0 {vch}\nRc ch vin {P['cable_ohm']}\nCin vin 0 {BULK} IC={vch - 0.4}\nIsled vin 0 {sled_a:.4g}\n"
            + buckboost("a", vch, vout, "vin", "out", switching=True, **CONVM) + f"Rout out mac {P['convm_rout']}\nCmac mac 0 10u IC={vout}\nImac mac 0 {amps}\n")
     return spice(net, ["v(vin)", "v(mac)", "i(Val)"], "0.05u 3m 2.6m 0.05u uic")
 
 
-def unplug_run(gap, aged):
-    """Charger pulled at 2 ms, no fast role swap: the Mac's 5 V arrives after `gap` seconds. The dock stops the Mac's
-    converter 50 us after the input falls and sheds what the battery cannot carry 1 ms later. The hold-up store feeds the
-    same converter through its own ideal diode."""
-    from power_plan import plan
-    t0, h = 2e-3, C.HOLDUP_CELLS
-    n = len(h["strings_y0"])
-    cs, rs = h["farad"] / h["series"] * n * (h["aged_c"] if aged else 1), h["ohm"] * h["series"] / n * (h["aged_r"] if aged else 1)
-    vs = h["volts"] * h["series"]
-    ro = P["or_ohm"]
-    net = (f"Vch ch 0 48\nSch ch vin ctl 0 smod\nVctl ctl 0 PWL(0 1 {t0} 1 {t0 + 1e-6} 0)\n.model smod sw vt=0.5 vh=0 ron=0.05 roff=1e7\n"
-           f"Cin vin 0 {P['cin48']} IC=48\nBmac vin 0 I=(time<{t0 + 50e-6}?{C.POWER['mac_max_w'] / C.POWER['eff_mac']}/max(V(vin),10):0)\n"
-           f"Cs s sx {cs} IC={vs}\nRsx sx 0 1e-4\nBst s vin I=(V(s)>V(vin)?(V(s)-V(vin))/{rs + ro}:0)\n"
-           f"Vmac m 0 PWL(0 0 {t0 + gap} 0 {t0 + gap + 50e-6} 5)\nBor m vin I=(V(m)>V(vin)?(V(m)-V(vin))/{0.03 + ro}:0)\n"
-           + buckboost("a", 48, V5, "vin", "bus", switching=False, **CONV5) + network("bus", off=plan(0)["shed"], t_off=t0 + 1e-3, fan=FAN_BAT))
-    return spice(net, ["v(vin)", "v(bus)", "v(s)"], f"20u {t0 + gap + 0.05} 0 20u uic")
+PULL = 2e-3                                    # moment the charger is pulled
+
+
+def unplug_run(volts, turn=20e-3, v_data=5.0):
+    """A charger of `volts` pulled at PULL. The comparator stops the Mac's converter after mac_off_s() and cuts the big loads after shed_s,
+    and the data port alone carries the rest. The charging port delivers `turn` seconds later (really up to gap_s: nothing changes in
+    between), and 2 ms after that the KrakenSDR comes back."""
+    from power_plan import mac_off_s, one_port, plan
+    t0, one = PULL, one_port()["shed"]
+    back = [k for k in one if k not in plan(0)["shed"]]
+    mac = plan(next(w for w, v in C.POWER["charger_volts"].items() if v == volts and w in C.POWER["chargers_w"]))["mac_w"]
+    net = (f"Vch ch 0 {volts}\nSch ch vin ctl 0 smod\nVctl ctl 0 PWL(0 1 {t0} 1 {t0 + 1e-6} 0)\n.model smod sw vt=0.5 vh=0 ron=0.05 roff=1e7\n"
+           f"Cin vin 0 {BULK} IC={volts}\nBmac vin 0 I=(time<{t0 + mac_off_s(volts)[0]}?{mac / C.POWER['eff_mac']}/max(V(vin),10):0)\n"
+           + port("a", v_data, "vin", LIM_LO) + port("b", f"(time<{t0 + turn}?0:{v_data})", "vin", LIM_LO)
+           + buckboost("a", volts, V5, "vin", "bus", switching=False, **CONV5)
+           + network("bus", off=one, t_off=t0 + C.POWER["shed_s"], fan=FAN_BAT, t_on=t0 + turn + 2e-3, back=back))
+    return spice(net, ["v(vin)", "v(bus)"] + [f"v({n})" for n in ENDS], f"5u {t0 + turn + 12e-3} 0 5u uic")
 
 
 def main():
-    from power_plan import holdup, plan
+    from power_plan import bulk_s, one_port, plan
     r = Report("s01_power", "Power and converters", "ngspice 42, switching and averaged circuits")
     m = plt()
-    gap = C.POWER["gap_s"]
+    pulls = sorted({C.POWER["charger_volts"][w] for w in C.POWER["chargers_w"] if w})
+    pairs = [(a, b) for a in P["mac_port_v"] for b in P["mac_port_v"] if a <= b]
     chargers = []
     for w_ in [c for c in C.POWER["chargers_w"] if c]:
         q, vin = plan(w_), C.POWER["charger_volts"][w_]
         for tag, vc in (("nominal", vin), ("5 % low", vin * (1 - P["pd_tol"]))):
             chargers.append((w_, tag, vc, *q["mac_contract"], q["sled_w"] / C.POWER["eff_5v"] / vc))
     with ThreadPoolExecutor(4) as ex:
-        jobs = dict(new=ex.submit(unplug_run, gap, False), old=ex.submit(unplug_run, gap, True), sw=ex.submit(sw_run, False), gsm=ex.submit(sw_run, True),
-                    **{f"bat{v}": ex.submit(battery_run, v) for v in P["mac_port_v"]}, **{f"mac{k}": ex.submit(mac_run, *c[2:]) for k, c in enumerate(chargers)})
+        jobs = dict(**{f"pull{v}": ex.submit(unplug_run, v) for v in pulls}, sw=ex.submit(sw_run, False), gsm=ex.submit(sw_run, True),
+                    **{f"bat{p}": ex.submit(battery_run, *p) for p in pairs}, **{f"mac{k}": ex.submit(mac_run, *c[2:]) for k, c in enumerate(chargers)})
         o = {k: j.result() for k, j in jobs.items()}
 
     sw = o["sw"]
@@ -197,21 +213,28 @@ def main():
     other = min((v, n) for n, v in low.items() if "LTE" not in n)
     r.add(verdict(other[0]), "lowest neighbour voltage during the burst", f"{other[0]:.2f} V at {other[1]}", f"{F['min_v']} V")
 
-    for v in P["mac_port_v"]:
-        b, shed = o[f"bat{v}"]
+    worst_b = None
+    for pr in pairs:
+        b, shed, amps = o[f"bat{pr}"]
         vs = {n: b[f"v({e})"][-1] for n, e in zip(NAMES, ENDS) if not any(k.startswith(n) for k in shed)}
         w = min(vs, key=vs.get)
-        amps = -b["i(Vmac)"][-200:].mean()
-        r.add(verdict(vs[w]) if amps < 3.0 else "FAULT", f"on the Mac's battery, Mac port at {v} V", f"{vs[w]:.2f} V at {w}, {amps:.2f} A from the port", f"{F['min_v']} V design, 3 A from the port",
-              "KrakenSDR and modem shed; the converter lifts the Mac's 5 V to 5.2 V")
-
-    nw, od = o["new"], o["old"]
-    for tag, q, life in (("new cells", nw, False), ("cells at the end of their life", od, True)):
-        lo, left = q["v(bus)"][q["t"] > 1.9e-3].min(), q["v(s)"][np.searchsorted(q["t"], 2e-3 + gap) - 1]
-        r.add("OK" if lo > F["min_v"] else ("RISK" if lo > P["uvlo_5v"] else "FAULT"), f"charger pulled, Mac's port takes {gap} s to turn round, {tag}",
-              f"5.2 V rail never below {lo:.2f} V; the store ends at {left:.1f} V", f"{P['uvlo_5v']} V", f"the store lasts {holdup(life):.1f} s by the energy sum")
-    r.add("RISK", "what the store cannot save: the USB link to the Mac", "boards stay powered, but the Mac may drop and find them again", "", "without fast role swap in the Mac's port, a pulled charger can restart the Thunderbolt link; must be tried on the real Mac")
-    r.value("holdup_s", dict(new=holdup(False), aged=holdup()))
+        if worst_b is None or vs[w] < worst_b[0]:
+            worst_b = (vs[w], w, pr, amps)
+    r.add(verdict(worst_b[0]) if LIM_HI < 3.0 else "FAULT", f"on the Mac's two ports, every mix of {P['mac_port_v'][0]} to {P['mac_port_v'][-1]} V",
+          f"{worst_b[0]:.2f} V at {worst_b[1]} at worst, {worst_b[3][0]:.2f} and {worst_b[3][1]:.2f} A from the ports", f"{F['min_v']} V design, 3 A from each port",
+          "modem, HackRF and Wi-Fi shed, the Proxmark3 too if both ports are low; the port with the higher voltage gives most, its limiter hands the rest to the other")
+    r.add("RISK", "15 W from both left ports at once", "not in Apple's documents, not measured by anyone we found", "15 W each",
+          f"the dock plans with the current each port advertises; with one port it keeps {one_port()['sled_w']:.1f} W running, with the Linux computer but without the KrakenSDR")
+    keep = [(n, e) for n, e in zip(NAMES, ENDS) if not any(k.startswith(n) for k in one_port()["shed"])]
+    for v in pulls:
+        q = o[f"pull{v}"]
+        sel = q["t"] > PULL - 1e-4
+        lo = {n: q[f"v({e})"][sel].min() for n, e in keep}
+        n_ = min(lo, key=lo.get)
+        r.add(verdict(lo[n_]), f"{v} V charger pulled: boards that stay on", f"never below {lo[n_]:.2f} V ({n_}); converter input down to {q['v(vin)'][sel].min():.1f} V", f"{F['min_v']} V design, {P['uvlo_5v']} V USB minimum",
+              f"the data port already offers 5 V; the big loads are off after {C.POWER['shed_s'] * 1e3:.1f} ms, the capacitors alone would last {bulk_s(v) * 1e3:.1f} ms")
+    r.add("RISK", "what a pulled charger still costs", f"the KrakenSDR restarts once the charging port has turned round (up to {C.POWER['gap_s']} s)", "", "the Linux computer, the Airspy and the Thunderbolt link keep running, because the data port never changes its direction; must be tried on the real Mac")
+    r.value("pulled", {str(v): float(o[f"pull{v}"]["v(bus)"][o[f"pull{v}"]["t"] > PULL].min()) for v in pulls})
 
     for k, (w_, tag, vc, vo, ia, _) in enumerate(chargers):
         q = o[f"mac{k}"]
@@ -228,13 +251,14 @@ def main():
         ax[1].plot((o[f"mac{k}"]["t"] - 2.6e-3) * 1e6, o[f"mac{k}"]["v(mac)"], label=f"{w_} W: {vc:.1f} V in", lw=1)
     ax[1].set(xlim=(0, 40), ylim=(0, 34), title="The Mac's supply, every charger 5 % low", xlabel="us", ylabel="V at the Mac")
     ax[1].legend(ncols=2, loc="lower left")
-    for q, n in ((nw, "new"), (od, "end of life")):
-        ax[2].plot(q["t"] - 2e-3, q["v(s)"], label=f"hold-up store, {n}")
-    ax[2].plot(od["t"] - 2e-3, od["v(bus)"], label="5.2 V rail, end of life", color="#1a8f6f")
+    for v in pulls:
+        q = o[f"pull{v}"]
+        ax[2].plot((q["t"] - PULL) * 1e3, q["v(vin)"], label=f"input, {v} V charger")
+    ax[2].plot((q["t"] - PULL) * 1e3, q["v(bus)"], label="5.2 V rail", color="#1a8f6f")
     ax[2].axhline(P["uvlo_5v"], color="#888", ls="--", lw=.8)
-    ax[2].axvline(gap, color="#888", ls=":", lw=.8)
-    ax[2].set(ylim=(0, 11), title="Charger pulled at 0 s", xlabel="s (dotted: the Mac takes over)", ylabel="V")
-    ax[2].legend(loc="lower left")
+    ax[2].axvline(20, color="#888", ls=":", lw=.8)
+    ax[2].set(ylim=(0, 14), xlim=(-1, 32), title="Charger pulled at 0", xlabel="ms (dotted: the charging port delivers too)", ylabel="V")
+    ax[2].legend(loc="upper right")
     fig.tight_layout()
     fig.savefig(RES / "power.png")
     r.save()

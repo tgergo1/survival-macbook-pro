@@ -39,13 +39,26 @@ def move(prefix, dx=0, dy=0, dz=0):
 
 
 def shrink(prefix, factor):
-    """Shorten a part along z, about its own middle."""
+    """Shorten a part along its longest side, about its own middle."""
     def f():
         for o in objs(prefix):
-            z = [v.co.z for v in o.data.vertices]
-            mid = (min(z) + max(z)) / 2
+            i = max(range(3), key=lambda k: o.dimensions[k])
+            c = [v.co[i] for v in o.data.vertices]
+            mid = (min(c) + max(c)) / 2
             for v in o.data.vertices:
-                v.co.z = mid + (v.co.z - mid) * factor
+                v.co[i] = mid + (v.co[i] - mid) * factor
+    return f
+
+
+def slim(prefix, by):
+    """Take `by` mm off a part in x and in y, about its own middle."""
+    def f():
+        for o in objs(prefix):
+            for i in (0, 1):
+                c = [v.co[i] for v in o.data.vertices]
+                mid, size = (min(c) + max(c)) / 2, max(c) - min(c)
+                for v in o.data.vertices:
+                    v.co[i] = mid + (v.co[i] - mid) * (1 - by * MM / size)
     return f
 
 
@@ -79,7 +92,7 @@ def slab(name, x0, y0, z0, x1, y1, z1):
 
 def shift_real_holes():
     """As if the screw positions had been read off the board 1.5 mm wrong."""
-    ob = objs("HackRF One PCB (real KiCad design)")[0]
+    ob = objs("HackRF Pro PCB (real KiCad design)")[0]
     ob["real_holes"] = json.dumps([(x, y + 1.5, d) for x, y, d in json.loads(ob["real_holes"])])
 
 
@@ -101,40 +114,93 @@ def config(old, new):
     return (old, new)
 
 
+def cover_cable(name, by):
+    """One cable between the rail and its antenna cut to another length than the drawing says."""
+    return {name: by}
+
+
 FAULTS = [   # name, what to break, text the check must print
-    ("hinge moved 20 mm off the wall", move("Antenna blade hinge base", dy=20), "FAIL"),
-    ("hinge screws missing", delete("Screw M2.5x12"), "Antenna blade hinge base is held by 0 screw"),
+    ("cover hinge moved 20 mm off the wall", move("Cover hinge base", dy=20), "FAIL"),
+    ("cover hinge screws missing", delete("Screw M2.5x12"), "Cover hinge base"),
+    ("cover bracket screws missing", delete("Screw M2x8 socket head (cover bracket"), "Cover bracket"),
+    ("cover hinge 1.5 mm too low", config("- FOOT_H + COVER[\"feet\"]) / 2", "- FOOT_H + COVER[\"feet\"]) / 2 - 1.5"), "pads are"),
+    ("post in the way of the turning cover", slab("Side walls post", 150, 284, 20, 170, 290, 60), "turning the antenna cover"),
+    ("cover's feet 1 mm off the table", move("Cover foot", dz=1.0), "the cover's feet stand"),
+    ("folded whip proud of the cover", move("Cover whip (Kraken CH2)", dz=1.5), "stands proud"),
+    ("raised whips under the open lid", config("LID_LEAN = (10.0, 24.0)", "LID_LEAN = (10.0, 40.0)"), "when it leans back"),
+    ("rail plug beside its jack", move("Cover plug (HackRF)", dy=1.0), "misses its jack"),
+    ("YouLoop missing", delete("YouLoop cable"), "Airspy HF+"),
+    ("whip beside its jack", move("Cover whip (HackRF)", dx=1.0), "does not sit on its jack"),
+    ("SMA jack of a whip missing", delete("Cover jack (Kraken CH2)"), "required part missing: Cover jack (Kraken CH2)"),
+    ("one KrakenSDR cable shorter", cover_cable("Kraken CH3", -5.0), "KrakenSDR cables from board to whip"),
     ("fins deleted", delete("Fin stack (front)"), "required part missing: Fin stack (front)"),
     ("blower deleted", delete("Rear blower"), "required part missing: Rear blower"),
     ("front exhaust closed", slab("Side walls patch", 130, -0.5, 2.5, 182, 0, 11), "of its outlet through the wall is open"),
-    ("blower beside its intake grille", config("rect=(121.5, 57.6, 174.25, 118.88)", "rect=(81.5, 57.6, 134.25, 118.88)"), "intake grille is only"),
-    ("half the hold-up cells", config("strings_y0=(59.7, 94.6)", "strings_y0=(59.7,)"), "aged hold-up cells"),
-    ("hold-up cell missing", delete("Hold-up cell 5"), "required part missing: Hold-up cell 5"),
+    ("blower beside its intake grille", config("rect=(121.5, 57.25, 174.25, 118.53)", "rect=(81.5, 57.25, 134.25, 118.53)"), "intake grille is only"),
+    ("Linux computer missing", delete("Linux module"), "required part missing: Linux module"),
+    ("Mac's converter stops too late after unplugging", config("shed_lag_s=20e-6", "shed_lag_s=1e-3"), "the input capacitors last"),
+    ("input capacitors far too small", config("bulk_f=100e-6", "bulk_f=30e-6"), "the input capacitors last"),
+    ("Mac port limits not trimmed", config("port_limit_tol=0.02", "port_limit_tol=0.10"), "current limit can come out at"),
+    ("bridge feeds from one Mac port only", config("mac_ports_w=(15.0, 15.0)", "mac_ports_w=(15.0,)"), "no direction finding"),
+    ("both bridge links charge the Mac", config('("Thunderbolt to the Mac, 15 W from it", "Thunderbolt 4 L2")', '("140 W to the Mac, 15 W from it", "Thunderbolt 4 L2")'), "exactly one of the two links"),
+    ("bridge plug 3 mm beside the Mac's port", move("Bridge plug (Thunderbolt 4 L1)", dy=3), "no plug in front of Thunderbolt 4 L1"),
+    ("radio silence forgets the modem", config('silenced=["LTE + GNSS modem (est., LTE active)", ', "silenced=["), "can transmit but the switch does not cut it"),
+    ("radio silence without its wire to the HackRF", config('"Dock -> HackRF": (1, 1)', '"Dock -> HackRF": (1, 0)'), "no control wire in Dock -> HackRF"),
+    ("radio silence switch sunk into the wall", move("Radio silence switch", dy=1.0), "the switch cannot be reached"),
+    ("heading jack missing", delete("Heading jack (3.5 mm"), "required part missing: Heading jack"),
     ("converter for 40 V at most", config("vin_max=60.0", "vin_max=40.0"), "outside the converters'"),
     ("HackRF guard bypassed", delete("Pigtail (HackRF radio)"), "HackRF guard: no pigtail"),
     ("HackRF plugged past its guard", move("MHF4 plug (HackRF)", dx=-60), "is not on the guard"),
-    ("HackRF guard trips too late", config("trip_dbm=-6.0", "trip_dbm=-3.0"), "HackRF guard trips at"),
+    ("HackRF guard trips too late", config("trip_dbm=-7.0", "trip_dbm=-3.0"), "HackRF guard trips at"),
     ("RFID tub almost on the table", move("RF window (Flipper Zero)", dz=-0.5), "above the table"),
-    ("GNSS amplifier missing", delete("GNSS amplifier"), "required part missing: GNSS amplifier"),
+    ("GNSS patch missing", delete("GNSS patch"), "required part missing: GNSS patch"),
     ("cube buried in the base plate", cube(100, 6.0, 1.25, 1.0), "buried: stray cube"),
     ("cube floating in the sled", cube(230.0, 62.0, 8.0, 1.0), "not attached: stray cube"),
-    ("board shifted 3 mm", move("HackRF One PCB", dx=3), "collision"),
+    ("board shifted 3 mm", move("HackRF Pro PCB", dx=3), "collision"),
     ("board 1 mm above its bosses", move("Airspy HF+ Discovery (bare)", dz=1), "FAIL"),
     ("board screw missing", delete("Screw M2x5 (Proxmark3 RDV4 (bare) #1"), "Proxmark3 RDV4 (bare) is held by 3 screw"),
     ("jaw locating pin missing", delete("Locating pin (Jaw FR)"), "required part missing: Locating pin (Jaw FR)"),
     ("Mac stud 0.9 mm off", move("Stud screw (front left)", dx=0.9), "FAIL"),
-    ("jaw liner 0.2 mm too far out", move("Jaw FL TPU liner", dx=-0.2), "Jaw FL TPU liner"),
+    ("jaw liner 0.2 mm too far out", move("Jaw FL foam liner", dx=-0.2), "Jaw FL foam liner"),
     ("USB cable for the HackRF missing", delete("FFC (Dock -> HackRF)"), "Dock -> HackRF"),
+    ("USB cable turns too close to its plug", config("(191.2, 106.1), (191.2, 117.9)", "(191.2, 109), (191.2, 116.5)"), "too short to reach the connector"),
     ("USB cable for the hub torn in two", tear("FFC (Dock -> USB hub)"), "separate pieces"),
     ("one 5 V contact for the KrakenSDR", config('"Dock -> KrakenSDR", ', None), "A per 5 V contact"),
-    ("antenna elements 5 mm apart", move("Antenna element (BLE)", dz=-6), "from its neighbour"),
-    ("LoRa element far too short", shrink("Antenna element (LoRa)", 0.35), "is too short for"),
+    ("stick-on antennas side by side", move("Antenna element (Wi-Fi B)", dy=-52), "from its neighbour"),
+    ("stick-on antenna too close to the board's copper", move("Antenna element (BLE)", dx=20), "from the antenna board"),
+    ("LoRa antenna drawn smaller than the bought one", shrink("Antenna element (LoRa)", 0.9), "is drawn"),
     ("heat pipe bent too tight", config("HP_BEND_R = 15.0", "HP_BEND_R = 8.0"), "bend radius"),
     ("blowers with a tenth of the airflow", config("q_max=", None), "above ambient"),
     ("stud holes without float", config("MOUNT_TOL = 0.7", "MOUNT_TOL = 1.5"), "stud bolts float only"),
     ("HackRF drawing 40 W", config('"HackRF (RX)": ', None), "A per 5 V contact"),
     ("HackRF screws off the real holes", shift_real_holes, "real mounting hole"),
+    ("processor legs drawn into a cable", move("Small parts (Airspy HF+", dy=3), "small part: Small parts (Airspy HF+"),
+    ("GPS cable over the Airspy's processor", move("Pigtail (GNSS)", dy=-6), "Pigtail (GNSS)"),
     ("one screw shifted 2 mm", move("Screw M2x4 (top plate #1)", dy=2), "FAIL"),
+    ("flex connector in a size nobody sells", config("return next(k for k in FPC_SIZES if k >= ffc_signals(n5v, name))", "return ffc_signals(n5v, name)"), "-contact connector is sold"),
+    ("hub cable without room for the fast shut-off", config('"Dock -> USB hub": (2, 6)', '"Dock -> USB hub": (2, 5)'), "signals planned, but the cable is drawn for"),
+    ("HackRF cable ends far from its USB socket", config("(48, 157), (284, 157)]", "(48, 157), (188, 157)]"), "from the board's USB socket"),
+    ("flex ends beside its board", config("(250.2, 128), (250.2, 98)]", "(250.2, 128), (250.2, 109)]"), "its connector is not on the Wi-Fi board"),
+    ("bridge without a 5 A marker chip", config('"140 W to the Mac, 15 W from it": (50, 5, 0.48)', '"140 W to the Mac, 15 W from it": (20, 3, 0.48)'), "marker chip allows"),
+    ("bridge without a Thunderbolt marker chip", config("(20, 3, 40)", "(20, 3, 0.48)"), "so Thunderbolt stays off"),
+    ("LoRa radio on its plug-in board", config("LORA_STACK = dict(module=3.0", "LORA_STACK = dict(module=4.4"), "does not fit the"),
+    ("blower without its wires", delete("Lead (Rear blower)"), "required part missing: Lead (Rear blower) 1"),
+    ("blower wires stop short", move("Lead (Right blower)", dy=-4), "from the blower"),
+    ("coil wires stop short", move("Lead (Flipper Zero coil)", dx=1.0), "from the coil"),
+    ("coax plugged in beside its connector", move("Pigtail (LTE)", dx=0.6), "does not start on the connector LTE"),
+    ("blower 0.4 mm too close to its neighbour", move("Rear blower housing", dy=-0.4), "Rear blower housing (Delta ND35B00) and HackRF Pro PCB"),
+    ("latch pawls rattle in their blocks", slim("Latch pawl", 0.3), "from Latch block, at most 0.15 mm"),
+    ("exhaust deflector not against the wall", move("Exhaust deflector", dy=0.3), "from Side walls, at most 0.10 mm"),
+    ("two cable connectors side by side", move("FFC connector A (Hub -> Proxmark3)", dx=-0.5), "FFC connector A (Hub -> Proxmark3), they need"),
+    ("board against the plenum", move("KrakenSDR (bare board", dy=0.3), "between Plenum duct and KrakenSDR"),
+    ("screw driven into a duct", move("Screw M2x4 (top plate #5)", dx=-5.35), "FAIL"),
+    ("top plate too low for thick boards", config("TOP_CLEAR = 3.1 ", "TOP_CLEAR = 2.7 "), "fit: two crossing coax"),
+    ("thermal pads that cannot give", config("PAD_RANGE = (0.2, 1.2)", "PAD_RANGE = (0.45, 0.6)"), "fit: thermal putty"),
+    ("thin hard jaw liners", config("LINER_SQUEEZE = 0.35", "LINER_SQUEEZE = 0.15"), "fit: jaw liners"),
+    ("bridge plugs with half the float", config("float=1.0", "float=0.5"), "fit: bridge plugs"),
+    ("heat pipe grooves run into each other", config("(28, 235.2), (170, 235.2)", "(28, 235.6), (170, 235.6)"), "of metal between the grooves"),
+    ("KrakenSDR bay for a small board only", config("KRAKEN_RECT = (3.7, 119.3", "KRAKEN_RECT = (8.0, 119.3"), "smaller than the largest board"),
+    ("coax bent too tight", config("COAX_MIN_BEND = 4.0", "COAX_MIN_BEND = 5.5"), "tighter than"),
 ]
 
 
@@ -171,6 +237,12 @@ def main():
             d = Path(tmp) / str(k)
             shutil.copytree(ROOT / "scripts", d / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
             (d / "model").mkdir()
+            lengths = json.loads((MODEL.parent / "cable_lengths_mm.json").read_text())
+            if isinstance(change, dict):
+                for cable, by in change.items():
+                    lengths["cover"][cable] += by
+                change = None
+            (d / "model/cable_lengths_mm.json").write_text(json.dumps(lengths))
             if callable(change):
                 bpy.ops.wm.open_mainfile(filepath=str(MODEL))
                 bpy.context.view_layer.update()

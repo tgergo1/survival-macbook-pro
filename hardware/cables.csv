@@ -1,0 +1,43 @@
+No.,Cable,Kind,From,To,Drawn mm,Order mm,Bends,Notes
+F01,Dock -> KrakenSDR,"flat flex, 2 layers","Dock board, FH34SRJ-20S-0.5SH(50)",FH34SRJ-20S-0.5SH(50) on a glued tab on the KrakenSDR board,122.5,124.5,"1 L-corner, not folded","20 contacts, 10.5 mm wide"
+F02,Dock -> HackRF,"flat flex, 2 layers","Dock board, FH34SRJ-14S-0.5SH(50)",FH34SRJ-14S-0.5SH(50) on a glued tab on the HackRF board,367.5,369.5,"1 L-corner, not folded","14 contacts, 7.5 mm wide"
+F03,Dock -> Linux,"flat flex, 2 layers","Dock board, FH34SRJ-22S-0.5SH(50)",FH34SRJ-22S-0.5SH(50) on the Linux board,41.5,43.5,"0 L-corners, not folded","22 contacts, 11.5 mm wide"
+F04,Dock -> USB hub,"flat flex, 2 layers","Dock board, FH34SRJ-30S-0.5SH(50)",FH34SRJ-30S-0.5SH(50) on the USB hub board,218.6,220.6,"2 L-corners, not folded","30 contacts, 15.5 mm wide"
+F05,Hub -> Airspy HF+,"flat flex, 2 layers","Hub board, FH34SRJ-8S-0.5SH(50)",FH34SRJ-8S-0.5SH(50) on a glued tab on the Airspy HF+ board,55.1,57.1,"1 L-corner, not folded","8 contacts, 4.5 mm wide"
+F06,Hub -> LTE modem,"flat flex, 2 layers","Hub board, FH34SRJ-16S-0.5SH(50)",FH34SRJ-16S-0.5SH(50) on the LTE modem board,175.0,177.0,"1 L-corner, not folded","16 contacts, 8.5 mm wide"
+F07,Hub -> Proxmark3,"flat flex, 2 layers","Hub board, FH34SRJ-8S-0.5SH(50)",FH34SRJ-8S-0.5SH(50) on a glued tab on the Proxmark3 board,80.0,82.0,"0 L-corners, not folded","8 contacts, 4.5 mm wide"
+F08,Hub -> LoRa,"flat flex, 2 layers","Hub board, FH34SRJ-8S-0.5SH(50)",FH34SRJ-8S-0.5SH(50) on the LoRa board,115.0,117.0,"1 L-corner, not folded","8 contacts, 4.5 mm wide"
+F09,Hub -> Wi-Fi,"flat flex, 2 layers","Hub board, FH34SRJ-8S-0.5SH(50)",FH34SRJ-8S-0.5SH(50) on a glued tab on the Wi-Fi board,30.0,32.0,"0 L-corners, not folded","8 contacts, 4.5 mm wide"
+F10,Hub -> Flipper Zero,"flat flex, 2 layers","Hub board, FH34SRJ-8S-0.5SH(50)",FH34SRJ-8S-0.5SH(50) on the Flipper Zero board,115.0,117.0,"1 L-corner, not folded","8 contacts, 4.5 mm wide"
+F11,Hub -> BLE dongle,"flat flex, 2 layers","Hub board, FH34SRJ-8S-0.5SH(50)",FH34SRJ-8S-0.5SH(50) on a glued tab on the BLE dongle board,19.6,21.6,"0 L-corners, not folded","8 contacts, 4.5 mm wide"
+F12,Hub -> front end,"flat flex, 2 layers","Hub board, FH34SRJ-9S-0.5SH(50)",FH34SRJ-9S-0.5SH(50) on the front end board,100.8,102.8,"1 L-corner, not folded","9 contacts, 5.0 mm wide"
+F13,Hub -> heading jack,"flat flex, 2 layers","Hub board, FH34SRJ-6S-0.5SH(50)",FH34SRJ-6S-0.5SH(50) on the heading jack board,65.7,67.7,"1 L-corner, not folded","6 contacts, 3.5 mm wide"
+C01,HackRF radio,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,MHF 4L plug (front end),227.8,235,1 bend of 4.5 mm,
+C02,Kraken CH0,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,"SMA bulkhead jack, crimped, y = 64.9 mm",348.1,353.1,"1 bend of 5 mm, S-bend into the jack",phase-matched set of five
+C03,Kraken CH1,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,"SMA bulkhead jack, crimped, y = 92.8 mm",348.1,353.1,"1 bend of 5 mm, S-bend into the jack",phase-matched set of five
+C04,Kraken CH2,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,"SMA bulkhead jack, crimped, y = 120.7 mm",348.1,353.1,"1 bend of 5 mm, S-bend into the jack",phase-matched set of five
+C05,Kraken CH3,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,"SMA bulkhead jack, crimped, y = 148.6 mm",348.1,353.1,"1 bend of 5 mm, S-bend into the jack",phase-matched set of five
+C06,Kraken CH4,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,"SMA bulkhead jack, crimped, y = 176.5 mm",348.1,353.1,"1 bend of 5 mm, S-bend into the jack",phase-matched set of five
+C07,Flipper Zero Sub-GHz,"1.13 mm coax, 50 ohm",MHF 4L plug,"SMA bulkhead jack, crimped, y = 20.5 mm",82.7,90,"1 bend of 5 mm, S-bend into the jack",
+C08,LTE,"1.13 mm coax, 50 ohm",MHF 4L plug,"SMA bulkhead jack, crimped, y = 31.5 mm",279.7,285,"1 bend of 5 mm, S-bend into the jack",
+C09,Airspy HF+,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,"SMA bulkhead jack, crimped, y = 42.5 mm",196.7,205,"1 bend of 5 mm, S-bend into the jack",
+C10,HackRF,"1.13 mm coax, 50 ohm",MHF 4L plug,"SMA bulkhead jack, crimped, y = 53.5 mm",69.2,75,"1 bend of 5 mm, S-bend into the jack",
+C11,Wi-Fi B,"1.13 mm coax, 50 ohm",MHF 4L plug,"through rear wall, hinge and cover: MHF 4L plug on the antenna board",599.6,605,8 bends of 5 mm,
+C12,BLE,"1.13 mm coax, 50 ohm",MHF 4L plug on a glued tab,"through rear wall, hinge and cover: MHF 4L plug on the antenna board",619.3,625,8 bends of 5 mm,
+C13,Wi-Fi A,"1.13 mm coax, 50 ohm",MHF 4L plug,"through rear wall, hinge and cover: MHF 4L plug on the antenna board",601.4,610,8 bends of 5 mm,
+C14,GNSS,"1.13 mm coax, 50 ohm",MHF 4L plug,"through rear wall, hinge and cover: MHF 4L plug on the antenna board",589.4,595,8 bends of 5 mm,
+C15,LoRa,"1.13 mm coax, 50 ohm",MHF 4L plug,"through rear wall, hinge and cover: MHF 4L plug on the antenna board",486.0,495,8 bends of 5 mm,
+C16,Kraken CH0 (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 64.9 mm","MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack",405.8,410.8,"through the hinge pin, none under 4 mm","one of five cut to the same length, 6 mm of it laid flat in the cover (not drawn)"
+C17,Kraken CH1 (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 92.8 mm","MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack",405.8,410.8,"through the hinge pin, none under 4 mm","one of five cut to the same length, 22 mm of it laid flat in the cover (not drawn)"
+C18,Kraken CH2 (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 120.7 mm","MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack",405.8,410.8,"through the hinge pin, none under 4 mm",one of five cut to the same length
+C19,Kraken CH3 (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 148.6 mm","MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack",405.8,410.8,"through the hinge pin, none under 4 mm","one of five cut to the same length, 16 mm of it laid flat in the cover (not drawn)"
+C20,Kraken CH4 (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 176.5 mm","MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack",405.8,410.8,"through the hinge pin, none under 4 mm","one of five cut to the same length, 31 mm of it laid flat in the cover (not drawn)"
+C21,Flipper Zero Sub-GHz (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 20.5 mm","MHF 4L plug on the antenna board, whose trace leads to the ANT700's SMA jack",407.9,415,"through the hinge pin, none under 4 mm",
+C22,LTE (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 31.5 mm","MHF 4L plug on the antenna board, whose trace leads to the FXUB63.07.0150C's own plug",544.7,550,"through the hinge pin, none under 4 mm",
+C23,Airspy HF+ (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 42.5 mm","MHF 4L plug on the antenna board, whose trace leads to the YouLoop's SMA jack",410.2,420,"through the hinge pin, none under 4 mm",
+C24,HackRF (cover),"1.13 mm coax, 50 ohm","push-on SMA plug in the rail, y = 53.5 mm","MHF 4L plug on the antenna board, whose trace leads to the ANT500's SMA jack",362.4,370,"through the hinge pin, none under 4 mm",
+W01,Front blower,"4 loose wires, 0.7 mm over insulation","Pico-EZmate plug, 4 contacts, on the hub","the blower's own leads, cut to length",31.8,60,"free, no sharp folds","5V_FAN, GND, PWM1, TACH1"
+W02,Right blower,"4 loose wires, 0.7 mm over insulation","Pico-EZmate plug, 4 contacts, on the hub","the blower's own leads, cut to length",82.7,110,"free, no sharp folds","5V_FAN, GND, PWM3, TACH3"
+W03,Rear blower,"4 loose wires, 0.7 mm over insulation","Pico-EZmate plug, 4 contacts, on the hub","the blower's own leads, cut to length",144.7,170,"free, no sharp folds","5V_FAN, GND, PWM2, TACH2"
+W04,Proxmark3 coil,"4 loose wires, 0.5 mm over insulation",soldered to the coil board,soldered to the Proxmark3 board's antenna pads,13.5,40,"free, no sharp folds","LF_A, LF_B, HF_A, HF_B"
+W05,Flipper Zero coil,"4 loose wires, 0.5 mm over insulation",soldered to the coil board,soldered to the Flipper Zero board's antenna pads,13.6,40,"free, no sharp folds","LF_A, LF_B, HF_A, HF_B"

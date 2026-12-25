@@ -1,0 +1,48 @@
+# Copy to timeline.toml, delete the radios you do not use, and fill in the port names (ls /dev/cu.* on the Mac).
+# A command is a list of arguments. It is started again if it ends.
+
+keep_days = 30            # older reports are deleted. Remove the line to keep everything
+
+[source.aircraft]         # HackRF. radios/hackrf_share.py below runs dump1090 for it
+format = "dump1090"
+tcp = "127.0.0.1:30003"
+
+[source.sensors]          # 433 MHz sensors on the same HackRF, in turns with the aircraft
+format = "rtl_433"
+command = ["python3", "-m", "radios.hackrf_share", "--aircraft", "40", "--sensors", "20"]
+# with a receiver of its own: ["rtl_433", "-F", "json", "-M", "time:unix:usec", "-M", "level"]
+
+[source.bearings]         # KrakenSDR: its web server, on the Linux machine that runs krakensdr_doa. Data format: Kraken App
+format = "kraken"
+url = "http://127.0.0.1:8081/DOA_value.html"
+
+[source.modem]            # position, UTC and the serving cell. The odd 1.07 s keeps the questions from locking to the GPS second
+format = "modem"
+serial = "/dev/cu.usbserial-XXXX"
+start = ["ATE0", "AT+QGPS=1"]
+ask = { "AT+QGPSLOC=2" = 1.07, "AT+QENG=\"servingcell\"" = 30, "AT+QENG=\"neighbourcell\"" = 60 }
+
+[source.wifi]             # on Linux, card in monitor mode
+format = "pcap"
+command = ["tcpdump", "-i", "wlan1", "-y", "IEEE802_11_RADIO", "-w", "-", "-U", "type mgt subtype beacon or type mgt subtype probe-resp"]
+
+[source.bluetooth]        # nRF52840 with Nordic's sniffer firmware and Wireshark plug-in. tshark -D lists its exact name
+format = "pcap"
+command = ["tshark", "-i", "/dev/cu.usbmodemXXXX-4.0", "-F", "pcap", "-w", "-"]
+
+[source.mesh]
+format = "meshtastic"
+command = ["python3", "timeline/mesh_bridge.py", "/dev/cu.usbmodemXXXX"]
+
+[source.aprs]             # Airspy HF+ on 144.800 MHz
+format = "aprs"
+command = ["sh", "-c", "airspyhf_rx -f 144.8 -a 192000 -r stdout 2>/dev/null | python3 -m radios.fm_audio 192000 | multimon-ng -q -a AFSK1200 -A -t raw -"]
+
+# [source.remotes]        # Flipper Zero: only that a remote was used and its type, never its code
+# format = "flipper"
+# serial = "/dev/cu.usbmodemflip_XXXX"
+# start = ["subghz rx 433920000"]
+
+# [source.tags]           # Proxmark3: tags you hold to it
+# format = "proxmark"
+# command = ["sh", "-c", "while sleep 1; do pm3 -c 'hf search'; done"]    # again and again: a tag is only there for a moment

@@ -1,0 +1,166 @@
+No.,Cable,Contact at the start,Contact at the end,Signal
+F01,Dock -> KrakenSDR,1,20,5V
+F01,Dock -> KrakenSDR,2,19,5V
+F01,Dock -> KrakenSDR,3,18,5V
+F01,Dock -> KrakenSDR,4,17,5V
+F01,Dock -> KrakenSDR,5,16,5V
+F01,Dock -> KrakenSDR,6,15,5V
+F01,Dock -> KrakenSDR,7,14,5V
+F01,Dock -> KrakenSDR,8,13,5V
+F01,Dock -> KrakenSDR,9,12,GND
+F01,Dock -> KrakenSDR,10,11,GND
+F01,Dock -> KrakenSDR,11,10,GND
+F01,Dock -> KrakenSDR,12,9,GND
+F01,Dock -> KrakenSDR,13,8,GND
+F01,Dock -> KrakenSDR,14,7,GND
+F01,Dock -> KrakenSDR,15,6,GND
+F01,Dock -> KrakenSDR,16,5,GND
+F01,Dock -> KrakenSDR,17,4,GND
+F01,Dock -> KrakenSDR,18,3,USB_KRAKEN_N
+F01,Dock -> KrakenSDR,19,2,USB_KRAKEN_P
+F01,Dock -> KrakenSDR,20,1,GND
+F02,Dock -> HackRF,1,14,5V
+F02,Dock -> HackRF,2,13,5V
+F02,Dock -> HackRF,3,12,5V
+F02,Dock -> HackRF,4,11,5V
+F02,Dock -> HackRF,5,10,GND
+F02,Dock -> HackRF,6,9,GND
+F02,Dock -> HackRF,7,8,GND
+F02,Dock -> HackRF,8,7,GND
+F02,Dock -> HackRF,9,6,GND
+F02,Dock -> HackRF,10,5,USB_HACKRF_N
+F02,Dock -> HackRF,11,4,USB_HACKRF_P
+F02,Dock -> HackRF,12,3,GND
+F02,Dock -> HackRF,13,2,HACKRF_TX_EN
+F02,Dock -> HackRF,14,1,GND
+F03,Dock -> Linux,1,22,5V
+F03,Dock -> Linux,2,21,5V
+F03,Dock -> Linux,3,20,5V
+F03,Dock -> Linux,4,19,5V
+F03,Dock -> Linux,5,18,GND
+F03,Dock -> Linux,6,17,GND
+F03,Dock -> Linux,7,16,GND
+F03,Dock -> Linux,8,15,GND
+F03,Dock -> Linux,9,14,GND
+F03,Dock -> Linux,10,13,USB_LINUX_N
+F03,Dock -> Linux,11,12,USB_LINUX_P
+F03,Dock -> Linux,12,11,GND
+F03,Dock -> Linux,13,10,USB_KRAKEN_LX_N
+F03,Dock -> Linux,14,9,USB_KRAKEN_LX_P
+F03,Dock -> Linux,15,8,GND
+F03,Dock -> Linux,16,7,USB_WIFI_LX_N
+F03,Dock -> Linux,17,6,USB_WIFI_LX_P
+F03,Dock -> Linux,18,5,GND
+F03,Dock -> Linux,19,4,HDG_TX
+F03,Dock -> Linux,20,3,HDG_RX
+F03,Dock -> Linux,21,2,LINUX_OFF_N
+F03,Dock -> Linux,22,1,GND
+F04,Dock -> USB hub,1,30,5V
+F04,Dock -> USB hub,2,29,5V
+F04,Dock -> USB hub,3,28,5V
+F04,Dock -> USB hub,4,27,5V
+F04,Dock -> USB hub,5,26,5V
+F04,Dock -> USB hub,6,25,5V
+F04,Dock -> USB hub,7,24,5V
+F04,Dock -> USB hub,8,23,5V
+F04,Dock -> USB hub,9,22,GND
+F04,Dock -> USB hub,10,21,GND
+F04,Dock -> USB hub,11,20,GND
+F04,Dock -> USB hub,12,19,GND
+F04,Dock -> USB hub,13,18,GND
+F04,Dock -> USB hub,14,17,GND
+F04,Dock -> USB hub,15,16,GND
+F04,Dock -> USB hub,16,15,GND
+F04,Dock -> USB hub,17,14,GND
+F04,Dock -> USB hub,18,13,USB_HUB_N
+F04,Dock -> USB hub,19,12,USB_HUB_P
+F04,Dock -> USB hub,20,11,GND
+F04,Dock -> USB hub,21,10,USB_WIFI_LX_N
+F04,Dock -> USB hub,22,9,USB_WIFI_LX_P
+F04,Dock -> USB hub,23,8,GND
+F04,Dock -> USB hub,24,7,I2C_SDA
+F04,Dock -> USB hub,25,6,I2C_SCL
+F04,Dock -> USB hub,26,5,SILENCE_N
+F04,Dock -> USB hub,27,4,SHED_N
+F04,Dock -> USB hub,28,3,HDG_TX
+F04,Dock -> USB hub,29,2,HDG_RX
+F04,Dock -> USB hub,30,1,GND
+F05,Hub -> Airspy HF+,1,8,5V
+F05,Hub -> Airspy HF+,2,7,5V
+F05,Hub -> Airspy HF+,3,6,GND
+F05,Hub -> Airspy HF+,4,5,GND
+F05,Hub -> Airspy HF+,5,4,GND
+F05,Hub -> Airspy HF+,6,3,USB_AIRSPY_N
+F05,Hub -> Airspy HF+,7,2,USB_AIRSPY_P
+F05,Hub -> Airspy HF+,8,1,GND
+F06,Hub -> LTE modem,1,16,5V
+F06,Hub -> LTE modem,2,15,5V
+F06,Hub -> LTE modem,3,14,5V
+F06,Hub -> LTE modem,4,13,5V
+F06,Hub -> LTE modem,5,12,5V
+F06,Hub -> LTE modem,6,11,5V
+F06,Hub -> LTE modem,7,10,GND
+F06,Hub -> LTE modem,8,9,GND
+F06,Hub -> LTE modem,9,8,GND
+F06,Hub -> LTE modem,10,7,GND
+F06,Hub -> LTE modem,11,6,GND
+F06,Hub -> LTE modem,12,5,GND
+F06,Hub -> LTE modem,13,4,GND
+F06,Hub -> LTE modem,14,3,USB_LTE_N
+F06,Hub -> LTE modem,15,2,USB_LTE_P
+F06,Hub -> LTE modem,16,1,GND
+F07,Hub -> Proxmark3,1,8,5V
+F07,Hub -> Proxmark3,2,7,5V
+F07,Hub -> Proxmark3,3,6,GND
+F07,Hub -> Proxmark3,4,5,GND
+F07,Hub -> Proxmark3,5,4,GND
+F07,Hub -> Proxmark3,6,3,USB_PM3_N
+F07,Hub -> Proxmark3,7,2,USB_PM3_P
+F07,Hub -> Proxmark3,8,1,GND
+F08,Hub -> LoRa,1,8,5V
+F08,Hub -> LoRa,2,7,5V
+F08,Hub -> LoRa,3,6,GND
+F08,Hub -> LoRa,4,5,GND
+F08,Hub -> LoRa,5,4,GND
+F08,Hub -> LoRa,6,3,USB_LORA_N
+F08,Hub -> LoRa,7,2,USB_LORA_P
+F08,Hub -> LoRa,8,1,GND
+F09,Hub -> Wi-Fi,1,8,5V
+F09,Hub -> Wi-Fi,2,7,5V
+F09,Hub -> Wi-Fi,3,6,GND
+F09,Hub -> Wi-Fi,4,5,GND
+F09,Hub -> Wi-Fi,5,4,GND
+F09,Hub -> Wi-Fi,6,3,USB_WIFI_N
+F09,Hub -> Wi-Fi,7,2,USB_WIFI_P
+F09,Hub -> Wi-Fi,8,1,GND
+F10,Hub -> Flipper Zero,1,8,5V
+F10,Hub -> Flipper Zero,2,7,5V
+F10,Hub -> Flipper Zero,3,6,GND
+F10,Hub -> Flipper Zero,4,5,GND
+F10,Hub -> Flipper Zero,5,4,GND
+F10,Hub -> Flipper Zero,6,3,USB_FLIPPER_N
+F10,Hub -> Flipper Zero,7,2,USB_FLIPPER_P
+F10,Hub -> Flipper Zero,8,1,GND
+F11,Hub -> BLE dongle,1,8,5V
+F11,Hub -> BLE dongle,2,7,5V
+F11,Hub -> BLE dongle,3,6,GND
+F11,Hub -> BLE dongle,4,5,GND
+F11,Hub -> BLE dongle,5,4,GND
+F11,Hub -> BLE dongle,6,3,USB_BLE_N
+F11,Hub -> BLE dongle,7,2,USB_BLE_P
+F11,Hub -> BLE dongle,8,1,GND
+F12,Hub -> front end,1,9,5V
+F12,Hub -> front end,2,8,5V
+F12,Hub -> front end,3,7,GND
+F12,Hub -> front end,4,6,GND
+F12,Hub -> front end,5,5,GND
+F12,Hub -> front end,6,4,I2C_SDA
+F12,Hub -> front end,7,3,I2C_SCL
+F12,Hub -> front end,8,2,GND
+F12,Hub -> front end,9,1,SILENCE_N
+F13,Hub -> heading jack,1,6,5V
+F13,Hub -> heading jack,2,5,GND
+F13,Hub -> heading jack,3,4,GND
+F13,Hub -> heading jack,4,3,HDG_RX
+F13,Hub -> heading jack,5,2,HDG_TX
+F13,Hub -> heading jack,6,1,GND

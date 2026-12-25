@@ -78,7 +78,7 @@ def main():
     C.THERMAL["recirc_k"] = keep
     T = splu(A).solve(s_)
     out = float((A.sum(0).A1 if hasattr(A.sum(0), "A1") else np.asarray(A.sum(0)).ravel()) @ T)
-    close(r, "heat model: heat out equals heat in", out, sum(C.POWER_W.values()) - .5 * C.POWER_W["Fans (PWM)"] + th.B5 + th.B28, .02, "W")
+    close(r, "heat model: heat out equals heat in", out, sum(C.POWER_W.values()) - .5 * C.POWER_W["Fans (PWM)"] - C.POWER_W["True-heading unit (on the array)"] + th.B5 + 140 * (1 / C.POWER["eff_mac"] - 1), .02, "W")
 
     wgot, wtheory = plate_ccx()
     close(r, "CalculiX: simply supported plate under its own weight", wgot, wtheory, .04, "mm")
