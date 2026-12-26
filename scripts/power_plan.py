@@ -23,9 +23,9 @@ FANS = "Fans (PWM)"
 
 def shed_to(loads, shed, budget, p, peak=None):
     """Switch boards off in shed_order until `loads` fits `budget`, then bring back what fits, last shed first. Changes both.
-    peak: what the source gives at most; the biggest board's start-up surge must fit under it."""
+    peak: what the source gives at most; the biggest start-up surge must fit under it: a board and the companions that start with it."""
     def fits(q):
-        surge = p["surge"] * max((w for n, w in q.items() if n in p["shed_order"]), default=0.0)
+        surge = p["surge"] * max((w + sum(q.get(c, 0.0) for c, host in p["companions"].items() if host == n) for n, w in q.items() if n in p["shed_order"]), default=0.0)
         return sum(q.values()) <= budget and (peak is None or sum(q.values()) * (1 + p["ripple"]) + surge <= peak)
     def orphans():
         for name, host in p["companions"].items():

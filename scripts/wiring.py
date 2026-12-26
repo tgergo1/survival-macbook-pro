@@ -15,7 +15,7 @@ from pathlib import Path
 
 from sled_config import (
     COVER_ELEMENTS, COVER_FEEDS, COVER_WHIPS, GNSS_PATCH, PRODUCTS, BOARDS, BRIDGE, FFC, FFC_ROUTES, FPC_SIZES, FPC_TABS, HACKRF, HACKRF_HOLES, HEADING_JACK, INNER_LINKS, KRAKEN_RECT, LANES, LEADS, LINUX,
-    LORA_STACK, PCB_Z0, BASE_T, POWER, POWER_W, USB_PADS, USB_TAP_MAX, ffc_signals, ffc_ways, ffc_width,
+    LORA_STACK, PCB_Z0, BASE_T, POWER, POWER_W, COAX_BUY, COAX_BUY_COVER, COAX_SLACK, INCH, USB_PADS, USB_TAP_MAX, ffc_signals, ffc_ways, ffc_width,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,6 +86,17 @@ def _inside(q, r, grow=0.0):
     return r[0] - grow <= q[0] <= r[2] + grow and r[1] - grow <= q[1] <= r[3] + grow
 
 
+COVER_BUY = {(n if n in COVER_FEEDS else f"{n} (cover)"): q for n, q in COAX_BUY_COVER.items()}      # as the cables are called in the tables
+FAR_END = ("Wi-Fi A", "Wi-Fi B")         # their radio has U.FL jacks, so the MHF4 end of the cable goes to the antenna board
+
+
+def coax_spare(lengths, name):
+    """How much longer than its route the bought cable is, mm."""
+    if name in COVER_BUY:
+        return lengths["cover_spare"][name.removesuffix(" (cover)")]
+    return COAX_BUY[name][1] * INCH - lengths[name]
+
+
 def problems():
     """Everything about the wiring that can be checked from the numbers alone."""
     bad = []
@@ -112,11 +123,14 @@ def problems():
                 bad.append(f"{name}: ends {d:.0f} mm from the board's USB socket, more than {USB_TAP_MAX:.0f} mm")
     volts, amps = POWER["mac_voltages"][0], POWER["mac_max_w"] / POWER["mac_voltages"][0]
     for sled_port, _ in BRIDGE["links"]:
-        v, a, gbit = BRIDGE.get("emarkers", {}).get(sled_port, (0, 0, 0))
+        v, a, _ = BRIDGE.get("emarkers", {}).get(sled_port, (0, 0, 0))
         if "140 W" in sled_port and (v < volts or a < amps):
             bad.append(f"bridge: the charging link's marker chip allows {v} V {a} A, the Mac's charger needs {volts} V {amps:.0f} A")
-        if "Thunderbolt" in sled_port and gbit < 40:
-            bad.append(f"bridge: the data link's marker chip declares {gbit} Gbit/s, so Thunderbolt stays off")
+    lengths = json.loads((ROOT / "model/cable_lengths_mm.json").read_text())
+    for name in [n for n, *_ in INNER_LINKS] + list(LANES) + list(COVER_BUY):      # every coax is bought at a stock length
+        spare = coax_spare(lengths, name)
+        if spare < COAX_SLACK:
+            bad.append(f"coax {name}: the bought cable is only {spare:.1f} mm longer than its route, it needs {COAX_SLACK:g}")
     room = PCB_Z0 - BASE_T
     if LORA_STACK["module"] + LORA_STACK["clear"] > room:
         bad.append(f"LoRa module: {LORA_STACK['module']} mm does not fit the {room:.1f} mm pocket")
@@ -144,18 +158,20 @@ def cables():
     for name in [n for n, *_ in INNER_LINKS] + list(LANES) + list(COVER_FEEDS):
         k += 1
         inner, cover = any(name == q[0] for q in INNER_LINKS), name in COVER_FEEDS
-        rows.append(dict(id=f"C{k:02d}", name=name, kind="1.13 mm coax, 50 ohm", start="MHF 4L plug" + (" on a glued tab" if any(name in b.get("ufl", {}) and b.get("retermination") for b in BOARDS) or name in HACKRF["ufl"] else ""),
-                         end="MHF 4L plug (front end)" if inner else "through rear wall, hinge and cover: MHF 4L plug on the antenna board" if cover else "SMA bulkhead jack, crimped, " + f"y = {LANES[name]:g} mm",
-                         length=lengths[name] - (lengths["cover_after"][name] if cover else 0), detail="phase-matched set of five" if name.startswith("Kraken") else "",
+        what, inch = COVER_BUY[name] if cover else COAX_BUY[name]
+        near, far = ("U.FL", "MHF4") if name in FAR_END else ("MHF4", "U.FL")
+        tab = " on a glued tab" if any(name in b.get("ufl", {}) and b.get("retermination") for b in BOARDS) or name in HACKRF["ufl"] else ""
+        rows.append(dict(id=f"C{k:02d}", name=name, kind=f"{what}, {inch} in", start=f"{near} plug{tab}",
+                         end="MHF4 plug (front end)" if inner else f"through rear wall, hinge and cover: {far} plug on the antenna board" if cover else f"SMA bulkhead jack, y = {LANES[name]:g} mm",
+                         length=inch * INCH - coax_spare(lengths, name), buy=inch * INCH, detail="five of the same article" if name.startswith("Kraken") else "",
                          bends=f"{'8 bends' if cover else '1 bend'} of {INNER_LINKS[0][3] if inner else 5:g} mm" if cover or inner else "1 bend of 5 mm, S-bend into the jack", amps=0))
     whips, elements = {q[0]: q[4] for q in COVER_WHIPS}, {q[0]: q[7] for q in COVER_ELEMENTS}
-    for name in LANES:                                       # from the rail that plugs onto the SMA jacks, through the hinge, into the cover
+    for name in LANES:                                       # from the rail that screws onto the SMA jacks, through the hinge, into the cover
         k += 1
-        spare = lengths["cover_spare"].get(name, 0.0)
-        end = "MHF 4L plug on the antenna board, whose trace leads to " + (f"the {whips[name]}'s SMA jack" if name in whips else "the YouLoop's SMA jack" if name == "Airspy HF+" else f"the {elements[name]}'s own plug")
-        note = "one of five cut to the same length" if name.startswith("Kraken") else ""
-        rows.append(dict(id=f"C{k:02d}", name=f"{name} (cover)", kind="1.13 mm coax, 50 ohm", start=f"push-on SMA plug in the rail, y = {LANES[name]:g} mm", end=end,
-                         length=lengths["cover"][name] - lengths["cover_after"][name], detail=note + (f", {spare:.0f} mm of it laid flat in the cover (not drawn)" if spare > 1 else ""), bends="through the hinge pin, none under 4 mm", amps=0))
+        what, inch = COVER_BUY[f"{name} (cover)"]
+        end = "MHF4 plug on the antenna board, whose trace leads to " + (f"the {whips[name]}'s SMA jack" if name in whips else "the YouLoop's SMA jack" if name == "Airspy HF+" else f"the {elements[name]}'s own plug")
+        rows.append(dict(id=f"C{k:02d}", name=f"{name} (cover)", kind=f"{what}, {inch} in", start=f"U.FL plug on the rail's board, whose trace leads to the SMA plug at y = {LANES[name]:g} mm", end=end,
+                         length=inch * INCH - coax_spare(lengths, f"{name} (cover)"), buy=inch * INCH, detail="five of the same article" if name.startswith("Kraken") else "", bends="through the hinge pin, none under 4 mm", amps=0))
     for k, q in enumerate(LEADS, 1):
         rows.append(dict(id=f"W{k:02d}", name=q["name"], kind=f"{q['n']} loose wires, {q['od']} mm over insulation",
                          start="Pico-EZmate plug, 4 contacts, on the hub" if q["conn"] else "soldered to the coil board",
@@ -179,9 +195,10 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 ## How to read it
 
 - Coordinates are in mm from the sled's front left corner: x to the right, y to the rear.
-- **Drawn** is the length of the route. **Order** adds what the ends need: 1 mm per flex end, 5 mm of slack for a coax that ends in a crimp or
-  solder joint, 25 mm for loose wires. The five KrakenSDR pigtails are ordered at one length, matched to 0.5 mm (they are cut together, not one by one),
-  and so are their five cables in the antenna cover.
+- **Drawn** is the length of the route. **Order** adds what the ends need: 1 mm per flex end and 25 mm for loose wires.
+  Every coax is a ready-made cable from [Data Alliance](https://www.data-alliance.net/) in the next stock length, so nothing is crimped. What is too long
+  is laid flat under the boards or in the cover's foam. The five KrakenSDR cables are one article, and so are their five in the cover. The shop does not
+  promise how equal they are, so the KrakenSDR's own calibration has to take out the rest.
 - **Contact numbers swap on every flat flex.** It is never folded, and its two connectors face each other, so contact 1 at the start is the last
   contact at the end. The pinouts give both numbers. Lay out the boards from these tables, not by copying contact numbers across.
 - All flex contacts face down, towards the boards. The ground plane is on the upper face, towards the top plate. The ends need a stiffener that
@@ -199,7 +216,7 @@ BEFORE = """## Before you order
 | Print a paper template of the flexes at 1:1 and lay it in the milled base | Cheapest way to catch a mirrored contact order |
 | Buy one ANT700, one ANT500 and the YouLoop and measure them: tube and elbow diameters, distance from the SMA nut to the elbow, the loop's two boxes | Their makers publish none of it. The slots leave room for 10.6 mm across and an elbow 15 mm behind the nut |
 | Put 3 V on the GNSS coax at the modem carrier (bias tee) | The bought patch has its amplifier inside and draws about 9 mA through the cable |
-| Get Intel's design documents for the Thunderbolt controller (JHL7440) | Its pinout is not public. Without it the dock board cannot be laid out |
+| Plug one MHF4 end into each board's own coax jack | Several makers sell this size under several names (MHF4, MHF 4L, W.FL2); they are meant to mate, but nobody guarantees every pair |
 
 """
 
@@ -215,16 +232,16 @@ def shopping():
 
 def write_docs():
     rows = cables()
-    extra = {"F": 2, "C": 5, "W": 25}
+    extra = {"F": 2, "W": 25}
     out = [HEAD]
     for letter, title, intro in (
             ("F", "Flat flexes (USB, 5 V, control)", "0.5 mm pitch, two copper layers of 35 um, 0.15 mm thick. All 13 fit one flex-board order."),
-            ("C", "Coax", "50 ohm micro-coax, 1.13 mm. \"On a glued tab\" means the bought board has no such connector: a 5 x 5 mm board with one is soldered to its freed antenna pads. "
-             "The rows marked (cover) run from the rail on the SMA jacks to the antennas in the cover. All 14 coax cables of the cover pass through the hollow hinge pin and turn 180 degrees with it: use the PFA or FEP jacketed kind and test one hinge for wear first."),
+            ("C", "Coax", "50 ohm micro-coax, 1.13 mm, bought ready-made with both ends on. \"On a glued tab\" means the bought board has no such connector: a 5 x 5 mm board with one is soldered to its freed antenna pads. "
+             "The rows marked (cover) run from the rail on the SMA jacks to the antennas in the cover. All 14 coax cables of the cover pass through the hollow hinge pin and turn 180 degrees with it: test one hinge for wear first."),
             ("W", "Loose wires", "The first three belong to the blowers, the last two to the RFID coils under the base plate.")):
         out += [f"## {title}", "", intro, "", "| No. | Cable | From | To | Drawn, mm | Order, mm | Bends | Notes |", "|---|---|---|---|---|---|---|---|"]
         for r in [q for q in rows if q["id"][0] == letter]:
-            r["order"] = round(r["length"] + extra[letter], 1) if letter == "F" or r["name"].startswith("Kraken") else round_up(r["length"] + extra[letter])
+            r["order"] = round(r["buy"]) if letter == "C" else round(r["length"] + extra[letter], 1) if letter == "F" else round_up(r["length"] + extra[letter])
             note = r["detail"] + (f", {r['amps']:.2f} A" if r["amps"] else "")
             out.append(f"| {r['id']} | {r['name']} | {r['start']} | {r['end']} | {r['length']:.1f} | {r['order']} | {r['bends']} | {note} |")
         out.append("")
@@ -256,11 +273,10 @@ def write_docs():
             "attaches has to be taken from the HackRF's own circuit diagram.", "",
             "## The bridge", "", "To both ports the bridge is a USB-C cable, so it has to behave like one:", "", "| Link | Conductors | Marker chip must declare |", "|---|---|---|"]
     for sled_port, mac_port in BRIDGE["links"]:
-        v, a, g = BRIDGE["emarkers"][sled_port]
-        tb = "Thunderbolt" in sled_port
-        out.append(f"| {sled_port} → {mac_port} | VBUS, GND, CC, VCONN" + (", four 90 ohm high-speed pairs, SBU1, SBU2 (SuperSpeed and SBU cross over as in any full-featured cable)" if tb else ", D+, D-")
-                   + f" | {v} V, {a} A" + (f", {g} Gbit/s passive" if tb else ", USB 2.0, EPR") + " |")
-    out += ["", "Without the marker chips the Mac would charge at 3 A at most and Thunderbolt would not start. They were missing from the design until now.", "",
+        v, a, _ = BRIDGE["emarkers"].get(sled_port, (0, 0, 0))
+        out.append(f"| {sled_port} → {mac_port} | VBUS, GND, CC" + (", VCONN, D+, D- (the HackRF's USB) | " if v else ", D+, D- (all other radios' USB) | ")
+                   + (f"{v} V, {a} A, USB 2.0, EPR" if v else "nothing: 5 V, 3 A and USB 2.0 need no marker chip") + " |")
+    out += ["", "Without the marker chip (Hynetek HUSB332) the Mac would charge at 20 V and 3 A at most. Both links are plain USB 2.0. The Mac must stay the USB host on the port that charges it, so the dock's PD controller asks for a data role swap there; try that on the real Mac before ordering boards.", "",
             "## Heading jack and radio silence switch", "", "Heading jack, 3.5 mm 4 pole: tip 5 V, ring 1 HDG_TX, ring 2 HDG_RX, sleeve ground. The plug shorts neighbouring contacts "
             "as it slides in, so its 5 V has a 0.5 A current limit of its own on the hub. Plug it in with the sled switched off.", "",
             "The radio silence switch and its LED sit on a tab soldered to the dock board, so they have no cable.", "", BEFORE,

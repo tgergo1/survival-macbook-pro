@@ -1,0 +1,14 @@
+ERC report (2026-12-26T02:23:36+0000, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+
+***** Sheet /1  Processor, card, supply/
+
+***** Sheet /2  Sub-GHz radio/
+
+***** Sheet /3  NFC, 13.56 MHz/
+
+***** Sheet /4  125 kHz reader and emulation/
+
+ ** ERC messages: 0  Errors 0  Warnings 0

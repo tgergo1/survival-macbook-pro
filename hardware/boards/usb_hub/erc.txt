@@ -1,0 +1,12 @@
+ERC report (2026-12-26T02:23:35+0000, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+
+***** Sheet /1  Seven-port USB 2.0 hub and 3.3 V/
+
+***** Sheet /2  Port expander, wired-in shut-off, load switches/
+
+***** Sheet /3  Blowers and flex connectors/
+
+ ** ERC messages: 0  Errors 0  Warnings 0
