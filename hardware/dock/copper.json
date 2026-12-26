@@ -14,7 +14,7 @@
   "what": "48 V rail: charger gate to both converters",
   "amps": 5.0,
   "drop_mv": 14.8,
-  "loss_mw": 62,
+  "loss_mw": 61,
   "a_per_mm": 2.2,
   "via_a": 1.14,
   "vias": 41
@@ -46,7 +46,7 @@
   "drop_mv": 106.8,
   "loss_mw": 534,
   "a_per_mm": 6.6,
-  "via_a": 0.71,
+  "via_a": 0.69,
   "vias": 37
  },
  {
@@ -103,7 +103,7 @@
   "net": "+5V2",
   "what": "5 V converter to the four load switches",
   "amps": 8.0,
-  "drop_mv": 42.9,
+  "drop_mv": 43.0,
   "loss_mw": 264,
   "a_per_mm": 12.0,
   "via_a": 2.12,

@@ -296,7 +296,7 @@ Without the marker chip (Hynetek HUSB332) the Mac would charge at 20 V and 3 A a
 
 Heading jack, 3.5 mm 4 pole: tip 5 V, ring 1 HDG_TX, ring 2 HDG_RX, sleeve ground. The plug shorts neighbouring contacts as it slides in, so its 5 V has a 0.5 A current limit of its own on the hub. Plug it in with the sled switched off.
 
-The radio silence switch and its LED sit on a tab soldered to the dock board, so they have no cable.
+The radio silence switch and its LED sit on a tongue of the dock board, so they have no cable.
 
 ## Before you order
 
