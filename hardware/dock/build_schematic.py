@@ -24,7 +24,7 @@ OVERVIEW = """Power:  charger (J1) -> gate GC -> VSYS.  Mac data port (J3) -> ga
 VSYS -> 5.2 V converter -> load switches -> the four flexes.  VSYS -> Mac converter -> gate GS -> J2.
 Data:  J3 -> USB 2.0 hub -> KrakenSDR, Linux computer, hub board, dock's serial line.  J2 -> HackRF alone.
 Nets with a boxed label run between sheets. A plain label stays on its sheet."""
-CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005", "10u 10V": "0603_1608", "22u 10V": "0805_2012"}       # capacitors of more than 0.1 uF; any other is 1210
+CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005", "10u 10V": "0603_1608", "22u 10V": "0805_2012", "2u2 100V": "1206_3216", "6n8 100V": "0603_1608"}       # capacitors of more than 0.1 uF; any other is 1210
 
 
 def uid(*k):
@@ -49,7 +49,7 @@ sym("TPS26750", [("26", "VBUS", B), ("27", "VBUS", B), ("28", "PP5V", PI), ("29"
                  ("2", "ADCIN1", I), ("3", "ADCIN2", I), ("24", "CC1", B), ("25", "CC2", B), ("22", "GPIO4/USB_P", B), ("23", "GPIO5/USB_N", B),
                  ("19", "VSYS", I), ("20", "POWER_PATH_EN", O), ("21", "NC", NC)],
     [("8", "I2Ct_SDA", B), ("9", "I2Ct_SCL", I), ("10", "I2Ct_IRQ", OC), ("15", "I2Cc_SDA", B), ("16", "I2Cc_SCL", B), ("17", "I2Cc_IRQ", I), ("5", "GPIO0", B),
-     ("6", "GPIO1", B), ("7", "GPIO2", B), ("18", "GPIO3", B), ("31", "GPIO6", B), ("30", "GPIO7", B), ("13", "GPIO11", O), ("11", "GND", PI), ("12", "GND", PI),
+     ("6", "GPIO1", B), ("7", "GPIO2", B), ("18", "GPIO3", B), ("31", "GPIO6", B), ("30", "GPIO7", B), ("13", "GPIO11", B), ("11", "GND", PI), ("12", "GND", PI),
      ("14", "GND", PI), ("33", "PAD", PI)], "Package_DFN_QFN:VQFN-32-1EP_4x4mm_P0.4mm_EP2.8x2.8mm", "TI SLVSH67, table 4-1")
 sym("TPD4S480", [("20", "VBUS", PI), ("17", "EPR_BLK_G", O), ("19", "VBUS_LV", P), ("4", "C_CC1", B), ("5", "C_CC2", B), ("7", "RPD_G1", B), ("6", "RPD_G2", B),
                  ("1", "C_SBU1", B), ("2", "C_SBU2", B), ("3", "VBIAS", P)],
@@ -64,7 +64,8 @@ sym("LM5177", [("3", "VIN", PI), ("1", "BIAS", PI), ("4", "EN/UVLO", I), ("12", 
      ("29", "LO2", O), ("20", "VOUT", I), ("23", "ISNSP", I), ("22", "ISNSN", I), ("30", "PGND", PI), ("2", "NC", NC), ("5", "NC", NC), ("21", "NC", NC), ("24", "NC", NC),
      ("28", "NC", NC), ("33", "NC", NC)], "Package_SO:HTSSOP-38-1EP_4.4x9.7mm_P0.5mm_EP2.74x4.75mm_ThermalVias", "TI SNVSBU4, table 4-1")
 sym("TPS25947", [("5", "IN", PI), ("1", "EN/UVLO", I), ("2", "OVLO", I), ("10", "ITIMER", P), ("9", "ILM", P)],
-    [("6", "OUT", PO), ("3", "PG", OC), ("4", "PGTH", I), ("7", "DVDT", P), ("8", "GND", PI)], "", "TI SLVSFC9, pin table")
+    [("6", "OUT", PO), ("3", "AUXOFF", OC), ("4", "~{FLT}", OC), ("7", "DVDT", P), ("8", "GND", PI)], "", "TI SLVSFC9, pin table, column TPS259470x")
+sym("2N7002K", [("1", "G", I)], [("3", "D", P), ("2", "S", P)], "Package_TO_SOT_SMD:SOT-23", "KiCad library")
 sym("FSUSB42MUX", [("3", "D+", B), ("4", "D-", B), ("2", "SEL", I), ("10", "~{OE}", I)],
     [("7", "HSD1+", B), ("6", "HSD1-", B), ("9", "HSD2+", B), ("8", "HSD2-", B), ("1", "VCC", PI), ("5", "GND", PI)], "Package_SO:MSOP-10_3x3mm_P0.5mm", "KiCad library")
 STM_L = [("4", "VBAT", PI), ("6", "VDD", PI), ("5", "VREF+", I), ("7", "VSS", PI), ("10", "PF2/NRST", B), ("35", "PA13/SWDIO", B), ("36", "PA14/SWCLK", B), ("11", "PA0", B), ("12", "PA1", B),
@@ -96,7 +97,7 @@ for n_ in sorted({ffc_ways(r[2], r[0]) for r in FFC_ROUTES if r[0].startswith("D
     sym(f"FH34SRJ-{n_}S", [(str(k + 1), f"{k + 1}", P) for k in range(h)], [(str(k + 1), f"{k + 1}", P) for k in range(h, n_)] + [("MP", "TABS", P)],
         "", "Hirose FH34SRJ")
 # two-pin parts and MOSFET, drawn as such
-TWO = {"R": "Resistor_SMD:R_0402_1005Metric", "C": "Capacitor_SMD:C_0402_1005Metric", "L": "", "LED": "LED_SMD:LED_0603_1608Metric", "NTC": "Resistor_SMD:R_0402_1005Metric",
+TWO = {"R": "Resistor_SMD:R_0402_1005Metric", "C": "Capacitor_SMD:C_0402_1005Metric", "L": "", "LED": "LED_SMD:LED_0603_1608Metric", "D": "Diode_SMD:D_SOD-323", "NTC": "Resistor_SMD:R_0402_1005Metric",
        "RS": "Resistor_SMD:R_2512_6332Metric"}
 
 # ------------------------------------------------------------------ the circuit
@@ -144,13 +145,18 @@ def flex(ref, name):
     return part(f"FH34SRJ-{len(pins)}S", f"to {name.split(' -> ')[1]}", pins | {"MP": "GND"}, ref)
 
 
-def gate(vin, vout, tag, shdn, uv, ov, sense, note):
-    """Power gate: current limit, reverse block, over- and undervoltage lockout. Both comparators switch at 1.25 V."""
-    parts_ = [ic("LTC4364CDE", {"VCC": f"{tag}_VCC", "UV": f"{tag}_UV", "OV": f"{tag}_OV", "~{SHDN}": shdn, "TMR": f"{tag}_TMR", "FB": "GND", "GND": "GND", "PAD": "GND", "HGATE": f"{tag}_HG",
+def gate(vin, vout, tag, shdn, uv, ov, sense, note, clamp=False):
+    """Power gate: current limit, reverse block, over- and undervoltage lockout. Both comparators switch at 1.25 V. The OV pin only keeps a gate that
+    is off from starting; it does not open one that is on. clamp: FB holds the output at the OV voltage until the timer opens the gate (not
+    where the output may be higher than the input: FB stands 5.5 V). 6.8 nF on HGATE steady the current limit and slow the start;
+    10 nF on TMR end a short circuit before the MOSFETs overheat. The Zener is asked for from 24 V up."""
+    parts_ = [ic("LTC4364CDE", {"VCC": f"{tag}_VCC", "UV": f"{tag}_UV", "OV": f"{tag}_OV", "~{SHDN}": shdn, "TMR": f"{tag}_TMR", "FB": f"{tag}_FB" if clamp else "GND", "GND": "GND", "PAD": "GND", "HGATE": f"{tag}_HG",
                                 "SOURCE": f"{tag}_SRC", "DGATE": f"{tag}_DG", "SENSE": f"{tag}_SNS", "OUT": vout, "~{FLT}": "GATE_FLT_N"}),
               Q_(vin, f"{tag}_HG", f"{tag}_SRC"), Q_(f"{tag}_SNS", f"{tag}_DG", f"{tag}_SRC"), part("RS", sense, {"1": f"{tag}_SNS", "2": vout}),
-              R_("100", vin, f"{tag}_VCC"), C_("100n 100V", f"{tag}_VCC"), C_("100n 100V", f"{tag}_TMR"), R_(uv, vin, f"{tag}_UV"), R_("10k", f"{tag}_UV", "GND"),
+              R_("100", vin, f"{tag}_VCC"), C_("100n 100V", f"{tag}_VCC"), C_("10n 50V", f"{tag}_TMR"), C_("6n8 100V", f"{tag}_HG"), R_(uv, vin, f"{tag}_UV"), R_("10k", f"{tag}_UV", "GND"),
               R_(ov, vin, f"{tag}_OV"), R_("10k", f"{tag}_OV", "GND")]
+    if clamp:
+        parts_ += [R_(ov, vout, f"{tag}_FB"), R_("10k", f"{tag}_FB", "GND"), part("D", "BZT52C15S", {"1": f"{tag}_HG", "2": f"{tag}_SRC"})]
     return (note, parts_)
 
 
@@ -172,16 +178,18 @@ def pd26750(tag, vbus, c1, c2):
             ic("TPS26750", {"VBUS": f"{tag}_VLV", "PP5V": "+5V2", "VIN_3V3": "+3V3", "LDO_3V3": f"{tag}_LDO", "LDO_1V5": f"{tag}_1V5", "ADCIN1": cfg[0], "ADCIN2": cfg[1],
                             "CC1": f"{tag}_CC1", "CC2": f"{tag}_CC2", "VSYS": "GND", "I2Ct_SDA": "PD_SDA", "I2Ct_SCL": "PD_SCL", "I2Ct_IRQ": "PD_IRQ_N",
                             "I2Cc_SDA": f"{tag}_ROM_SDA", "I2Cc_SCL": f"{tag}_ROM_SCL", "I2Cc_IRQ": f"{tag}_LDO", "GPIO0": f"{tag}_EPR_EN", "GPIO1": f"{tag}_OVP_N",
-                            "GPIO2": "GND", "GPIO3": "GND", "GPIO6": "GND", "GPIO7": "GND", "GPIO4/USB_P": "GND", "GPIO5/USB_N": "GND", "GND": "GND", "PAD": "GND"}),
+                            "GPIO2": "GND", "GPIO3": "GND", "GPIO11": "GND", "GPIO6": "GND", "GPIO7": "GND", "GPIO4/USB_P": "GND", "GPIO5/USB_N": "GND", "GND": "GND", "PAD": "GND"}),
             ic("24LC512", {"A0": "GND", "A1": "GND", "A2": "GND", "WP": "GND", "SDA": f"{tag}_ROM_SDA", "SCL": f"{tag}_ROM_SCL", "VCC": f"{tag}_LDO", "GND": "GND"}),
             C_("100n 100V", f"{tag}_VBIAS"), C_("100n 100V", f"{tag}_VLV"), C_("10u 10V", f"{tag}_LDO"), C_("10u 10V", f"{tag}_1V5"),
             C_("220p 50V", f"{tag}_CC1"), C_("220p 50V", f"{tag}_CC2"),
+            C_("2u2 100V", vbus, note="1 to 10 uF at the port"), C_("10u 10V", "+3V3", note="at VIN_3V3"), C_("22u 10V", "+5V2", note="at PP5V"),
             *straps,
             R_("3k3", f"{tag}_LDO", f"{tag}_ROM_SDA"), R_("3k3", f"{tag}_LDO", f"{tag}_ROM_SCL"), R_("10k", f"{tag}_LDO", f"{tag}_OVP_N"), R_("100k", f"{tag}_EPR_EN", "GND")]
 
 
-def converter(tag, vout, inductor, cout, fb_top, fb_bot, en, dtrk, imon, bias, comp):
-    """LM5177 four-switch buck-boost from VSYS. Parts around it after TI's typical application."""
+def converter(tag, vout, inductor, cout, fb_top, fb_bot, en, dtrk, imon, bias, comp, slope):
+    """LM5177 four-switch buck-boost from VSYS. Parts around it after TI's typical application; the slope resistor scales with inductor / shunt
+    (69.8 kohm for 1.8 uH and 1 mohm there)."""
     t = tag
     v = f"{t}_VCC"
     isns = {"ISNSP": f"{t}_OUT", "ISNSN": vout, "IMONOUT": imon} if imon else {"ISNSP": "GND", "ISNSN": "GND", "IMONOUT": v}
@@ -192,7 +200,7 @@ def converter(tag, vout, inductor, cout, fb_top, fb_bot, en, dtrk, imon, bias, c
          Q_("VSYS", f"{t}_HO1", f"{t}_SW1"), Q_(f"{t}_SW1", f"{t}_LO1", "GND"), Q_(out, f"{t}_HO2", f"{t}_SW2"), Q_(f"{t}_SW2", f"{t}_LO2", "GND"),
          part("RS", "3m 1W", {"1": f"{t}_SW1", "2": f"{t}_L"}), part("L", inductor, {"1": f"{t}_L", "2": f"{t}_SW2"}),
          R_("10", f"{t}_SW1", f"{t}_CSA"), R_("10", f"{t}_L", f"{t}_CSB"), C_("180p 50V", f"{t}_CSA", f"{t}_CSB", "only the shunt's 0.1 V stands across it"), C_("100n 50V", f"{t}_HB1", f"{t}_SW1"), C_("100n 50V", f"{t}_HB2", f"{t}_SW2"),
-         C_("22u 10V", v), C_("4x 10u 100V", "VSYS", note="input"), C_(cout, out, note="output"), R_("78k7", f"{t}_RT", "GND", "400 kHz"), R_("69k8", f"{t}_SLP", "GND"), R_("13k3", f"{t}_CFG", "GND"),
+         C_("2x 22u 10V", v, note="10 uF must be left at 5 V"), C_("4x 10u 100V", "VSYS", note="input"), C_(cout, out, note="output"), R_("78k7", f"{t}_RT", "GND", "400 kHz"), R_(slope, f"{t}_SLP", "GND"), R_("13k3", f"{t}_CFG", "GND"),
          C_("18n 50V", f"{t}_SS"), R_(comp[0], f"{t}_COMP", f"{t}_CZ"), C_(comp[1], f"{t}_CZ"), C_(comp[2], f"{t}_COMP"), R_(fb_top, out, f"{t}_FB"), R_(fb_bot, f"{t}_FB", "GND"), R_("10k", "+3V3", f"{t}_PG")]
     if imon:
         p += [part("RS", "5m 1W", {"1": out, "2": vout}), R_("82k", imon, "GND")]
@@ -202,20 +210,22 @@ def converter(tag, vout, inductor, cout, fb_top, fb_bot, en, dtrk, imon, bias, c
 def esw(vout, en, ilim, note):
     """Load switch for one flex: 5 V in, current limit, soft start."""
     t = vout
-    return (note, [ic("TPS25947", {"IN": "+5V2", "EN/UVLO": en, "OVLO": "GND", "ILM": f"{t}_ILM", "OUT": vout, "PGTH": vout, "DVDT": f"{t}_SS", "GND": "GND"}),
+    return (note, [ic("TPS25947", {"IN": "+5V2", "EN/UVLO": en, "OVLO": "GND", "ILM": f"{t}_ILM", "OUT": vout, "DVDT": f"{t}_SS", "GND": "GND"}),
                    R_(ilim, f"{t}_ILM", "GND"), C_("3n3 50V", f"{t}_SS"), C_("10u 10V", vout)])
 
 
 SS = ["TX1+", "TX1-", "RX1+", "RX1-", "TX2+", "TX2-", "RX2+", "RX2-"]
 SHEETS.append(("1_charger.kicad_sch", "1  Charger input: USB-C PD 3.1, up to 48 V 5 A", [
     ("Charger port and PD controller (sink)", [ic("USB_C", {"VBUS": "VCHG", "CC1": "CHG_C1", "CC2": "CHG_C2", "GND": "GND", "SHIELD": "GND"}, "USB-C PD in", "J1"), *pd26750("CHG", "VCHG", "CHG_C1", "CHG_C2")]),
-    gate("VCHG", "VSYS", "GC", "CHG_ON", "24k", "430k", "8m 1W", "Gate: charger to VSYS. On by itself, so a flat sled starts on 5 V. Locks out below 4.3 V and above 55 V; 6.2 A limit"),
+    gate("VCHG", "VSYS", "GC", "CHG_ON", "24k", "430k", "8m 1W", "Gate: charger to VSYS. On by itself, so a flat sled starts on 5 V. Locks out below 4.3 V, holds VSYS below 55 V; 6.2 A limit", clamp=True),
     ("VSYS bulk (100 uF after bias derating, carries the big loads for 0.2 ms)", [C_("6x 10u 100V", "VSYS"), C_("3x 22u 63V", "VSYS", note="polymer tantalum")]),
 ]))
 SHEETS.append(("2_mac_charge.kicad_sch", "2  Mac's charging port: up to 28 V 5 A out, 5 V 3 A back", [
     ("Port and PD controller (source and sink)", [ic("USB_C", {"VBUS": "VMACC", "CC1": "MCC_C1", "CC2": "MCC_C2", "D+": "USB_HACKRF_P", "D-": "USB_HACKRF_N", "GND": "GND", "SHIELD": "GND"}, "power to the Mac, HackRF's USB", "J2"), *pd26750("MCC", "VMACC", "MCC_C1", "MCC_C2")]),
-    gate("VMAC", "VMACC", "GS", "MACC_SRC_ON", "24k", "232k", "8m 1W", "Gate: Mac converter to the port. Off until the dock switches it on; locks out above 30 V; 6.2 A limit"),
-    gate("VMACC", "VSYS", "GB", "MACC_BACK_ON", "24k", "37k4", "17m 1W", "Gate: 5 V from the Mac to VSYS. Locks itself out above 5.9 V, so the 28 V going out never comes back in; 2.9 A limit"),
+    gate("VMAC", "VMACC", "GS", "MACC_SRC_ON", "24k", "232k", "8m 1W", "Gate: Mac converter to the port. Off until the dock switches it on; holds the port below 30 V if the converter fails; 6.2 A limit", clamp=True),
+    gate("VMACC", "VSYS", "GB", "GB_EN", "24k", "37k4", "17m 1W", "Gate: 5 V from the Mac to VSYS. Does not start above 5.9 V; 2.9 A limit"),
+    ("The way back is shut by wire while the way out is open: the power going out can never come back in", [
+        R_("10k", "MACC_BACK_ON", "GB_EN"), ic("2N7002K", {"G": "MACC_SRC_ON", "D": "GB_EN", "S": "GND"})]),
 ]))
 SHEETS.append(("3_mac_data.kicad_sch", "3  Mac's data port: USB 2.0, 5 V 3 A in, never charges the Mac", [
     ("Port and PD controller (sink, USB device)", [
@@ -223,12 +233,12 @@ SHEETS.append(("3_mac_data.kicad_sch", "3  Mac's data port: USB 2.0, 5 V 3 A in,
     gate("VMACD", "VSYS", "GD", "MACD_ON", "24k", "37k4", "17m 1W", "Gate: 5 V from the Mac to VSYS. On by itself, so the sled carries on when the charger is pulled; 2.9 A limit"),
 ]))
 SHEETS.append(("4_converter_5v.kicad_sch", "4  5.2 V converter: feeds every board in the sled", [
-    ("LM5177 buck-boost, 4.5 to 48 V in, 5.2 V 8 A out. Reference 1.0 V", converter("C5", "+5V2", "4u7 24A 15mohm", "6x 100u 10V", "42k2", "10k", "C5_EN", None, None, "+5V2", ("1k91", "47n 50V", "1n8 50V"))),
+    ("LM5177 buck-boost, 4.5 to 48 V in, 5.12 V 8 A out, so that no board sees more than 5.25 V. Reference 1.0 V", converter("C5", "+5V2", "4u7 24A 15mohm", "6x 100u 10V", "41k2", "10k", "C5_EN", None, None, "+5V2", ("1k91", "47n 50V", "1n8 50V"), "60k4")),
     ("Starts above 4.2 V", [R_("47k5", "VSYS", "C5_EN"), R_("20k", "C5_EN", "GND")]),
     ("3.3 V for the logic", [ic("AP2112K-3.3", {"VIN": "+5V2", "EN": "+5V2", "VOUT": "+3V3", "GND": "GND"}), C_("1u 10V", "+5V2"), C_("10u 10V", "+3V3")]),
 ]))
 SHEETS.append(("5_converter_mac.kicad_sch", "5  Mac converter: 5 to 28 V, set by the dock's microcontroller", [
-    ("LM5177 buck-boost. DTRK (PWM) scales the output from 28 V down", converter("CM", "VMAC", "6u8 18A 22mohm", "6x 10u 50V", "270k", "10k", "MAC_CONV_ON", "MAC_VSET", "MAC_IMON", "+5V2", ("1k91", "47n 50V", "1n8 50V"))),
+    ("LM5177 buck-boost. DTRK (PWM) scales the output from 28 V down", converter("CM", "VMAC", "6u8 18A 22mohm", "6x 10u 50V", "270k", "10k", "MAC_CONV_ON", "MAC_VSET", "MAC_IMON", "+5V2", ("1k91", "47n 50V", "1n8 50V"), "88k7")),
     ("Converter and port gate run only while the dock asks AND the charger is there: SHED_N stops both without software", [
         ic("74LVC1G08", {"A": "MAC_CONV_REQ", "B": "SHED_N", "4": "MAC_CONV_ON", "VCC": "+3V3", "GND": "GND"}), ic("74LVC1G08", {"A": "MACC_SRC_REQ", "B": "SHED_N", "4": "MACC_SRC_ON", "VCC": "+3V3", "GND": "GND"}),
         R_("100k", "MAC_CONV_REQ", "GND"), R_("100k", "MACC_SRC_REQ", "GND"), R_("100k", "MAC_CONV_ON", "GND"), R_("100k", "MACC_SRC_ON", "GND"), R_("100k", "MAC_VSET", "GND"), C_("100n 50V", "+3V3")]),
@@ -242,7 +252,7 @@ SHEETS.append(("6_control.kicad_sch", "6  Control: microcontroller, fast shut-of
                             "PD0": "HACKRF_TX_REQ", "PD1": "LINUX_OFF_N", "PD2": "USB_HUB_RUN"}),
         ic("SWD", {"VCC": "+3V3", "SWDIO": "SWDIO", "SWCLK": "SWCLK", "NRST": "MCU_RST", "GND": "GND"}, "programming", "J8"),
         C_("100n 50V", "+3V3"), C_("4u7 10V", "+3V3"), C_("100n 50V", "MCU_RST"), R_("270k", "VSYS", "VSYS_MON"), R_("10k", "VSYS_MON", "GND"), R_("10k", "+5V2", "5V_MON"), R_("10k", "5V_MON", "GND"),
-        R_("2k2", "+3V3", "PD_SCL"), R_("2k2", "+3V3", "PD_SDA"), R_("2k2", "+3V3", "HUB_SCL"), R_("2k2", "+3V3", "HUB_SDA"), R_("10k", "+3V3", "PD_IRQ_N"), R_("10k", "+3V3", "GATE_FLT_N"), R_("10k", "+3V3", "LINUX_OFF_N")]),
+        R_("2k2", "+3V3", "PD_SCL"), R_("2k2", "+3V3", "PD_SDA"), R_("2k2", "+3V3", "HUB_SCL"), R_("2k2", "+3V3", "HUB_SDA"), R_("10k", "+3V3", "PD_IRQ_N"), R_("10k", "+3V3", "GATE_FLT_N")]),
     ("Serial line to the Mac: state, wishes, permission to transmit", [
         ic("FT230XS", {"VCC": "+5V2", "VCCIO": "+3V3", "3V3OUT": "FT_3V3", "~{RESET}": "FT_3V3", "USBDP": "USB_DOCK_FP", "USBDM": "USB_DOCK_FN", "GND": "GND", "TXD": "HOST_RX", "RXD": "HOST_TX", "~{CTS}": "GND"}),
         R_("27", "USB_DOCK_P", "USB_DOCK_FP"), R_("27", "USB_DOCK_N", "USB_DOCK_FN"), C_("47p 50V", "USB_DOCK_FP"), C_("47p 50V", "USB_DOCK_FN"), C_("100n 50V", "FT_3V3"), C_("4u7 10V", "+5V2"), R_("10k", "+3V3", "HOST_RX")]),
@@ -274,7 +284,7 @@ SHEETS.append(("8_usb_hub.kicad_sch", "8  USB 2.0 hub on the Mac's data port", [
                         "USBDP_DN4": "USB_DOCK_P", "USBDM_DN4": "USB_DOCK_N"}, "USB2514B-AEZC"),
         ic("XTAL", {"XIN": "HUB_X1", "XOUT": "HUB_X2", "GND": "GND"}, "24 MHz", "Y1"),
         C_("18p 50V", "HUB_X1"), C_("18p 50V", "HUB_X2"), R_("1M", "HUB_X1", "HUB_X2"), R_("12k", "HUB_RBIAS", "GND", "1 %"), C_("1u 10V", "HUB_CR"), C_("1u 10V", "HUB_PLL"),
-        R_("100k", "VMACD", "HUB_VDET"), R_("100k", "HUB_VDET", "GND"), R_("100k", "USB_HUB_RUN", "GND"), R_("100k", "HUB_CFG0", "GND"), R_("100k", "HUB_CFG1", "GND"), R_("100k", "+3V3", "HUB_NR0"), R_("100k", "+3V3", "HUB_NR1"),
+        R_("100k", "VMACD", "HUB_VDET"), R_("100k", "HUB_VDET", "GND"), R_("100k", "USB_HUB_RUN", "GND"), R_("100k", "HUB_CFG0", "GND"), R_("100k", "HUB_CFG1", "GND"), R_("10k", "+3V3", "HUB_NR0"), R_("10k", "+3V3", "HUB_NR1"),
         *[C_("100n 50V", "+3V3") for _ in range(6)], C_("4u7 10V", "+3V3")]),
 ]))
 
@@ -284,7 +294,7 @@ FLAGS = ["GND", "VCHG", "VSYS", "VMACC", "VMACD", "VMAC", "+5V2", *[f"{t}_VCC" f
 # highest voltage each rail can reach, with 5 % on top of the contract; the rest of the nets are 5.5 V or below, or float with a MOSFET
 VMAX = {"VCHG": 50.4, "VSYS": 50.4, "VMAC": 29.4, "VMACC": 29.4, "CM_OUT": 29.4, "VMACD": 5.5, "+5V2": 5.5, "+3V3": 3.6}
 RATING = {"LTC4364CDE": 80, "LM5177": 60, "TPD4S480": 51, "TPS26750": 24, "TPS25947": 23, "NMOS": 60, "AP2112K-3.3": 6, "STM32G0B1CBT": 3.6, "FSUSB42MUX": 5.5,
-          "LMV331": 5.5, "FT230XS": 5.5, "74LVC1G08": 5.5, "74LVC1G00": 5.5, "24LC512": 5.5, "USB2514B": 3.6}
+          "LMV331": 5.5, "2N7002K": 60, "FT230XS": 5.5, "74LVC1G08": 5.5, "74LVC1G00": 5.5, "24LC512": 5.5, "USB2514B": 3.6}
 
 
 def all_parts():
@@ -313,16 +323,53 @@ def check_list():
     return bad
 
 
+def review():
+    """Faults the review against the data sheets found, so that they do not come back."""
+    bad, by = [], defaultdict(list)
+    for p in all_parts():
+        by[p["kind"]].append(p)
+    ohm = lambda s: float(re.sub(r"[kRM]", ".", s)) * (1e3 if "k" in s else 1e6 if "M" in s else 1)
+    r_to = lambda net: {n: ohm(p["value"]) for p in by["R"] if net in p["nets"].values() for n in p["nets"].values() if n != net}
+    farad = lambda net: sum(float(m[2].replace("u", ".")) * int(m[1] or 1) for p in by["C"] if net in p["nets"].values() and (m := re.match(r"(?:(\d+)x )?(\d+u\d*)", p["value"])))
+    for p in by["TPS25947"]:
+        if {"3", "4"} & set(p["nets"]):
+            bad.append(f"{p['ref']}: AUXOFF and FLT are open-drain outputs of the TPS259470, FLT must not hang on the supply")
+    for p in by["TPS26750"]:
+        if p["nets"].get("13") != "GND":
+            bad.append(f"{p['ref']}: the unused GPIO11 belongs on ground")
+    for p in by["TPD4S480"]:
+        if not 1 <= farad(p["nets"]["20"]) <= 10:
+            bad.append(f"{p['nets']['20']} needs 1 to 10 uF at the port")
+    for p in by["LTC4364CDE"]:
+        n = p["nets"]
+        if not any(n["5"] in c["nets"].values() for c in by["C"]):
+            bad.append(f"{p['ref']}: no capacitor on HGATE")
+        if n["14"] != "GND" and VMAX.get(n["1"], 5.5) * r_to(n["14"])["GND"] / (r_to(n["14"])["GND"] + r_to(n["14"])[n["1"]]) > 1.25:
+            bad.append(f"{p['ref']}: the clamp is below the highest normal voltage")
+        if n["1"] == "VSYS" and n["6"] == "GB_VCC" and not any(q["nets"] == {"1": "MACC_SRC_ON", "3": n["7"], "2": "GND"} for q in by["2N7002K"]):
+            bad.append("the Mac's 28 V could come back into VSYS")
+    for p in by["LM5177"]:
+        t, n = p["nets"]["3"], p["nets"]
+        coil = next(float(q["value"].split()[0].replace("u", ".")) for q in by["L"] if n["25"] in q["nets"].values())
+        if not .95 <= r_to(n["14"])["GND"] / (69.8e3 * coil / 1.8 / 3) <= 1.05:
+            bad.append(f"{p['ref']}: slope resistor does not suit the inductor")
+    arr = int(re.search(r"TIM3->ARR = (\d+)", (HERE.parents[1] / "firmware/dock/main.c").read_text())[1]) if HERE.name == "dock" else 99
+    if not 150e3 <= 16e6 / (arr + 1) <= 500e3:
+        bad.append(f"the firmware drives DTRK at {16e3 / (arr + 1):.0f} kHz, the LM5177 takes 150 to 500 kHz")
+    return bad
+
+
 def check():
     bad = check_list()
     # what the control logic counts on
     if VMAX["VSYS"] > POWER["vin_max"]:
         bad.append("VSYS above the converters' range")
-    for a, b in (("+5V2", 1.0 * (1 + 42.2 / 10)), ("VMAC", 1.0 * (1 + 270 / 10))):
+    for a, b in (("+5V2", 1.0 * (1 + 41.2 / 10)), ("VMAC", 1.0 * (1 + 270 / 10))):
         if not 0.97 <= b / {"+5V2": 5.2, "VMAC": POWER["mac_voltages"][0]}[a] <= 1.03:
             bad.append(f"feedback divider gives {b:.2f} V on {a}")
     if not 0.95 <= 0.050 / 0.017 / POWER["port_limit_a"] <= 1.05:
         bad.append("the Mac ports' sense resistor does not give the planned current limit")
+    bad += review()
     # a pulled charger must stop the Mac's supply and the big loads without waiting for software
     fast = {p["nets"]["4"] for p in all_parts() if p["kind"] == "74LVC1G08" and "SHED_N" in p["nets"].values()}
     bad += [f"{n} does not go off with SHED_N" for n in ("MAC_CONV_ON", "MACC_SRC_ON", "KRAKEN_ON", "HACKRF_ON") if n not in fast]
@@ -422,7 +469,7 @@ def draw(file, title, groups, shared, flags, paper="A3"):
         pins, w, top, bot = geometry(kind)
         small = kind in TWO or kind == "NMOS"
         foot = TWO.get(kind, "") if kind in TWO else SYM.get(kind, {}).get("footprint", "")
-        if kind == "C" and re.search(r"\d+u", p["value"]):
+        if kind == "C" and (re.search(r"\d+u", p["value"]) or p["value"] in CAP_SIZE):
             size = CAP_SIZE.get(p["value"].split("x ")[-1], "1210_3225")
             foot = f"Capacitor_SMD:C_{size}Metric"
         props = [("Reference", p["ref"], -2.54 if small else -w, -top - (1.7 if small else 3.2), False), ("Value", p["value"] + (f" ({p['note']})" if p["note"] and p["note"] != "60 V" else ""), 3.6 if small else -w, -top - (1.7 if small else 0.8), False),
@@ -499,7 +546,7 @@ def draw(file, title, groups, shared, flags, paper="A3"):
         label(net, x + STUB, y, True)
     libs = "\n".join(POWER_LIB.format(n=q(PROJECT + ':FLAG')) if k == "PWR_FLAG" else lib_symbol(k, PROJECT + ":") for k in sorted(used))
     (HERE / file).write_text(f'(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid {q(uid(file))}) (paper {q(paper)}) '
-                             f'(title_block (title {q(title)}) (rev "draft 1") (company {q("Survival MacBook Pro: " + BOARD[0].lower() + BOARD[1:])}) (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))\n'
+                             f'(title_block (title {q(title)}) (rev "draft 2") (company {q("Survival MacBook Pro: " + BOARD[0].lower() + BOARD[1:])}) (comment 1 "Read against the data sheets by Claude, not by an engineer. Not built."))\n'
                              f"(lib_symbols {libs})\n" + "\n".join(body) + "\n)\n")
 
 
@@ -515,7 +562,7 @@ def root(shared):
                     f'(property "Sheetname" {q(title)} (at {f3(x)} {f3(y - 0.8)} 0) {fx(1.27, "left bottom")}) (property "Sheetfile" {q(file)} (at {f3(x)} {f3(y + 31.2)} 0) {fx(1.27, "left top")}) '
                     f'(instances (project {q(PROJECT)} (path {q("/" + uid("root"))} (page "{k + 2}")))))')
     (HERE / f"{PROJECT}.kicad_sch").write_text(f'(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid {q(uid("root"))}) (paper "A3") '
-                                         f'(title_block (title {q(BOARD)}) (rev "draft 1") (company "Survival MacBook Pro") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))\n(lib_symbols)\n'
+                                         f'(title_block (title {q(BOARD)}) (rev "draft 2") (company "Survival MacBook Pro") (comment 1 "Read against the data sheets by Claude, not by an engineer. Not built."))\n(lib_symbols)\n'
                                          + "\n".join(body) + '\n(sheet_instances (path "/" (page "1")))\n)\n')
 
 

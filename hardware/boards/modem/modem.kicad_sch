@@ -1,4 +1,4 @@
-(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "a31f8d45-50d3-5f7f-b822-e4852d78f6a8") (paper "A3") (title_block (title "Modem carrier") (rev "draft 1") (company "Survival MacBook Pro") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))
+(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "a31f8d45-50d3-5f7f-b822-e4852d78f6a8") (paper "A3") (title_block (title "Modem carrier") (rev "draft 2") (company "Survival MacBook Pro") (comment 1 "Read against the data sheets by Claude, not by an engineer. Not built."))
 (lib_symbols)
 (text "Modem carrier: overview" (exclude_from_sim no) (at 15.24 12.7 0) (effects (font (size 4 4)) (justify left top)) (uuid "00b1060f-923f-55e6-a0b7-90dfc282d944"))
 (text "5 V from the hub board -> 3.8 V converter -> modem; 3.3 V for the USB hub and the GNSS antenna.\nNets with a boxed label run between sheets. A plain label stays on its sheet." (exclude_from_sim no) (at 15.24 22.86 0) (effects (font (size 2.2 2.2)) (justify left top)) (uuid "1ffb8a05-cff5-5be1-b242-5b936fe599a3"))

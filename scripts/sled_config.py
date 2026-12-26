@@ -732,7 +732,7 @@ BRIDGE = dict(
 FFC = dict(t=0.15, pitch=0.5, conn=(2.5, 4.0, 1.0), drop=4.0,       # conn: extra width, depth, height
            contact_a=0.5, derate=0.7, contact_ohm=0.03, copper=0.035,
            data_w=0.10, power_w=0.45,           # the pair is 90 ohm at 0.1 mm; 5 V and ground are poured solid across their contacts
-           supply_v=5.2, min_v=4.75)             # the converter senses the voltage behind the load switches
+           supply_v=5.12, min_v=4.75)             # the converter senses the voltage behind the load switches
 _HUB = ["LTE + GNSS modem (est., LTE active)", "Airspy HF+ Discovery", "Wi-Fi adapter", "Proxmark3 RDV4", "Flipper Zero",
         "LoRa node (RX)", "BLE sniffer", "HackRF front end (amplifier, filters)", "True-heading unit (on the array)", "Fans (PWM)"]
 # Two pairs or more: the KrakenSDR and the Wi-Fi adapter can be switched from the Mac to the Linux computer (USB 2.0 switches on the dock

@@ -48,9 +48,11 @@ class Netlist:
         self.load_switch = {q["nets"]["6"]: q["nets"]["1"] for q in parts if q["kind"] == "TPS25947"}              # output -> enable
         self.power_gate = {q["nets"]["1"]: q["nets"]["7"] for q in parts if q["kind"] == "LTC4364CDE"}             # output -> enable
         self.gate_of = {(tag := q["nets"]["6"].split("_")[0]): q["nets"]["7"] for q in parts if q["kind"] == "LTC4364CDE"}
+        self.pull_down = [(q["nets"]["1"], q["nets"]["3"]) for q in parts if q["kind"] == "2N7002K"]      # (gate, drain), source on ground
         # Mac converter: output from its feedback divider and the voltage on DTRK
         top = next(r for y, r, _ in self.res["CM_FB"] if y != "GND")
         bottom = next(r for y, r, _ in self.res["CM_FB"] if y == "GND")
+        self.v5 = 1.0 + next(r for y, r, _ in self.res["C5_FB"] if y != "GND") / next(r for y, r, _ in self.res["C5_FB"] if y == "GND")
         self.vmac_full = 1.0 * (1 + top / bottom)
         self.conv_en = next(q["nets"]["4"] for q in parts if q["kind"] == "LM5177" and q["nets"].get("20", "").startswith("CM"))
         mux = next(q["nets"] for q in parts if q["kind"] == "FSUSB42MUX")
@@ -266,6 +268,11 @@ class Board:
                 d[q["4"]] = hi * (y if kind == "74LVC1G08" else not y)
         self._loads()
 
+    def gate_en(self, tag):
+        """Enable pin of a power gate: through its series resistor, unless a transistor on it pulls it low."""
+        net = self.n.gate_of[tag]
+        return False if any(self.high(g) for g, drain in self.n.pull_down if drain == net) else self.high_or_on(net)
+
     def high(self, net):
         return self.level(net) > 1.0
 
@@ -346,13 +353,14 @@ class Board:
         out = []
         for port, tag, k in (("VMACD", "GD", 0), ("VMACC", "GB", 1)):
             pd = self.pd["MCD" if k == 0 else "MCC"]
-            if pd.there and pd.sink and self.v[port] > 4.3 and self.high_or_on(self.n.gate_of[tag]):
+            if pd.there and pd.sink and self.v[port] > 4.3 and self.gate_en(tag):
                 out.append((self.v[port], min(self.mac_ports[k] / 5, PW["port_limit_a"])))
         return out
 
     def high_or_on(self, net):
         """LTC4364: a shutdown pin that nobody pulls low lets the gate run."""
-        return self.level(net) > .5 if net in self.driven or net in self.n.res else True
+        known = net in self.driven or any(o in self.driven or o in self.v for o, _, _ in self.n.res.get(net, ()))
+        return self.level(net) > .5 if known else True
 
     def _fall(self):
         """The charger is gone: the input capacitors carry everything until the comparator has cut the big loads."""
@@ -467,7 +475,7 @@ class Board:
             self.over_ticks = 0
             self._brownout()
         run = self.v["VSYS"] > 4.2 and self.t >= self.role_at - (0 if self.v["+5V2"] == 0 else 9e9)
-        self.v["+5V2"] = 5.2 if run else 0.0
+        self.v["+5V2"] = self.n.v5 if run else 0.0
         self.v["+3V3"] = 3.3 if run else 0.0
         if run != self.mcu.powered:
             self.mcu.power(run)

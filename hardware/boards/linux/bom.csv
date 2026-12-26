@@ -1,8 +1,10 @@
 Refs,Qty,Value,Kind,Pins taken from
-C7 C8 C9 C10 C12,5,100n 50V,C,
+U1,1,74LVC1G17,74LVC1G17,KiCad library
+C7 C8 C9 C10 C12 C13,6,100n 50V,C,
 C1 C2 C3 C4 C5 C6 C11,7,10u 10V,C,
 J2,1,DF40C-100DS,DF40-100-1,"Raspberry Pi CM5 data sheet RP-008180-DS, contacts 1 to 100"
 J3,1,DF40C-100DS,DF40-100-2,"Raspberry Pi CM5 data sheet RP-008180-DS, contacts 101 to 200"
 J1,1,from Dock,FH34SRJ-22S,Hirose FH34SRJ
 J4,1,bridge to write the eMMC,PADS2,"two bare pads, bridged by hand"
+R2,1,10k,R,
 R1,1,1k,R,
