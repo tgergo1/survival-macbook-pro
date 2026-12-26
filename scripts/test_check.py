@@ -120,9 +120,13 @@ def config(old, new):
     return (old, new)
 
 
-def circuit(old, new, rebuild=False):
-    """Change the circuits of the seven small boards; rebuild: their parts lists too."""
-    return ("circuit", old, new, rebuild)
+def circuit(old, new, rebuild=False, file="hardware/boards/build_boards.py"):
+    """Change the circuits of the seven small boards, or another file; rebuild: the parts lists too."""
+    return ("circuit", old, new, rebuild, file)
+
+
+def dock(old, new):
+    return circuit(old, new, file="hardware/dock/build_schematic.py")
 
 
 def cover_cable(name, by):
@@ -192,6 +196,15 @@ FAULTS = [   # name, what to break, text the check must print
     ("front end too small for its parts", config("rect=(268.5, 55.5, 310.5, 70.5)", "rect=(268.5, 55.5, 310.5, 67.5)"), "parts would cover"),
     ("hub switches in another order than the firmware's", circuit('("LTE", "FRONT", "WIFI", "AIRSPY"', '("FRONT", "LTE", "WIFI", "AIRSPY"'), "the firmware means"),
     ("radio silence not wired to the LoRa node", circuit('("LORA", "SILENCE_N")', '("LORA", "SHED_N")'), "does not go off by wire"),
+    ("load switch's fault output on the supply", dock('"OUT": vout, "DVDT"', '"OUT": vout, "~{FLT}": vout, "DVDT"'), "FLT must not hang on the supply"),
+    ("the Mac's 28 V can come back in", dock('ic("2N7002K", {"G": "MACC_SRC_ON"', 'ic("2N7002K", {"G": "MACC_SRC_REQ"'), "could come back into VSYS"),
+    ("power gate without its HGATE capacitor", dock(', C_("6n8 100V", f"{tag}_HG")', ""), "no capacitor on HGATE"),
+    ("USB-C ports without a capacitor", dock('C_("2u2 100V", vbus', 'C_("2n2 100V", vbus'), "needs 1 to 10 uF at the port"),
+    ("slope resistor of another inductor", dock('"60k4")', '"88k7")'), "slope resistor does not suit"),
+    ("Mac's voltage set with too slow a signal", circuit("TIM3->ARR = 99;", "TIM3->ARR = 279;", file="firmware/dock/main.c"), "drives DTRK at 57 kHz"),
+    ("Linux computer fed through a signal pin", circuit('"GPIO15/RXD": "HDG_RXD"', '"GPIO15/RXD": "HDG_TX"'), "while it is off"),
+    ("switched-off front end on the shared bus", circuit('"SCL": "SCL_FE"', '"SCL": "I2C_SCL"'), "hangs on the shared I2C bus"),
+    ("Flipper Zero's 3.3 V regulator too small", circuit('ldo(kind="TLV1117LV33")', "ldo()"), "too small for the NFC transmitter"),
     ("a resistor nobody sells", circuit('R_("191", "TRIP_REF"', 'R_("192", "TRIP_REF"', rebuild=True), "has no part number and link"),
     ("one screw shifted 2 mm", move("Screw M2x4 (top plate #1)", dy=2), "FAIL"),
     ("flex connector in a size nobody sells", config("return next(k for k in FPC_SIZES if k >= ffc_signals(n5v, name))", "return ffc_signals(n5v, name)"), "-contact connector is sold"),
@@ -273,9 +286,9 @@ def main():
             else:
                 (d / "model/osint_sled.blend").symlink_to(MODEL)
                 if change and change[0] == "circuit":
-                    prog = d / "hardware/boards/build_boards.py"
+                    prog = d / change[4]
                     text = prog.read_text()
-                    assert change[1] in text, f"{name}: {change[1]!r} is not in build_boards.py"
+                    assert change[1] in text, f"{name}: {change[1]!r} is not in {change[4]}"
                     prog.write_text(text.replace(change[1], change[2], 1))
                     if change[3]:
                         subprocess.run([sys.executable, str(prog)], capture_output=True)

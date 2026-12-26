@@ -251,7 +251,7 @@ static void setup(void) {
     while (!(ADC->ISR & ADC_ISR_ADRDY)) {}
     ADC->SMPR = 7u << ADC_SMPR_SMP1_Pos;                 /* 160 cycles: the dividers are 10 kohm */
     DAC->CR = DAC_CR_EN1;
-    TIM3->ARR = 279;                                     /* 57 kHz, 0.1 V a step. TO CHECK: the LM5177's limits for DTRK */
+    TIM3->ARR = 99;                                      /* 160 kHz, 0.28 V a step. The LM5177 takes 150 to 500 kHz on DTRK */
     TIM3->CCMR1 = 6u << 4 | TIM_CCMR1_OC1PE;             /* OC1M = PWM mode 1 */
     TIM3->CCER = TIM_CCER_CC1E;
     TIM3->CR1 = TIM_CR1_CEN | TIM_CR1_ARPE;
@@ -327,8 +327,9 @@ int main(void) {
         bool feed = dock.offer.mv != 0;
         if (feed && !(mcc.there && mcc.sink)) {
             uint32_t mv = mcc.there && !mcc.sink && mcc.pdo.mv ? mcc.pdo.mv : 5000;
-            TIM3->CCR1 = (mv * 280u + 14000u) / 28000u;
-        } else if (!feed) TIM3->CCR1 = 50;
+            TIM3->CCR1 = (mv * 100u + 14000u) / 28000u;
+        } else if (!feed) TIM3->CCR1 = 18;
+        if (feed) SET(PIN_MACC_BACK_ON, 0);               /* the way back shuts before the way out opens; the circuit sees to it too */
         SET(PIN_MAC_CONV_REQ, feed), SET(PIN_MACC_SRC_REQ, feed && !(mcc.there && mcc.sink));
         SET(PIN_MACC_BACK_ON, !feed);
         if (feed && (dock.offer.mv != sent.mv || dock.offer.ma != sent.ma)) offer_to_mac(dock.offer);

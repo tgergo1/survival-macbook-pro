@@ -1,4 +1,4 @@
-ERC report (2026-12-26T02:23:37+0000, Encoding UTF8)
+ERC report (2026-12-26T05:48:12+0000, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
@@ -28,6 +28,10 @@ Report includes: Errors, Warnings, Exclusions
     ; warning
     @(182.88 mm, 66.04 mm): Symbol U2 Pin 30 [GPIO7, Bidirectional, Line]
     @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
+[pin_to_pin]: Pins of type Bidirectional and Power output are connected
+    ; warning
+    @(182.88 mm, 68.58 mm): Symbol U2 Pin 13 [GPIO11, Bidirectional, Line]
+    @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
 
 ***** Sheet /2  Mac's charging port: up to 28 V 5 A out, 5 V 3 A back/
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
@@ -54,31 +58,39 @@ Report includes: Errors, Warnings, Exclusions
     ; warning
     @(182.88 mm, 66.04 mm): Symbol U6 Pin 30 [GPIO7, Bidirectional, Line]
     @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
+[pin_to_pin]: Pins of type Bidirectional and Power output are connected
+    ; warning
+    @(182.88 mm, 68.58 mm): Symbol U6 Pin 13 [GPIO11, Bidirectional, Line]
+    @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
 
 ***** Sheet /3  Mac's data port: USB 2.0, 5 V 3 A in, never charges the Mac/
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
     ; warning
-    @(137.16 mm, 66.04 mm): Symbol U11 Pin 22 [GPIO4/USB_P, Bidirectional, Line]
+    @(137.16 mm, 66.04 mm): Symbol U12 Pin 22 [GPIO4/USB_P, Bidirectional, Line]
     @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
     ; warning
-    @(137.16 mm, 68.58 mm): Symbol U11 Pin 23 [GPIO5/USB_N, Bidirectional, Line]
+    @(137.16 mm, 68.58 mm): Symbol U12 Pin 23 [GPIO5/USB_N, Bidirectional, Line]
     @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
     ; warning
-    @(182.88 mm, 58.42 mm): Symbol U11 Pin 7 [GPIO2, Bidirectional, Line]
+    @(182.88 mm, 58.42 mm): Symbol U12 Pin 7 [GPIO2, Bidirectional, Line]
     @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
     ; warning
-    @(182.88 mm, 60.96 mm): Symbol U11 Pin 18 [GPIO3, Bidirectional, Line]
+    @(182.88 mm, 60.96 mm): Symbol U12 Pin 18 [GPIO3, Bidirectional, Line]
     @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
     ; warning
-    @(182.88 mm, 63.50 mm): Symbol U11 Pin 31 [GPIO6, Bidirectional, Line]
+    @(182.88 mm, 63.50 mm): Symbol U12 Pin 31 [GPIO6, Bidirectional, Line]
     @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
     ; warning
-    @(182.88 mm, 66.04 mm): Symbol U11 Pin 30 [GPIO7, Bidirectional, Line]
+    @(182.88 mm, 66.04 mm): Symbol U12 Pin 30 [GPIO7, Bidirectional, Line]
+    @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
+[pin_to_pin]: Pins of type Bidirectional and Power output are connected
+    ; warning
+    @(182.88 mm, 68.58 mm): Symbol U12 Pin 13 [GPIO11, Bidirectional, Line]
     @(20.32 mm, 264.16 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
 
 ***** Sheet /4  5.2 V converter: feeds every board in the sled/
@@ -91,4 +103,4 @@ Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /8  USB 2.0 hub on the Mac's data port/
 
- ** ERC messages: 18  Errors 0  Warnings 18
+ ** ERC messages: 21  Errors 0  Warnings 21
