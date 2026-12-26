@@ -26,7 +26,7 @@ Above: the face under the lid. Below: the face in the pocket, mirrored as you se
 |---|---|
 | KiCad's design rules ([`drc.txt`](drc.txt)) | 0 errors, nothing unconnected, 8 warnings: five thin necks in the ground filling, three printed screw labels at an edge |
 | Board against circuit diagram (`check_nets.py`) | 1247 pins, 0 differences |
-| 3D model of the sled | all checks pass with every part in its place |
+| 3D model of the sled | all checks pass with every part in its place, and 99 of 99 faults put in on purpose are caught |
 | Heat, all boards on and the Mac charging at 140 W | converter switches 55 C or less on the board, controllers 65 C, in a 25 C room |
 
 KiCad compares with the rules we gave it. It does not know whether a converter runs quietly.
