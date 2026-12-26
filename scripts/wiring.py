@@ -21,12 +21,12 @@ from sled_config import (
 ROOT = Path(__file__).resolve().parents[1]
 
 # ------------------------------------------------------------------ signals
-# Per cable: data pairs (name of the D-/D+ pair), then control wires. "both ways" and directions are seen from the first board.
+# Per cable: data pairs (name of the D-/D+ pair), then control wires. The order of the pairs lets them run on the dock board without crossing. "both ways" and directions are seen from the first board.
 SIGNALS = {
     "Dock -> KrakenSDR": (["USB_KRAKEN"], []),
     "Dock -> HackRF": (["USB_HACKRF"], ["HACKRF_TX_EN"]),
-    "Dock -> Linux": (["USB_LINUX", "USB_KRAKEN_LX", "USB_WIFI_LX"], ["HDG_TX", "HDG_RX", "LINUX_OFF_N"]),
-    "Dock -> USB hub": (["USB_HUB", "USB_WIFI_LX"], ["I2C_SDA", "I2C_SCL", "SILENCE_N", "SHED_N", "HDG_TX", "HDG_RX"]),
+    "Dock -> Linux": (["USB_KRAKEN_LX", "USB_LINUX", "USB_WIFI_LX"], ["HDG_TX", "HDG_RX", "LINUX_OFF_N"]),
+    "Dock -> USB hub": (["USB_WIFI_LX", "USB_HUB"], ["I2C_SDA", "I2C_SCL", "SILENCE_N", "SHED_N", "HDG_TX", "HDG_RX"]),
     "Hub -> Airspy HF+": (["USB_AIRSPY"], []),
     "Hub -> LTE modem": (["USB_LTE"], []),
     "Hub -> Proxmark3": (["USB_PM3"], []),
@@ -279,7 +279,7 @@ def write_docs():
     out += ["", "Without the marker chip (Hynetek HUSB332) the Mac would charge at 20 V and 3 A at most. Both links are plain USB 2.0. The Mac must stay the USB host on the port that charges it, so the dock's PD controller asks for a data role swap there; try that on the real Mac before ordering boards.", "",
             "## Heading jack and radio silence switch", "", "Heading jack, 3.5 mm 4 pole: tip 5 V, ring 1 HDG_TX, ring 2 HDG_RX, sleeve ground. The plug shorts neighbouring contacts "
             "as it slides in, so its 5 V has a 0.5 A current limit of its own on the hub. Plug it in with the sled switched off.", "",
-            "The radio silence switch and its LED sit on a tab soldered to the dock board, so they have no cable.", "", BEFORE,
+            "The radio silence switch and its LED sit on a tongue of the dock board, so they have no cable.", "", BEFORE,
             "## Why the LoRa radio is a bare module", "", f"The pocket under a board is {PCB_Z0 - BASE_T:.1f} mm deep. The RAK4630 module is {LORA_STACK['module']:.1f} mm high "
             "([data sheet](https://docs.rakwireless.com/product-categories/wisduo/rak4630-module/datasheet/)), so soldered to our own 35 x 30 mm carrier it leaves "
             f"{PCB_Z0 - BASE_T - LORA_STACK['module']:.1f} mm. The RAK4631 as sold puts a second board and a plug-in connector under the same module. Even with the thinnest usual "

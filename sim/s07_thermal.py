@@ -39,9 +39,11 @@ def heat_sources(mac_w=140.0):
     s += [("Linux", x, y, w, d, POCKET - (C.LINUX_Z0 - h - C.BASE_T), share[n] * lx, f"Linux {n}") for n, x, y, w, d, h in LX["chips"] if n in share]
     s += [("HackRF front end", 291.5, 63.8, 4, 4, .9, .8 * W["HackRF front end (amplifier, filters)"], "HackRF amplifier")]
     s += [("USB 2.0 hub", 205, 124, 7, 7, .9, .62 * HUB_W, "USB hub chip"), ("USB 2.0 hub", 222, 119, 6, 6, 1.8, .38 * HUB_W, "USB hub board regulator")]
-    s += [("Dock", 92, 31, 6, 6, .9, .5, "Dock USB hub chip"), ("Dock", 84, 47.5, 7, 7, 1.0, W["Dock board (controllers, USB 2.0 hub)"] - .5 - HUB_W, "Dock controllers")]
-    s += [("Dock", 47, 31, 13.2, 12.9, 3.5, .35 * B5, "5 V converter inductor"), ("Dock", 34, 31, 8.5, 7.5, 1.0, .65 * B5, "5 V converter switches")]
-    s += [("Dock", 75, 31, 13.2, 12.9, 3.5, .35 * B28, "Mac converter inductor"), ("Dock", 62, 31, 8.5, 7.5, 1.0, .65 * B28, "Mac converter switches")]
+    at = lambda ref: ("Dock", *C.DOCK_AT[ref])                # where the board's layout has the part
+    s += [(*at("U32")[:5], 0.0, .5, "Dock USB hub chip"), (*at("U20")[:5], 0.0, W["Dock board (controllers, USB 2.0 hub)"] - .5 - HUB_W, "Dock controllers")]       # both on the board's back
+    for coil, switches, loss, what in (("L1", ("Q12", "Q13", "Q14", "Q15"), B5, "5 V converter"), ("L2", ("Q16", "Q17", "Q18", "Q19"), B28, "Mac converter")):
+        s += [(*at(coil), .35 * loss, f"{what} inductor")]
+        s += [(*at(q), .65 / 4 * loss, f"{what} switch {k + 1}") for k, q in enumerate(switches)]
     return s
 
 

@@ -4,6 +4,8 @@ Sled origin = front-left-bottom corner of the base plate; x = right,
 y = towards the rear (hinge), z = up. build_sled.py and check_model.py both
 read from here, so a dimension only ever lives in one place.
 """
+import json
+from pathlib import Path
 
 # ------------------------------------------------------------------ envelope
 W, D = 355.7, 248.1          # MacBook Pro 16" footprint (Apple's published size)
@@ -189,10 +191,17 @@ KRAKEN_HOLES = [(KRAKEN_CX + i * KRAKEN_CASE_SCREWS[0] / 2, KRAKEN_CY + j * KRAK
 KRAKEN_TOE = dict(od=9.0, t=0.8)     # for a board that ends inside the screws: large washers (DIN 9021 M3) grip its edge
 KRAKEN_UFL_Y = 213.0
 
+# The dock board's layout (hardware/dock/build_board.py): outline, screws and the body of every part, [ref, face, x, y, w, d, h].
+DOCK_LAYOUT = json.loads((Path(__file__).resolve().parents[1] / "hardware/dock/places.json").read_text())
+DOCK_AT = {r: (x, y, w, d, h) for r, _, x, y, w, d, h in DOCK_LAYOUT["parts"]}
+DOCK_REFS = {face: [r[0] for r in DOCK_LAYOUT["parts"] if r[1] == face] for face in ("pocket", "lid")}
 # Bulk capacitors on the dock's 48 V rail: three KEMET T521X226M063ATE075 (22 uF, 63 V polymer tantalum, 7.3 x 4.3 mm). They are up to 4.3 mm
 # high, as much as the whole pocket, so the base plate has a shallow recess under each: (x0, y0, x1, y1, depth).
-BULK_X = (99.0, 108.5, 118.0)
-BULK_RELIEF = [(x - 4.4, 23.0 - 2.9, x + 4.4, 23.0 + 2.9, 0.6) for x in BULK_X]
+BULK_RELIEF = [(x - 4.4, y - 2.9, x + 4.4, y + 2.9, 0.6) for x, y, *_ in (DOCK_AT[r] for r in ("C14", "C96", "C97"))]
+# The board's left end is wider and reaches into a recess milled in the left wall: the shell tabs of the USB sockets need board where the wall
+# stands. The front one takes the tongue with the radio silence switch and is open at the top, so the board goes in left end first and is then let down.
+DOCK_WALL = dict(left=(0.4, 15.4, 58.1, 6.2, 9.0),           # x where the thin skin ends, y0, y1, z0, z1
+                 front=(0.9, 78.4, 95.6, 5.1))               # y where the thin skin ends, x0, x1, z0
 # chips/cans: (cx, cy, w, d, h) hanging below the PCB; back_chips: the same, standing on its back; ufl: connector names -> (x, y)
 BOARDS = [
     dict(name="KrakenSDR (bare board, largest it can be)", art=("KrakenSDR", "5 x R820T2 + RTL2832U"), density=0.5, rect=KRAKEN_RECT, mat="pcb_black", holes=KRAKEN_HOLES, hole_washer=True, retermination=True,
@@ -239,32 +248,13 @@ BOARDS = [
     # Dock board: a USB 2.0 hub on the Mac's data port for the KrakenSDR, the Linux computer, the hub board and the dock's own serial
     # line. The HackRF goes to the Mac's charging port on its own, so the two fastest radios sit on two different root ports of the Mac
     # (480 Mbit/s each). Until December 2026 a Thunderbolt controller with two USB controllers stood here: no shop sells the Intel
-    # JHL7440, so it was replaced. Plus the single-cable power path (see POWER). Two
-    # four-switch buck-boost converters (TI LM5177) make the sled's 5.2 V rail and
-    # the Mac's 5 to 28 V, so either can come from any charger voltage. All the hot
-    # parts stand in one row over heat pipe 4. Three USB-C ports: the charger, and one plug into each of
-    # the Mac's two left ports (see POWER).
-    dict(name="Dock board (USB 2.0 hub, power path)", art=("DOCK", "USB 2.0 HUB + PD 3.1"), rect=(4, 16.5, 131.5, 56.5),
-         holes=[(11, 19.5), (128.5, 19.5), (11, 54.5), (128.5, 53.5)],
-         chips=[(15, 26, 4, 4, 0.9),               # TPS26750: PD 3.1 EPR sink (input, up to 48 V)
-                (15, 33, 4, 4, 0.9),               # TPS26750: PD 3.1 EPR source, dual role (the Mac's charging port)
-                (15, 40, 4, 4, 0.9),               # TPS26750: the Mac's data port, which never charges it
-                (21, 26, 3, 3, 0.8), (21, 33, 3, 3, 0.8), (21, 40, 3, 3, 0.8),     # TPD4S480: protects the PD controllers' pins at 28 and 48 V
-                (34, 31, 8.5, 7.5, 1.0),           # 5.2 V converter: four 3.3 mm MOSFETs
-                (47, 31, 13.2, 12.9, 3.5),         # 5.2 V converter: inductor (Vishay IHLP-5050CE, 4.7 uH)
-                (62, 31, 8.5, 7.5, 1.0),           # Mac converter: four 3.3 mm MOSFETs
-                (75, 31, 13.2, 12.9, 3.5),         # Mac converter: inductor (Vishay IHLP-5050CE, 6.8 uH)
-                (92, 31, 6, 6, 0.9),               # USB 2.0 hub (Microchip USB2514B)
-                *((x, 23.0, 7.3, 4.3, 4.3) for x in BULK_X),             # bulk capacitors of the converters' input, sunk into BULK_RELIEF
-                (38, 47.5, 9.7, 6.4, 1.2), (66, 47.5, 9.7, 6.4, 1.2),    # LM5177 controllers
-                (84, 47.5, 7, 7, 1.0),             # dock microcontroller (runs dock_logic.py)
-                (96, 46.5, 2, 2, 0.6), (101, 46.5, 2, 2, 0.6), (106, 46.5, 2, 2, 0.6), (111, 46.5, 2, 2, 0.6),   # load switches
-                (96, 51.5, 2, 2, 0.6), (101, 51.5, 2, 2, 0.6), (106, 51.5, 2, 2, 0.6), (111, 51.5, 2, 2, 0.6),
-                # four power gates (LTC4364 and a MOSFET pair each: current limit, reverse block, good for 80 V): 5 V from either Mac port,
-                # the charger, and the Mac's charging power. A 5 V part would not do: 28 V stands on the charging port, 48 V on the bus behind it
-                (14, 47, 4, 3, 0.8), (19, 47, 4, 3, 0.8), (24, 47, 4, 3, 0.8), (29, 47, 4, 3, 0.8),
-                (16.5, 51.8, 3.3, 3.3, 0.9), (21, 51.8, 3.3, 3.3, 0.9), (25.5, 51.8, 3.3, 3.3, 0.9), (30, 51.8, 3.3, 3.3, 0.9),
-                (117, 51.5, 2, 1.5, 0.6)]),              # USB 2.0 switch: the KrakenSDR goes to the Mac or to the Linux computer
+    # JHL7440, so it was replaced. Plus the single-cable power path (see POWER). Two four-switch buck-boost converters (TI LM5177) make the
+    # sled's 5.2 V rail and the Mac's 5 to 28 V, so either can come from any charger voltage. Their switches and coils stand in one row over heat
+    # pipe 4. Three USB-C ports: the charger, and one plug into each of the Mac's two left ports (see POWER). Every part stands where the
+    # board's layout has it.
+    dict(name="Dock board (USB 2.0 hub, power path)", art=("DOCK", "USB 2.0 HUB + PD 3.1"), rect=(4, 16.5, 131.5, 56.5), outline=DOCK_LAYOUT["outline"], holes=[tuple(q) for q in DOCK_LAYOUT["holes"]],
+         chips=[DOCK_AT[r] for r in DOCK_REFS["pocket"] if r != "SW1"], refs=[r for r in DOCK_REFS["pocket"] if r != "SW1"],
+         back_chips=[DOCK_AT[r] for r in DOCK_REFS["lid"]], back_refs=DOCK_REFS["lid"]),
     # HackRF front end, in the HackRF's own pigtail. Receive path: a four-way switch (pSemi PE42442), one of three ways
     # (a 1090 MHz filter for aircraft, a high-pass that keeps FM and TV out, or straight through), a second switch, an
     # amplifier with a built-in bypass (Mini-Circuits TSS2-53LNB+), then the guard: a limiter (Skyworks SKY16602) and a
@@ -299,10 +289,12 @@ LINUX = dict(name="Linux computer carrier", art=("LINUX", "carrier for CM5"), re
              back_chips=[("eMMC", 30.75, 101.4, 11.5, 13.0, 0.9)], connectors=[(20.4, 90.4), (54.5, 90.4)], conn=(4.0, 22.5))
 LINUX_Z0 = LINUX["top"] - LINUX["t"] - LINUX["stack"] - LINUX["module_t"]       # chip side of the module
 
-# Radio silence: a slide switch in the front wall (C&K OS102011MA1QN1, 8.6 x 4.4 x 4.7 mm, 2 mm travel) on a tab of the dock
+# Radio silence: a slide switch in the front wall (C&K PCM12SMTR, 6.7 x 2.7 x 1.4 mm, 2 mm travel) under a tongue of the dock
 # board. It does not ask any software: its line switches off the power of every board that can transmit, and holds
-# the HackRF's transmit path open and its transmitter disabled. The LED beside it shows it.
-SILENCE = dict(x=85.0, z=5.35, body=(8.6, 4.4, 4.7), slot=(4.4, 2.2), lever=(2.0, 1.6), proud=0.6, tab=(79.0, 95.0), led_x=92.5)
+# the HackRF's transmit path open and its transmitter disabled. The LED beside it shows it. The wall is milled down to 0.9 mm here; the lever ends
+# just behind its outer face, so that nothing catches on it: a fingernail or a pen moves it. The first choice (C&K OS102011MA1QN1) is 4.7 mm high
+# and does not fit under the board.
+SILENCE = dict(x=DOCK_AT["SW1"][0], y=DOCK_AT["SW1"][1], z=PCB_Z0 - 0.7, body=(6.7, 2.7, 1.4), slot=(5.4, 1.8), lever=(1.3, 1.0), proud=-0.2, led=DOCK_AT["D3"], led_z=PCB_Z0 - 0.5, pipe=0.8)
 # Jack for the true-heading unit on the KrakenSDR's antenna array (3.5 mm, 4 pole: 5 V, ground, serial both ways), between two
 # of the array's five jacks, where the rail's board has a window for it.
 HEADING_JACK = dict(y=101.3, z=6.3, body=(12.0, 6.0, 5.0), hole_r=2.6, board=(331.5, 98.3, 340.7, 104.3))
@@ -336,10 +328,12 @@ PEDESTALS = [
     ("HackRF processor", 261.0, 182.9, 273.0, 194.9),       # LPC4330
     ("HackRF converter", 218.9, 175.9, 225.9, 182.9),       # MAX5865
     ("HackRF transceiver", 215.8, 196.2, 222.8, 203.2),     # MAX2831
-    ("Dock 5 V MOSFETs", 29.5, 27, 38.5, 35),
-    ("Dock 5 V inductor", 40.3, 24.4, 53.7, 37.6),
-    ("Dock Mac MOSFETs", 57.5, 27, 66.5, 35),
-    ("Dock Mac inductor", 68.3, 24.4, 81.7, 37.6),
+    ("Dock 5 V input MOSFETs", 35.2, 27.0, 39.8, 35.0),
+    ("Dock 5 V inductor", 44.8, 24.4, 58.2, 37.6),
+    ("Dock 5 V output MOSFETs", 59.0, 27.0, 63.4, 35.0),
+    ("Dock Mac input MOSFETs", 80.9, 27.0, 85.5, 35.0),
+    ("Dock Mac inductor", 90.5, 24.4, 103.9, 37.6),
+    ("Dock Mac output MOSFETs", 104.8, 27.0, 109.3, 35.0),
     ("KrakenSDR hub", 82, 145, 92, 155),              # spreads into the base plate
     ("Wi-Fi chip", 265.5, 87.5, 274.5, 96.5),
 ]
@@ -843,7 +837,7 @@ RFID_RIM_CLEAR = 4.0         # mm, coil board to the metal edge of its window
 JOINTS = {
     "Fin stack": "soldered to the heat pipes", "Plenum duct": "bonded", "Front duct": "bonded", "Exhaust deflector": "bonded to the rear wall",
     "housing": "blowers on foam tape", "BLE sniffer": "VHB pad", "Wi-Fi adapter": "VHB pads", "HackRF front end": "VHB pad", "Linux module": "two board-to-board connectors and the carrier's four screws",
-    "Radio silence": "tab soldered to the dock board, switch soldered to the tab", "Heading jack": "bonded into the wall, soldered to its board",
+    "Radio silence": "soldered under the tongue of the dock board", "Heading jack": "bonded into the wall, soldered to its board",
     "RF window": "bonded into the base plate", "GNSS patch": "taped into the foam", "YouLoop": "lies in its bay, held by its own spring and the door", "Cover loop door": "clips into the bay's lip",
     "Cover core": "bonded into the tray", "Cover inner skin": "bonded to the core and the rim", "Cover rail": "held by its nine plugs, bonded to the hinge base", "Cover rail board": "glued to the rail's back wall",
     "Hinge pin": "pressed in",
@@ -857,7 +851,7 @@ REQUIRED = [*[f"Lead ({q['name']}) {k + 1}" for q in LEADS for k in range(q["n"]
             *[f"{f['name']} {q}" for f in FANS for q in ("housing", "impeller")],
             *[name for name, _ in HEAT_PIPES], "KrakenSDR", "HackRF Pro PCB", "Airspy HF+", "LTE + GNSS modem",
             "Linux computer carrier", "Linux module (", *[f"Linux board connector {k + 1}" for k in range(2)], "HackRF front end",
-            "Radio silence switch", "Radio silence tab", "Heading jack (", "Heading jack board", *[f"Bridge plug ({q})" for link_ in BRIDGE["links"] for q in link_], "GNSS patch (",
+            "Radio silence switch", "Heading jack (", "Heading jack board", *[f"Bridge plug ({q})" for link_ in BRIDGE["links"] for q in link_], "GNSS patch (",
             "Locating pin (Jaw FL)", "Locating pin (Jaw FR)",
             "Bridge (", "Cover tray", "Cover core", "Cover inner skin", "Cover hinge base", "Cover bracket", "Hinge pin (right", "Hinge pin (left", "Cover rail (", "Cover rail board", "Cover board", "Cover loop door", "Cover loop bay", "YouLoop cable", "YouLoop balun", "YouLoop inverter", "Cover jack (Airspy HF+)",
             *[f"Cover jack ({q[0]})" for q in COVER_WHIPS],

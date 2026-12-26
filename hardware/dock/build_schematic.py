@@ -7,6 +7,7 @@ checks it: flex contacts against scripts/wiring.py, no net with a single end, no
 Then run the electrical rules check:  kicad-cli sch erc hardware/dock/dock.kicad_sch
 """
 import csv
+import json
 import re
 import sys
 import uuid
@@ -25,6 +26,23 @@ VSYS -> 5.2 V converter -> load switches -> the four flexes.  VSYS -> Mac conver
 Data:  J3 -> USB 2.0 hub -> KrakenSDR, Linux computer, hub board, dock's serial line.  J2 -> HackRF alone.
 Nets with a boxed label run between sheets. A plain label stays on its sheet."""
 CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005", "10u 10V": "0603_1608", "22u 10V": "0805_2012", "2u2 100V": "1206_3216", "6n8 100V": "0603_1608"}       # capacitors of more than 0.1 uF; any other is 1210
+
+
+# Footprints of the dock's parts where the symbol has none or the part on the shopping list comes in another package. "dock:" is dock.pretty.
+# hardware/boards does not use these: its boards have no layout yet.
+FOOT = {"USB_C": "dock:USB_C_GCT_USB4500-03", "NMOS": "dock:TI_Q3A_NexFET", "TPS25947": "dock:TI_RPW0010A", "SW_SLIDE": "dock:CK_PCM12", "SWD": "dock:SWD_5pads",
+        "L": "Inductor_SMD:L_Vishay_IHLP-5050", "24LC512": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "TPD4S480": "Package_DFN_QFN:Texas_RUK0020B_WQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm",
+        "22u 63V": "Capacitor_Tantalum_SMD:CP_EIA-7343-43_Kemet-X"}
+
+
+def footprint(p):
+    """Footprint of a part, as library:name."""
+    kind, value = p["kind"], p["value"].split("x ")[-1]
+    if PROJECT == "dock" and (kind in FOOT or value in FOOT or kind.startswith("FH34SRJ")):
+        return FOOT.get(value) or FOOT.get(kind) or f"dock:Hirose_{kind}-0.5SH"
+    if kind == "C" and (re.search(r"\d+u", value) or value in CAP_SIZE):
+        return f"Capacitor_SMD:C_{CAP_SIZE.get(value, '1210_3225')}Metric"
+    return TWO[kind] if kind in TWO else SYM.get(kind, {}).get("footprint", "")
 
 
 def uid(*k):
@@ -90,7 +108,7 @@ sym("XTAL", [("1", "XIN", P)], [("3", "XOUT", P), ("2", "GND", P), ("4", "GND", 
 sym("FT230XS", [("12", "VCC", PI), ("3", "VCCIO", PI), ("10", "3V3OUT", PO), ("11", "~{RESET}", I), ("8", "USBDP", B), ("9", "USBDM", B), ("5", "GND", PI), ("13", "GND", PI)],
     [("1", "TXD", O), ("4", "RXD", I), ("2", "~{RTS}", O), ("6", "~{CTS}", I), ("15", "CBUS0", B), ("14", "CBUS1", B), ("7", "CBUS2", B), ("16", "CBUS3", B)],
     "Package_SO:SSOP-16_3.9x4.9mm_P0.635mm", "KiCad library / FTDI FT230X")
-sym("SW_SLIDE", [("1", "A", P)], [("2", "COMMON", P), ("3", "B", P)], "", "C&K OS102011MA1 class")
+sym("SW_SLIDE", [("1", "A", P)], [("2", "COMMON", P), ("3", "B", P), ("MP", "FEET", P)], "", "C&K PCM12SMTR")
 sym("SWD", [("1", "VCC", P), ("2", "SWDIO", P), ("3", "SWCLK", P)], [("4", "NRST", P), ("5", "GND", P)], "Connector_PinHeader_1.27mm:PinHeader_1x05_P1.27mm_Vertical", "")
 for n_ in sorted({ffc_ways(r[2], r[0]) for r in FFC_ROUTES if r[0].startswith("Dock")}):
     h = (n_ + 1) // 2
@@ -262,7 +280,7 @@ SHEETS.append(("6_control.kicad_sch", "6  Control: microcontroller, fast shut-of
         ic("LMV331", {"IN+": "SHED_REF", "IN-": "VCHG_DIV", "OUT": "CHG_LOW", "VCC": "+3V3", "GND": "GND"}), ic("74LVC1G00", {"A": "CHG_LOW", "B": "SHED_ARM", "4": "SHED_N", "VCC": "+3V3", "GND": "GND"}),
         R_("270k", "VCHG", "VCHG_DIV"), R_("10k", "VCHG_DIV", "GND"), C_("1n 50V", "VCHG_DIV"), R_("10k", "+3V3", "CHG_LOW"), R_("100k", "SHED_ARM", "GND")]),
     ("Radio silence: the switch pulls SILENCE_N low; the HackRF may transmit only if the dock asks AND the switch is off", [
-        ic("SW_SLIDE", {"COMMON": "SILENCE_N", "B": "GND"}, "radio silence", "SW1"), ic("74LVC1G08", {"A": "HACKRF_TX_REQ", "B": "SILENCE_N", "4": "HACKRF_TX_EN", "VCC": "+3V3", "GND": "GND"}),
+        ic("SW_SLIDE", {"COMMON": "SILENCE_N", "B": "GND", "FEET": "GND"}, "radio silence", "SW1"), ic("74LVC1G08", {"A": "HACKRF_TX_REQ", "B": "SILENCE_N", "4": "HACKRF_TX_EN", "VCC": "+3V3", "GND": "GND"}),
         R_("10k", "+3V3", "SILENCE_N"), R_("100k", "HACKRF_TX_REQ", "GND"), R_("1k", "+3V3", "SIL_LED"), part("LED", "amber", {"1": "SILENCE_N", "2": "SIL_LED"})]),
 ]))
 SHEETS.append(("7_outputs.kicad_sch", "7  Load switches and the four flex connectors", [
@@ -277,16 +295,44 @@ SHEETS.append(("7_outputs.kicad_sch", "7  Load switches and the four flex connec
     ("Flex connectors. Contacts as in docs/wiring_plan.md; numbers run the other way at the far end", [flex("J4", "Dock -> KrakenSDR"), flex("J5", "Dock -> HackRF"), flex("J6", "Dock -> Linux"), flex("J7", "Dock -> USB hub")]),
 ]))
 SHEETS.append(("8_usb_hub.kicad_sch", "8  USB 2.0 hub on the Mac's data port", [
-    ("Four ports: KrakenSDR, hub board, Linux computer, dock's serial line. The HackRF has the Mac's other port to itself. Straps: self powered, ports 1 to 3 cannot be unplugged", [
+    ("Four ports: KrakenSDR, Linux computer, hub board, dock's serial line. The HackRF has the Mac's other port to itself. Straps: self powered, ports 1 to 3 cannot be unplugged", [
         ic("USB2514B", {"USBDP_UP": "USB_UP_P", "USBDM_UP": "USB_UP_N", "VBUS_DET": "HUB_VDET", "RESET_N": "USB_HUB_RUN", "XTALIN": "HUB_X1", "XTALOUT": "HUB_X2", "RBIAS": "HUB_RBIAS", "CRFILT": "HUB_CR", "PLLFILT": "HUB_PLL",
                         "SCL/CFG_SEL0": "HUB_CFG0", "HS_IND/CFG_SEL1": "HUB_CFG1", "SDA/NON_REM1": "HUB_NR1", "SUSP_IND/NON_REM0": "HUB_NR0", "TEST": "GND", "VDDA33": "+3V3", "VDD33": "+3V3", "VSS": "GND",
-                        "USBDP_DN1": "USB_KRAKEN_MAC_P", "USBDM_DN1": "USB_KRAKEN_MAC_N", "USBDP_DN2": "USB_HUB_P", "USBDM_DN2": "USB_HUB_N", "USBDP_DN3": "USB_LINUX_P", "USBDM_DN3": "USB_LINUX_N",
+                        "USBDP_DN1": "USB_KRAKEN_MAC_P", "USBDM_DN1": "USB_KRAKEN_MAC_N", "USBDP_DN2": "USB_LINUX_P", "USBDM_DN2": "USB_LINUX_N", "USBDP_DN3": "USB_HUB_P", "USBDM_DN3": "USB_HUB_N",
                         "USBDP_DN4": "USB_DOCK_P", "USBDM_DN4": "USB_DOCK_N"}, "USB2514B-AEZC"),
         ic("XTAL", {"XIN": "HUB_X1", "XOUT": "HUB_X2", "GND": "GND"}, "24 MHz", "Y1"),
         C_("18p 50V", "HUB_X1"), C_("18p 50V", "HUB_X2"), R_("1M", "HUB_X1", "HUB_X2"), R_("12k", "HUB_RBIAS", "GND", "1 %"), C_("1u 10V", "HUB_CR"), C_("1u 10V", "HUB_PLL"),
         R_("100k", "VMACD", "HUB_VDET"), R_("100k", "HUB_VDET", "GND"), R_("100k", "USB_HUB_RUN", "GND"), R_("100k", "HUB_CFG0", "GND"), R_("100k", "HUB_CFG1", "GND"), R_("10k", "+3V3", "HUB_NR0"), R_("10k", "+3V3", "HUB_NR1"),
         *[C_("100n 50V", "+3V3") for _ in range(6)], C_("4u7 10V", "+3V3")]),
 ]))
+
+
+
+def single_capacitors():
+    """The groups above say "6x 10u 100V" for six capacitors side by side. On the board each needs its own number: the first keeps the
+    group's, the others count on after the last one."""
+    for _, _, groups in SHEETS:
+        for k, (title, ps) in enumerate(groups):
+            out = []
+            for p in ps:
+                m = re.fullmatch(r"(\d+)x (.+)", p["value"]) if p["kind"] == "C" else None
+                out.append(p | {"value": m[2]} if m else p)
+                out += [part("C", m[2], dict(p["nets"]), note=p["note"]) for _ in range(int(m[1]) - 1)] if m else []
+            groups[k] = (title, out)
+
+
+def layout_capacitors():
+    """Capacitors the board layout showed to be missing: chips that shared one with a chip on the other side of the board."""
+    at = lambda ref: next(ps for _, _, groups in SHEETS for _, ps in groups if any(p["ref"] == ref for p in ps))
+    for ref, value, net, note in (("U27", "100n 50V", "+5V2", "at IN of U27"), ("U28", "100n 50V", "+5V2", "at IN of U28"), ("U29", "100n 50V", "+5V2", "at IN of U29"), ("U30", "100n 50V", "+5V2", "at IN of U30"),
+                                  ("U22", "100n 50V", "+3V3", "at U22"), ("U23", "100n 50V", "+3V3", "at U23"), ("U24", "100n 50V", "+3V3", "at U24"), ("U25", "100n 50V", "+3V3", "at U25, U26"),
+                                  ("U15", "100n 100V", "VSYS", "at VIN of U15"), ("U17", "100n 100V", "VSYS", "at VIN of U17"), ("U15", "1u 10V", "+5V2", "at BIAS of U15"), ("U17", "1u 10V", "+5V2", "at BIAS of U17")):
+        at(ref).append(C_(value, net, note=note))
+
+
+single_capacitors()
+if PROJECT == "dock":
+    layout_capacitors()
 
 FLAGS = ["GND", "VCHG", "VSYS", "VMACC", "VMACD", "VMAC", "+5V2", *[f"{t}_VCC" for t in ("GC", "GS", "GB", "GD")]]     # rails that no "power output" pin drives
 
@@ -468,10 +514,7 @@ def draw(file, title, groups, shared, flags, paper="A3"):
         used.add(kind)
         pins, w, top, bot = geometry(kind)
         small = kind in TWO or kind == "NMOS"
-        foot = TWO.get(kind, "") if kind in TWO else SYM.get(kind, {}).get("footprint", "")
-        if kind == "C" and (re.search(r"\d+u", p["value"]) or p["value"] in CAP_SIZE):
-            size = CAP_SIZE.get(p["value"].split("x ")[-1], "1210_3225")
-            foot = f"Capacitor_SMD:C_{size}Metric"
+        foot = footprint(p)
         props = [("Reference", p["ref"], -2.54 if small else -w, -top - (1.7 if small else 3.2), False), ("Value", p["value"] + (f" ({p['note']})" if p["note"] and p["note"] != "60 V" else ""), 3.6 if small else -w, -top - (1.7 if small else 0.8), False),
                  ("Footprint", foot, 0, 0, True), ("Datasheet", "", 0, 0, True), ("Description", SYM.get(kind, {}).get("source", ""), 0, 0, True)]
         s = [f"(symbol (lib_id {q(f'{PROJECT}:{kind}')}) (at {f3(x)} {f3(y)} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid {q(uid(p['ref']))})"]
@@ -566,6 +609,28 @@ def root(shared):
                                          + "\n".join(body) + '\n(sheet_instances (path "/" (page "1")))\n)\n')
 
 
+# Net classes of the board: name: (track, clearance, via, drill, nets). 0.12 mm tracks and gaps with 0.4/0.2 mm vias are ordinary six-layer work (makers take 0.09).
+CLASSES = {
+    "Default": (0.12, 0.12, 0.4, 0.2, []),
+    "Rail": (0.25, 0.14, 0.5, 0.25, ["VCHG", "VSYS", "VMAC", "CM_OUT", "VMACC", "VMACD", "+5V2", "5V_KRAKEN", "5V_HACKRF", "5V_LINUX", "5V_HUB"]),
+    "Gate": (0.15, 0.14, 0.4, 0.2, ["GC_*", "GS_*", "GB_*", "GD_*"]),        # little current, but 48 V
+    "Supply": (0.2, 0.12, 0.4, 0.2, ["+3V3", "*_LDO", "*_1V5"]),
+    "Switch": (0.3, 0.14, 0.5, 0.25, ["C5_SW?", "CM_SW?", "C5_L", "CM_L", "C5_HO?", "CM_HO?", "C5_LO?", "CM_LO?", "C5_HB?", "CM_HB?", "C5_VCC", "CM_VCC"]),
+    "USB": (0.15, 0.12, 0.4, 0.2, ["USB_*_P", "USB_*_N", "USB_*_FP", "USB_*_FN"]),
+}
+
+
+def board_rules():
+    """Design rules and net classes for the project file."""
+    cls = [dict(name=n, track_width=t, clearance=c, via_diameter=v, via_drill=d, microvia_diameter=0.3, microvia_drill=0.1, diff_pair_width=0.15, diff_pair_gap=0.15, diff_pair_via_gap=0.25,
+                bus_width=12, wire_width=6, line_style=0, pcb_color="rgba(0, 0, 0, 0.000)", schematic_color="rgba(0, 0, 0, 0.000)", priority=2147483647 if n == "Default" else k)
+           for k, (n, (t, c, v, d, _)) in enumerate(CLASSES.items())]
+    rules = dict(min_clearance=0.1, min_track_width=0.12, min_via_diameter=0.4, min_via_annular_width=0.1, min_through_hole_diameter=0.2, min_hole_to_hole=0.25, min_hole_clearance=0.2,
+                 min_copper_edge_clearance=0.2, min_connection=0.1, min_resolved_spokes=1, min_silk_clearance=0.0, solder_mask_to_copper_clearance=0.0)
+    return {"net_settings": {"classes": cls, "meta": {"version": 4}, "net_colors": None, "netclass_assignments": None, "netclass_patterns": [dict(netclass=n, pattern=q_) for n, v in CLASSES.items() for q_ in v[4]]},
+            "board": {"design_settings": {"rules": rules, "defaults": {}, "rule_severities": {"lib_footprint_mismatch": "ignore"}, "meta": {"version": 2}}}}
+
+
 def main(bad=None):
     bad = check() if bad is None else bad
     for b in bad:
@@ -586,7 +651,12 @@ def main(bad=None):
     (HERE / f"{PROJECT}.kicad_sym").write_text('(kicad_symbol_lib (version 20241209) (generator "build_schematic.py") (generator_version "9.0")\n' + POWER_LIB.format(n='"FLAG"') + "\n"
                                          + "\n".join(lib_symbol(k) for k in kinds) + "\n)\n")
     (HERE / "sym-lib-table").write_text('(sym_lib_table (version 7)\n  (lib (name "%s")(type "KiCad")(uri "${KIPRJMOD}/%s.kicad_sym")(options "")(descr "%s symbols, generated"))\n)\n' % (PROJECT, PROJECT, BOARD))
-    (HERE / f"{PROJECT}.kicad_pro").write_text('{\n  "meta": {"filename": "%s.kicad_pro", "version": 3},\n  "schematic": {"legacy_lib_dir": "", "legacy_lib_list": []}\n}\n' % PROJECT)
+    pro = {"meta": {"filename": f"{PROJECT}.kicad_pro", "version": 3}, "schematic": {"legacy_lib_dir": "", "legacy_lib_list": []}}
+    if PROJECT == "dock":
+        pro |= board_rules()
+        (HERE / "fp-lib-table").write_text('(fp_lib_table (version 7)\n  (lib (name "dock")(type "KiCad")(uri "${KIPRJMOD}/dock.pretty")(options "")(descr "Dock board footprints KiCad does not have"))\n)\n')
+        (HERE / f"{PROJECT}.kicad_dru").write_text('(version 1)\n(rule "metal touches the board here: nothing but ground"\n  (condition "(A.intersectsArea(\'rim*\') || A.intersectsArea(\'screw*\')) && A.NetName != \'GND\'")\n  (constraint disallow track via))\n')
+    (HERE / f"{PROJECT}.kicad_pro").write_text(json.dumps(pro, indent=2) + "\n")
     with open(HERE / "bom.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Refs", "Qty", "Value", "Kind", "Pins taken from"])

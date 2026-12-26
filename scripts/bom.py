@@ -63,7 +63,7 @@ DOCK = {
     "LMV331": ("LMV331IDBVR", "C34731", 111416), "LTC4364CDE": ("LTC4364IDE-2#TRPBF", "https://www.mouser.com/c/?q=584-C4364IDE-2TRPBF", 6137), "STM32G0B1CBT": ("STM32G0B1CBT6", "C2847904", 2033),
     "TPD4S480": ("TI TPD4S480RUKR", "C43131250", 2153), "TPS25947": ("TI TPS259470ARPWR", "C3662799", 14220), "TPS26750": ("TI TPS26750SRSMR", "https://www.mouser.com/c/?q=595-TPS26750SRSMR", 619, "TPS65987DDJ on the data port (not recommended for new designs)"),
     "USB2514B-AEZC": ("Microchip USB2514B-AEZC-TR", "C16251", 7920, _NOTB), "24 MHz": ("YXC X322524MOB4SI", "C70590", 138705, "X322524MSB4SI: made for 20 pF, the 18 pF capacitors beside it give about 12"), "NMOS 60V 8mohm": ("TI CSD18543Q3A", "C840100", 1007),
-    "10k NTC": ("Murata NCP15XH103J03RC", "C96633", 17244), "amber": ("BL-HJC37A-AV-TRB", "C5123495", 4528), "radio silence": ("C&K OS102011MA1QN1", "C226259", 3980),
+    "10k NTC": ("Murata NCP15XH103J03RC", "C96633", 17244), "amber": ("BL-HJC37A-AV-TRB", "C5123495", 4528), "radio silence": ("C&K PCM12SMTR", "C221841", 4801, "C&K OS102011MA1QN1, too high for the pocket"),
     "4u7 24A 15mohm": ("Vishay IHLP5050CEER4R7M01", TP.format("IHLP5050CEER4R7M01"), 1231), "6u8 18A 22mohm": ("Vishay IHLP5050CEER6R8M01", "https://www.mouser.com/c/?q=70-IHLP5050CEER6R8M1", 4565),
     "22u 63V": ("KEMET T521X226M063ATE075", "C4984061", 479, "one 68 uF 63 V electrolytic: every one on sale is 8 to 10 mm tall, the pocket is 4.3 mm deep"),
     "10u 100V": ("Murata GRM32EC72A106KE05L", "C576517"), "10u 50V": ("Murata GCM32EC71H106KA03L", "C126612"), "100u 10V": ("Samsung CL32A107MPVNNNE", "C23742", 7612), "2u2 100V": ("Yageo CC1206KKX7R0BB225", "C577211", 1940122), "6n8 100V": ("Yageo CC0603KRX7R0BB682", "C576854", 13213), "10n 50V": ("Samsung CL05B103KB5NNNC", "C15195", 4058818),
@@ -260,8 +260,8 @@ part(8, 2, "Milled polycarbonate: windows over the RFID coils", "JLCCNC, PC", JL
 part(8, 4, "Turned stainless SUS304: stud screws with the Mac's own thread (about M1.7 x 0.35; measure one first)", "JLCCNC, SUS304", JLC_CNC, _MADE, "by quote; ask whether they cut this thread", "Stud screw", True)
 part(8, 1, "Milled FR4: tray, inner skin and loop door of the antenna cover", "JLCCNC, FR4", JLC_CNC, _MADE, "by quote", ("Cover tray", "Cover inner skin", "Cover loop door"))
 part(8, 1, "Printed nylon: rail and loop bay of the antenna cover", "JLC3DP, PA12-GF", JLC_3D, _MADE, "by quote", ("Cover rail (", "Cover loop bay"))
-part(8, 1, "Circuit boards: dock, USB hub, modem carrier, LoRa carrier, Flipper Zero circuits, HackRF front end, Linux carrier, heading jack, silence tab, two RFID coils, antenna board, rail board, glued tabs", "JLCPCB", JLC_PCB, _MADE, "by quote",
-     ("Dock board", "USB 2.0 hub", "LTE + GNSS modem", "LoRa node", "Flipper Zero (its", "HackRF front end", "Linux computer carrier", "Heading jack board", "Radio silence tab", "RFID coil board", "Cover board", "Cover rail board", "MHF4 tab", "FFC tab"))
+part(8, 1, "Circuit boards: dock, USB hub, modem carrier, LoRa carrier, Flipper Zero circuits, HackRF front end, Linux carrier, heading jack, two RFID coils, antenna board, rail board, glued tabs", "JLCPCB", JLC_PCB, _MADE, "by quote",
+     ("Dock board", "USB 2.0 hub", "LTE + GNSS modem", "LoRa node", "Flipper Zero (its", "HackRF front end", "Linux computer carrier", "Heading jack board", "RFID coil board", "Cover board", "Cover rail board", "MHF4 tab", "FFC tab"))
 part(8, len(FFC_ROUTES), "Flat flex cables, two layers, 0.15 mm, stiffened ends", "JLCPCB flex", JLC_PCB, _MADE, "by quote", "FFC (", True)
 
 # objects of the 3D file that are not parts of the sled: the Mac, the scene, free space, and second views of a part already counted

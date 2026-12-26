@@ -67,7 +67,7 @@ Rear edge (hinge side) is at the top, the SMA bulkheads are on the right and the
 | Between the Flipper Zero and the Wi-Fi adapter | HackRF front end: filters, amplifier and input guard |
 | Middle | USB 2.0 hub for low-rate devices, Airspy HF+ Discovery, Wi-Fi adapter |
 | Right column | BLE sniffer (nRF52840), LoRa node |
-| Front-left | Dock board: USB 2.0 hub, the single-cable power path (EPR input, a buck-boost converter for the Mac and one for the sled, current-limited inputs from both Mac ports, load switches), with the radio silence switch on a tab in the front wall |
+| Front-left | Dock board: USB 2.0 hub, the single-cable power path (EPR input, a buck-boost converter for the Mac and one for the sled, current-limited inputs from both Mac ports, load switches), with the radio silence switch on a tongue in the front wall |
 | Front | Proxmark3 RDV4 (black, over the RF window), board of our own with the Flipper Zero's circuits |
 
 ### Cooling: pocket walls, six heat pipes, pedestals, three blowers and three fin blocks
@@ -250,7 +250,7 @@ The screw positions are **measured** from Apple's own photo of the underside (se
 | MHF 4L receptacle and plug | I-PEX MHF 4L | 16 | Board RF ports |
 | USB Type-C receptacle, mid-mount | GCT USB4500 | 3 | Dock board: PD 3.1 input, power and HackRF to the Mac, data to the Mac |
 | 3.5 mm jack, 4 pole | PJ-320D | 1 | Right wall, true-heading unit |
-| Slide switch, 2 mm travel | C&K OS102011MA1QN1 | 1 | Front wall, radio silence |
+| Slide switch, 2 mm travel | C&K PCM12SMTR | 1 | Front wall, radio silence |
 
 All screws thread into tapped holes in 6061: milled bosses inside the perimeter wall and standoff bosses that are part of each pocket wall. Every screw is modelled with its real head, its drive recess and a shank at the thread's minor diameter. Every hole is modelled at its tap-drill or ISO 273 clearance size. The check measures thread engagement on the geometry and needs at least 1.5 × d in aluminium.
 

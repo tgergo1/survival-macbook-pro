@@ -79,7 +79,7 @@ def stacks():
     for b in C.BOARDS:
         if b["name"].startswith("KrakenSDR"):
             continue                                                # nobody has published its parts: see MEASURE
-        sunk = lambda q: next((d for x0, y0, x1, y1, d in C.BULK_RELIEF if x0 < q[0] < x1 and y0 < q[1] < y1), 0.0)       # over a recess in the base
+        sunk = lambda q: next((d for x0, y0, x1, y1, d in C.BULK_RELIEF if b["name"].startswith("Dock") and x0 < q[0] < x1 and y0 < q[1] < y1), 0.0)       # over a recess in the base
         tall = max(q[4] - sunk(q) for q in [*b.get("chips", ()), *b.get("cans", ())])
         out.append((f"tallest part under the {b['name'].split(' (')[0]}", tall + 0.2, pocket))
     out.append(("processor under the HackRF Pro", C.HACKRF["mcu"][3] + 0.2, pocket))
@@ -187,8 +187,9 @@ FITS = [
     ("Stud screw", "Screw M2x12 (stud bolt", 0.0, 0.1, "bolt in its thread"),
     ("Side walls", "Screw", 0.0, 0.3, "screw in its hole"),
     ("MacBook base", "Bridge plug (Thunderbolt 4", 0.1, 0.5, "USB-C standard: plug in socket"),
-    ("Side walls", "Radio silence switch", 0.03, 0.2, "stands against the wall's inner face; its slot is wider"),
-    ("Side walls", "Radio silence light pipe", 0.03, 0.2, "stands against the wall's inner face; its hole is wider"),
+    ("Side walls", "Radio silence switch", 0.2, 0.7, "its slot is 0.4 wider all round, more than the board can be off"),
+    ("Side walls", "Radio silence light", 0.03, 0.6, "the pipe is glued into its hole"),
+    ("Side walls", "Dock board", 0.4, 0.8, "the board is held by its four screws; tolerances of board and wall together come to 0.35"),
     ("Side walls", "Fin stack (rear)", 0.05, 0.2, "fins are trimmed to the wall"),
     ("Side walls", "Front duct", 0.05, 0.2, "sheet duct is bonded in after the wall is measured"),
     ("Front duct", "Front blower housing", 0.05, 0.3, "foam tape closes this gap"),
@@ -199,7 +200,6 @@ FITS = [
     ("Pocket wall (HackRF)", "HackRF Pro PCB", 0.0, 0.2, "the board lies on its bosses; its file has no solder mask, so it is drawn 0.1 thin"),
     ("HackRF shield fence", "HackRF Pro PCB", 0.0, 0.2, "conductive paste closes this gap"),
     ("Base plate", "Heat pipe", 0.1, 0.3, "filled with solder or silver epoxy"),
-    ("Pocket wall (Dock board", "Radio silence tab", 0.2, 0.4, "the tab ends on the dock board's own edge"),
     ("Side walls", "Locating pin", 0.1, 0.4, "the pin stands in the plate, not in the wall"),
     ("Side walls", "Pocket wall", 0.0, 0.5, "one piece of metal with the wall"),
     ("Pocket wall", "Pedestal", 0.0, 0.5, "one piece of metal"),

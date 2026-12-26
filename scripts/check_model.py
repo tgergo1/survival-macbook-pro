@@ -714,7 +714,7 @@ for n in ("Dock -> USB hub", "Dock -> HackRF", "Hub -> front end"):
     if wires[n] < 1:
         fail(f"radio silence: no control wire in {n}")
 switch = next((p for p in parts if p.name.startswith("Radio silence switch")), None)
-if switch and switch.lo.y / MM > -0.3:
+if switch and switch.lo.y / MM > 0.5:                 # the lever ends just behind the wall's face
     fail("radio silence: the switch cannot be reached from outside")
 print(f"19. radio silence cuts {len(POWER['silenced'])} boards and disables the HackRF's transmitter")
 
