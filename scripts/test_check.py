@@ -202,7 +202,7 @@ FAULTS = [   # name, what to break, text the check must print
     ("USB-C ports without a capacitor", dock('C_("2u2 100V", vbus', 'C_("2n2 100V", vbus'), "needs 1 to 10 uF at the port"),
     ("slope resistor of another inductor", dock('"60k4")', '"88k7")'), "slope resistor does not suit"),
     ("Mac's voltage set with too slow a signal", circuit("TIM3->ARR = 99;", "TIM3->ARR = 279;", file="firmware/dock/main.c"), "drives DTRK at 57 kHz"),
-    ("Linux computer fed through a signal pin", circuit('"GPIO15/RXD": "HDG_RXD"', '"GPIO15/RXD": "HDG_TX"'), "while it is off"),
+    ("Linux computer fed through a signal pin", circuit('R_("10k", "+3V3", "LINUX_OFF_N")', 'R_("10k", "5V", "LINUX_OFF_N")'), "while it is off"),
     ("switched-off front end on the shared bus", circuit('"SCL": "SCL_FE"', '"SCL": "I2C_SCL"'), "hangs on the shared I2C bus"),
     ("Flipper Zero's 3.3 V regulator too small", circuit('ldo(kind="TLV1117LV33")', "ldo()"), "too small for the NFC transmitter"),
     ("a resistor nobody sells", circuit('R_("191", "TRIP_REF"', 'R_("192", "TRIP_REF"', rebuild=True), "has no part number and link"),
