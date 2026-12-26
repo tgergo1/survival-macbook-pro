@@ -93,6 +93,7 @@ def solve(board, net, amps, sources, sinks):
     for s, t in ((number[:, :, :-1], number[:, :, 1:]), (number[:, :-1], number[:, 1:])):
         k = (s >= 0) & (t >= 0)
         a.append(s[k]), b.append(t[k]), c.append(np.full(k.sum(), g))
+    planar = sum(map(len, a))                        # the edges after these stand upright, in the vias
     for j, i, area in links:
         ks = [k for k in range(6) if number[k, j, i] >= 0]
         for p, q in zip(ks, ks[1:]):
@@ -115,8 +116,7 @@ def solve(board, net, amps, sources, sinks):
     v[idx[1:]] = spsolve(lap[1:, 1:].tocsc(), load[1:])
     drop = (v * into).sum() - min((v * out_).sum() for out_ in (spread([(r, q, 1)]) for r, q, _ in sinks))
     flow = c * np.abs(v[a] - v[b])
-    dense = flow[: -len(links)].max() / H if links else flow.max() / H
-    top = max((float(f) for f in flow[-len(links):]), default=0) if links else 0
+    dense, top = flow[:planar].max() / H, float(flow[planar:].max(initial=0))
     return drop, float((c * (v[a] - v[b]) ** 2).sum()), dense, top, len(links)
 
 

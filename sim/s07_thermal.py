@@ -178,7 +178,7 @@ def main():
     lim = {"Mac converter inductor": 110, "5 V converter inductor": 110, "Mac converter switch": 110, "5 V converter switch": 110, "LTE modem": 75, "Wi-Fi chip": 85, "Linux BCM2712": 80}
     top = sorted(pk, key=pk.get, reverse=True)[:5]
     for lab in top + [q for q in ("Linux BCM2712", "LTE modem") if q not in top]:
-        L = lim.get(lab.rstrip(" 1234"), 85)
+        L = lim.get(lab.split(" switch ")[0] + " switch" if " switch " in lab else lab, 85)
         r.add("OK" if pk[lab] < L - 15 else ("RISK" if pk[lab] < L else "FAULT"), f"{lab}: board temperature under it", f"{pk[lab]:.0f} C", f"{L} C")
     tun = [pk[f"KrakenSDR tuner {i}"] for i in range(5)]
     r.add("OK" if np.ptp(tun) < 3 else "RISK", "spread between the five KrakenSDR tuners", f"{np.ptp(tun):.1f} K at {np.mean(tun):.0f} C", "3 K")

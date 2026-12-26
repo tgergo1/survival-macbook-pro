@@ -6,7 +6,7 @@
   "drop_mv": 6.6,
   "loss_mw": 33,
   "a_per_mm": 6.6,
-  "via_a": 0.07,
+  "via_a": 0.0,
   "vias": 11
  },
  {
@@ -66,7 +66,7 @@
   "drop_mv": 5.5,
   "loss_mw": 33,
   "a_per_mm": 4.6,
-  "via_a": 0,
+  "via_a": 0.0,
   "vias": 0
  },
  {
@@ -76,7 +76,7 @@
   "drop_mv": 2.6,
   "loss_mw": 15,
   "a_per_mm": 3.4,
-  "via_a": 0,
+  "via_a": 0.0,
   "vias": 0
  },
  {
@@ -86,7 +86,7 @@
   "drop_mv": 10.3,
   "loss_mw": 92,
   "a_per_mm": 7.7,
-  "via_a": 0.04,
+  "via_a": 0.0,
   "vias": 1
  },
  {
@@ -96,7 +96,7 @@
   "drop_mv": 4.2,
   "loss_mw": 38,
   "a_per_mm": 4.9,
-  "via_a": 0,
+  "via_a": 0.0,
   "vias": 0
  },
  {
