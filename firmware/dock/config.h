@@ -54,10 +54,10 @@
 #define M_VICTIMS 0x10
 #define M_TX_RISK 0x1804
 #define M_HUB_ORDER 0x2d7   /* boards that may be shed */
-static const int32_t LOAD_UW[14] = {11000000, 5000000, 4000000, 1500000, 2500000, 600000, 2000000, 1000000, 3250000, 800000, 700000, 300000, 200000, 100000};
+static const int32_t LOAD_UW[14] = {11000000, 5000000, 4000000, 2700000, 2500000, 600000, 2000000, 1000000, 3250000, 800000, 700000, 300000, 200000, 100000};
 static const uint8_t SHED_ORDER[7] = {2, 4, 6, 9, 0, 1, 7};
 static const uint8_t HEAT_ORDER[7] = {0, 2, 4, 6, 9, 1, 7};
-static const uint8_t START_ORDER[14] = {13, 12, 11, 5, 10, 9, 7, 3, 6, 4, 8, 2, 1, 0};
+static const uint8_t START_ORDER[14] = {13, 12, 11, 5, 10, 9, 7, 6, 4, 3, 8, 2, 1, 0};
 static const uint8_t COMPANION[2][2] = {{5, 4}, {10, 0}};
 static const uint8_t HUB_SWITCH[9] = {2, 5, 6, 7, 9, 10, 11, 12, 13};
 #define HUB_WIFI_SEL 9

@@ -1,0 +1,33 @@
+Refs,Qty,Value,Kind,Pins taken from
+U11,1,74AHCT1G08,74AHCT1G08,KiCad library
+U8 U13 U14,3,74LVC1G02,74LVC1G02,KiCad library
+U12,1,74LVC1G08,74LVC1G08,KiCad library
+U6,1,74LVC1G17,74LVC1G17,KiCad library
+U7,1,74LVC1G32,74LVC1G32,KiCad library
+U5,1,ADL5904,ADL5904,KiCad library / Analog Devices ADL5904
+U15,1,AP2112K-3.3,AP2112K-3.3,KiCad library
+C2 C3 C7 C9 C23 C13 C14 C15 C17 C18 C24 C25 C26 C27,14,100n 50V,C,
+C1 C4 C5 C6 C11 C20 C21 C22 C12,9,100p 50V,C,
+C16 C19,2,10n 50V,C,
+C8,1,10p 50V,C,
+C10 C29,2,10u 10V,C,
+C28,1,1u 10V,C,
+J3,1,HackRF radio,COAX,I-PEX MHF4 or Hirose U.FL jack
+J2,1,antenna,COAX,I-PEX MHF4 or Hirose U.FL jack
+J1,1,from Hub,FH34SRJ-10S,Hirose FH34SRJ
+U9,1,HMC849A,HMC849A,KiCad library / Analog Devices HMC849A
+L1,1,47n,L,
+L2,1,56n,L,
+FL2,1,HFCN-440+,LC_FILTER,Mini-Circuits case FV1206
+U1 U2,2,PE42442,PE42442,"pSemi PE42442 data sheet, pin and truth tables"
+R3,1,100,R,
+R7 R8 R9 R10 R11 R12,6,100k,R,
+R4,1,10k,R,
+R5,1,191,R,
+R2,1,3k92,R,
+R1,1,49R9,R,
+R6,1,4R02,R,
+FL1,1,TA1090EC,SAW,Tai-Saw TA1090EC; pin numbers as on the maker's other 3 x 3 mm filters: check its outline drawing
+U4,1,SKY16602-632LF,SKY16602,Skyworks SKY16602: the pad must stay apart from ground
+U10,1,TCA9534A,TCA9534A,KiCad library / TI TCA9534A
+U3,1,TSS2-53LNB+,TSS2-53LNB,Mini-Circuits TSS2-53LNB+ data sheet

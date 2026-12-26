@@ -51,7 +51,8 @@ Checks
      two connectors; every blower and coil has its leads; the bridge's marker chips allow what runs through it; the LoRa radio fits its pocket.
  22. Fits at the worst case (fits.py): the height stacks, the putty, the liners and the grooves add up with every tolerance against them, and
      every gap between two rigid parts is at least the sum of their tolerances, or inside the range written down for that pair.
- 23. Shopping list (bom.py): every part of the model is on it, in the right number, with a link to a shop.
+ 23. Shopping list (bom.py): every part of the model is on it, in the right number, with a link to a shop. The circuits of the
+     seven small boards (hardware/boards) agree with the cables, the firmware and the size of their boards.
  20. The bridge plugs into two different Mac ports, and only one of them can charge the Mac; the KrakenSDR and the Linux computer run on the battery.
 """
 import itertools
@@ -843,7 +844,12 @@ print(f"16. attachment: {len(parts) - len(rest)} of {len(parts)} parts connected
 # 23: everything can be bought
 for p_ in bom.problems() + bom.uncovered([o.name for o in bpy.data.objects if o.type in ("MESH", "CURVE") and not o.get("cosmetic")]):
     fail(p_)
-print(f"23. shopping list: {len(bom.ROWS)} kinds of part, each with a link")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hardware/boards"))
+import build_boards  # noqa: E402
+for name_ in build_boards.ALL:
+    for p_ in build_boards.check(name_)[0] + build_boards.stale(name_):
+        fail(f"circuit of the {name_} board: {p_}")
+print(f"23. shopping list: {len(bom.ROWS)} kinds of part, each with a link; {len(build_boards.ALL)} circuits fit their boards, the cables and the firmware")
 
 # 22: tolerances. Every pair of rigid parts keeps the gap its tolerances need
 for p_ in fits.problems():

@@ -272,7 +272,7 @@ BOARDS = [
     # Because the guard sits behind the amplifier, it protects the HackRF from the amplifier too. Transmit path: the
     # fourth way, past filters and amplifier, on the dock's command and never in radio silence. It gets its 5 V from the hub:
     # the HackRF's antenna port cannot feed the amplifier. How well unpowered switches isolate is not in their data sheets.
-    dict(name="HackRF front end (filters, amplifier, guard)", art=("RF FRONT END", "0.5-5 GHz"), rect=(268.5, 55.5, 310.5, 67.5), holes=[],
+    dict(name="HackRF front end (filters, amplifier, guard)", art=("RF FRONT END", "0.5-5 GHz"), rect=(268.5, 55.5, 310.5, 70.5), holes=[],
          chips=[(306.5, 63.8, 4, 4, 0.9), (300.8, 64.0, 3.8, 3.8, 1.3), (300.9, 60.2, 3.2, 1.6, 1.0), (296, 63.8, 4, 4, 0.9), (291.5, 63.8, 2, 2, 0.9),
                 (287.4, 63.8, 2.3, 2.3, 0.8), (283, 64.2, 3, 3, 0.8), (277, 61, 4, 4, 0.9)],
          ufl={"Guard radio": (272.5, 60.3), "HackRF": (283.0, 62.5)}),
@@ -500,7 +500,7 @@ POWER_W = {
     "KrakenSDR (5 tuners, onboard hub)": 11.0,
     "Linux computer (CM5, clock capped)": 5.0,           # measured by others: 2.7 W idle, 6.7 to 8 W flat out at full clock
     "LTE + GNSS modem (est., LTE active)": 4.0,
-    "Dock board (controllers, USB 2.0 hub)": 1.5,
+    "Dock board (controllers, USB 2.0 hub)": 2.7,         # 1.2 W of it on the hub board: a seven-port hub at 0.2 A and its 3.3 V regulator
     "HackRF (RX)": 2.5,
     "HackRF front end (amplifier, filters)": 0.6,        # 94 mA at 5 V for the amplifier
     "Wi-Fi adapter": 2.0,

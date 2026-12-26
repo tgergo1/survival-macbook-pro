@@ -19,6 +19,12 @@ from sled_config import FFC_ROUTES, POWER, ffc_ways  # noqa: E402
 from wiring import pinout  # noqa: E402
 
 NS = uuid.UUID("5d0c5a52-7b7e-4c0e-9a55-5e1ed0c40001")
+PROJECT, BOARD = "dock", "Dock board"       # hardware/boards/build_boards.py draws the other boards with this program and sets these
+OVERVIEW = """Power:  charger (J1) -> gate GC -> VSYS.  Mac data port (J3) -> gate GD -> VSYS.  Mac charging port (J2) -> gate GB -> VSYS.
+VSYS -> 5.2 V converter -> load switches -> the four flexes.  VSYS -> Mac converter -> gate GS -> J2.
+Data:  J3 -> USB 2.0 hub -> KrakenSDR, Linux computer, hub board, dock's serial line.  J2 -> HackRF alone.
+Nets with a boxed label run between sheets. A plain label stays on its sheet."""
+CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005", "10u 10V": "0603_1608", "22u 10V": "0805_2012"}       # capacitors of more than 0.1 uF; any other is 1210
 
 
 def uid(*k):
@@ -285,7 +291,8 @@ def all_parts():
     return [p for _, _, groups in SHEETS for _, ps in groups for p in ps]
 
 
-def check():
+def check_list():
+    """What holds for every board."""
     bad, ends, refs = [], defaultdict(list), set()
     for p in all_parts():
         if p["ref"] in refs:
@@ -303,6 +310,11 @@ def check():
             if rated and VMAX.get(net, 0) > rated:
                 bad.append(f"{p['ref']} ({p['value']}) is rated {rated} V but {net} reaches {VMAX[net]} V")
     bad += [f"net {n} has one end only: {e[0]}" for n, e in ends.items() if len(e) < 2]
+    return bad
+
+
+def check():
+    bad = check_list()
     # what the control logic counts on
     if VMAX["VSYS"] > POWER["vin_max"]:
         bad.append("VSYS above the converters' range")
@@ -369,8 +381,8 @@ def lib_symbol(kind, prefix=""):
         g += [line((-0.4, 1.6), (-0.4, -1.6)), line((0.4, 1.6), (0.4, -1.6)), line((-2.54, 0), (-0.4, 0)), line((0.4, 0), (2.54, 0))]
     elif kind == "L":
         g += [f"(arc (start {f3(x)} 0) (mid {f3(x + 0.635)} 0.635) (end {f3(x + 1.27)} 0) {st} (fill (type none)))" for x in (-2.54, -1.27, 0, 1.27)]
-    elif kind == "LED":
-        g += [line((-1.27, 1.27), (-1.27, -1.27)), line((1.27, 1.27), (1.27, -1.27), (-1.27, 0), (1.27, 1.27)), line((-2.54, 0), (-1.27, 0)), line((1.27, 0), (2.54, 0)), line((0, 1.6), (-0.9, 2.5))]
+    elif kind in ("LED", "D"):
+        g += [line((-1.27, 1.27), (-1.27, -1.27)), line((1.27, 1.27), (1.27, -1.27), (-1.27, 0), (1.27, 1.27)), line((-2.54, 0), (-1.27, 0)), line((1.27, 0), (2.54, 0))] + ([line((0, 1.6), (-0.9, 2.5))] if kind == "LED" else [])
     elif kind == "NMOS":
         g += [line((-2.54, 0), (-1.5, 0), (-1.5, -1.6)), line((2.54, 0), (1.5, 0), (1.5, -1.6)), line((-2.1, -1.6), (-0.9, -1.6)), line((-0.6, -1.6), (0.6, -1.6)), line((0.9, -1.6), (2.1, -1.6)),
               line((-2.1, -2.3), (2.1, -2.3)), line((-2.54, -3.81), (0, -3.81), (0, -2.3)), line((-1.0, 0), (1.0, 0)), line((-0.6, 0.6), (-0.6, -0.6)), line((0.5, 0.6), (0.5, -0.6), (-0.6, 0), (0.5, 0.6))]
@@ -410,15 +422,16 @@ def draw(file, title, groups, shared, flags, paper="A3"):
         pins, w, top, bot = geometry(kind)
         small = kind in TWO or kind == "NMOS"
         foot = TWO.get(kind, "") if kind in TWO else SYM.get(kind, {}).get("footprint", "")
-        if kind == "C" and "x " in p["value"] or "u " in p["value"]:
-            foot = "Capacitor_SMD:C_1210_3225Metric"
+        if kind == "C" and re.search(r"\d+u", p["value"]):
+            size = CAP_SIZE.get(p["value"].split("x ")[-1], "1210_3225")
+            foot = f"Capacitor_SMD:C_{size}Metric"
         props = [("Reference", p["ref"], -2.54 if small else -w, -top - (1.7 if small else 3.2), False), ("Value", p["value"] + (f" ({p['note']})" if p["note"] and p["note"] != "60 V" else ""), 3.6 if small else -w, -top - (1.7 if small else 0.8), False),
                  ("Footprint", foot, 0, 0, True), ("Datasheet", "", 0, 0, True), ("Description", SYM.get(kind, {}).get("source", ""), 0, 0, True)]
-        s = [f"(symbol (lib_id {q('dock:' + kind)}) (at {f3(x)} {f3(y)} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid {q(uid(p['ref']))})"]
+        s = [f"(symbol (lib_id {q(f'{PROJECT}:{kind}')}) (at {f3(x)} {f3(y)} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid {q(uid(p['ref']))})"]
         for n, v, dx, dy, hide in props:
             s.append(f"(property {q(n)} {q(v)} (at {f3(x + dx)} {f3(y + dy)} 0) {fx(1.27, 'left' if n in ('Reference', 'Value') else None, hide)})")
         s += [f"(pin {q(n)} (uuid {q(uid(p['ref'], n))}))" for n in pins]
-        s.append(f"(instances (project \"dock\" (path {q(path)} (reference {q(p['ref'])}) (unit 1)))))")
+        s.append(f"(instances (project {q(PROJECT)} (path {q(path)} (reference {q(p['ref'])}) (unit 1)))))")
         body.append(" ".join(s))
         types = {n: t for n, _, t in SYM[kind]["left"] + SYM[kind]["right"]} if kind in SYM else {}
         for n, (px, py, a) in pins.items():
@@ -480,13 +493,13 @@ def draw(file, title, groups, shared, flags, paper="A3"):
         x, y = snap(20.32 + 45.72 * (k % 6)), snap(ph - 33 + 12.7 * (k // 6))
         used.add("PWR_FLAG")
         r = f"#FLG{k + 1:02d}"
-        body.append(f'(symbol (lib_id "dock:FLAG") (at {f3(x)} {f3(y)} 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board no) (dnp no) (uuid {q(uid(r))}) (property "Reference" {q(r)} (at {f3(x)} {f3(y)} 0) {fx(hide=True)}) '
-                    f'(property "Value" "PWR_FLAG" (at {f3(x)} {f3(y - 3.8)} 0) {fx()}) (pin "1" (uuid {q(uid(r, 1))})) (instances (project "dock" (path {q(path)} (reference {q(r)}) (unit 1)))))')
+        body.append(f'(symbol (lib_id {q(PROJECT + ":FLAG")}) (at {f3(x)} {f3(y)} 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board no) (dnp no) (uuid {q(uid(r))}) (property "Reference" {q(r)} (at {f3(x)} {f3(y)} 0) {fx(hide=True)}) '
+                    f'(property "Value" "PWR_FLAG" (at {f3(x)} {f3(y - 3.8)} 0) {fx()}) (pin "1" (uuid {q(uid(r, 1))})) (instances (project {q(PROJECT)} (path {q(path)} (reference {q(r)}) (unit 1)))))')
         body.append(f"(wire (pts (xy {f3(x)} {f3(y)}) (xy {f3(x + STUB)} {f3(y)})) (stroke (width 0) (type default)) (uuid {q(uid(r, 'w'))}))")
         label(net, x + STUB, y, True)
-    libs = "\n".join(POWER_LIB.format(n='"dock:FLAG"') if k == "PWR_FLAG" else lib_symbol(k, "dock:") for k in sorted(used))
+    libs = "\n".join(POWER_LIB.format(n=q(PROJECT + ':FLAG')) if k == "PWR_FLAG" else lib_symbol(k, PROJECT + ":") for k in sorted(used))
     (HERE / file).write_text(f'(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid {q(uid(file))}) (paper {q(paper)}) '
-                             f'(title_block (title {q(title)}) (rev "draft 1") (company "Survival MacBook Pro: dock board") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))\n'
+                             f'(title_block (title {q(title)}) (rev "draft 1") (company {q("Survival MacBook Pro: " + BOARD[0].lower() + BOARD[1:])}) (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))\n'
                              f"(lib_symbols {libs})\n" + "\n".join(body) + "\n)\n")
 
 
@@ -494,23 +507,20 @@ def root(shared):
     """Top sheet: the eight sheets as boxes, and how power flows."""
     body = []
     t = lambda s, x, y, size=2.0: body.append(f"(text {q(s)} (exclude_from_sim no) (at {x} {y} 0) (effects (font (size {size} {size})) (justify left top)) (uuid {q(uid('root', s))}))")
-    t("Dock board: overview", 15.24, 12.7, 4)
-    t("Power:  charger (J1) -> gate GC -> VSYS.  Mac data port (J3) -> gate GD -> VSYS.  Mac charging port (J2) -> gate GB -> VSYS.\n"
-      "VSYS -> 5.2 V converter -> load switches -> the four flexes.  VSYS -> Mac converter -> gate GS -> J2.\n"
-      "Data:  J3 -> USB 2.0 hub -> KrakenSDR, Linux computer, hub board, dock's serial line.  J2 -> HackRF alone.\n"
-      "Nets with a boxed label run between sheets. A plain label stays on its sheet.", 15.24, 22.86, 2.2)
+    t(f"{BOARD}: overview", 15.24, 12.7, 4)
+    t(OVERVIEW, 15.24, 22.86, 2.2)
     for k, (file, title, _) in enumerate(SHEETS):
         x, y = 15.24 + 96.52 * (k % 4), 58.42 + 50.8 * (k // 4)
         body.append(f'(sheet (at {f3(x)} {f3(y)}) (size 86.36 30.48) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.2) (type solid)) (fill (color 0 0 0 0)) (uuid {q(uid(file, "sheet"))}) '
                     f'(property "Sheetname" {q(title)} (at {f3(x)} {f3(y - 0.8)} 0) {fx(1.27, "left bottom")}) (property "Sheetfile" {q(file)} (at {f3(x)} {f3(y + 31.2)} 0) {fx(1.27, "left top")}) '
-                    f'(instances (project "dock" (path {q("/" + uid("root"))} (page "{k + 2}")))))')
-    (HERE / "dock.kicad_sch").write_text(f'(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid {q(uid("root"))}) (paper "A3") '
-                                         f'(title_block (title "Dock board") (rev "draft 1") (company "Survival MacBook Pro") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))\n(lib_symbols)\n'
+                    f'(instances (project {q(PROJECT)} (path {q("/" + uid("root"))} (page "{k + 2}")))))')
+    (HERE / f"{PROJECT}.kicad_sch").write_text(f'(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid {q(uid("root"))}) (paper "A3") '
+                                         f'(title_block (title {q(BOARD)}) (rev "draft 1") (company "Survival MacBook Pro") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))\n(lib_symbols)\n'
                                          + "\n".join(body) + '\n(sheet_instances (path "/" (page "1")))\n)\n')
 
 
-def main():
-    bad = check()
+def main(bad=None):
+    bad = check() if bad is None else bad
     for b in bad:
         print("FAIL", b)
     on = defaultdict(set)
@@ -526,10 +536,10 @@ def main():
         draw(file, title, groups, shared, flags)
     root(shared)
     kinds = sorted({p["kind"] for p in all_parts()})
-    (HERE / "dock.kicad_sym").write_text('(kicad_symbol_lib (version 20241209) (generator "build_schematic.py") (generator_version "9.0")\n' + POWER_LIB.format(n='"FLAG"') + "\n"
+    (HERE / f"{PROJECT}.kicad_sym").write_text('(kicad_symbol_lib (version 20241209) (generator "build_schematic.py") (generator_version "9.0")\n' + POWER_LIB.format(n='"FLAG"') + "\n"
                                          + "\n".join(lib_symbol(k) for k in kinds) + "\n)\n")
-    (HERE / "sym-lib-table").write_text('(sym_lib_table (version 7)\n  (lib (name "dock")(type "KiCad")(uri "${KIPRJMOD}/dock.kicad_sym")(options "")(descr "Dock board symbols, generated"))\n)\n')
-    (HERE / "dock.kicad_pro").write_text('{\n  "meta": {"filename": "dock.kicad_pro", "version": 3},\n  "schematic": {"legacy_lib_dir": "", "legacy_lib_list": []}\n}\n')
+    (HERE / "sym-lib-table").write_text('(sym_lib_table (version 7)\n  (lib (name "%s")(type "KiCad")(uri "${KIPRJMOD}/%s.kicad_sym")(options "")(descr "%s symbols, generated"))\n)\n' % (PROJECT, PROJECT, BOARD))
+    (HERE / f"{PROJECT}.kicad_pro").write_text('{\n  "meta": {"filename": "%s.kicad_pro", "version": 3},\n  "schematic": {"legacy_lib_dir": "", "legacy_lib_list": []}\n}\n' % PROJECT)
     with open(HERE / "bom.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Refs", "Qty", "Value", "Kind", "Pins taken from"])

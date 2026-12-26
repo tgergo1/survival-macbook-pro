@@ -1,0 +1,7 @@
+(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "7dfb44f9-05f6-5108-8675-87a170e1cb0d") (paper "A3") (title_block (title "RFID coils") (rev "draft 1") (company "Survival MacBook Pro") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))
+(lib_symbols)
+(text "RFID coils: overview" (exclude_from_sim no) (at 15.24 12.7 0) (effects (font (size 4 4)) (justify left top)) (uuid "242dde87-fa94-5f2b-8277-801a376a6667"))
+(text "The coils lie in the base plate's windows under their ferrite.\nNets with a boxed label run between sheets. A plain label stays on its sheet." (exclude_from_sim no) (at 15.24 22.86 0) (effects (font (size 2.2 2.2)) (justify left top)) (uuid "6150b678-9730-5c23-bc73-c709b6da76d9"))
+(sheet (at 15.24 58.42) (size 86.36 30.48) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.2) (type solid)) (fill (color 0 0 0 0)) (uuid "74befa25-09a8-580c-929d-ea2335ff2f8e") (property "Sheetname" "1  RFID coils and the Proxmark3's tuning tab" (at 15.24 57.62 0) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "1_coils.kicad_sch" (at 15.24 89.62 0) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "coils" (path "/7dfb44f9-05f6-5108-8675-87a170e1cb0d" (page "2")))))
+(sheet_instances (path "/" (page "1")))
+)

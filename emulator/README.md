@@ -26,7 +26,7 @@ pip install numpy unicorn pyelftools meshtastic
 |---|---|
 | Dock firmware | **Real code**: `firmware/dock`, the same binary that would go into the STM32G0B1, on an emulated Cortex-M0+ |
 | Dock circuit | Model, built from the netlist of the [circuit diagram](../hardware/dock/README.md): every pin, gate, comparator and switch is looked up there. When a charger is pulled it is computed every 2 µs |
-| USB PD controllers, fan chip, port expanders | Models of their registers from the data sheets. The hub board has no circuit diagram yet, so its chips are assumptions |
+| USB PD controllers, fan chip, port expanders | Models of their registers from the data sheets. Addresses and pins are those of the hub board's and the front end's [diagrams](../hardware/boards/README.md) |
 | Mac, charger | Models: contracts, delays, how the port turns round |
 | Heat | Model, a few numbers from the [heat simulation](../sim/README.md) |
 | HackRF, Airspy HF+, KrakenSDR | Models at the USB plug: their requests, registers, sample formats, noise and clipping |

@@ -287,7 +287,7 @@ static void hub(bool all) {
         static const uint8_t DRIVE[3] = {0x30, 0x40, 0x50};
         put2(HUB_FANS, 0x20, 0x20);                      /* watchdog: full speed if this program falls silent for 4 s */
         for (uint8_t i = 0; i < 3; i++) put2(HUB_FANS, DRIVE[i], (uint8_t)(dock.fan_pm * 255u / 1000u));
-        if (dock.on >> B_HACKRF_FRONT_END & 1) put2(HUB_FRONT_END, 0x03, 0), put2(HUB_FRONT_END, 0x01, dock.amplifier);
+        if (dock.on >> B_HACKRF_FRONT_END & 1) put2(HUB_FRONT_END, 0x01, dock.amplifier), put2(HUB_FRONT_END, 0x03, 0);      /* levels first: they wake up high */
     }
 }
 

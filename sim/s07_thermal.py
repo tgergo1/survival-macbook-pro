@@ -18,6 +18,7 @@ AC = (DX / 1000) ** 2
 RAD = 5.0                                     # W/m2K between facing surfaces near 40 C, mixed finishes
 B5 = sum(C.POWER_W.values()) * (1 / C.POWER["eff_5v"] - 1)
 LX = C.LINUX
+HUB_W = 1.2                                   # of the dock's budget, spent on the hub board: its USB hub and 3.3 V regulator
 POCKET = C.PCB_Z0 - C.BASE_T               # mm under a chips-down board
 INNER = (C.TOP_Z0 - C.BASE_T) / 1000        # m between the plates
 
@@ -37,8 +38,8 @@ def heat_sources(mac_w=140.0):
     lx, share = W["Linux computer (CM5, clock capped)"], {"BCM2712": .6, "LPDDR4X": .1, "RP1": .2, "PMIC": .1}
     s += [("Linux", x, y, w, d, POCKET - (C.LINUX_Z0 - h - C.BASE_T), share[n] * lx, f"Linux {n}") for n, x, y, w, d, h in LX["chips"] if n in share]
     s += [("HackRF front end", 291.5, 63.8, 4, 4, .9, .8 * W["HackRF front end (amplifier, filters)"], "HackRF amplifier")]
-    s += [("USB 2.0 hub", 205, 124, 7, 7, .9, .5, "USB hub chip")]
-    s += [("Dock", 92, 31, 6, 6, .9, .5, "Dock USB hub chip"), ("Dock", 84, 47.5, 7, 7, 1.0, W["Dock board (controllers, USB 2.0 hub)"] - .5, "Dock controllers")]
+    s += [("USB 2.0 hub", 205, 124, 7, 7, .9, .62 * HUB_W, "USB hub chip"), ("USB 2.0 hub", 222, 119, 6, 6, 1.8, .38 * HUB_W, "USB hub board regulator")]
+    s += [("Dock", 92, 31, 6, 6, .9, .5, "Dock USB hub chip"), ("Dock", 84, 47.5, 7, 7, 1.0, W["Dock board (controllers, USB 2.0 hub)"] - .5 - HUB_W, "Dock controllers")]
     s += [("Dock", 47, 31, 13.2, 12.9, 3.5, .35 * B5, "5 V converter inductor"), ("Dock", 34, 31, 8.5, 7.5, 1.0, .65 * B5, "5 V converter switches")]
     s += [("Dock", 75, 31, 13.2, 12.9, 3.5, .35 * B28, "Mac converter inductor"), ("Dock", 62, 31, 8.5, 7.5, 1.0, .65 * B28, "Mac converter switches")]
     return s

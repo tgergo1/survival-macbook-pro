@@ -120,6 +120,11 @@ def config(old, new):
     return (old, new)
 
 
+def circuit(old, new, rebuild=False):
+    """Change the circuits of the seven small boards; rebuild: their parts lists too."""
+    return ("circuit", old, new, rebuild)
+
+
 def cover_cable(name, by):
     """One cable between the rail and its antenna cut to another length than the drawing says."""
     return {name: by}
@@ -184,6 +189,10 @@ FAULTS = [   # name, what to break, text the check must print
     ("GPS cable over the Airspy's processor", move("Pigtail (GNSS)", dy=-6), "Pigtail (GNSS)"),
     ("a part that is not on the shopping list", rename("Latch spring (front left)", "Mystery spring"), "nobody says where to buy it"),
     ("one spring less than the shopping list says", rename("Latch spring (front left)", "Cover foot 9"), "but the model has"),
+    ("front end too small for its parts", config("rect=(268.5, 55.5, 310.5, 70.5)", "rect=(268.5, 55.5, 310.5, 67.5)"), "parts would cover"),
+    ("hub switches in another order than the firmware's", circuit('("LTE", "FRONT", "WIFI", "AIRSPY"', '("FRONT", "LTE", "WIFI", "AIRSPY"'), "the firmware means"),
+    ("radio silence not wired to the LoRa node", circuit('("LORA", "SILENCE_N")', '("LORA", "SHED_N")'), "does not go off by wire"),
+    ("a resistor nobody sells", circuit('R_("191", "TRIP_REF"', 'R_("192", "TRIP_REF"', rebuild=True), "has no part number and link"),
     ("one screw shifted 2 mm", move("Screw M2x4 (top plate #1)", dy=2), "FAIL"),
     ("flex connector in a size nobody sells", config("return next(k for k in FPC_SIZES if k >= ffc_signals(n5v, name))", "return ffc_signals(n5v, name)"), "-contact connector is sold"),
     ("hub cable without room for the fast shut-off", config('"Dock -> USB hub": (2, 6)', '"Dock -> USB hub": (2, 5)'), "signals planned, but the cable is drawn for"),
@@ -247,8 +256,8 @@ def main():
             d = Path(tmp) / str(k)
             shutil.copytree(ROOT / "scripts", d / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
             (d / "model").mkdir()
-            (d / "hardware/dock").mkdir(parents=True)
-            shutil.copy(ROOT / "hardware/dock/bom.csv", d / "hardware/dock")          # the shopping list counts the dock's parts from it
+            for part in ("hardware/dock", "hardware/boards", "firmware/dock"):          # circuits, their parts lists and the firmware's addresses
+                shutil.copytree(ROOT / part, d / part, ignore=shutil.ignore_patterns("__pycache__", "build", "*.kicad_*", "*.pdf"))
             lengths = json.loads((MODEL.parent / "cable_lengths_mm.json").read_text())
             if isinstance(change, dict):
                 for cable, by in change.items():
@@ -263,7 +272,14 @@ def main():
                 bpy.ops.wm.save_as_mainfile(filepath=str(d / "model/osint_sled.blend"), copy=True)
             else:
                 (d / "model/osint_sled.blend").symlink_to(MODEL)
-                if change:
+                if change and change[0] == "circuit":
+                    prog = d / "hardware/boards/build_boards.py"
+                    text = prog.read_text()
+                    assert change[1] in text, f"{name}: {change[1]!r} is not in build_boards.py"
+                    prog.write_text(text.replace(change[1], change[2], 1))
+                    if change[3]:
+                        subprocess.run([sys.executable, str(prog)], capture_output=True)
+                elif change:
                     cfg = d / "scripts/sled_config.py"
                     cfg.write_text(broken_config(cfg.read_text(), name, change))
             jobs.append((name, expect, d))

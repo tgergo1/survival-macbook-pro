@@ -7,14 +7,14 @@
    "what": "dock logic with chargers swapped and pulled at random: charger overdrawn",
    "result": "0 of 240 runs",
    "limit": "never",
-   "note": "it shrinks the Mac's share, waits, then adds one board; doing all at once overdraws in 3 of 120 runs, up to 120 %"
+   "note": "it shrinks the Mac's share, waits, then adds one board; doing all at once overdraws in 2 of 120 runs, up to 120 %"
   },
   {
    "verdict": "OK",
    "what": "on the Mac's battery: more drawn than its ports offer, also with only one of them",
-   "result": "0 of 240 runs, 214 pulled chargers",
+   "result": "0 of 240 runs, 209 pulled chargers",
    "limit": "never",
-   "note": "without headroom on them 30 of 120 runs overdraw it"
+   "note": "without headroom on them 38 of 120 runs overdraw it"
   },
   {
    "verdict": "OK",
@@ -33,7 +33,7 @@
   {
    "verdict": "INFO",
    "what": "why the dock locks the modem to LTE: in 2G its bursts would overdraw",
-   "result": "charger 0, battery 3 of 240 runs, up to 118 % of the limit",
+   "result": "charger 0, battery 3 of 240 runs, up to 121 % of the limit",
    "limit": "never",
    "note": "0.6 ms peaks of 8.4 W against 4 W budgeted"
   },
@@ -54,7 +54,7 @@
   {
    "verdict": "OK",
    "what": "all fans fail at random",
-   "result": "plate peaks at 57 C in 37 runs, shedding boards",
+   "result": "plate peaks at 58 C in 37 runs, shedding boards",
    "limit": "75 C",
    "note": "lumped plate; s07 has the detailed map"
   },

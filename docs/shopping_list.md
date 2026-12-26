@@ -11,8 +11,8 @@ Nothing has been ordered, and no part has been held in hand.
 
 **What this list cannot promise**
 
-- **Seven of our own boards have no circuit diagram yet:** USB hub, modem carrier, LoRa carrier, Flipper Zero circuits, HackRF front end, Linux carrier and the RFID coils. Their
-  main parts are below; their small resistors and capacitors do not exist in the design yet, so they cannot be listed. The dock board is listed completely.
+- **The circuits behind it are first drafts.** All eight boards of our own have [circuit diagrams](../hardware/boards/README.md) down to the last resistor, but nobody has reviewed or built them. The matching parts of the
+  two RFID coils and the antennas are starting values: measure, then swap. The dock and the seven boards have one table each for their small parts, so some parts appear in both.
 - **Parts made to our drawings** (last table) come from services that take orders online. They quote after you upload the files.
 - **The four stud screws** need the Mac's own thread, about M1.7 x 0.35. Nobody sells them ready-made. Measure one of your screws and ask the shop whether it cuts that thread; if it does not, the studs have to go to a local watch or instrument maker.
 - **Scarce parts** (100 or fewer on the page): buy them first.
@@ -24,6 +24,10 @@ Nothing has been ordered, and no part has been held in hand.
 | KEMET T521X226M063ATE075 (capacitor 22u 63V) | one 68 uF 63 V electrolytic: every one on sale is 8 to 10 mm tall, the pocket is 4.3 mm deep |
 | TI TPS26750SRSMR (TPS26750) | TPS65987DDJ on the data port (not recommended for new designs) |
 | Microchip USB2514B-AEZC-TR (USB2514B-AEZC) | Thunderbolt controller Intel JHL7440 and two USB controllers: no shop sells the first, the others were never chosen |
+| TLV1117LV33DCYR (3.3 V regulator, 1 A (USB hub)) | AP2112K-3.3 on the USB hub board: it would run too hot at the hub's 0.4 A |
+| STM32WB55RGV6 (Processor (Flipper Zero)) | STM32WB55REV6: 512 KB is too small for the Flipper Zero's open firmware |
+| TLV9002IDGKR (Double amplifier of the 125 kHz receiver (Flipper Zero)) | LMV331 comparator in the 125 kHz receiver: the processor has one inside |
+| Sunlord SWPA4018S4R7MT (Coil 4u7 2A 4x4x1.8 (USB hub)) | SWPA4018S100MT, 10 uH, in the Airspy's 5 V: the simulation was made with 4.7 uH |
 | GCT USB4500-03-1-A (USB-C socket of the dock board, 16 contacts) | 24-contact sockets for Thunderbolt |
 | Amphenol RF 132133 (SMA plug of the rail, one per jack) | push-on SMA plugs: not found in any shop |
 | Data Alliance, 10 in (Coax cable MHF4 to MHF4, 10 inch, 1.13 mm) | cables cut and crimped to length |
@@ -70,33 +74,108 @@ Nothing has been ordered, and no part has been held in hand.
 
 | Qty | Part | Part number and link | Stock | Price |
 |---|---|---|---|---|
-| 1 | USB hub board: seven-port USB 2.0 hub | [USB2517-JZX](https://www.lcsc.com/product-detail/C1521556.html) | 1669 | $4.13 |
-| 1 | USB hub board: controller of the three blowers | [EMC2303-1-KP-TR](https://www.lcsc.com/product-detail/C621414.html) | 104 | $3.47 |
-| 1 | USB hub board: port chip for the load switches | [PCA9535PW,118](https://www.lcsc.com/product-detail/C255606.html) | 5674 | $1.22 |
-| 7 | USB hub board: load switch per board | [TPS22918DBVR](https://www.lcsc.com/product-detail/C131941.html) | 24529 | $0.35 |
-| 1 | USB hub board: 5 V filter coil of the Airspy, 10 uH, 4 x 4 x 1.8 mm | [SWPA4018S100MT](https://www.lcsc.com/product-detail/C83442.html) | 6031 | $0.05 |
-| 1 | USB hub board: 0.5 A limit of the heading jack's 5 V | [TPS2553DBVR](https://www.lcsc.com/product-detail/C55266.html) | 26138 | $0.54 |
-| 3 | 3.3 V regulators: hub, LoRa carrier, front end | [AP2112K-3.3TRG1](https://www.lcsc.com/product-detail/C51118.html) | 49168 | $0.17 |
-| 1 | Modem carrier: LTE and GNSS module | [Quectel EG25GGB-256-SGNS](https://www.lcsc.com/product-detail/C8750274.html) | 225 | $59.82 |
-| 1 | Modem carrier: USB 2.0 hub | [USB2514B-AEZC-TR](https://www.lcsc.com/product-detail/C16251.html) | 7920 | $1.82 |
-| 1 | Modem carrier: USB to serial bridge | [FT230XS-R](https://www.lcsc.com/product-detail/C69082.html) | 2168 | $8.23 |
-| 1 | Modem carrier: 3.8 V converter | [TPS62933DRLR](https://www.lcsc.com/product-detail/C3200405.html) | 9911 | $0.47 |
-| 1 | Modem carrier: SIM socket | [SMN-303](https://www.lcsc.com/product-detail/C266888.html) | 55784 | $0.43 |
-| 1 | LoRa carrier: radio module | [RAK4630-9-SM-I](https://www.lcsc.com/product-detail/C33033533.html) | 178 | $18.95 |
-| 1 | Flipper Zero circuits: processor | [STM32WB55REV6](https://www.lcsc.com/product-detail/C1558409.html) | 771 | $7.24 |
-| 1 | Flipper Zero circuits: Sub-GHz radio | [CC1101RGPR](https://www.lcsc.com/product-detail/C29953.html) | 12420 | $1.94 |
-| 1 | Flipper Zero circuits: NFC front end | [ST25R3916B-AQWT](https://www.lcsc.com/product-detail/C5267436.html) | 2401 | $4.67 |
-| 1 | Flipper Zero circuits: comparator of the 125 kHz receiver | [LMV331IDBVR](https://www.lcsc.com/product-detail/C34731.html) | 111416 | $0.12 |
-| 2 | HackRF front end: four-way switch | [pSemi PE42442A-Z](https://www.lcsc.com/product-detail/C470913.html) | 314 | $4.96 |
-| 1 | HackRF front end: 1090 MHz filter | [Tai-Saw TA1090EC](https://www.lcsc.com/product-detail/C20415295.html) | 80 | $2.17 |
-| 1 | HackRF front end: high-pass filter | [Mini-Circuits HFCN-440+](https://www.lcsc.com/product-detail/C879886.html) | 215 | $3.69 |
-| 1 | HackRF front end: guard switch | [HMC849ALP4CETR](https://www.lcsc.com/product-detail/C579577.html) | 74 | $10.20 |
-| 2 | Linux computer carrier: 100-contact board connector, 1.5 mm stack | [Hirose DF40C-100DS-0.4V(51)](https://www.lcsc.com/product-detail/C597931.html) | 35262 | $0.97 |
-| 2 | USB hub board and modem carrier: crystal of the USB hub, 24 MHz | [YXC X322524MSB4SI](https://www.lcsc.com/product-detail/C15643.html) | 121535 | $0.10 |
 | 1 | Bridge: marker chip of the charging link, 50 V 5 A EPR | [Hynetek HUSB332D_U31DA](https://www.lcsc.com/product-detail/C7471908.html) | 2110 | $0.23 |
-| 1 | HackRF front end: 22 dB amplifier with bypass | [Mini-Circuits TSS2-53LNB+](https://www.mouser.com/c/?q=139-TSS2-53LNB+) | 791 | $6.10 |
-| 1 | HackRF front end: limiter | [Skyworks SKY16602-632LF](https://www.mouser.com/c/?q=873-SKY16602-632LF) | 157 | $33 |
-| 1 | HackRF front end: detector | [ADL5904ACPZN-R7](https://www.trustedparts.com/en/search/ADL5904ACPZN-R7) | 25049 | $8.49 |
+| 1 | Seven-port USB 2.0 hub (USB hub) | [USB2517-JZX](https://www.lcsc.com/product-detail/C1521556.html) | 1669 | $4.13 |
+| 1 | Controller of the three blowers (USB hub) | [EMC2303-1-KP-TR](https://www.lcsc.com/product-detail/C621414.html) | 104 | $3.47 |
+| 1 | Port expander, 16 lines (USB hub) | [PCA9535PW,118](https://www.lcsc.com/product-detail/C255606.html) | 5674 | $1.22 |
+| 1 | Port expander, 8 lines (HackRF front end) | [TCA9534APWR](https://www.lcsc.com/product-detail/C206010.html) | 5544 | $1.37 |
+| 8 | Load switch (USB hub) | [TPS22918DBVR](https://www.lcsc.com/product-detail/C131941.html) | 24529 | $0.35 |
+| 1 | 0.5 A limit of the heading jack (USB hub) | [TPS2553DBVR](https://www.lcsc.com/product-detail/C55266.html) | 26138 | $0.54 |
+| 1 | 3.3 V regulator, 1 A (USB hub) | [TLV1117LV33DCYR](https://www.lcsc.com/product-detail/C15578.html) | 12927 | $0.39 |
+| 4 | 3.3 V regulator (modem 1, LoRa 1, HackRF front end 1, Flipper Zero 1) | [AP2112K-3.3TRG1](https://www.lcsc.com/product-detail/C51118.html) | 49168 | $0.17 |
+| 1 | USB switch of the Wi-Fi module (USB hub) | [FSUSB42MUX](https://www.lcsc.com/product-detail/C11355.html) | 40040 | see the page |
+| 1 | LTE and GNSS module (modem) | [Quectel EG25GGB-256-SGNS](https://www.lcsc.com/product-detail/C8750274.html) | 225 | $59.82 |
+| 1 | Four-port USB 2.0 hub (modem) | [USB2514B-AEZC-TR](https://www.lcsc.com/product-detail/C16251.html) | 7920 | $1.82 |
+| 1 | USB to serial bridge (modem) | [FT230XS-R](https://www.lcsc.com/product-detail/C69082.html) | 2168 | $8.23 |
+| 1 | 3.8 V converter (modem) | [TPS62933DRLR](https://www.lcsc.com/product-detail/C3200405.html) | 9911 | $0.47 |
+| 1 | Nano SIM socket (modem) | [SMN-303](https://www.lcsc.com/product-detail/C266888.html) | 55784 | $0.43 |
+| 1 | Protection of the SIM lines (modem) | [SRV05-4](https://www.lcsc.com/product-detail/C558418.html) | 253650 | $0.02 |
+| 1 | LoRa module (LoRa) | [RAK4630-9-SM-I](https://www.lcsc.com/product-detail/C33033533.html) | 178 | $18.95 |
+| 1 | Processor (Flipper Zero) | [STM32WB55RGV6](https://www.lcsc.com/product-detail/C401505.html) | 313 | $13.34 |
+| 1 | Sub-GHz radio (Flipper Zero) | [CC1101RGPR](https://www.lcsc.com/product-detail/C29953.html) | 12420 | $1.94 |
+| 1 | NFC chip (Flipper Zero) | [ST25R3916B-AQWT](https://www.lcsc.com/product-detail/C5267436.html) | 2401 | $4.67 |
+| 1 | Balun, 350 to 950 MHz (Flipper Zero) | [TDK HHM1591A2](https://www.lcsc.com/product-detail/C695165.html) | 1293 | $0.18 |
+| 1 | Low-pass filter for 315 MHz (Flipper Zero) | [Mini-Circuits LFCN-320+](https://www.lcsc.com/product-detail/C879842.html) | 375 | $3.75 |
+| 1 | Low-pass filter for 433 MHz (Flipper Zero) | [Mini-Circuits LFCN-490+](https://www.lcsc.com/product-detail/C3008205.html) | 292 | $3.35 |
+| 1 | Low-pass filter for 868 and 915 MHz (Flipper Zero) | [Mini-Circuits LFCN-1000+](https://www.lcsc.com/product-detail/C879868.html) | 1332 | $2.11 |
+| 1 | Driver of the 125 kHz coil (Flipper Zero) | [SN74LVC8T245PWR](https://www.lcsc.com/product-detail/C27643.html) | 24036 | $0.34 |
+| 1 | Double amplifier of the 125 kHz receiver (Flipper Zero) | [TLV9002IDGKR](https://www.lcsc.com/product-detail/C398361.html) | 10037 | $0.25 |
+| 1 | MicroSD socket (Flipper Zero) | [TF-01A](https://www.lcsc.com/product-detail/C91145.html) | 69143 | $0.19 |
+| 1 | MOSFET, 60 V (Flipper Zero) | [2N7002K](https://www.lcsc.com/product-detail/C3008053.html) | 549002 | $0.01 |
+| 1 | Double Schottky diode (Flipper Zero) | [Nexperia BAT54S,215](https://www.lcsc.com/product-detail/C47546.html) | 333181 | $0.03 |
+| 2 | Diode (Flipper Zero) | [1N4148WS](https://www.lcsc.com/product-detail/C2128.html) | 3328937 | $0.01 |
+| 4 | Four-way radio switch (HackRF front end 2, Flipper Zero 2) | [pSemi PE42442A-Z](https://www.lcsc.com/product-detail/C470913.html) | 314 | $4.96 |
+| 1 | 1090 MHz filter (HackRF front end) | [Tai-Saw TA1090EC](https://www.lcsc.com/product-detail/C20415295.html) | 80 | $2.17 |
+| 1 | High-pass filter (HackRF front end) | [Mini-Circuits HFCN-440+](https://www.lcsc.com/product-detail/C879886.html) | 215 | $3.69 |
+| 1 | Guard switch (HackRF front end) | [HMC849ALP4CETR](https://www.lcsc.com/product-detail/C579577.html) | 74 | $10.20 |
+| 1 | 22 dB amplifier with bypass (HackRF front end) | [Mini-Circuits TSS2-53LNB+](https://www.mouser.com/c/?q=139-TSS2-53LNB+) | 791 | $6.10 |
+| 1 | Limiter (HackRF front end) | [Skyworks SKY16602-632LF](https://www.mouser.com/c/?q=873-SKY16602-632LF) | 157 | $33.00 |
+| 1 | Detector (HackRF front end) | [ADL5904ACPZN-R7](https://www.trustedparts.com/en/search/ADL5904ACPZN-R7) | 25049 | $8.49 |
+| 10 | Logic gate, AND (USB hub 9, HackRF front end 1) | [SN74LVC1G08DCKR](https://www.lcsc.com/product-detail/C7832.html) | 65551 | see the page |
+| 3 | Logic gate, NOR (HackRF front end) | [SN74LVC1G02DCKR](https://www.lcsc.com/product-detail/C113520.html) | 16076 | $0.07 |
+| 1 | Logic gate, OR (HackRF front end) | [SN74LVC1G32DCKR](https://www.lcsc.com/product-detail/C7840.html) | 10746 | $0.07 |
+| 1 | Logic gate, Schmitt trigger (HackRF front end) | [SN74LVC1G17DCKR](https://www.lcsc.com/product-detail/C19829631.html) | 11867 | $0.05 |
+| 1 | Logic gate, AND, 5 V (HackRF front end) | [SN74AHCT1G08DCKR](https://www.lcsc.com/product-detail/C113517.html) | 4868 | $0.12 |
+| 2 | 100-contact board connector, 1.5 mm stack (Linux carrier) | [Hirose DF40C-100DS-0.4V(51)](https://www.lcsc.com/product-detail/C597931.html) | 35262 | $0.97 |
+
+## Resistors, capacitors, coils and crystals on our own boards
+
+| Qty | Part | Part number and link | Stock | Price |
+|---|---|---|---|---|
+| 74 | Capacitor 100n 50V (USB hub 16, modem 13, LoRa 4, Linux carrier 5, HackRF front end 14, Flipper Zero 22) | [Samsung CL05B104KB54PNC](https://www.lcsc.com/product-detail/C307331.html) | 20100000 | see the page |
+| 28 | Capacitor 10u 10V (USB hub 13, modem 1, LoRa 2, Linux carrier 7, HackRF front end 2, Flipper Zero 3) | [LCSC C19702 (0603 X5R)](https://www.lcsc.com/product-detail/C19702.html) | in stock | see the page |
+| 6 | Capacitor 18p 50V (USB hub 2, modem 2, Flipper Zero 2) | [Yageo CC0402JRNPO9BN180](https://www.lcsc.com/product-detail/C106202.html) | in stock | see the page |
+| 9 | Capacitor 1n 50V (USB hub 8, Flipper Zero 1) | [LCSC C76947 (0402 X7R)](https://www.lcsc.com/product-detail/C76947.html) | in stock | see the page |
+| 22 | Capacitor 1u 10V (USB hub 12, modem 5, LoRa 1, HackRF front end 1, Flipper Zero 3) | [LCSC C14445 (0402 X5R)](https://www.lcsc.com/product-detail/C14445.html) | in stock | see the page |
+| 6 | Capacitor 22u 10V (USB hub 2, modem 4) | [Samsung CL21A226MPQNNNE](https://www.lcsc.com/product-detail/C29277.html) | 342185 | see the page |
+| 5 | Capacitor 4u7 10V (USB hub 1, modem 2, LoRa 1, Flipper Zero 1) | [LCSC C1705 (0402 X5R)](https://www.lcsc.com/product-detail/C1705.html) | in stock | see the page |
+| 1 | Coil 4u7 2A 4x4x1.8 (USB hub) | [Sunlord SWPA4018S4R7MT](https://www.lcsc.com/product-detail/C60117.html) | 12889 | see the page |
+| 33 | Resistor 100k (USB hub 16, modem 5, HackRF front end 6, Flipper Zero 6) | [LCSC C25741 (0402, 1 %)](https://www.lcsc.com/product-detail/C25741.html) | in stock | see the page |
+| 25 | Resistor 10k (USB hub 10, modem 4, LoRa 1, HackRF front end 1, Flipper Zero 9) | [LCSC C25744 (0402, 1 %)](https://www.lcsc.com/product-detail/C25744.html) | in stock | see the page |
+| 2 | Resistor 12k (USB hub 1, modem 1) | [LCSC C25752 (0402, 1 %)](https://www.lcsc.com/product-detail/C25752.html) | in stock | see the page |
+| 2 | Resistor 1M (USB hub 1, modem 1) | [LCSC C26083 (0402, 1 %)](https://www.lcsc.com/product-detail/C26083.html) | in stock | see the page |
+| 5 | Resistor 47k5 (USB hub 1, Flipper Zero 4) | [LCSC C2930010 (0402, 1 %)](https://www.lcsc.com/product-detail/C2930010.html) | in stock | see the page |
+| 1 | Resistor 4k7 (USB hub) | [Uniroyal 0402WGF4701TCE](https://www.lcsc.com/product-detail/C25900.html) | 11796650 | see the page |
+| 2 | Crystal 24 MHz (USB hub 1, modem 1) | [YXC X322524MSB4SI](https://www.lcsc.com/product-detail/C15643.html) | 121535 | see the page |
+| 18 | Capacitor 100p 50V (modem 2, HackRF front end 9, Flipper Zero 5, RFID coils 2) | [Yageo CC0402JRNPO9BN101](https://www.lcsc.com/product-detail/C106200.html) | 4265911 | see the page |
+| 2 | Capacitor 100u 10V (modem) | [Samsung CL32A107MPVNNNE](https://www.lcsc.com/product-detail/C23742.html) | 7612 | see the page |
+| 9 | Capacitor 10n 50V (modem 1, HackRF front end 2, Flipper Zero 6) | [Samsung CL05B103KB5NNNC](https://www.lcsc.com/product-detail/C15195.html) | 4058818 | see the page |
+| 7 | Capacitor 10p 50V (modem 2, HackRF front end 1, Flipper Zero 4) | [Yageo CC0402JRNPO9BN100](https://www.lcsc.com/product-detail/C106199.html) | 3957153 | see the page |
+| 5 | Capacitor 33p 50V (modem) | [Yageo CC0402JRNPO9BN330](https://www.lcsc.com/product-detail/C107005.html) | 6109532 | see the page |
+| 8 | Capacitor 47p 50V (modem 2, Flipper Zero 4, RFID coils 2) | [LCSC C60137 (0402 C0G)](https://www.lcsc.com/product-detail/C60137.html) | in stock | see the page |
+| 1 | Coil 3u3 3A 4x4x2 (modem) | [Sunlord SWPA4020S3R3MT](https://www.lcsc.com/product-detail/C83424.html) | 3486 | see the page |
+| 2 | Coil 56n (modem 1, HackRF front end 1) | [Murata LQW15AN56NG00D](https://www.lcsc.com/product-detail/C167482.html) | 97189 | see the page |
+| 3 | Resistor 0 (modem 1, LoRa 1, Flipper Zero 1) | [Uniroyal 0402WGF0000TCE](https://www.lcsc.com/product-detail/C17168.html) | 14721417 | see the page |
+| 1 | Resistor 10 (modem) | [LCSC C138066 (0402, 1 %)](https://www.lcsc.com/product-detail/C138066.html) | in stock | see the page |
+| 1 | Resistor 15k (modem) | [Uniroyal 0402WGF1502TCE](https://www.lcsc.com/product-detail/C25756.html) | 1669230 | see the page |
+| 3 | Resistor 22 (modem) | [Uniroyal 0402WGF220JTCE](https://www.lcsc.com/product-detail/C25092.html) | 6276031 | see the page |
+| 2 | Resistor 27 (modem) | [LCSC C25100 (0402, 1 %)](https://www.lcsc.com/product-detail/C25100.html) | in stock | see the page |
+| 1 | Resistor 37k4 (modem) | [LCSC C185422 (0402, 1 %)](https://www.lcsc.com/product-detail/C185422.html) | in stock | see the page |
+| 2 | Resistor 1k (Linux carrier 1, Flipper Zero 1) | [LCSC C2906899 (0402, 1 %)](https://www.lcsc.com/product-detail/C2906899.html) | in stock | see the page |
+| 1 | Coil 47n (HackRF front end) | [Murata LQW15AN47NG00D](https://www.lcsc.com/product-detail/C22334.html) | 229250 | see the page |
+| 2 | Resistor 100 (HackRF front end 1, Flipper Zero 1) | [LCSC C106233 (0402, 1 %)](https://www.lcsc.com/product-detail/C106233.html) | in stock | see the page |
+| 1 | Resistor 191 (HackRF front end) | [Yageo RC0402FR-07191RL](https://www.lcsc.com/product-detail/C185456.html) | 10562 | see the page |
+| 1 | Resistor 3k92 (HackRF front end) | [Uniroyal 0402WGF3921TCE](https://www.lcsc.com/product-detail/C25892.html) | 10194 | see the page |
+| 4 | Resistor 49R9 (HackRF front end 1, Flipper Zero 3) | [Uniroyal 0402WGF499JTCE](https://www.lcsc.com/product-detail/C25120.html) | 1594806 | see the page |
+| 1 | Resistor 4R02 (HackRF front end) | [Yageo RC0402FR-074R02L](https://www.lcsc.com/product-detail/C327249.html) | 10014 | see the page |
+| 8 | Capacitor 10n C0G 50V (Flipper Zero 4, RFID coils 4) | [Murata GRM1555C1H103JE01D](https://www.lcsc.com/product-detail/C22400107.html) | 71022 | see the page |
+| 2 | Capacitor 15p 50V (Flipper Zero) | [Yageo CC0402JRNPO9BN150](https://www.lcsc.com/product-detail/C106997.html) | 993431 | see the page |
+| 2 | Capacitor 220p 50V (Flipper Zero) | [LCSC C107025 (0402 C0G)](https://www.lcsc.com/product-detail/C107025.html) | in stock | see the page |
+| 2 | Capacitor 270p 50V (Flipper Zero) | [Yageo CC0402JRNPO9BN271](https://www.lcsc.com/product-detail/C107003.html) | 131984 | see the page |
+| 3 | Capacitor 2n2 C0G 50V (Flipper Zero 1, RFID coils 2) | [Murata GRM1555C1H222GA01D](https://www.lcsc.com/product-detail/C2987940.html) | 100695 | see the page |
+| 5 | Capacitor 2u2 10V (Flipper Zero) | [Yageo CC0402KRX5R6BB225](https://www.lcsc.com/product-detail/C326606.html) | 191393 | see the page |
+| 2 | Capacitor 390p 50V (Flipper Zero) | [Yageo CC0402JRNPO9BN391](https://www.lcsc.com/product-detail/C282239.html) | 53269 | see the page |
+| 2 | Capacitor 47n 50V (Flipper Zero) | [LCSC C272875 (0402 X7R)](https://www.lcsc.com/product-detail/C272875.html) | in stock | see the page |
+| 3 | Capacitor 4n7 C0G 50V (Flipper Zero 1, RFID coils 2) | [Murata GRM1555C1H472JE01D](https://www.lcsc.com/product-detail/C1518204.html) | 173559 | see the page |
+| 2 | Coil 470n 0.5A (Flipper Zero) | [Murata LQW18CNR47J00D](https://www.lcsc.com/product-detail/C341701.html) | 14398 | see the page |
+| 1 | Resistor 17k4 (Flipper Zero) | [Uniroyal 0402WGF1742TCE](https://www.lcsc.com/product-detail/C26957.html) | 91230 | see the page |
+| 8 | Resistor 200 (Flipper Zero) | [Uniroyal 0402WGF2000TCE](https://www.lcsc.com/product-detail/C25087.html) | 1701061 | see the page |
+| 1 | Resistor 56k (Flipper Zero) | [Uniroyal 0402WGF5602TCE](https://www.lcsc.com/product-detail/C25796.html) | 535553 | see the page |
+| 1 | Crystal 26 MHz (Flipper Zero) | [YXC X322526MMB4SI](https://www.lcsc.com/product-detail/C15192.html) | 44475 | see the page |
+| 1 | Crystal 27.12 MHz (Flipper Zero) | [YXC X32252712MOB4SI](https://www.lcsc.com/product-detail/C113669.html) | 60562 | see the page |
+| 1 | Crystal 32 MHz (Flipper Zero) | [YXC X201632MKB4SI](https://www.lcsc.com/product-detail/C718072.html) | 67781 | see the page |
+| 1 | Crystal 32.768 kHz (Flipper Zero) | [Seiko SC-32S, 7 pF](https://www.lcsc.com/product-detail/C97604.html) | 92481 | see the page |
+| 2 | Capacitor 22p 50V (RFID coils) | [Yageo CC0402JRNPO9BN220](https://www.lcsc.com/product-detail/C106203.html) | 1007505 | see the page |
 
 ## Dock board, from its circuit diagram
 
@@ -209,6 +288,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | Heading jack, 3.5 mm, 4 pole | [PJ-320D](https://www.lcsc.com/product-detail/C431535.html) | 76222 | $0.05 |
 | 1 | Charger, 240 W, 48 V 5 A | [240 W USB-C PD 3.1 charger](https://www.newegg.com/p/16J-02CB-01YM1?Item=9SIC7P6M9W6045) | can be ordered | $159.90 |
 | 1 | Charger cable, 240 W, 2 m | [UGREEN 240 W USB-C, 2 m](https://uk.ugreen.com/products/ugreen-usb-c-to-usb-c-pd-3-1-240w-charger-cable?variant=45832614707506) | in stock | GBP 8.99 |
+| 1 | microSD card, 32 GB: Flipper Zero circuits | [SanDisk SDSQXAF-032G-GN6MA](https://uk.rs-online.com/web/p/sd-cards/2836582) | 1599 | GBP 30.08 |
 
 ## Antennas
 
@@ -274,6 +354,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | Conductive gasket 10 x 1 mm, 1 m: top of the pocket walls | [Wurth 3021001](https://uk.rs-online.com/web/p/shielding-strips/7737194) | see the page | GBP 8.87 |
 | 1 | Plastic fibre 1.5 mm, 10 ft: light pipe of the radio silence LED | [Edmund Optics 02-535](https://www.edmundoptics.com/p/1500mum-optical-grade-plastic-optical-fiber-unjacketed/68/) | 20 or more | $2.75 / ft |
 | 1 | TPU filament 85A: the cover's straps | [NinjaTek NinjaFlex 1.75 mm](https://3dprintingusa.com/products/midnight-black-ninjatek-ninjaflex-tpu-85a-1-75mm-0-5-kg) | see the page | see the page |
+| 1 | Enamelled copper wire 0.2 mm, 100 m: the 125 kHz windings of both RFID coils (about 9 m) | [Elektrisola POLYSOL 155 1X0.20 MM HG, RS 283-6447](https://uk.rs-online.com/web/p/copper-wire/2836447) | 2900 | GBP 7.40 |
 
 ## Made to our drawings
 

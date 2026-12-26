@@ -5,7 +5,7 @@
   {
    "verdict": "OK",
    "what": "hottest point of the base plate, everything on, Mac charging at 140 W",
-   "result": "48 C at 25 C room, average 44 C",
+   "result": "49 C at 25 C room, average 44 C",
    "limit": "50 C",
    "note": "front blower 0.82, rear blower 0.37, right blower 0.32 L/s"
   },
@@ -18,6 +18,13 @@
   },
   {
    "verdict": "OK",
+   "what": "USB hub chip: board temperature under it",
+   "result": "65 C",
+   "limit": "85 C",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
    "what": "Linux RP1: board temperature under it",
    "result": "63 C",
    "limit": "85 C",
@@ -25,29 +32,22 @@
   },
   {
    "verdict": "OK",
+   "what": "USB hub board regulator: board temperature under it",
+   "result": "63 C",
+   "limit": "85 C",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
    "what": "Linux PMIC: board temperature under it",
-   "result": "59 C",
-   "limit": "85 C",
-   "note": ""
-  },
-  {
-   "verdict": "OK",
-   "what": "Dock USB hub chip: board temperature under it",
-   "result": "58 C",
-   "limit": "85 C",
-   "note": ""
-  },
-  {
-   "verdict": "OK",
-   "what": "HackRF amplifier: board temperature under it",
-   "result": "58 C",
+   "result": "60 C",
    "limit": "85 C",
    "note": ""
   },
   {
    "verdict": "OK",
    "what": "Linux BCM2712: board temperature under it",
-   "result": "50 C",
+   "result": "51 C",
    "limit": "80 C",
    "note": ""
   },
@@ -75,7 +75,7 @@
   {
    "verdict": "OK",
    "what": "Heat pipe 2 (HackRF): heat carried",
-   "result": "0.9 W",
+   "result": "1.0 W",
    "limit": "9 W (assumed)",
    "note": ""
   },
@@ -117,7 +117,7 @@
   {
    "verdict": "OK",
    "what": "all blowers stopped, KrakenSDR, modem, HackRF and the Mac's charging shed",
-   "result": "plate 48 C",
+   "result": "plate 49 C",
    "limit": "65 C to touch",
    "note": "with nothing shed it would reach 66 C; the dock logic sheds at 62 C (s06)"
   },
@@ -138,7 +138,7 @@
   {
    "verdict": "RISK",
    "what": "share of 48 plausible fan, airflow and contact combinations that stay within the limit",
-   "result": "69 %",
+   "result": "67 %",
    "limit": "90 %",
    "note": "plate rise 22 to 30 K"
   },
@@ -152,35 +152,36 @@
  ],
  "values": {
   "chips": {
-   "KrakenSDR tuner 0": 47.14111665316807,
-   "KrakenSDR tuner 1": 47.614684638471246,
-   "KrakenSDR tuner 2": 47.91775115403725,
-   "KrakenSDR tuner 3": 47.781962592579085,
-   "KrakenSDR tuner 4": 47.51760556520802,
-   "KrakenSDR hub": 49.934295508338295,
-   "LTE modem": 48.69978540116857,
-   "HackRF processor": 42.98969246558394,
-   "HackRF converter": 44.99433688284789,
-   "HackRF transceiver": 46.317350009190925,
-   "Airspy radio": 54.60787614228489,
-   "Airspy processor": 54.60787614228489,
-   "Wi-Fi chip": 46.745824521107664,
-   "Proxmark3": 56.64099562754941,
-   "Flipper Zero": 46.491618996439485,
-   "LoRa node": 43.48758650323422,
-   "BLE sniffer": 43.61291274701532,
-   "Linux BCM2712": 50.48984727293684,
-   "Linux LPDDR4X": 49.58930201055501,
-   "Linux RP1": 62.912843619948035,
-   "Linux PMIC": 59.325838846986535,
-   "HackRF amplifier": 57.92096157427468,
-   "USB hub chip": 55.128138225583534,
-   "Dock USB hub chip": 58.28173052670266,
-   "Dock controllers": 66.24833693444715,
-   "5 V converter inductor": 48.70903213699471,
-   "5 V converter switches": 51.09482498956126,
-   "Mac converter inductor": 49.63283756342859,
-   "Mac converter switches": 52.326896419666795
+   "KrakenSDR tuner 0": 47.399276461249066,
+   "KrakenSDR tuner 1": 47.86132228946353,
+   "KrakenSDR tuner 2": 48.154736866015284,
+   "KrakenSDR tuner 3": 48.01138255203725,
+   "KrakenSDR tuner 4": 47.740440048796756,
+   "KrakenSDR hub": 50.189278563248585,
+   "LTE modem": 48.94339057291889,
+   "HackRF processor": 43.30775604311751,
+   "HackRF converter": 45.35095154722447,
+   "HackRF transceiver": 46.63448916870201,
+   "Airspy radio": 55.03775794804516,
+   "Airspy processor": 55.03775794804516,
+   "Wi-Fi chip": 47.17233252976292,
+   "Proxmark3": 56.93623279047711,
+   "Flipper Zero": 46.76747613853947,
+   "LoRa node": 43.778317601497996,
+   "BLE sniffer": 43.934681718143445,
+   "Linux BCM2712": 50.722952682588186,
+   "Linux LPDDR4X": 49.82071556555169,
+   "Linux RP1": 63.145215461372246,
+   "Linux PMIC": 59.5516702267478,
+   "HackRF amplifier": 57.08892816129293,
+   "USB hub chip": 65.49856582504314,
+   "USB hub board regulator": 62.623649682666624,
+   "Dock USB hub chip": 58.50747664173071,
+   "Dock controllers": 66.47969039325295,
+   "5 V converter inductor": 49.03169734084504,
+   "5 V converter switches": 51.50677522435589,
+   "Mac converter inductor": 49.86612343844525,
+   "Mac converter switches": 52.57529734673008
   }
  }
 }

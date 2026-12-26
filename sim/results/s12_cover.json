@@ -47,16 +47,16 @@
   {
    "verdict": "INFO",
    "what": "running time on the Mac's battery: direction finding (KrakenSDR and Linux computer on)",
-   "result": "2.5 h, 4.8 h with a 99 Wh USB-C power bank",
+   "result": "2.6 h, 4.9 h with a 99 Wh USB-C power bank",
    "limit": "",
    "note": "sled 25 W, Mac 12 W (light use, assumed)"
   },
   {
    "verdict": "INFO",
    "what": "running time on the Mac's battery: radios off, dock only",
-   "result": "6.5 h, 12.2 h with a 99 Wh USB-C power bank",
+   "result": "5.9 h, 11.2 h with a 99 Wh USB-C power bank",
    "limit": "",
-   "note": "sled 3 W, Mac 12 W (light use, assumed)"
+   "note": "sled 4 W, Mac 12 W (light use, assumed)"
   },
   {
    "verdict": "INFO",

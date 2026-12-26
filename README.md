@@ -274,14 +274,14 @@ One USB-C PD 3.1 charger plugs into the sled's left edge. Nothing else plugs in 
 
 | Charger | Mac gets | Sled | Drawn / allowed | Shed |
 |---|---|---|---|---|
-| 240 W | 140 W (28 V 5 A) | 33.0 W | 181.5 / 216.0 W | nothing |
-| 140 W | 85 W (28 V 3.05 A) | 33.0 W | 125.3 / 126.0 W | nothing |
-| 100 W | 51 W (20 V 2.55 A) | 33.0 W | 89.8 / 90.0 W | nothing |
-| 65 W | 20 W (20 V 1 A) | 33.0 W | 57.8 / 58.5 W | nothing |
-| none, both Mac ports | 0 | 23.7 W | 25.4 / 27.0 W | LTE modem, HackRF |
-| none, one Mac port | 0 | 12.0 W | 12.9 / 13.5 W | also the KrakenSDR |
+| 240 W | 140 W (28 V 5 A) | 34.2 W | 182.9 / 216.0 W | nothing |
+| 140 W | 84 W (28 V 3 A) | 34.2 W | 125.1 / 126.0 W | nothing |
+| 100 W | 49 W (20 V 2.45 A) | 34.2 W | 89.0 / 90.0 W | nothing |
+| 65 W | 19 W (15 V 1.25 A) | 34.2 W | 57.9 / 58.5 W | nothing |
+| none, both Mac ports | 0 | 22.9 W | 24.6 / 27.0 W | LTE modem, HackRF, Wi-Fi adapter |
+| none, one Mac port | 0 | 11.2 W | 12.0 / 13.5 W | also the KrakenSDR |
 
-**Direction finding away from a socket.** With both Mac ports the KrakenSDR, the Linux computer and the heading unit run from the Mac's battery, for about 2.5 hours by calculation, or 4.7 with a 99 Wh power bank (assuming the Mac itself draws 12 W). **This rests on one open question:** Apple does not say, and nobody we found has measured, whether both left ports give 15 W at the same time. Measure it on the real Mac first. If they do not, the dock sees the lower current each port advertises and switches the KrakenSDR off; a USB-C power bank of 65 W or more in the PD input then does the job.
+**Direction finding away from a socket.** With both Mac ports the KrakenSDR, the Linux computer and the heading unit run from the Mac's battery, for about 2.6 hours by calculation, or 4.9 with a 99 Wh power bank (assuming the Mac itself draws 12 W). **This rests on one open question:** Apple does not say, and nobody we found has measured, whether both left ports give 15 W at the same time. Measure it on the real Mac first. If they do not, the dock sees the lower current each port advertises and switches the KrakenSDR off; a USB-C power bank of 65 W or more in the PD input then does the job.
 
 Converter efficiencies (91 % for the 5.2 V converter, 97 % for the Mac's) are estimates. The two converters lose about 7 W at full load; their switches and coils sit on pedestals over heat pipe 4. Use a 240 W (5 A, EPR) e-marked USB-C cable from the charger.
 
@@ -292,7 +292,7 @@ Converter efficiencies (91 % for the 5.2 V converter, 97 % for the Mac's) are es
 | KrakenSDR (5 tuners, onboard hub) | 11.0 |
 | Linux computer (CM5, clock capped) | 5.0 |
 | LTE + GNSS modem (estimate, LTE active) | 4.0 |
-| Dock board (controllers, USB 2.0 hub) | 1.5 |
+| Dock board (controllers, USB 2.0 hub) and hub board | 2.7 |
 | HackRF (RX) | 2.5 |
 | HackRF front end (amplifier, filters) | 0.6 |
 | Wi-Fi adapter | 2.0 |
@@ -303,7 +303,7 @@ Converter efficiencies (91 % for the 5.2 V converter, 97 % for the Mac's) are es
 | Flipper Zero | 0.3 |
 | LoRa node (RX) | 0.2 |
 | BLE sniffer | 0.1 |
-| **Total** | **≈ 33** |
+| **Total** | **≈ 34** |
 
 These are planning numbers, not measurements. Measure each board before sizing the converters.
 
@@ -312,16 +312,16 @@ These are planning numbers, not measurements. Measure each board before sizing t
 | Part | Source of geometry | Fidelity |
 |---|---|---|
 | HackRF Pro | [greatscottgadgets/hackrf-pro](https://github.com/greatscottgadgets/hackrf-pro) KiCad PCB → STEP → glTF | **Real board.** The parts that have to come off are left out (see [Rework](#rework-before-a-board-fits)). The processor has no 3D model in the file and is drawn as a 12 × 12 × 1.2 mm block. |
-| Flipper Zero | [flipperdevices/flipperzero-3d-models](https://github.com/flipperdevices/flipperzero-3d-models) body STEP | **Real body**, shown for reference only. Its four inner boards are not published and do not fit, so the sled carries a 67 × 36 mm board of our own with the same circuits, still to be designed. |
+| Flipper Zero | [flipperdevices/flipperzero-3d-models](https://github.com/flipperdevices/flipperzero-3d-models) body STEP | **Real body**, shown for reference only. Its four inner boards are not published and do not fit, so the sled carries a 67 × 36 mm board of our own with the same radios ([diagram](hardware/boards/README.md)). |
 | KrakenSDR | KrakenRF's official enclosure drawing: case 177.3 × 104.5 mm, SMA positions (27.9 mm pitch), case screws (162.6 × 88.8 mm), USB-C positions ([docs/board_measurements.md](docs/board_measurements.md)) | KrakenRF publishes no board size. The bay takes the largest board that case can hold, 170.6 × 97.8 mm, and its four screws stand where the case screws pass the board, so they hold a smaller one too. Chip places are guesses. |
-| LTE + GNSS modem | Quectel EG25-G, 29 × 32 × 2.4 mm LCC module ([Quectel](https://www.quectel.com/product/lte-eg25-g)) on a carrier board of this design | Module at that size; carrier is a placeholder, 50 × 44 mm. |
+| LTE + GNSS modem | Quectel EG25-G, 29 × 32 × 2.4 mm LCC module ([Quectel](https://www.quectel.com/product/lte-eg25-g)) on a carrier board of this design | Module at that size; the carrier is ours, 50 × 44 mm ([diagram](hardware/boards/README.md)). |
 | Airspy HF+ Discovery | RigPix inside photos scaled by the 14 mm LQFP-100 MCU ([docs/board_measurements.md](docs/board_measurements.md)) | Board 58 × 42 mm, 4 corner holes, L-shaped shield can facing down. Its processor is on the other side, so it stands in the gap under the top plate and the GNSS pigtail passes beside it. |
 | Proxmark3 RDV4 | Lab401's spec, 87 × 54 × 10 mm | Board at that size. Chip positions are not measured. |
 | BLE sniffer | Nordic nRF52840 Dongle (PCA10059), 46 × 15.24 mm | Board at that size; it has no mounting holes, so a VHB pad holds it. |
-| LoRa node | RAKwireless RAK4630 module (15 × 23 × 3 mm), from its datasheet | The module soldered to our own 35 × 30 mm carrier, which leaves 1.3 mm in the 4.3 mm pocket. The plug-in RAK4631 is at least 4.4 mm high with its connector and base, so it cannot fit ([sum](docs/wiring_plan.md#why-the-lora-radio-is-a-bare-module)). The carrier has to be designed. |
+| LoRa node | RAKwireless RAK4630 module (15 × 23 × 3 mm), from its datasheet | The module soldered to our own 35 × 30 mm carrier, which leaves 1.3 mm in the 4.3 mm pocket. The plug-in RAK4631 is at least 4.4 mm high with its connector and base, so it cannot fit ([sum](docs/wiring_plan.md#why-the-lora-radio-is-a-bare-module)). Its [diagram](hardware/boards/README.md) is drawn. |
 | Wi-Fi adapter | SparkLAN WUBM-273ACN, an MT7612U module for building in, 55 × 25 mm, from its data sheet | Board at that size on VHB pads; chip and antenna jack places are guesses. |
-| Linux computer | Raspberry Pi's CM5 data sheet; chip positions from [schlae/cm5-reveng](https://github.com/schlae/cm5-reveng) | Module 55 × 40 mm with its large chips; the carrier board is a placeholder of this design. |
-| Dock board, USB hub, HackRF front end | Custom boards in this design | Sized to their parts. |
+| Linux computer | Raspberry Pi's CM5 data sheet; chip positions from [schlae/cm5-reveng](https://github.com/schlae/cm5-reveng) | Module 55 × 40 mm with its large chips; the carrier board is ours ([diagram](hardware/boards/README.md)). |
+| Dock board, USB hub, HackRF front end | Custom boards in this design ([dock](hardware/dock/README.md), [others](hardware/boards/README.md)) | Sized to their parts. |
 | MacBook Pro 16" | Apple's published envelope; screws, feet, corner radius, vents and ports measured from Apple's photos ([docs/mac_measurements.md](docs/mac_measurements.md)) | Body with filleted edges, port openings, vents, feet, bottom-case screws, 78-key keyboard, trackpad, and a 3456 × 2234 display with its notch. |
 | Screws, washers, pins | ISO 14583, ISO 14581, ISO 4762, DIN 433, ISO 2338 | Modelled from the standards' dimension tables. |
 | SMA, MHF4, USB-C | SMA bulkhead datasheet dimensions, I-PEX MHF4, USB Type-C specification | Modelled from published dimensions. |
@@ -350,7 +350,7 @@ scripts/geom.py                Mesh helpers (boxes, lathe, prisms, booleans, fil
 scripts/check_model.py         Design-rule check: collisions, buried and loose parts, screws, Mac fit and insertion,
                                tolerances, keep-outs, heat pipes, cooling, USB and charger power,
                                Kraken phase matching, the bought antennas' sizes and distances, the antenna cover's half turn
-scripts/test_check.py          Breaks the model in 86 ways and confirms the check catches each one
+scripts/test_check.py          Breaks the model and the circuits in 89 ways and confirms the check catches each one
 timeline/                      One searchable log and one map for all the radios (software, runs on macOS or Linux)
 radios/                        Small programs between the radios and the timeline
 firmware/dock/                 The dock's firmware (STM32G0B1)
@@ -358,7 +358,7 @@ emulator/                      The whole sled as one virtual machine, with a con
 sim/                           Simulations of the whole sled, with results
 scripts/wiring.py              Every cable's ends, lengths and pinout; writes docs/wiring_plan.md and hardware/*.csv
 scripts/bom.py                 The shopping list: a shop link for every part; writes docs/shopping_list.md
-hardware/                      Shopping list, antenna list, cable list, pinouts and the dock's circuit diagram (KiCad)
+hardware/                      Shopping list, antenna list, cable list, pinouts and the circuit diagrams of all eight boards (KiCad)
 scripts/power_plan.py          One-cable power sharing and load shedding per charger size
 scripts/dock_logic.py          Reference control logic for the dock's microcontroller
 scripts/heading_bridge.py      True heading from the array's UM982 into the KrakenSDR's software (test_heading_bridge.py)
@@ -394,6 +394,7 @@ To edit it by hand, open `model/osint_sled.blend`. To change the design, edit `s
 - **The Linux computer's power is a plan, not a measurement.** 5 W needs its clock capped, and running the KrakenSDR's software on it at that clock is untried (KrakenRF supports the Raspberry Pi 4 and 5).
 - **De-casing voids warranties**, and every radio's shielding now depends on its pocket wall and a good ground contact along the board edge (use the conductive gasket of the shopping list on the wall tops).
 - **The dock's circuit diagram is a first draft** ([`hardware/dock/`](hardware/dock/README.md), KiCad 9). The power path, both converters (LM5177), the three PD controllers (TPS26750), the four power gates (LTC4364), the USB hub (USB2514B) and the microcontroller are drawn pin by pin. Nobody has reviewed it, there is no board layout, and nothing was tried on a bench. The PD policy, above all the data role swap on the charging port, still needs checking on real hardware.
+- **The seven other boards' diagrams are first drafts too** ([`hardware/boards/`](hardware/boards/README.md)): USB hub, modem carrier, LoRa carrier, Linux carrier, HackRF front end, Flipper Zero circuits and RFID coils. They are complete down to the last resistor and pass the electrical rule check, but nobody has reviewed them. The Flipper Zero circuits need their own build of its open firmware.
 - **The stud screws are custom parts.** They must copy a measured stock screw's thread and length exactly. A stud that is too long can damage the Mac. Do not use a longer stock-thread screw to "reach" the sled.
 - **Transmit.** Keep the radio silence switch on while the receivers are listening: it also holds the HackRF's hardware transmit lock. Transmitting without a licence, and acting on intercepted communications, is illegal in most jurisdictions.
 - **MacBook dimensions are measured from photos, not a drawing** (±0.5 mm). See [docs/mac_measurements.md](docs/mac_measurements.md). Plug overmould sizes are typical values.

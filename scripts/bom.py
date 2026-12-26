@@ -3,7 +3,7 @@
     python scripts/bom.py            writes docs/shopping_list.md and hardware/shopping_list.csv
 
 Rule: a part without an exact link does not go into the design; it is replaced by one that has a link. problems() enforces that for this
-list and for the dock's circuit diagram, uncovered() for the finished 3D model (check_model.py, check 23): every object must be named in
+list and for the circuit diagrams of our boards, uncovered() for the finished 3D model (check_model.py, check 23): every object must be named in
 the "covers" column of some row, and where a row counts pieces, the model must have that many.
 
 Stock and prices are what the shops' pages showed on the date below. They are a snapshot: look again before ordering.
@@ -31,7 +31,8 @@ CABLES = {
 }
 CABLE_PRICE = {"MHF4 to SMA jack": "$3.19 to 4.00", "MHF4 to MHF4": "$4.07", "MHF4 to U.FL": "from $3.09"}
 GROUPS = ("Radios and boards", "Chips and modules on our own boards", "Dock board, from its circuit diagram", "Connectors, cables and wires", "Antennas", "Screws, washers, pins and springs", "Cooling",
-          "Materials, tapes and glue", "Made to our drawings")
+          "Materials, tapes and glue", "Made to our drawings", "Resistors, capacitors, coils and crystals on our own boards")
+ORDER = (0, 1, 9, 2, 3, 4, 5, 6, 7, 8)          # of the tables
 ROWS = []
 
 
@@ -52,36 +53,7 @@ part(0, 1, "Optional: true-heading receiver on the antenna array", "ArduSimple s
 part(0, 2, "Optional: its two antennas, L1 and L2, 2.5 m cable to SMA", "ArduSimple AS-ANT2B-SUR-L1L2-25SMA-00", "https://www.ardusimple.com/product/survey-gnss-multiband-antenna/", "in stock", "EUR 89")
 part(0, 1, "Optional: its 3.5 mm 4 pole plug", "Adafruit 1799", "https://www.adafruit.com/products/1799", "70", "$2.95")
 
-# ------------------------------------------------------------------ our own boards other than the dock: only their main parts are chosen, they have no circuit diagram yet
-for qty_, what_, mpn_, c_, stock_, usd_, was_ in (
-        (1, "USB hub board: seven-port USB 2.0 hub", "USB2517-JZX", "C1521556", 1669, 4.13, ""),
-        (1, "USB hub board: controller of the three blowers", "EMC2303-1-KP-TR", "C621414", 104, 3.47, ""),
-        (1, "USB hub board: port chip for the load switches", "PCA9535PW,118", "C255606", 5674, 1.22, ""),
-        (7, "USB hub board: load switch per board", "TPS22918DBVR", "C131941", 24529, 0.35, ""),
-        (1, "USB hub board: 5 V filter coil of the Airspy, 10 uH, 4 x 4 x 1.8 mm", "SWPA4018S100MT", "C83442", 6031, 0.05, ""),
-        (1, "USB hub board: 0.5 A limit of the heading jack's 5 V", "TPS2553DBVR", "C55266", 26138, 0.54, ""),
-        (3, "3.3 V regulators: hub, LoRa carrier, front end", "AP2112K-3.3TRG1", "C51118", 49168, 0.17, ""),
-        (1, "Modem carrier: LTE and GNSS module", "Quectel EG25GGB-256-SGNS", "C8750274", 225, 59.82, ""),
-        (1, "Modem carrier: USB 2.0 hub", "USB2514B-AEZC-TR", "C16251", 7920, 1.82, ""),
-        (1, "Modem carrier: USB to serial bridge", "FT230XS-R", "C69082", 2168, 8.23, ""),
-        (1, "Modem carrier: 3.8 V converter", "TPS62933DRLR", "C3200405", 9911, 0.47, ""),
-        (1, "Modem carrier: SIM socket", "SMN-303", "C266888", 55784, 0.43, ""),
-        (1, "LoRa carrier: radio module", "RAK4630-9-SM-I", "C33033533", 178, 18.95, ""),
-        (1, "Flipper Zero circuits: processor", "STM32WB55REV6", "C1558409", 771, 7.24, ""),
-        (1, "Flipper Zero circuits: Sub-GHz radio", "CC1101RGPR", "C29953", 12420, 1.94, ""),
-        (1, "Flipper Zero circuits: NFC front end", "ST25R3916B-AQWT", "C5267436", 2401, 4.67, ""),
-        (1, "Flipper Zero circuits: comparator of the 125 kHz receiver", "LMV331IDBVR", "C34731", 111416, 0.12, ""),
-        (2, "HackRF front end: four-way switch", "pSemi PE42442A-Z", "C470913", 314, 4.96, ""),
-        (1, "HackRF front end: 1090 MHz filter", "Tai-Saw TA1090EC", "C20415295", 80, 2.17, ""),
-        (1, "HackRF front end: high-pass filter", "Mini-Circuits HFCN-440+", "C879886", 215, 3.69, ""),
-        (1, "HackRF front end: guard switch", "HMC849ALP4CETR", "C579577", 74, 10.20, ""),
-        (2, "Linux computer carrier: 100-contact board connector, 1.5 mm stack", "Hirose DF40C-100DS-0.4V(51)", "C597931", 35262, 0.97, ""),
-        (2, "USB hub board and modem carrier: crystal of the USB hub, 24 MHz", "YXC X322524MSB4SI", "C15643", 121535, 0.10, ""),
-        (1, "Bridge: marker chip of the charging link, 50 V 5 A EPR", "Hynetek HUSB332D_U31DA", "C7471908", 2110, 0.23, "")):
-    part(1, qty_, what_, mpn_, LCSC.format(c_), stock_, f"${usd_:.2f}", {"DF40": ("Linux board connector",)}.get(mpn_.split()[-1][:4], ()), "DF40" in mpn_, was_)
-part(1, 1, "HackRF front end: 22 dB amplifier with bypass", "Mini-Circuits TSS2-53LNB+", "https://www.mouser.com/c/?q=139-TSS2-53LNB+", 791, "$6.10")
-part(1, 1, "HackRF front end: limiter", "Skyworks SKY16602-632LF", "https://www.mouser.com/c/?q=873-SKY16602-632LF", 157, "$33")
-part(1, 1, "HackRF front end: detector", "ADL5904ACPZN-R7", TP.format("ADL5904ACPZN-R7"), 25049, "$8.49")
+part(1, 1, "Bridge: marker chip of the charging link, 50 V 5 A EPR", "Hynetek HUSB332D_U31DA", LCSC.format("C7471908"), 2110, "$0.23")
 
 # ------------------------------------------------------------------ dock board: (kind, value) as hardware/dock/bom.csv has them -> (part number, link, stock, what it replaced)
 _NOTB = "Thunderbolt controller Intel JHL7440 and two USB controllers: no shop sells the first, the others were never chosen"
@@ -132,6 +104,70 @@ def dock_rows():
 
 dock_rows()
 
+# ------------------------------------------------------------------ our seven other boards: (kind or value) as hardware/boards/*/bom.csv have them. What they share with the dock is in DOCK
+BOARDS = {"usb_hub": "USB hub", "modem": "modem", "lora": "LoRa", "linux": "Linux carrier", "front_end": "HackRF front end", "flipper": "Flipper Zero", "coils": "RFID coils"}
+CHIPS = {      # what it is, part number, link, stock, price, what it replaced
+    "USB2517-JZX": ("seven-port USB 2.0 hub", "USB2517-JZX", "C1521556", 1669, 4.13), "EMC2303-1": ("controller of the three blowers", "EMC2303-1-KP-TR", "C621414", 104, 3.47),
+    "PCA9535PW": ("port expander, 16 lines", "PCA9535PW,118", "C255606", 5674, 1.22), "TCA9534A": ("port expander, 8 lines", "TCA9534APWR", "C206010", 5544, 1.37),
+    "TPS22918": ("load switch", "TPS22918DBVR", "C131941", 24529, 0.35), "TPS2553": ("0.5 A limit of the heading jack", "TPS2553DBVR", "C55266", 26138, 0.54),
+    "TLV1117LV33": ("3.3 V regulator, 1 A", "TLV1117LV33DCYR", "C15578", 12927, 0.39, "AP2112K-3.3 on the USB hub board: it would run too hot at the hub's 0.4 A"), "AP2112K-3.3": ("3.3 V regulator", "AP2112K-3.3TRG1", "C51118", 49168, 0.17),
+    "FSUSB42MUX": ("USB switch of the Wi-Fi module", "FSUSB42MUX", "C11355", 40040, ASK), "EG25-G": ("LTE and GNSS module", "Quectel EG25GGB-256-SGNS", "C8750274", 225, 59.82), "USB2514B-AEZC": ("four-port USB 2.0 hub", "USB2514B-AEZC-TR", "C16251", 7920, 1.82),
+    "FT230XS": ("USB to serial bridge", "FT230XS-R", "C69082", 2168, 8.23), "TPS62933": ("3.8 V converter", "TPS62933DRLR", "C3200405", 9911, 0.47), "SMN-303": ("nano SIM socket", "SMN-303", "C266888", 55784, 0.43),
+    "SRV05-4": ("protection of the SIM lines", "SRV05-4", "C558418", 253650, 0.02), "RAK4630": ("LoRa module", "RAK4630-9-SM-I", "C33033533", 178, 18.95),
+    "STM32WB55RGV6": ("processor", "STM32WB55RGV6", "C401505", 313, 13.34, "STM32WB55REV6: 512 KB is too small for the Flipper Zero's open firmware"), "CC1101": ("Sub-GHz radio", "CC1101RGPR", "C29953", 12420, 1.94),
+    "ST25R3916B": ("NFC chip", "ST25R3916B-AQWT", "C5267436", 2401, 4.67), "HHM1591A2": ("balun, 350 to 950 MHz", "TDK HHM1591A2", "C695165", 1293, 0.18), "LFCN-320+": ("low-pass filter for 315 MHz", "Mini-Circuits LFCN-320+", "C879842", 375, 3.75),
+    "LFCN-490+": ("low-pass filter for 433 MHz", "Mini-Circuits LFCN-490+", "C3008205", 292, 3.35), "LFCN-1000+": ("low-pass filter for 868 and 915 MHz", "Mini-Circuits LFCN-1000+", "C879868", 1332, 2.11),
+    "74LVC8T245": ("driver of the 125 kHz coil", "SN74LVC8T245PWR", "C27643", 24036, 0.34), "TLV9002": ("double amplifier of the 125 kHz receiver", "TLV9002IDGKR", "C398361", 10037, 0.25, "LMV331 comparator in the 125 kHz receiver: the processor has one inside"),
+    "TF-01A": ("microSD socket", "TF-01A", "C91145", 69143, 0.19), "2N7002K": ("MOSFET, 60 V", "2N7002K", "C3008053", 549002, 0.01), "BAT54S": ("double Schottky diode", "Nexperia BAT54S,215", "C47546", 333181, 0.03), "1N4148WS": ("diode", "1N4148WS", "C2128", 3328937, 0.01),
+    "PE42442": ("four-way radio switch", "pSemi PE42442A-Z", "C470913", 314, 4.96), "TA1090EC": ("1090 MHz filter", "Tai-Saw TA1090EC", "C20415295", 80, 2.17), "HFCN-440+": ("high-pass filter", "Mini-Circuits HFCN-440+", "C879886", 215, 3.69),
+    "HMC849A": ("guard switch", "HMC849ALP4CETR", "C579577", 74, 10.20), "TSS2-53LNB+": ("22 dB amplifier with bypass", "Mini-Circuits TSS2-53LNB+", "https://www.mouser.com/c/?q=139-TSS2-53LNB+", 791, 6.10),
+    "SKY16602-632LF": ("limiter", "Skyworks SKY16602-632LF", "https://www.mouser.com/c/?q=873-SKY16602-632LF", 157, 33), "ADL5904": ("detector", "ADL5904ACPZN-R7", TP.format("ADL5904ACPZN-R7"), 25049, 8.49),
+    "74LVC1G08": ("logic gate, AND", "SN74LVC1G08DCKR", "C7832", 65551, ASK), "74LVC1G02": ("logic gate, NOR", "SN74LVC1G02DCKR", "C113520", 16076, 0.07), "74LVC1G32": ("logic gate, OR", "SN74LVC1G32DCKR", "C7840", 10746, 0.07),
+    "74LVC1G17": ("logic gate, Schmitt trigger", "SN74LVC1G17DCKR", "C19829631", 11867, 0.05), "74AHCT1G08": ("logic gate, AND, 5 V", "SN74AHCT1G08DCKR", "C113517", 4868, 0.12),
+    "DF40C-100DS": ("100-contact board connector, 1.5 mm stack", "Hirose DF40C-100DS-0.4V(51)", "C597931", 35262, 0.97),
+}
+SMALL = {      # part number, link, stock
+    "4u7 2A 4x4x1.8": ("Sunlord SWPA4018S4R7MT", "C60117", 12889, "SWPA4018S100MT, 10 uH, in the Airspy's 5 V: the simulation was made with 4.7 uH"), "3u3 3A 4x4x2": ("Sunlord SWPA4020S3R3MT", "C83424", 3486), "470n 0.5A": ("Murata LQW18CNR47J00D", "C341701", 14398),
+    "47n": ("Murata LQW15AN47NG00D", "C22334", 229250), "56n": ("Murata LQW15AN56NG00D", "C167482", 97189), "26 MHz": ("YXC X322526MMB4SI", "C15192", 44475), "27.12 MHz": ("YXC X32252712MOB4SI", "C113669", 60562), "32 MHz": ("YXC X201632MKB4SI", "C718072", 67781),
+    "32.768 kHz": ("Seiko SC-32S, 7 pF", "C97604", 92481), **{f"{v} 50V": (f"Yageo CC0402JRNPO9BN{c}", l, n) for v, c, l, n in (("10p", 100, "C106199", 3957153), ("15p", 150, "C106997", 993431), ("22p", 220, "C106203", 1007505), ("33p", 330, "C107005", 6109532),
+                                                                                                                         ("100p", 101, "C106200", 4265911), ("270p", 271, "C107003", 131984), ("390p", 391, "C282239", 53269))},
+    "10n 50V": ("Samsung CL05B103KB5NNNC", "C15195", 4058818), "10n C0G 50V": ("Murata GRM1555C1H103JE01D", "C22400107", 71022), "4n7 C0G 50V": ("Murata GRM1555C1H472JE01D", "C1518204", 173559), "2n2 C0G 50V": ("Murata GRM1555C1H222GA01D", "C2987940", 100695),
+    "2u2 10V": ("Yageo CC0402KRX5R6BB225", "C326606", 191393), "4R02": ("Yageo RC0402FR-074R02L", "C327249", 10014), "191": ("Yageo RC0402FR-07191RL", "C185456", 10562),
+    **{v: (f"Uniroyal 0402WGF{c}TCE", l, n) for v, c, l, n in (("0", "0000", "C17168", 14721417), ("15k", "1502", "C25756", 1669230), ("17k4", "1742", "C26957", 91230), ("200", "2000", "C25087", 1701061), ("22", "220J", "C25092", 6276031), ("3k92", "3921", "C25892", 10194),
+                                                             ("49R9", "499J", "C25120", 1594806), ("4k7", "4701", "C25900", 11796650), ("56k", "5602", "C25796", 535553))},
+}
+NO_PART = {"FH34SRJ", "COAX", "FAN4", "SWD", "PADS2", "PADS4", "COILS"}         # counted with the connectors below, or bare copper
+
+
+def board_rows():
+    """The parts of the seven boards, counted from the lists their circuit diagrams write."""
+    need, kinds = defaultdict(Counter), {}
+    for folder, name in BOARDS.items():
+        with open(ROOT / f"hardware/boards/{folder}/bom.csv", newline="") as f:
+            for r in csv.DictReader(f):
+                if r["Kind"].split("-")[0] not in NO_PART:
+                    need[r["Value"]][name] += int(r["Qty"])
+                    kinds[r["Value"]] = r["Kind"]
+    where = lambda c: ", ".join(f"{n} {k}" if len(c) > 1 else n for n, k in c.items())
+    for value in [v for v in CHIPS if v in need]:
+        what, number, link, stock, price, was = (*CHIPS[value], "")[:6]
+        df40 = value.startswith("DF40")
+        part(1, sum(need[value].values()), f"{what[0].upper()}{what[1:]} ({where(need[value])})", number, link if link.startswith("http") else LCSC.format(link), stock, f"${price:.2f}" if price != ASK else ASK, "Linux board connector" if df40 else (), df40, was)
+    for value, c in need.items():
+        if value in CHIPS:
+            continue
+        if value not in SMALL and value not in DOCK:
+            _dock_missing.append(f"{value} ({where(c)})")
+            continue
+        number, link, stock, was = (*(SMALL.get(value) or DOCK[value]), "", "")[:4]
+        if re.fullmatch(r"C\d+", link) and number[0].isdigit():
+            number = f"LCSC {link} ({number})"
+        name = {"C": "Capacitor", "R": "Resistor", "L": "Coil", "XTAL": "Crystal", "XTAL2": "Crystal"}[kinds[value]]
+        part(9, sum(c.values()), f"{name} {value} ({where(c)})", number, link if link.startswith("http") else LCSC.format(link), stock or "in stock", ASK, (), False, was)
+
+
+board_rows()
+
 # ------------------------------------------------------------------ connectors, cables, wires
 part(3, 3, "USB-C socket of the dock board, 16 contacts", "GCT USB4500-03-1-A", TP.format("USB4500-03-1-A"), 80871, "$0.72", "USB-C receptacle", True, "24-contact sockets for Thunderbolt")
 part(3, 4, "USB-C plug of the bridge", "JAE DX07P024MJ1R1500", LCSC.format("C134112"), 1749, "$1.45", "Bridge plug", True)
@@ -180,6 +216,7 @@ part(5, 2, "Compression spring 2.75 x 15.7 mm, wire 0.25, 0.18 N/mm: latches", "
 part(5, 1, "Tube 9 x 7 mm, stainless, cut to 8 mm: cover hinge, right", "Eowpower capillary tube 9 mm OD 7 mm ID", "https://www.amazon.com/Eowpower-Pieces-Stainless-Capillary-Tubing/dp/B0C3CWLJ7R", ASK, ASK, "Hinge pin (right", True)
 
 # ------------------------------------------------------------------ cooling
+part(3, 1, "microSD card, 32 GB: Flipper Zero circuits", "SanDisk SDSQXAF-032G-GN6MA", RS.format("sd-cards/2836582"), 1599, "GBP 30.08")
 part(6, 2, "Blower 30 x 30 mm: rear and right", "Delta ND35B00", "https://www.digikey.co.uk/en/products/detail/delta-electronics/ND35B00/11201161", 985, "GBP 12.10", ("Rear blower", "Right blower"))
 part(6, 1, "Blower 50 x 50 x 5 mm: front", "Sunon EG50040S1-CJ60-S9A", "https://www.equipspares.com/product/eg50040s1-cj60-s9a-sunon-5vdc-50mm-laptop-cooling-blower", "in stock", "$25.99", "Front blower", False, "Sunon EG50040S1-CG61-S9A: not found in stock")
 _HP = {150: ("ATS-HP-D5L150S53W-122", 974, "$5.49"), 200: ("ATS-HP-D5L200S40W-007", 50, ASK), 250: ("ATS-HP-D5L250S32W-124", 100, ASK), 300: ("ATS-HP-D5L300S25W-008", 222, ASK)}
@@ -212,6 +249,8 @@ part(7, 1, "TPU filament 85A: the cover's straps", "NinjaTek NinjaFlex 1.75 mm",
 
 # ------------------------------------------------------------------ made to our drawings by a service that takes orders online
 _MADE = "made to order"
+part(7, 1, "Enamelled copper wire 0.2 mm, 100 m: the 125 kHz windings of both RFID coils (about 9 m)", "Elektrisola POLYSOL 155 1X0.20 MM HG, RS 283-6447", RS.format("copper-wire/2836447"), 2900, "GBP 7.40")
+
 part(8, 1, "Milled aluminium 6061: base plate with pocket walls and pedestals, side walls, top plate", "JLCCNC, 6061", JLC_CNC, _MADE, "by quote", ("Base plate", "Side walls", "Top plate", "Pocket wall", "Pedestal"))
 part(8, 1, "Milled aluminium 6061, black anodised: jaws, latch blocks, bridge, hinge base, bracket", "JLCCNC, 6061 black anodised", JLC_CNC, _MADE, "by quote", ("Jaw FL (", "Jaw FR (", "Jaw RL (", "Jaw RR (", "Latch block", "Bridge (", "Cover hinge base", "Cover bracket"))
 part(8, 2, "Milled POM: latch pawls", "JLCCNC, POM", JLC_CNC, _MADE, "by quote", "Latch pawl", True)
@@ -229,7 +268,7 @@ NOT_PARTS = ("Mac ", "MacBook", "Display", "Floor", "Camera", "Keep-out", "Keybo
 
 
 def problems():
-    bad = [f"shopping list: {v} on the dock board has no part number and link" for v in _dock_missing]
+    bad = [f"shopping list: {v} on one of our boards has no part number and link" for v in _dock_missing]
     for r in ROWS:
         if not re.fullmatch(r"https://[\w.-]+/\S*", r["url"]) or r["url"].endswith("/.html"):
             bad.append(f"shopping list: {r['what']} has no link")
@@ -270,8 +309,8 @@ Nothing has been ordered, and no part has been held in hand.
 
 **What this list cannot promise**
 
-- **Seven of our own boards have no circuit diagram yet:** USB hub, modem carrier, LoRa carrier, Flipper Zero circuits, HackRF front end, Linux carrier and the RFID coils. Their
-  main parts are below; their small resistors and capacitors do not exist in the design yet, so they cannot be listed. The dock board is listed completely.
+- **The circuits behind it are first drafts.** All eight boards of our own have [circuit diagrams](../hardware/boards/README.md) down to the last resistor, but nobody has reviewed or built them. The matching parts of the
+  two RFID coils and the antennas are starting values: measure, then swap. The dock and the seven boards have one table each for their small parts, so some parts appear in both.
 - **Parts made to our drawings** (last table) come from services that take orders online. They quote after you upload the files.
 - **The four stud screws** need the Mac's own thread, about M1.7 x 0.35. Nobody sells them ready-made. Measure one of your screws and ask the shop whether it cuts that thread; if it does not, the studs have to go to a local watch or instrument maker.
 - **Scarce parts** (100 or fewer on the page): buy them first.
@@ -279,7 +318,7 @@ Nothing has been ordered, and no part has been held in hand.
     out += [f"| {r['number']} ({r['what']}) | {r['was']} |" for r in {r["was"]: r for r in reversed(ROWS) if r["was"]}.values()][::-1]
     few = [r for r in ROWS if isinstance(r["stock"], int) and r["stock"] <= 100]
     out += ["", "## Buy these first", "", "| Part | Stock |", "|---|---|", *(f"| [{r['number']}]({r['url']}) | {r['stock']} |" for r in sorted(few, key=lambda r: r["stock"])), ""]
-    for g in GROUPS:
+    for g in (GROUPS[k] for k in ORDER):
         out += [f"## {g}", "", "| Qty | Part | Part number and link | Stock | Price |", "|---|---|---|---|---|"]
         out += [f"| {r['qty']} | {r['what']} | [{r['number']}]({r['url']}) | {r['stock']} | {r['price']} |" for r in ROWS if r["group"] == g] + [""]
     (ROOT / "docs/shopping_list.md").write_text("\n".join(out))

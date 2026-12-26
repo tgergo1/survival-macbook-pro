@@ -20,7 +20,7 @@ BIT = {n: i for i, n in enumerate(BOARDS)}
 SHORT = {n: re.sub(r"\W+", "_", n.split(" (")[0].split(" + ")[0].upper()).strip("_") for n in BOARDS}
 mask = lambda names: sum(1 << BIT[n] for n in names)
 
-# The hub board has no circuit diagram yet. Chosen here, and used by the emulator from here:
+# I2C addresses on the hub board and the front end. hardware/boards/build_boards.py stops if its diagrams differ from these; the emulator takes them from here:
 HUB = dict(expander=0x20, fans=0x2E, front_end=0x38)
 # order of the load switches on the hub's port expander (TCA9535 class), port 0 then port 1
 HUB_SWITCHES = [n for n in BOARDS if SHORT[n] in ("LTE", "WI_FI_ADAPTER", "PROXMARK3_RDV4", "AIRSPY_HF_DISCOVERY", "TRUE_HEADING_UNIT", "FLIPPER_ZERO", "LORA_NODE", "BLE_SNIFFER", "HACKRF_FRONT_END")]

@@ -12,14 +12,14 @@
   {
    "verdict": "OK",
    "what": "logged things that were never sent",
-   "result": "0 of 244 rows",
+   "result": "0 of 240 rows",
    "limit": "0",
    "note": ""
   },
   {
    "verdict": "OK",
    "what": "the same comparison against a different world finds strangers",
-   "result": "153 rows",
+   "result": "150 rows",
    "limit": "more than 20",
    "note": "a comparison that never fails proves nothing"
   },
@@ -33,14 +33,14 @@
   {
    "verdict": "OK",
    "what": "aircraft plotted against where they were, 95 %",
-   "result": "307 m",
+   "result": "400 m",
    "limit": "1000 m",
    "note": "at up to 250 m/s"
   },
   {
    "verdict": "OK",
    "what": "APRS packets decoded by multimon-ng",
-   "result": "40 of 52",
+   "result": "38 of 52",
    "limit": "60 %",
    "note": "sent on one frequency, so some collide"
   },
@@ -61,14 +61,14 @@
   {
    "verdict": "OK",
    "what": "the sled's own position in the log, 95 %",
-   "result": "30 m off",
+   "result": "28 m off",
    "limit": "60 m",
    "note": "the modem's GNSS answers, at 8 m/s"
   },
   {
    "verdict": "OK",
    "what": "bearing to the walkie-talkie against the truth, 95 %",
-   "result": "2.7 deg off, 16 rows",
+   "result": "1.0 deg off, 12 rows",
    "limit": "6 deg",
    "note": "five emulated RTL2832U on real Linux USB, real gpsd, scripts/heading_bridge.py; the direction finder is a stand-in for krakensdr_doa"
   },
@@ -82,7 +82,7 @@
   {
    "verdict": "OK",
    "what": "most power asked of any source",
-   "result": "97 %",
+   "result": "94 %",
    "limit": "100 %",
    "note": "charger 240 W, 65 W and the Mac's two ports, start-up surges included"
   },
@@ -103,7 +103,7 @@
   {
    "verdict": "OK",
    "what": "HackRF's amplifier while the modem may transmit",
-   "result": "off in all 4 windows",
+   "result": "off in all 6 windows",
    "limit": "off",
    "note": ""
   },
@@ -131,14 +131,14 @@
   {
    "verdict": "INFO",
    "what": "first bearing after switching on",
-   "result": "72 s",
+   "result": "83 s",
    "limit": "",
    "note": "the emulated processor starts Linux several times slower than a real CM5"
   },
   {
    "verdict": "INFO",
    "what": "next bearing after the charger is pulled",
-   "result": "23 s",
+   "result": "28 s",
    "limit": "",
    "note": "the KrakenSDR loses its power and is calibrated again"
   },
@@ -147,7 +147,7 @@
    "what": "time by which this computer fell behind",
    "result": "0.0 s",
    "limit": "",
-   "note": "samples lost by the emulated radios: none"
+   "note": "samples lost by the emulated radios: KrakenSDR: samples lost [191920, 96308, 198328, 111146, 196359], unknown requests [[], [], [], [], []]"
   }
  ],
  "values": {}
