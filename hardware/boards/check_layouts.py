@@ -35,7 +35,7 @@ RAILS = {          # board: [(net, what, A, from, to with its share)]
     "lora": [("5V", "flex to regulator", LORA, [("J1", "7 8", 1)], [("U2", "1", 1)]), ("+3V3", "regulator to module", LORA, [("U2", "5", 1)], [("U1", "20", 1)])],
     "linux": [("5V", "flex to computer", 2.0, [("J1", "19 20 21 22", 1)], [("J2", "77 79 81 83 85 87", 1)])],
     "front_end": [("5V", "flex to amplifier coil and regulator", FRONT, [("J1", "9 10", 1)], [("L2", "1", .6), ("U17", "1", .4)]), ("+3V3", "regulator to the last switch", 0.1, [("U17", "5", 1)], [("U10", "16", 1)])],
-    "flipper": [("5V", "flex to regulator", FLIPPER, [("J1", "7 8", 1)], [("U17", "3", 1)]), ("+3V3", "regulator to processor and card reader", FLIPPER, [("U17", "2", 1)], [("U1", "14", .3), ("U5", "8", .7)])],
+    "flipper": [("5V", "flex to regulator", FLIPPER, [("J1", "7 8", 1)], [("U14", "3", 1)]), ("+3V3", "regulator to processor and card reader", FLIPPER, [("U14", "2", 1)], [("U1", "14", .3), ("U5", "8", .7)])],
     "coils": [],
 }
 HARMLESS = {"connection_width"}             # thin joints between ground islands that have vias of their own

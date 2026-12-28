@@ -66,7 +66,7 @@ DOCK = {
     "NMOS 100V 3mohm": ("Infineon ISC035N10NM5LF2ATMA1", "https://www.mouser.com/c/?q=726-ISC035N10NM5LF2A", 7134, "TI CSD18543Q3A at the charger's input: not made to carry current while the charger steps from 5 to 48 V"),
     "TVS5200": ("TI TVS5200VEBR", TP.format("TVS5200VEBR"), 1228), "8m 1W small": ("Yageo PE1206FRF470R008L", "C326567", 7685),
     "NMOS 80V 7mohm": ("Infineon BSZ070N08LS5ATMA1", "C534678", "in stock", "TI CSD18543Q3A, 60 V: the ringing at the converters came within 4 V of that"), "PMOS 80V 25mohm": ("Vishay SI7469DP-T1-GE3", "C467910"),
-    "TVS3300": ("TI TVS3300YZFR", TP.format("TVS3300YZFR"), 9199, "TVS5200 at the Mac's two sockets: it lets 58 V through"), "TMP390": ("TI TMP390A2DRLR", "C5219772"), "2N7002KDW": ("2N7002KDW", "C83502"), "BC846B": ("BC846B", "C87062"), "74LVC1G11": ("SN74LVC1G11DCKR", "C529281"),
+    "TVS3300": ("TI TVS3300YZFR", TP.format("TVS3300YZFR"), 9199, "TVS5200 at the Mac's two sockets: it lets 58 V through"), "TMP390": ("TI TMP390A2DRLR", "C5219772"), "2N7002KDW": ("2N7002KDW", "C83502"), "BC846B": ("BC846B", "C87062"), "BC857B": ("Nexperia BC857B,215", "C59205", 85522), "TL431": ("TI TL431AIDBZR", "C23892", 88902), "SMBJ5.0A": ("MDD SMBJ5.0A", "C113974", 153313), "74LVC1G11": ("SN74LVC1G11DCKR", "C529281"),
     "2u2 29A 8mohm": ("Vishay IHLP5050CEER2R2M01", TP.format("IHLP5050CEER2R2M01"), 3680), "330u 6.3V": ("KEMET T520D337M006ATE015", "C116744"), "2m5 3W": ("2.5 mohm shunt", "C2904234"), "330p 100V": ("Murata GCM1885C2A331JA16D", "C126579"),
     "3R3 0.75W": ("Vishay CRCW12063R30FKEAHP", "C844038"), "0R68": ("Uniroyal 0603WAF680LT5E", "C27862", 19909), "4R7": ("Yageo RC0402FR-074R7L", "C137962", 176082), "1R": ("RC-02U1R0JT", "C258118", 34476), "150p 50V": ("Murata GRM1555C1H151JA01D", "C76951", 206369),
     "4n7 50V": ("TCC0603X7R472K500CT", "C376837", 187598), "BZT52C4V7S": ("BZT52C4V7S", "C22611", 56385),
@@ -142,7 +142,7 @@ CHIPS = {      # what it is, part number, link, stock, price, what it replaced
     "TF-01A": ("microSD socket", "TF-01A", "C91145", 69143, 0.19), "2N7002K": ("MOSFET, 60 V", "2N7002K", "C3008053", 549002, 0.01), "BSS138": ("cuts the front end off the I2C bus while it is off", "BSS138-7-F", "C40912", 365643, 0.04), "BAT54S": ("double Schottky diode", "Nexperia BAT54S,215", "C47546", 333181, 0.03), "1N4148WS": ("diode", "1N4148WS", "C2128", 3328937, 0.01),
     "PE42442": ("four-way radio switch", "pSemi PE42442A-Z", "C470913", 314, 4.96), "TA1090EC": ("1090 MHz filter", "Tai-Saw TA1090EC", "C20415295", 80, 2.17), "HFCN-440+": ("high-pass filter", "Mini-Circuits HFCN-440+", "C879886", 215, 3.69),
     "HMC849A": ("guard switch", "HMC849ALP4CETR", "C579577", 74, 10.20), "TSS2-53LNB+": ("22 dB amplifier with bypass", "Mini-Circuits TSS2-53LNB+", "https://www.mouser.com/c/?q=139-TSS2-53LNB+", 791, 6.10),
-    "SKY16602-632LF": ("limiter", "Skyworks SKY16602-632LF", "https://www.mouser.com/c/?q=873-SKY16602-632LF", 157, 33), "ADL5904": ("detector", "ADL5904ACPZN-R7", TP.format("ADL5904ACPZN-R7"), 25049, 8.49),
+    "S7101-42R": ("spring contact, holds the board on its pocket", "Harwin S7101-42R", "https://www.digikey.co.uk/en/products/detail/harwin-inc/S7101-42R/3131063", 25100, 0.48), "SKY16602-632LF": ("limiter", "Skyworks SKY16602-632LF", "https://www.mouser.com/c/?q=873-SKY16602-632LF", 157, 33), "ADL5904": ("detector", "ADL5904ACPZN-R7", TP.format("ADL5904ACPZN-R7"), 25049, 8.49),
     "74LVC1G08": ("logic gate, AND", "SN74LVC1G08DCKR", "C7832", 65551, ASK), "74LVC1G02": ("logic gate, NOR", "SN74LVC1G02DCKR", "C113520", 16076, 0.07), "74LVC1G32": ("logic gate, OR", "SN74LVC1G32DCKR", "C7840", 10746, 0.07),
     "74LVC1G17": ("logic gate, Schmitt trigger", "SN74LVC1G17DCKR", "C19829631", 11867, 0.05), "74AHCT1G08": ("logic gate, AND, 5 V", "SN74AHCT1G08DCKR", "C113517", 4868, 0.12),
     "DF40C-100DS": ("100-contact board connector, 1.5 mm stack", "Hirose DF40C-100DS-0.4V(51)", "C597931", 35262, 0.97),
@@ -154,7 +154,7 @@ SMALL = {      # part number, link, stock
     "32.768 kHz": ("Seiko SC-32S, 7 pF", "C97604", 92481), **{f"{v} 50V": (f"Yageo CC0402JRNPO9BN{c}", l, n) for v, c, l, n in (("10p", 100, "C106199", 3957153), ("15p", 150, "C106997", 993431), ("22p", 220, "C106203", 1007505), ("33p", 330, "C107005", 6109532),
                                                                                                                          ("100p", 101, "C106200", 4265911), ("270p", 271, "C107003", 131984), ("390p", 391, "C282239", 53269))},
     "10n 50V": ("Samsung CL05B103KB5NNNC", "C15195", 4058818), "10n C0G 50V": ("Murata GRM1555C1H103JE01D", "C22400107", 71022), "4n7 C0G 50V": ("Murata GRM1555C1H472JE01D", "C1518204", 173559), "2n2 C0G 50V": ("Murata GRM1555C1H222GA01D", "C2987940", 100695),
-    "160p 1% 50V": ("Murata GRT1555C1H161FA02D", "C3878107", 1228), "24p 1% 50V": ("Yageo CC0402FRNPO9BN240", "C541435", 117845), "220p 1% 50V": ("Yageo CC0402FRNPO9BN221", "C326765", 614439), "1n C0G 50V": ("Murata GRM1555C1H102JA01D", "C76947"),
+    "160p 1% 50V": ("Murata GRT1555C1H161FA02D", "C3878107", 1228), "24p 1% 50V": ("Yageo CC0402FRNPO9BN240", "C541435", 117845), "180p 1% 50V": ("Yageo CC0402FRNPO9BN181", "C541470", 71065), "1n C0G 50V": ("Murata GRM1555C1H102JA01D", "C76947"),
     "6n8 C0G 250V": ("TDK CGA4J3C0G2E682JT0Y0N", "C5213809", 1717), "1n5 C0G 100V": ("Murata GRM1885C2A152JA01D", "C710906", 1427), "820p C0G 100V": ("TCC0603COG821J101CT", "C5375814", 3945), "390p C0G 100V": ("Yageo CC0603JRNPO0BN391", "C576808", 3534),
     "39p C0G 100V": ("Murata GRM1885C2A390JA01D", "C913637", 5794), "27p C0G 100V": ("Yageo CC0603FRNPO0BN270", "C576772", 34139), "18p C0G 100V": ("Yageo CC0603JRNPO0BN180", "C576804", 8226), "10p C0G 100V": ("Murata GCM1885C2A100JA16D", "C126575", 46895),
     "4p7 C0G 100V": ("Yageo CC0603BRNPO0BN4R7", "C527034", 5033), "2p2 C0G 100V": ("Murata GCM1885C2A2R2BA16D", "C1864703", 4132), "1R5 0.5W": ("Yageo SR0805FR-471R5L", "C5759287", 8402), "10R 0.75W": ("Vishay CRCW120610R0FKEAHP", "C511457", 346055),
@@ -271,7 +271,6 @@ part(7, 1, "Ferrite sheet 0.3 mm, three layers: behind the two RFID coils", "Wur
 part(7, 1, "Foam core 10 mm, 75 kg/m3: antenna cover", "Easycell 75, 10 mm", "https://www.easycomposites.co.uk/easycell75-closed-cell-pvc-foam", "in stock", "GBP 5.75", "Cover core", False, "10.6 mm foam: not a stock thickness")
 part(7, 1, "Glass cloth 200 g: joints of the cover's tray", "Easy Composites 200 g 2/2 twill", "https://www.easycomposites.co.uk/200g-22-twill-woven-glass-cloth", "in stock")
 part(7, 1, "Foam tape 19 mm x 3 m x 1.1 mm: boards without holes, blowers", "3M VHB 4941", RS.format("foam-tapes/1848206"), "in stock", "GBP 12.88")
-part(7, 1, "Conductive gasket 10 x 1 mm, 1 m: top of the pocket walls", "Wurth 3021001", RS.format("shielding-strips/7737194"), ASK, "GBP 8.87")
 part(7, 1, "Plastic fibre 1.5 mm, 10 ft: light pipe of the radio silence LED", "Edmund Optics 02-535", "https://www.edmundoptics.com/p/1500mum-optical-grade-plastic-optical-fiber-unjacketed/68/", "20 or more", "$2.75 / ft", "Radio silence light pipe")
 part(7, 1, "TPU filament 85A: the cover's straps", "NinjaTek NinjaFlex 1.75 mm", "https://3dprintingusa.com/products/midnight-black-ninjatek-ninjaflex-tpu-85a-1-75mm-0-5-kg", ASK, ASK, "Cover strap")
 
@@ -279,7 +278,7 @@ part(7, 1, "TPU filament 85A: the cover's straps", "NinjaTek NinjaFlex 1.75 mm",
 _MADE = "made to order"
 part(7, 1, "Enamelled copper wire 0.2 mm, 100 m: the 125 kHz windings of both RFID coils (about 9 m)", "Elektrisola POLYSOL 155 1X0.20 MM HG, RS 283-6447", RS.format("copper-wire/2836447"), 2900, "GBP 7.40")
 
-part(8, 1, "Milled aluminium 6061: base plate with pocket walls and pedestals, side walls, top plate", "JLCCNC, 6061", JLC_CNC, _MADE, "by quote", ("Base plate", "Side walls", "Top plate", "Pocket wall", "Pedestal"))
+part(8, 1, "Milled aluminium 6061: base plate with pocket walls and pedestals, side walls, top plate. Conductive finish (chromate conversion), never plain anodising: the pocket walls are the boards' shield and ground", "JLCCNC, 6061, conductive conversion coating", JLC_CNC, _MADE, "by quote", ("Base plate", "Side walls", "Top plate", "Pocket wall", "Pedestal"))
 part(8, 1, "Milled aluminium 6061, black anodised: jaws, latch blocks, bridge, hinge base, bracket", "JLCCNC, 6061 black anodised", JLC_CNC, _MADE, "by quote", ("Jaw FL (", "Jaw FR (", "Jaw RL (", "Jaw RR (", "Latch block", "Bridge (", "Cover hinge base", "Cover bracket"))
 part(8, 2, "Milled POM: latch pawls", "JLCCNC, POM", JLC_CNC, _MADE, "by quote", "Latch pawl", True)
 part(8, 1, "Milled POM: strain relief of the cover's cables", "JLCCNC, POM", JLC_CNC, _MADE, "by quote", "Cover clamp", True)

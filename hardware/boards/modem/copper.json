@@ -3,7 +3,7 @@
   "net": "5V",
   "what": "flex to converter",
   "amps": 1.7,
-  "drop_mv": 7.8,
+  "drop_mv": 7.6,
   "loss_mw": 13,
   "a_per_mm": 6.0,
   "via_a": 1.13,
@@ -23,9 +23,9 @@
   "net": "VBAT",
   "what": "coil to modem",
   "amps": 2.0,
-  "drop_mv": 3.8,
+  "drop_mv": 3.5,
   "loss_mw": 7,
-  "a_per_mm": 1.8,
+  "a_per_mm": 2.0,
   "via_a": 0.38,
   "bad": false
  }

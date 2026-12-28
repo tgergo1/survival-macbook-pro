@@ -1,33 +1,34 @@
 ** Drc report for dock.kicad_pcb **
-** Created on 2026-12-28T18:53:36+0000 **
+** Created on 2026-12-28T23:36:51+0000 **
 ** Report includes: Errors, Warnings, Exclusions **
 
 ** Found 8 DRC violations **
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0789 mm) (F.Cu)
+    Rule: board setup constraints; warning
+    @(40.2000 mm, 66.6000 mm): Zone '5V_KRAKEN' [5V_KRAKEN] on F.Cu, priority 5
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0231 mm) (In2.Cu)
+    Rule: board setup constraints; warning
+    @(28.9000 mm, 33.5000 mm): Zone 'GND mid' [GND] on In2.Cu, priority 0
 [connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0806 mm) (B.Cu)
     Rule: board setup constraints; warning
     @(118.0000 mm, 41.0000 mm): Via [GND] on F.Cu - B.Cu
     @(28.9000 mm, 33.5000 mm): Zone 'GND pocket' [GND] on B.Cu, priority 0
-[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0806 mm) (B.Cu)
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0752 mm) (B.Cu)
     Rule: board setup constraints; warning
     @(111.5000 mm, 41.0000 mm): Via [GND] on F.Cu - B.Cu
     @(28.9000 mm, 33.5000 mm): Zone 'GND pocket' [GND] on B.Cu, priority 0
-[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0796 mm) (B.Cu)
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0043 mm) (F.Cu)
     Rule: board setup constraints; warning
-    @(99.0750 mm, 53.7000 mm): Pad 2 [GND] of C109 on B.Cu
-    @(98.3000 mm, 53.2000 mm): Via [GND] on F.Cu - B.Cu
-[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0733 mm) (In3.Cu)
+    @(74.8000 mm, 40.7000 mm): Via [GND] on F.Cu - B.Cu
+    @(28.9000 mm, 33.5000 mm): Zone 'GND lid' [GND] on F.Cu, priority 0
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0806 mm) (F.Cu)
     Rule: board setup constraints; warning
-    @(28.9000 mm, 33.5000 mm): Zone 'GND deep' [GND] on In3.Cu, priority 0
-[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0433 mm) (In3.Cu)
+    @(72.0000 mm, 38.0000 mm): Via [GND] on F.Cu - B.Cu
+    @(28.9000 mm, 33.5000 mm): Zone 'GND lid' [GND] on F.Cu, priority 0
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0806 mm) (F.Cu)
     Rule: board setup constraints; warning
-    @(28.9000 mm, 33.5000 mm): Zone 'GND deep' [GND] on In3.Cu, priority 0
-[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0671 mm) (In3.Cu)
-    Rule: board setup constraints; warning
-    @(28.9000 mm, 33.5000 mm): Zone 'GND deep' [GND] on In3.Cu, priority 0
-[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0593 mm) (B.Cu)
-    Rule: board setup constraints; warning
-    @(33.4000 mm, 36.3000 mm): Via [GND] on F.Cu - B.Cu
-    @(28.9000 mm, 33.5000 mm): Zone 'GND pocket' [GND] on B.Cu, priority 0
+    @(63.0000 mm, 47.0000 mm): Via [GND] on F.Cu - B.Cu
+    @(28.9000 mm, 33.5000 mm): Zone 'GND lid' [GND] on F.Cu, priority 0
 [connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0806 mm) (F.Cu)
     Rule: board setup constraints; warning
     @(87.5000 mm, 41.5000 mm): Via [GND] on F.Cu - B.Cu

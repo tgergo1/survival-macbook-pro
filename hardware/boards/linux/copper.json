@@ -3,10 +3,10 @@
   "net": "5V",
   "what": "flex to computer",
   "amps": 2.0,
-  "drop_mv": 9.6,
+  "drop_mv": 9.7,
   "loss_mw": 19,
   "a_per_mm": 1.9,
-  "via_a": 0.46,
+  "via_a": 0.45,
   "bad": false
  }
 ]

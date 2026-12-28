@@ -1,18 +1,18 @@
 Refs,Qty,Value,Kind,Pins taken from
-C10,1,10p C0G 100V,C,
-C9,1,18p C0G 100V,C,
-C2 C3 C4,3,1n5 C0G 100V,C,
-C8,1,27p C0G 100V,C,
-C12,1,2p2 C0G 100V,C,
-C6,1,390p C0G 100V,C,
-C7,1,39p C0G 100V,C,
-C11,1,4p7 C0G 100V,C,
+C12,1,10p C0G 100V,C,
+C10 C11,2,18p C0G 100V,C,
+C2 C3 C4 C5,4,1n5 C0G 100V,C,
+C9,1,27p C0G 100V,C,
+C14,1,2p2 C0G 100V,C,
+C7,1,390p C0G 100V,C,
+C8,1,39p C0G 100V,C,
+C13,1,4p7 C0G 100V,C,
 C1,1,6n8 C0G 250V,C,
-C5,1,820p C0G 100V,C,
+C6,1,820p C0G 100V,C,
 AE2,1,Flipper Zero coil board,COILS,"two coils: LF wound from wire, HF printed"
 AE1,1,Proxmark3 coil board,COILS,"two coils: LF wound from wire, HF printed"
-U3 U5,2,bridge: closed,PADS2,"two bare pads, bridged by hand"
-U1 U2 U4 U6 U7,5,bridge: open,PADS2,"two bare pads, bridged by hand"
+JP31 JP35 JP41 JP44,4,bridge: closed,PADS2,"two bare pads, bridged by hand"
+JP32 JP33 JP34 JP42 JP43 JP45 JP46,7,bridge: open,PADS2,"two bare pads, bridged by hand"
 J2,1,Flipper Zero board,PADS4,bare pads for the four coil wires
 J1,1,wires from the coil board,PADS4,bare pads for the four coil wires
 J3,1,wires to the RDV4's antenna pads,PADS6,wires to the six antenna pads of the Proxmark3 RDV4

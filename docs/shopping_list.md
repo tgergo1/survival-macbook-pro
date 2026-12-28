@@ -132,6 +132,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | High-pass filter (HackRF front end) | [Mini-Circuits HFCN-440+](https://www.lcsc.com/product-detail/C879886.html) | 215 | $3.69 |
 | 1 | Guard switch (HackRF front end) | [HMC849ALP4CETR](https://www.lcsc.com/product-detail/C579577.html) | 74 | $10.20 |
 | 1 | 22 dB amplifier with bypass (HackRF front end) | [Mini-Circuits TSS2-53LNB+](https://www.mouser.com/c/?q=139-TSS2-53LNB+) | 791 | $6.10 |
+| 2 | Spring contact, holds the board on its pocket (HackRF front end) | [Harwin S7101-42R](https://www.digikey.co.uk/en/products/detail/harwin-inc/S7101-42R/3131063) | 25100 | $0.48 |
 | 1 | Limiter (HackRF front end) | [Skyworks SKY16602-632LF](https://www.mouser.com/c/?q=873-SKY16602-632LF) | 157 | $33.00 |
 | 1 | Detector (HackRF front end) | [ADL5904ACPZN-R7](https://www.trustedparts.com/en/search/ADL5904ACPZN-R7) | 25049 | $8.49 |
 | 10 | Logic gate, AND (USB hub 9, HackRF front end 1) | [SN74LVC1G08DCKR](https://www.lcsc.com/product-detail/C7832.html) | 65551 | see the page |
@@ -167,7 +168,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 2 | Capacitor 100u 6.3V (modem) | [KEMET T520B107M006ATE040](https://www.lcsc.com/product-detail/C116740.html) | 14739 | see the page |
 | 7 | Capacitor 10p 50V (modem 2, HackRF front end 1, Flipper Zero 4) | [Yageo CC0402JRNPO9BN100](https://www.lcsc.com/product-detail/C106199.html) | 3957153 | see the page |
 | 5 | Capacitor 33p 50V (modem) | [Yageo CC0402JRNPO9BN330](https://www.lcsc.com/product-detail/C107005.html) | 6109532 | see the page |
-| 4 | Capacitor 47p 50V (modem 2, Flipper Zero 2) | [Yageo CC0402JRNPO9BN470](https://www.lcsc.com/product-detail/C60137.html) | in stock | see the page |
+| 6 | Capacitor 47p 50V (modem 2, Flipper Zero 4) | [Yageo CC0402JRNPO9BN470](https://www.lcsc.com/product-detail/C60137.html) | in stock | see the page |
 | 1 | Coil 3u3 3A 4x4x2 (modem) | [Sunlord SWPA4020S3R3MT](https://www.lcsc.com/product-detail/C83424.html) | 3486 | see the page |
 | 2 | Coil 56n (modem 1, HackRF front end 1) | [Murata LQW15AN56NG00D](https://www.lcsc.com/product-detail/C167482.html) | 97189 | see the page |
 | 3 | Resistor 0 (modem 1, LoRa 1, Flipper Zero 1) | [Uniroyal 0402WGF0000TCE](https://www.lcsc.com/product-detail/C17168.html) | 14721417 | see the page |
@@ -185,13 +186,14 @@ Nothing has been ordered, and no part has been held in hand.
 | 4 | Resistor 49R9 (HackRF front end 1, Flipper Zero 3) | [Uniroyal 0402WGF499JTCE](https://www.lcsc.com/product-detail/C25120.html) | 1594806 | see the page |
 | 1 | Resistor 4R02 (HackRF front end) | [Yageo RC0402FR-074R02L](https://www.lcsc.com/product-detail/C327249.html) | 10014 | see the page |
 | 4 | Resistor 8R66 (HackRF front end) | [Yageo RC0402FR-078R66L](https://www.lcsc.com/product-detail/C477802.html) | 5296 | see the page |
-| 3 | Capacitor 10n C0G 50V (Flipper Zero) | [Murata GRM1555C1H103JE01D](https://www.lcsc.com/product-detail/C22400107.html) | 71022 | see the page |
+| 4 | Capacitor 10n C0G 50V (Flipper Zero) | [Murata GRM1555C1H103JE01D](https://www.lcsc.com/product-detail/C22400107.html) | 71022 | see the page |
 | 2 | Capacitor 15p 50V (Flipper Zero) | [Yageo CC0402JRNPO9BN150](https://www.lcsc.com/product-detail/C106997.html) | 993431 | see the page |
 | 2 | Capacitor 160p 1% 50V (Flipper Zero) | [Murata GRT1555C1H161FA02D](https://www.lcsc.com/product-detail/C3878107.html) | 1228 | see the page |
+| 2 | Capacitor 180p 1% 50V (Flipper Zero) | [Yageo CC0402FRNPO9BN181](https://www.lcsc.com/product-detail/C541470.html) | 71065 | see the page |
 | 1 | Capacitor 1n 50V (Flipper Zero) | [Murata GRM1555C1H102JA01D](https://www.lcsc.com/product-detail/C76947.html) | in stock | see the page |
-| 1 | Capacitor 1n C0G 50V (Flipper Zero) | [Murata GRM1555C1H102JA01D](https://www.lcsc.com/product-detail/C76947.html) | in stock | see the page |
-| 2 | Capacitor 220p 1% 50V (Flipper Zero) | [Yageo CC0402FRNPO9BN221](https://www.lcsc.com/product-detail/C326765.html) | 614439 | see the page |
+| 2 | Capacitor 1n C0G 50V (Flipper Zero) | [Murata GRM1555C1H102JA01D](https://www.lcsc.com/product-detail/C76947.html) | in stock | see the page |
 | 2 | Capacitor 220p 50V (Flipper Zero) | [Yageo CC0402FRNPO9BN221](https://www.lcsc.com/product-detail/C326765.html) | 614439 | see the page |
+| 2 | Capacitor 22p 50V (Flipper Zero) | [Yageo CC0402JRNPO9BN220](https://www.lcsc.com/product-detail/C106203.html) | 1007505 | see the page |
 | 2 | Capacitor 24p 1% 50V (Flipper Zero) | [Yageo CC0402FRNPO9BN240](https://www.lcsc.com/product-detail/C541435.html) | 117845 | see the page |
 | 1 | Capacitor 2n2 C0G 50V (Flipper Zero) | [Murata GRM1555C1H222GA01D](https://www.lcsc.com/product-detail/C2987940.html) | 100695 | see the page |
 | 5 | Capacitor 2u2 10V (Flipper Zero) | [Yageo CC0402KRX5R6BB225](https://www.lcsc.com/product-detail/C326606.html) | 191393 | see the page |
@@ -210,8 +212,8 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | Crystal 32 MHz (Flipper Zero) | [YXC X201632MKB4SI](https://www.lcsc.com/product-detail/C718072.html) | 67781 | see the page |
 | 1 | Crystal 32.768 kHz (Flipper Zero) | [Seiko SC-32S, 7 pF](https://www.lcsc.com/product-detail/C97604.html) | 92481 | see the page |
 | 1 | Capacitor 10p C0G 100V (RFID coils) | [Murata GCM1885C2A100JA16D](https://www.lcsc.com/product-detail/C126575.html) | 46895 | see the page |
-| 1 | Capacitor 18p C0G 100V (RFID coils) | [Yageo CC0603JRNPO0BN180](https://www.lcsc.com/product-detail/C576804.html) | 8226 | see the page |
-| 3 | Capacitor 1n5 C0G 100V (RFID coils) | [Murata GRM1885C2A152JA01D](https://www.lcsc.com/product-detail/C710906.html) | 1427 | see the page |
+| 2 | Capacitor 18p C0G 100V (RFID coils) | [Yageo CC0603JRNPO0BN180](https://www.lcsc.com/product-detail/C576804.html) | 8226 | see the page |
+| 4 | Capacitor 1n5 C0G 100V (RFID coils) | [Murata GRM1885C2A152JA01D](https://www.lcsc.com/product-detail/C710906.html) | 1427 | see the page |
 | 1 | Capacitor 27p C0G 100V (RFID coils) | [Yageo CC0603FRNPO0BN270](https://www.lcsc.com/product-detail/C576772.html) | 34139 | see the page |
 | 1 | Capacitor 2p2 C0G 100V (RFID coils) | [Murata GCM1885C2A2R2BA16D](https://www.lcsc.com/product-detail/C1864703.html) | 4132 | see the page |
 | 1 | Capacitor 390p C0G 100V (RFID coils) | [Yageo CC0603JRNPO0BN391](https://www.lcsc.com/product-detail/C576808.html) | 3534 | see the page |
@@ -228,11 +230,12 @@ Nothing has been ordered, and no part has been held in hand.
 |---|---|---|---|---|
 | 3 | 24LC512 | [Microchip 24LC512T-I/SN](https://www.lcsc.com/product-detail/C52088.html) | 20228 | see the page |
 | 1 | 2N7002K | [LCSC C3008053 (2N7002K)](https://www.lcsc.com/product-detail/C3008053.html) | 549002 | see the page |
-| 5 | 2N7002KDW | [LCSC C83502 (2N7002KDW)](https://www.lcsc.com/product-detail/C83502.html) | in stock | see the page |
+| 6 | 2N7002KDW | [LCSC C83502 (2N7002KDW)](https://www.lcsc.com/product-detail/C83502.html) | in stock | see the page |
 | 1 | 74LVC1G00 | [SN74LVC1G00DCKR](https://www.lcsc.com/product-detail/C8185.html) | 80228 | see the page |
 | 1 | 74LVC1G08 | [SN74LVC1G08DCKR](https://www.lcsc.com/product-detail/C7832.html) | 65551 | see the page |
 | 4 | 74LVC1G11 | [SN74LVC1G11DCKR](https://www.lcsc.com/product-detail/C529281.html) | in stock | see the page |
 | 2 | BC846B | [BC846B](https://www.lcsc.com/product-detail/C87062.html) | in stock | see the page |
+| 1 | BC857B | [Nexperia BC857B,215](https://www.lcsc.com/product-detail/C59205.html) | 85522 | see the page |
 | 15 | capacitor 100n 100V | [Murata GRM155R62A104KE14D](https://www.lcsc.com/product-detail/C162178.html) | in stock | see the page |
 | 31 | capacitor 100n 50V | [Samsung CL05B104KB54PNC](https://www.lcsc.com/product-detail/C307331.html) | 20100000 | see the page |
 | 6 | capacitor 100u 10V | [Samsung CL32A107MPVNNNE](https://www.lcsc.com/product-detail/C23742.html) | 7612 | see the page |
@@ -244,8 +247,8 @@ Nothing has been ordered, and no part has been held in hand.
 | 2 | capacitor 180p 50V | [Yageo CC0402JRNPO9BN181](https://www.lcsc.com/product-detail/C106999.html) | 295995 | see the page |
 | 2 | capacitor 18n 50V | [Yageo CC0402KRX7R9BB183](https://www.lcsc.com/product-detail/C576740.html) | in stock | see the page |
 | 2 | capacitor 18p 50V | [Yageo CC0402JRNPO9BN180](https://www.lcsc.com/product-detail/C106202.html) | in stock | see the page |
-| 2 | capacitor 1n 50V | [Murata GRM1555C1H102JA01D](https://www.lcsc.com/product-detail/C76947.html) | in stock | see the page |
-| 4 | capacitor 1u 10V | [Samsung CL05A105KP5NNNC](https://www.lcsc.com/product-detail/C14445.html) | in stock | see the page |
+| 3 | capacitor 1n 50V | [Murata GRM1555C1H102JA01D](https://www.lcsc.com/product-detail/C76947.html) | in stock | see the page |
+| 5 | capacitor 1u 10V | [Samsung CL05A105KP5NNNC](https://www.lcsc.com/product-detail/C14445.html) | in stock | see the page |
 | 6 | capacitor 220p 50V | [Yageo CC0402FRNPO9BN221](https://www.lcsc.com/product-detail/C326765.html) | 614439 | see the page |
 | 10 | capacitor 22u 10V | [Samsung CL21A226MPQNNNE](https://www.lcsc.com/product-detail/C29277.html) | 342185 | see the page |
 | 5 | capacitor 22u 63V | [KEMET T521X226M063ATE075](https://www.lcsc.com/product-detail/C4984061.html) | 479 | see the page |
@@ -258,7 +261,8 @@ Nothing has been ordered, and no part has been held in hand.
 | 3 | capacitor 4u7 10V | [Samsung CL05A475KP5NRNC](https://www.lcsc.com/product-detail/C368809.html) | 1293500 | see the page |
 | 6 | capacitor 6n8 100V | [Yageo CC0603KRX7R0BB682](https://www.lcsc.com/product-detail/C576854.html) | 13213 | see the page |
 | 2 | BZT52C15S | [Diodes Inc. BZT52C15S-7-F](https://www.lcsc.com/product-detail/C260889.html) | 4686 | see the page |
-| 1 | BZT52C4V7S | [BZT52C4V7S](https://www.lcsc.com/product-detail/C22611.html) | 56385 | see the page |
+| 2 | BZT52C4V7S | [BZT52C4V7S](https://www.lcsc.com/product-detail/C22611.html) | 56385 | see the page |
+| 1 | SMBJ5.0A | [MDD SMBJ5.0A](https://www.lcsc.com/product-detail/C113974.html) | 153313 | see the page |
 | 2 | FSUSB42MUX | [FSUSB42MUX](https://www.lcsc.com/product-detail/C11355.html) | 40040 | see the page |
 | 1 | FT230XS | [FT230XS-R](https://www.lcsc.com/product-detail/C69082.html) | 2168 | see the page |
 | 1 | inductor 2u2 29A 8mohm | [Vishay IHLP5050CEER2R2M01](https://www.trustedparts.com/en/search/IHLP5050CEER2R2M01) | 3680 | see the page |
@@ -274,33 +278,33 @@ Nothing has been ordered, and no part has been held in hand.
 | 2 | PMOS 80V 25mohm | [Vishay SI7469DP-T1-GE3](https://www.lcsc.com/product-detail/C467910.html) | in stock | see the page |
 | 1 | resistor 0R68 | [Uniroyal 0603WAF680LT5E](https://www.lcsc.com/product-detail/C27862.html) | 19909 | see the page |
 | 4 | resistor 10 | [Yageo RC0402FR-0710RL](https://www.lcsc.com/product-detail/C138066.html) | in stock | see the page |
-| 4 | resistor 100 | [Uniroyal 0402WGF1000TCE](https://www.lcsc.com/product-detail/C25076.html) | in stock | see the page |
+| 5 | resistor 100 | [Uniroyal 0402WGF1000TCE](https://www.lcsc.com/product-detail/C25076.html) | in stock | see the page |
 | 32 | resistor 100k | [Uniroyal 0402WGF1003TCE](https://www.lcsc.com/product-detail/C25741.html) | in stock | see the page |
-| 38 | resistor 10k | [Uniroyal 0402WGF1002TCE](https://www.lcsc.com/product-detail/C25744.html) | in stock | see the page |
+| 39 | resistor 10k | [Uniroyal 0402WGF1002TCE](https://www.lcsc.com/product-detail/C25744.html) | in stock | see the page |
 | 2 | resistor 120k | [Uniroyal 0402WGF1203TCE](https://www.lcsc.com/product-detail/C25750.html) | 546802 | see the page |
 | 2 | resistor 12k | [Uniroyal 0402WGF1202TCE](https://www.lcsc.com/product-detail/C25752.html) | in stock | see the page |
 | 1 | resistor 12k7 | [Uniroyal 0402WGF1272TCE](https://www.lcsc.com/product-detail/C25853.html) | 223654 | see the page |
 | 2 | resistor 13k3 | [Yageo RC0402FR-0713K3L](https://www.lcsc.com/product-detail/C274352.html) | in stock | see the page |
 | 1 | resistor 14k | [Uniroyal 0402WGF1402TCE](https://www.lcsc.com/product-detail/C54831.html) | 169039 | see the page |
 | 1 | resistor 162k | [Uniroyal 0402WGF1623TCE](https://www.lcsc.com/product-detail/C54068.html) | 85488 | see the page |
-| 1 | resistor 1M | [Uniroyal 0402WGF1004TCE](https://www.lcsc.com/product-detail/C26083.html) | in stock | see the page |
+| 7 | resistor 1M | [Uniroyal 0402WGF1004TCE](https://www.lcsc.com/product-detail/C26083.html) | in stock | see the page |
 | 2 | resistor 1R | [RC-02U1R0JT](https://www.lcsc.com/product-detail/C258118.html) | 34476 | see the page |
-| 1 | resistor 1k | [Uniroyal 0402WGF1001TCE](https://www.lcsc.com/product-detail/C11702.html) | 6353000 | see the page |
+| 3 | resistor 1k | [Uniroyal 0402WGF1001TCE](https://www.lcsc.com/product-detail/C11702.html) | 6353000 | see the page |
 | 1 | resistor 1k1 | [Uniroyal 0402WGF1101TCE](https://www.lcsc.com/product-detail/C25860.html) | in stock | see the page |
 | 1 | resistor 1k82 | [Yageo RC0402FR-071K82L](https://www.lcsc.com/product-detail/C185449.html) | in stock | see the page |
 | 1 | resistor 200k | [Uniroyal 0402WGF2003TCE](https://www.lcsc.com/product-detail/C25764.html) | in stock | see the page |
 | 1 | resistor 20k | [Uniroyal 0402WGF2002TCE](https://www.lcsc.com/product-detail/C25765.html) | in stock | see the page |
 | 1 | resistor 232k | [FOJAN FRC0402F2323TS](https://www.lcsc.com/product-detail/C3013159.html) | in stock | see the page |
-| 4 | resistor 24k | [Uniroyal 0402WGF2402TCE](https://www.lcsc.com/product-detail/C25769.html) | in stock | see the page |
+| 5 | resistor 24k | [Uniroyal 0402WGF2402TCE](https://www.lcsc.com/product-detail/C25769.html) | in stock | see the page |
 | 2 | resistor 27 | [Uniroyal 0402WGF270JTCE](https://www.lcsc.com/product-detail/C25100.html) | in stock | see the page |
-| 3 | resistor 270k | [FOJAN FRC0402F2703TS](https://www.lcsc.com/product-detail/C2909341.html) | in stock | see the page |
+| 6 | resistor 270k | [FOJAN FRC0402F2703TS](https://www.lcsc.com/product-detail/C2909341.html) | in stock | see the page |
 | 6 | resistor 2k2 | [Yageo RC0402FR-072K2L](https://www.lcsc.com/product-detail/C114762.html) | in stock | see the page |
 | 1 | resistor 2k43 | [FRC0402F2431TS](https://www.lcsc.com/product-detail/C5126216.html) | 18752 | see the page |
-| 4 | resistor 300k | [Uniroyal 0402WGF3003TCE](https://www.lcsc.com/product-detail/C25774.html) | 1651735 | see the page |
+| 6 | resistor 300k | [Uniroyal 0402WGF3003TCE](https://www.lcsc.com/product-detail/C25774.html) | 1651735 | see the page |
 | 1 | resistor 31k6 | [Uniroyal 0402WGF3162TCE](https://www.lcsc.com/product-detail/C11463.html) | 630703 | see the page |
 | 1 | resistor 34k | [Uniroyal 0402WGF3402TCE](https://www.lcsc.com/product-detail/C48939.html) | 17927 | see the page |
 | 2 | resistor 37k4 | [Yageo RC0402FR-0737K4L](https://www.lcsc.com/product-detail/C185422.html) | in stock | see the page |
-| 1 | resistor 39k | [Uniroyal 0402WGF3902TCE](https://www.lcsc.com/product-detail/C25783.html) | 365968 | see the page |
+| 2 | resistor 39k | [Uniroyal 0402WGF3902TCE](https://www.lcsc.com/product-detail/C25783.html) | 365968 | see the page |
 | 3 | resistor 3R3 0.75W | [Vishay CRCW12063R30FKEAHP](https://www.lcsc.com/product-detail/C844038.html) | in stock | see the page |
 | 6 | resistor 3k3 | [FOJAN FRC0402F3301TS](https://www.lcsc.com/product-detail/C2909345.html) | in stock | see the page |
 | 1 | resistor 3k32 | [Uniroyal 0402WGF3321TCE](https://www.lcsc.com/product-detail/C60075.html) | in stock | see the page |
@@ -323,6 +327,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | shunt 8m 1W small | [Yageo PE1206FRF470R008L](https://www.lcsc.com/product-detail/C326567.html) | 7685 | see the page |
 | 1 | STM32G0B1CBT | [STM32G0B1CBT6](https://www.lcsc.com/product-detail/C2847904.html) | 2033 | see the page |
 | 1 | radio silence | [C&K PCM12SMTR](https://www.lcsc.com/product-detail/C221841.html) | 4801 | see the page |
+| 1 | TL431 | [TI TL431AIDBZR](https://www.lcsc.com/product-detail/C23892.html) | 88902 | see the page |
 | 1 | TMP390 | [TI TMP390A2DRLR](https://www.lcsc.com/product-detail/C5219772.html) | in stock | see the page |
 | 3 | TPD4S480 | [TI TPD4S480RUKR](https://www.lcsc.com/product-detail/C43131250.html) | 2153 | see the page |
 | 4 | TPS25947 | [TI TPS259470ARPWR](https://www.lcsc.com/product-detail/C3662799.html) | 14220 | see the page |
@@ -431,7 +436,6 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | Foam core 10 mm, 75 kg/m3: antenna cover | [Easycell 75, 10 mm](https://www.easycomposites.co.uk/easycell75-closed-cell-pvc-foam) | in stock | GBP 5.75 |
 | 1 | Glass cloth 200 g: joints of the cover's tray | [Easy Composites 200 g 2/2 twill](https://www.easycomposites.co.uk/200g-22-twill-woven-glass-cloth) | in stock | see the page |
 | 1 | Foam tape 19 mm x 3 m x 1.1 mm: boards without holes, blowers | [3M VHB 4941](https://uk.rs-online.com/web/p/foam-tapes/1848206) | in stock | GBP 12.88 |
-| 1 | Conductive gasket 10 x 1 mm, 1 m: top of the pocket walls | [Wurth 3021001](https://uk.rs-online.com/web/p/shielding-strips/7737194) | see the page | GBP 8.87 |
 | 1 | Plastic fibre 1.5 mm, 10 ft: light pipe of the radio silence LED | [Edmund Optics 02-535](https://www.edmundoptics.com/p/1500mum-optical-grade-plastic-optical-fiber-unjacketed/68/) | 20 or more | $2.75 / ft |
 | 1 | TPU filament 85A: the cover's straps | [NinjaTek NinjaFlex 1.75 mm](https://3dprintingusa.com/products/midnight-black-ninjatek-ninjaflex-tpu-85a-1-75mm-0-5-kg) | see the page | see the page |
 | 1 | Enamelled copper wire 0.2 mm, 100 m: the 125 kHz windings of both RFID coils (about 9 m) | [Elektrisola POLYSOL 155 1X0.20 MM HG, RS 283-6447](https://uk.rs-online.com/web/p/copper-wire/2836447) | 2900 | GBP 7.40 |
@@ -440,7 +444,7 @@ Nothing has been ordered, and no part has been held in hand.
 
 | Qty | Part | Part number and link | Stock | Price |
 |---|---|---|---|---|
-| 1 | Milled aluminium 6061: base plate with pocket walls and pedestals, side walls, top plate | [JLCCNC, 6061](https://jlccnc.com/capabilities/cnc-machining-service) | made to order | by quote |
+| 1 | Milled aluminium 6061: base plate with pocket walls and pedestals, side walls, top plate. Conductive finish (chromate conversion), never plain anodising: the pocket walls are the boards' shield and ground | [JLCCNC, 6061, conductive conversion coating](https://jlccnc.com/capabilities/cnc-machining-service) | made to order | by quote |
 | 1 | Milled aluminium 6061, black anodised: jaws, latch blocks, bridge, hinge base, bracket | [JLCCNC, 6061 black anodised](https://jlccnc.com/capabilities/cnc-machining-service) | made to order | by quote |
 | 2 | Milled POM: latch pawls | [JLCCNC, POM](https://jlccnc.com/capabilities/cnc-machining-service) | made to order | by quote |
 | 1 | Milled POM: strain relief of the cover's cables | [JLCCNC, POM](https://jlccnc.com/capabilities/cnc-machining-service) | made to order | by quote |

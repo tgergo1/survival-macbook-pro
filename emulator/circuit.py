@@ -64,7 +64,7 @@ class Netlist:
             by[q["kind"]].append(q)
         # most volts at the Mac's charging port for each contract, from the MOSFETs and resistors at its gate's FB
         self.clamp = {v: S.clamp_volts(by, (net,)) for v, (net, _) in S.STEPS.items()} | {5: S.clamp_volts(by, ())}
-        self.barriers = {q["nets"]["S"].split("_")[0] for q in by["PMOS"]}
+        self.barriers = {q["nets"]["D"].split("_")[0] for q in by["PMOS"]}
 
 
 class I2CDevice:
@@ -210,11 +210,12 @@ class Board:
         self.mac_there, self.room = True, 25.0
         self.fan_broken, self.sensor_broken, self.extra_heat = [False] * 3, {}, 0.0
         self.refusals = 2                                      # how often the Mac says no before it becomes the USB host
-        self.broken = set()                                    # MOSFETs that conduct for ever: GB1, GD1 (a gate's own pair), GB2, GD2 (second barrier)
+        self.broken = set()                                    # MOSFETs that conduct for ever: GB1, GD1 (a gate's own pair), GB2, GD2 (second barrier), GS1 (the one that feeds the Mac)
+        self.wrong_step = None                                 # volts: the step that the PD controller sets whatever the contract says
         self.too_hot = self.five_bad = False                   # what pulls POWER_OK low
         self.mac_max = {"VMACC": 0.0, "VMACD": 0.0}            # most that each port had, as a share of what the Mac had agreed to
         # electrical state
-        self.v = {"GND": 0.0, "+3V3": 0.0, "+5V2": 0.0, "VCHG": 0.0, "VSYS": 0.0, "VMAC": 0.0, "VMACC": 0.0, "VMACD": 0.0}
+        self.v = {"GND": 0.0, "+3V3": 0.0, "+5V2": 0.0, "VCHG": 0.0, "VSYS": 0.0, "VMAC": 0.0, "VMACC": 0.0, "VMACD": 0.0, "GB_SRC": 0.0, "GD_SRC": 0.0, "GS_SRC": 0.0}
         self.driven, self.fast_t = {}, 0.0
         self.powered, self.since = set(), {}
         self.plate, self.fan = 25.0, [0.0] * 3
@@ -274,6 +275,8 @@ class Board:
         d["MAC_VSET"] = hi * self.mcu.pwm()
         if self.silent:
             d["SILENCE_N"] = 0.0
+        for volts, (net, _) in S.STEPS.items():
+            d[net] = hi * (volts == (self.wrong_step or self.step_to))
         self.driven = d
         if self.too_hot or self.five_bad or self.v["+5V2"] < 4.6:
             d["POWER_OK"] = 0.0
@@ -286,6 +289,7 @@ class Board:
             for kind, ins, o in self.n.gates:
                 y = all(self.level(q) > 1.65 for q in ins)
                 d[o] = hi * (y if kind != "74LVC1G00" else not y)
+        self._between()
         self._loads()
         self.mcu.watch()
 
@@ -296,6 +300,13 @@ class Board:
 
     def high(self, net):
         return self.level(net) > 1.0
+
+    def _between(self):
+        """Volts between the two MOSFETs of the three gates that touch the Mac's ports."""
+        for tag, port in (("GB", "VMACC"), ("GD", "VMACD")):
+            stuck = f"{tag}1" in self.broken and (self.v["VSYS"] < 8 or f"{tag}2" in self.broken)
+            self.v[f"{tag}_SRC"] = max(self.v[port] if self.gate_en(tag) else 0.0, self.v["VSYS"] if stuck else 0.0)
+        self.v["GS_SRC"] = self.v["VMAC"] if self.gate_en("GS") or "GS1" in self.broken else 0.0
 
     def _loads(self):
         five = self.v["+5V2"] > 4.4
@@ -355,6 +366,8 @@ class Board:
         source = mcc.there and not mcc.sink and mcc.pdo
         agreed = mcc.pdo[0] if source else 5.0
         step = {0: 5, 1: 9, 2: 15, 3: 20, 7: 28}[mcc.place] if source else 5            # its outputs MCC_9V to MCC_EPR_EN know the place of the contract, not its voltage
+        if self.wrong_step:
+            step = self.wrong_step
         if self.step_to != step:
             self.step_to, self.step_at = step, self.t + .03
         if self.t >= self.step_at:

@@ -47,6 +47,11 @@ def class_of(net):
     return 0
 
 
+def apart(net):
+    """The copper distance the charger's nets want from everything else, and a hair more; the usual one does for all others."""
+    return SCH.CLASSES["Charger"][1] + 0.005 if CLASS[class_of(net)] == "Charger" else 0
+
+
 def pt(x, y):
     return pcbnew.VECTOR2I(nm(OX + x), nm(OY - y))
 
@@ -119,22 +124,23 @@ class Vias:
         self.pads, self.edge, self.all = pads, edge, []
 
     def fits(self, net, x, y, r=0.25, in_pad=False, gap=0.15, tracks=()):
+        room, gap = gap, lambda other: max(room, apart(net), apart(other) if other else 0)          # the charger's nets want more room than the rest
         if dist(self.edge, x, y) > -(r + 0.3) or (net != "GND" and in_rim(x, y)) or any(math.hypot(x - a, y - b) < 2.35 + r for a, b in P.HOLES):
             return False
-        if any(net != n and a - r - gap < x < c + r + gap and b - r - gap < y < d + r + gap for _, n, rects in P.KEEP for a, b, c, d in rects):
+        if any(net != n and a - r - room < x < c + r + room and b - r - room < y < d + r + room for _, n, rects in P.KEEP for a, b, c, d in rects):
             return False
         for p in self.pads:
             if abs(p.x - x) > 4 or abs(p.y - y) > 4:
                 continue
             for s in p.shapes.values():
                 d = dist(s, x, y)
-                if d < r + (gap if p.net != net or not p.net else 0.05) and not (in_pad and p.net == net and d < 0):
+                if d < r + (gap(p.net) if p.net != net or not p.net else 0.05) and not (in_pad and p.net == net and d < 0):
                     return False
             if p.hole and math.hypot(p.x - x, p.y - y) < p.hole + 0.5:
                 return False
-        if any(math.hypot(x - a, y - b) < (0.55 if plain(n) == net else r + q + gap) for n, a, b, q, _ in self.all):
+        if any(math.hypot(x - a, y - b) < (0.55 if plain(n) == net else r + q + gap(plain(n))) for n, a, b, q, _ in self.all):
             return False
-        return all(plain(n) == net or segment(a, b, x, y) > r + w / 2 + gap for n, _, a, b, w in tracks)
+        return all(plain(n) == net or segment(a, b, x, y) > r + w / 2 + gap(plain(n)) for n, _, a, b, w in tracks)
 
     def add(self, net, x, y, r=0.25, drill=0.25):
         self.all.append((net, x, y, r, drill))
@@ -236,15 +242,15 @@ def even(tracks, vias, pads, edge, log=print):
                 continue
             ux, uy = (b[0] - a[0]) / run, (b[1] - a[1]) / run
             box_ = (min(a[0], b[0]) - 2, min(a[1], b[1]) - 2, max(a[0], b[0]) + 2, max(a[1], b[1]) + 2)
-            near = [(q[2], q[3], q[4] / 2) for k, q in enumerate(tracks) if k != i and q[1] == layer and min(q[2][0], q[3][0]) < box_[2] and max(q[2][0], q[3][0]) > box_[0] and min(q[2][1], q[3][1]) < box_[3] and max(q[2][1], q[3][1]) > box_[1]]
-            shapes = [z.shapes[layer] for z in pads if layer in z.shapes and box_[0] - 3 < z.x < box_[2] + 3 and box_[1] - 3 < z.y < box_[3] + 3]
-            holes = [(x, y, r) for _, x, y, r, _ in vias.all if box_[0] < x < box_[2] and box_[1] < y < box_[3]] + [(x, y, 2.4) for x, y in P.HOLES]
+            near = [(q[2], q[3], q[4] / 2 + max(0, apart(q[0]) - 0.16)) for k, q in enumerate(tracks) if k != i and q[1] == layer and min(q[2][0], q[3][0]) < box_[2] and max(q[2][0], q[3][0]) > box_[0] and min(q[2][1], q[3][1]) < box_[3] and max(q[2][1], q[3][1]) > box_[1]]
+            shapes = [(z.shapes[layer], max(0, apart(z.net) - 0.16) if z.net else 0) for z in pads if layer in z.shapes and box_[0] - 3 < z.x < box_[2] + 3 and box_[1] - 3 < z.y < box_[3] + 3]
+            holes = [(x, y, r + max(0, apart(m) - 0.16)) for m, x, y, r, _ in vias.all if box_[0] < x < box_[2] and box_[1] < y < box_[3]] + [(x, y, 2.4) for x, y in P.HOLES]
             areas = [r for l_, m, rects in pours() if l_ == layer and m != "GND" for r in rects] + [r for l_, _, rects in P.KEEP if l_ == layer for r in rects]
             gap = w / 2 + 0.16
 
             def free(x, y):
                 return dist(edge, x, y) < -0.45 and not (layer == "pocket" and in_rim(x, y)) and all(segment(c, d, x, y) > gap + h for c, d, h in near) and all(math.hypot(x - c, y - d) > gap + r for c, d, r in holes) \
-                    and all(dist(s, x, y) > gap for s in shapes) and not any(r[0] - gap < x < r[2] + gap and r[1] - gap < y < r[3] + gap for r in areas)
+                    and all(dist(s, x, y) > gap + h for s, h in shapes) and not any(r[0] - gap < x < r[2] + gap and r[1] - gap < y < r[3] + gap for r in areas)
 
             way, at = [a], 0.2
             while at + 0.7 <= run and need > EVEN / 2:
@@ -270,6 +276,21 @@ def even(tracks, vias, pads, edge, log=print):
         out[pair] = (first, abs(length(pair + "P") - length(pair + "N")))
     log("USB pairs, difference before and after: " + ", ".join(f"{k[:-1]} {a:.1f} {b:.1f}" for k, (a, b) in out.items() if a > 0.05))
     return out
+
+
+def neck(tracks, pads):
+    """A charger's track gets narrower where a chip's next pin would come too near. Those pins only measure: a chip takes its few mA there."""
+    done = 0
+    for i, (net, layer, a, b, w) in enumerate(tracks):
+        if not apart(net):
+            continue
+        n = max(1, math.ceil(math.dist(a, b) / 0.05))
+        way = [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
+        near = [p.shapes[layer] for p in pads if layer in p.shapes and p.net != plain(net) and abs(p.x - a[0]) < 6 and abs(p.y - a[1]) < 6]
+        d = min((dist(s, x, y) for s in near for x, y in way), default=9)
+        if d < w / 2 + apart(net):
+            tracks[i], done = (net, layer, a, b, max(0.15, math.floor(200 * (d - apart(net))) / 100)), done + 1
+    return done
 
 
 def stitch(vias, tracks, pads):
@@ -427,7 +448,7 @@ def problem(pads, vias, edge):
     nx, ny = (round((math.ceil(max(q[k] for q in edge)) - o) / STEP) + 1 for k, o in ((0, x0), (1, y0)))
     head = [f"grid {x0} {y0} {nx} {ny} {STEP}", f"layers {len(ROUTED)}"]
     head += [f"pairs {PAIRS[0]} {PAIRS[1]}"] if PAIRS else []
-    head += [f"class {k} {w} {c} {1 if v > 0.4 else 2 if c > 0.12 else 0}" + (f" {LID}" if name in LID_ONLY else f" {LID | POCKET}" if name in OUTSIDE else f" {sum(1 << ROUTED.index(q) for q in COVERED[name])}" if name in COVERED else "") for k, (name, (w, c, v, _, _)) in enumerate(SCH.CLASSES.items())]
+    head += [f"class {k} {w} {c} {3 if name == "Charger" else 1 if v > 0.4 else 2 if c > 0.12 else 0}" + (f" {LID}" if name in LID_ONLY else f" {LID | POCKET}" if name in OUTSIDE else f" {sum(1 << ROUTED.index(q) for q in COVERED[name])}" if name in COVERED else "") for k, (name, (w, c, v, _, _)) in enumerate(SCH.CLASSES.items())]
     return "\n".join(head + out) + "\n", names
 
 

@@ -3,12 +3,14 @@
 Runs with the Python that KiCad 9 brings along (it needs the module pcbnew):
     python3 hardware/dock/build_board.py                all of it: dock.kicad_pcb with parts, tracks and copper areas
     python3 hardware/dock/build_board.py place          the parts only, and places.json for the 3D model
-    python3 hardware/dock/build_board.py route          the copper only. It starts from routes.txt, the last routing that worked, and does anew what no longer fits
+    python3 hardware/dock/build_board.py route          the copper only. While nothing has moved it takes routes.txt, the last routing that worked, as it is;
+                                                       otherwise the router starts from there and does anew what no longer fits
 
 Small parts stay where parts.txt has them as long as that place is free; delete it to place them all anew.
 After a bigger change of places delete routes.txt. The router (router.cpp, compiled with g++) then starts from nothing: some minutes, and
 it does not always find a way. Then give it another try with another seed and a lower cap (50) in SOLVE; four seeds side by side found one each time.
 """
+import hashlib
 import json
 import math
 import sys
@@ -193,7 +195,7 @@ class Placer:
 
 
 PLACER = Placer
-SOLVE = dict(rounds=300, cap=200)            # values for routing.solve(): many rounds at a high price, so that a few new tracks find room among the old ones
+SOLVE = dict(rounds=300, cap=200, price=200, learn=2, seed=5)            # values for routing.solve(): many rounds at a high price, so that a few new tracks find room among the old ones
 CROWDED = ("U1", "U2", "U5", "U6", "U11", "U12", "U20", "U32", "U4", "U8", "U9", "U14")
 GAP, ROOM = 0.3, 0.55                                  # between courtyards of small parts, and round a chip with many pins: for tracks and vias
 # faces of the pocket side that belong to the copper of the power path: no small parts here
@@ -342,6 +344,19 @@ def area(board, net, layers, rects=None, pts=None, prio=0, no=None, name=""):
     return z
 
 
+def bare(board):
+    """Takes the solder mask off where the board touches metal, so that its ground does: on the pocket's wall and under the screws. Gold on aluminium closes the shield; mask would leave a gap."""
+    for x0, y0, x1, y1 in RT.rim():
+        q = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_RECT)
+        q.SetStart(pt(x0 + .25, y0 + .25)), q.SetEnd(pt(x1 - .25, y1 - .25)), q.SetFilled(True), q.SetWidth(0), q.SetLayer(pcbnew.B_Mask)
+        board.Add(q)
+    for x, y in P.HOLES:
+        for layer in (pcbnew.F_Mask, pcbnew.B_Mask):
+            q = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_CIRCLE)
+            q.SetCenter(pt(x, y)), q.SetEnd(pt(x + 1.8, y)), q.SetFilled(False), q.SetWidth(nm(.6)), q.SetLayer(layer)          # a ring: the hole itself has no net
+            board.Add(q)
+
+
 def zones(board):
     for layer, rows in P.AREAS.items():
         for net, rects in rows:
@@ -351,6 +366,7 @@ def zones(board):
     # the milled wall of the pocket touches the board here: nothing but ground
     for k, r in enumerate(RT.rim()):
         area(board, None, ["pocket"], [r], no=("nothing",), name=f"rim {k + 1}")
+    bare(board)
     for layer, rects in getattr(P, "EMPTY", {}).items():
         area(board, None, [layer], rects, no=("tracks", "vias", "fill"), name=f"empty {layer}")
     for k, (x, y) in enumerate(P.HOLES):
@@ -362,9 +378,22 @@ def save(board):
     pcbnew.SaveBoard(str(PCB), board, True)           # True: leave dock.kicad_pro with the design rules alone
 
 
+def stub(t, tracks, vias, pads):
+    """Is this a last step of a track, shorter than 0.3 mm, that leads nowhere? Or one that lies in the copper of another track with both ends?"""
+    net, layer, a, b, _ = t
+    if math.dist(a, b) > .3:
+        return False
+    if any(u is not t and u[1] == layer and u[0] == net and math.dist(u[2], u[3]) > .3 and max(RT.segment(u[2], u[3], *q) for q in (a, b)) < u[4] / 2 - .002 for u in tracks if abs(u[2][0] - a[0]) < 60):
+        return True
+    def held(q):
+        return any(u is not t and u[1] == layer and RT.plain(u[0]) == RT.plain(net) and RT.segment(u[2], u[3], *q) < .02 for u in tracks if abs(u[2][0] - q[0]) < 60) \
+            or any(RT.plain(v[0]) == RT.plain(net) and math.dist(q, v[1:3]) < v[3] for v in vias.all) or any(p.net == RT.plain(net) and math.dist(q, (p.x, p.y)) < 2.5 for p in pads)
+    return not (held(a) and held(b))
+
+
 def start_routing(board, log=print):
     """Everything but the tracks: empty board, via fields, and the task for the router."""
-    for q in [*board.GetTracks(), *board.Zones()]:
+    for q in [*board.GetTracks(), *board.Zones(), *(d for d in board.GetDrawings() if d.GetLayer() in (pcbnew.F_Mask, pcbnew.B_Mask))]:
         board.Delete(q)
     pads, edge = RT.read_pads({f.GetReference(): f for f in sorted(board.GetFootprints(), key=lambda f: f.GetReference())}), outline()
     vias = RT.Vias(pads, edge)
@@ -372,15 +401,22 @@ def start_routing(board, log=print):
     task, names = RT.problem(pads, vias, edge)
     log(f"{len(vias.all)} vias in fields, {len(names)} nets to route")
     WORK.mkdir(exist_ok=True)
-    (WORK / "task.txt").write_text(task + (ROUTES.read_text() if ROUTES.exists() else ""))
-    return pads, vias, names
+    old = ROUTES.read_text().splitlines(True) if ROUTES.exists() else []
+    known = f"task {hashlib.sha1(task.encode()).hexdigest()}\n"
+    (WORK / "task.txt").write_text(task + "".join(l for l in old if l.startswith("was ")))
+    return pads, vias, names, known, known in old[:1]
 
 
 def route(board, log=print, solve=True):
-    pads, vias, names = start_routing(board, log)
-    if solve:
-        RT.solve(WORK, **SOLVE)
-    lines = (WORK / "result.txt").read_text().splitlines()
+    pads, vias, names, task, solved = start_routing(board, log)
+    if solve and solved:                      # the very task that routes.txt answers
+        number = {n: i for i, n in enumerate(names)}
+        lines = [f"{w[2]} {number[w[1]]} {' '.join(w[3:])}" + (f" {list(SCH.CLASSES.values())[RT.class_of(w[1])][0]}" if w[2] == "seg" else "") for w in map(str.split, ROUTES.read_text().splitlines()) if w[0] == "was"]
+        log("nothing has moved: the tracks of routes.txt")
+    else:
+        if solve:
+            RT.solve(WORK, **SOLVE)
+        lines = (WORK / "result.txt").read_text().splitlines()
     tracks, bad = [], []
     for w in map(str.split, lines):
         net = names[int(w[1])]
@@ -392,13 +428,15 @@ def route(board, log=print, solve=True):
         else:
             bad.append((w[0], net))
     if not bad:
-        ROUTES.write_text("".join(f"was {names[int(w[1])]} {w[0]} {' '.join(w[2:7] if w[0] == 'seg' else w[2:4])}\n" for w in map(str.split, lines)))
+        ROUTES.write_text(task + "".join(f"was {names[int(w[1])]} {w[0]} {' '.join(w[2:7] if w[0] == 'seg' else w[2:4])}\n" for w in map(str.split, lines)))
+    tracks = [t for t in tracks if not stub(t, tracks, vias, pads)]
     seen, once = set(), []
     for v in vias.all:                        # parts of the ground may share a via
         if (RT.plain(v[0]), v[1], v[2]) not in seen:
             seen.add((RT.plain(v[0]), v[1], v[2])), once.append(v)
     vias.all = once
     log(f"{len(tracks)} tracks, {len(vias.all)} vias, not solved: {bad}")
+    RT.neck(tracks, pads)
     RT.even(tracks, vias, pads, outline(), log)
     log(f"{RT.stitch(vias, tracks, pads)} more ground vias")
     for net, layer, a, b, width in tracks:
@@ -422,7 +460,7 @@ def route(board, log=print, solve=True):
 
 # Bodies of the parts, mm, as the footprint lies unturned: width, depth and the most they may be high (makers' drawings)
 OFF_CENTRE = ("SIM_nano", "microSD_HYC")          # their bodies are not centred on the pads
-BODY = {"RUK0020B": (3, 3, 0.8), "NexFET": (3.3, 3.3, 0.9), "VQFN-32": (4, 4, 1.0), "SOIC-8": (4.9, 3.9, 1.75), "C_0402": (1.0, 0.5, 0.6), "C_0603": (1.6, 0.8, 0.95), "C_1206": (3.2, 1.6, 1.8),
+BODY = {"D_SMB": (4.6, 3.95, 2.62), "RUK0020B": (3, 3, 0.8), "NexFET": (3.3, 3.3, 0.9), "VQFN-32": (4, 4, 1.0), "SOIC-8": (4.9, 3.9, 1.75), "C_0402": (1.0, 0.5, 0.6), "C_0603": (1.6, 0.8, 0.95), "C_1206": (3.2, 1.6, 1.8),
         "C_0805": (2.0, 1.25, 1.45), "R_0402": (1.0, 0.5, 0.4), "DFN-14": (4, 3, 0.8), "R_2512": (6.35, 3.2, 0.8), "SOD-323": (1.7, 1.25, 1.0), "C_1210": (3.2, 2.5, 2.8), "7343-43": (7.3, 4.3, 4.3), "SOT-23-5": (1.6, 2.9, 1.45),
         "SOT-23": (1.3, 2.9, 1.12), "HTSSOP-38": (4.4, 9.7, 1.2), "IHLP-5050": (13.2, 12.9, 3.5), "SOT-353": (1.25, 2.0, 1.1), "LQFP-48": (7, 7, 1.6), "SSOP-16": (3.9, 4.9, 1.75), "PCM12": (6.7, 2.7, 1.5),
         "LED_0603": (1.6, 0.8, 0.8), "RPW0010A": (2, 2, 0.8), "MSOP-10": (3, 3, 1.1), "QFN-36": (6, 6, 1.0), "Crystal_SMD_3225": (3.2, 2.5, 0.8), "TDSON-8": (6.15, 5.15, 1.1), "VEB0006A": (1.6, 1.6, 0.6),

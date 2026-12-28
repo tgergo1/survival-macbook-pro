@@ -83,7 +83,7 @@
   "net": "5V_HDG",
   "what": "switch to J10",
   "amps": 0.5,
-  "drop_mv": 4.3,
+  "drop_mv": 4.5,
   "loss_mw": 2,
   "a_per_mm": 2.9,
   "via_a": 0.5,

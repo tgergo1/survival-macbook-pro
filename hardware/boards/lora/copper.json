@@ -5,7 +5,7 @@
   "amps": 0.15,
   "drop_mv": 1.8,
   "loss_mw": 0,
-  "a_per_mm": 0.6,
+  "a_per_mm": 0.7,
   "via_a": 0.0,
   "bad": false
  },
@@ -13,9 +13,9 @@
   "net": "+3V3",
   "what": "regulator to module",
   "amps": 0.15,
-  "drop_mv": 2.1,
+  "drop_mv": 1.2,
   "loss_mw": 0,
-  "a_per_mm": 1.5,
+  "a_per_mm": 0.8,
   "via_a": 0.15,
   "bad": false
  }

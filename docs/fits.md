@@ -57,6 +57,8 @@ Thickest cable, thickest board, highest chip and lowest plate at the same time.
 |---|---|---|---|
 | two crossing coax cables under two crossing flexes | 2.78 | 2.84 | 0.06 |
 | U.FL plug on the Wi-Fi module's own sockets | 2.50 | 2.84 | 0.34 |
+| spring contacts of the front end, pressed to their limit | 2.50 | 2.84 | 0.34 |
+| and at the widest gap they still reach the plate (free height) | 3.36 | 3.50 | 0.14 |
 | coax plug on a glued tab under two crossing flexes | 2.21 | 2.84 | 0.63 |
 | a coax over the flex connector on our own board | 2.67 | 2.84 | 0.17 |
 | front blower's wires, two on two, over a coax | 2.71 | 2.84 | 0.13 |
@@ -67,7 +69,7 @@ Thickest cable, thickest board, highest chip and lowest plate at the same time.
 | tallest part under the Airspy HF+ Discovery | 2.20 | 4.20 | 2.00 |
 | tallest part under the Wi-Fi adapter | 1.10 | 4.20 | 3.10 |
 | tallest part under the Proxmark3 RDV4 | 1.60 | 4.20 | 2.60 |
-| tallest part under the Flipper Zero | 1.20 | 4.20 | 3.00 |
+| tallest part under the Flipper Zero | 2.05 | 4.20 | 2.15 |
 | tallest part under the BLE sniffer nRF52840 Dongle | 1.10 | 4.20 | 3.10 |
 | tallest part under the LoRa node | 3.20 | 4.20 | 1.00 |
 | tallest part under the Dock board | 3.90 | 4.20 | 0.30 |
@@ -124,6 +126,7 @@ Thickest cable, thickest board, highest chip and lowest plate at the same time.
 | Side walls | Radio silence switch | 0.2 to 0.7 | its slot is 0.4 wider all round, more than the board can be off |
 | Side walls | Radio silence light | 0.03 to 0.6 | the pipe is glued into its hole |
 | Side walls | Dock board | 0.4 to 0.8 | the board is held by its four screws; tolerances of board and wall together come to 0.35 |
+| HackRF front end | Top plate | 0 to 0.2 | its two spring contacts press on the plate |
 | Side walls | Fin stack (rear) | 0.05 to 0.2 | fins are trimmed to the wall |
 | Side walls | Front duct | 0.05 to 0.2 | sheet duct is bonded in after the wall is measured |
 | Front duct | Front blower housing | 0.05 to 0.3 | foam tape closes this gap |

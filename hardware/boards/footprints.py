@@ -63,6 +63,11 @@ def mhf4():
     write("IPEX_MHF4_20449-001E", "I-PEX MHF4 coax jack 20449-001E, 1.2 mm with its plug", b, (-1.35, -1.35, 1.35, 1.35))
 
 
+def spring():
+    """Harwin S7101-42R, a gold plated spring of 4.05 x 2.50 mm. One pad under all of it: every part of its foot is the same contact."""
+    write("Harwin_S7101-42R", "Harwin S7101-42R spring contact, 3.5 mm free, 3.0 mm pressed", [pad("1", 0, 0, 4.4, 2.9, "rect"), box(-2.03, -1.25, 2.03, 1.25, "F.Fab", .1)], (-2.35, -1.6, 2.35, 1.6))
+
+
 def sim():
     """SHOU HAN "NANO SIM 7P H1.37" (LCSC C7529384), push-push. From in-jun/usb-lte-modem, whose board carries it. The card goes in from +y."""
     b = [pad(n, x, -6.74, w, 1.138, "rect") for n, x, w in (("C1", .25, .8), ("C2", -2.29, .8), ("C3", -4.83, .8), ("C5", 1.52, .7), ("C6", -1.02, .8), ("C7", -3.56, .8), ("CD", 2.47, .7))]
@@ -125,14 +130,14 @@ def pads():
     write("Pads_4_wires", "Four bare pads for enamelled wires, 1.5 mm apart", b, (-1.0, -2.95, 1.0, 2.95), "smd exclude_from_pos_files")
     b = [pad(str(k + 1), 0, 1.5 * k - 3.75, 1.6, 1.0, layers=BARE) for k in range(6)]
     write("Pads_6_wires", "Six bare pads for wires, 1.5 mm apart", b, (-1.0, -4.45, 1.0, 4.45), "smd exclude_from_pos_files")
-    write("Pads_bridge", "Two bare pads, bridged by hand", [pad(n, x, 0, .9, 1.2, layers=BARE) for n, x in (("1", -.65), ("2", .65))], (-1.3, -.8, 1.3, .8), "smd exclude_from_pos_files")
+    write("Pads_bridge", "Two bare pads, bridged by hand", [pad(n, x, 0, .9, 1.0, layers=BARE) for n, x in (("1", -.65), ("2", .65))], (-1.3, -.7, 1.3, .7), "smd exclude_from_pos_files")
 
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     if len(sys.argv) > 1:
         F.KICAD = Path(sys.argv[1])
-    eg25(), rak4630(), mhf4(), sim(), tf01a(), balun(), sky16602(), lxrw(), tss2(), usb2517(), pads(), F.swd()
+    eg25(), rak4630(), mhf4(), spring(), sim(), tf01a(), balun(), sky16602(), lxrw(), tss2(), usb2517(), pads(), F.swd()
     copy("Connector_Hirose_DF40", "Hirose_DF40C-100DS-0.4V_2x50_P0.4mm", "Hirose_DF40C-100DS_101-200", renumber=100)
     for n_ in (6, 8, 10, 16, 22, 34):
         F.fh34srj(n_)

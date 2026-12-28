@@ -244,6 +244,56 @@ class Protects(Talks):
         self.run_for(1)
         self.assertGreater(max(self.b.mac_max.values()), 3)
 
+    def restart(self, broken=(), watts=0):
+        """The sled starts from the Mac's ports with something burnt, runs a while, then gets a charger."""
+        from .circuit import Board
+        self.b = Board()
+        self.k = Keeper(Wire(self.b))
+        self.b.broken = set(broken)
+        self.run_for(6)
+        if watts:
+            self.b.plug(watts)
+            self.run_for(6)
+
+    def test_finds_a_burnt_first_barrier_before_a_charger_comes(self):
+        self.restart()
+        self.assertEqual(self.field("gate_fault"), 0)
+        self.assertGreater(len(self.b.powered), 5, "the first look keeps the boards waiting")
+        for tag, code in (("GB", 2), ("GD", 4)):
+            with self.subTest(broken=tag):
+                self.restart({tag + "1"})
+                self.assertEqual(self.field("gate_fault"), code)
+                self.b.plug(240)
+                self.run_for(6)
+                self.assertLess(self.b.v["VSYS"], 6, "the charger was let in")
+                self.assertGreater(len(self.b.powered), 5)
+
+    def test_does_not_feed_the_mac_through_a_burnt_mosfet(self):
+        self.restart({"GS1"}, 240)
+        self.assertEqual(self.field("gate_fault"), 8)
+        self.assertEqual(self.b.mac_w, 0)
+        self.assertGreater(self.b.v["VSYS"], 40, "the boards still run from the charger")
+        self.assertIn(self.kraken, self.b.powered)
+
+    def test_wrong_step_of_the_pd_controller(self):
+        self.b.plug(0)
+        self.run_for(2)
+        for step, code, watts in ((28, 16, 0), (5, 32, 15)):        # too high: nothing for the Mac. Too low: 5 V, which need no step
+            with self.subTest(step=step):
+                self.b.wrong_step = step
+                self.b.plug(100)
+                self.run_for(8)
+                self.assertEqual(self.field("gate_fault") & 48, code)
+                self.assertAlmostEqual(self.b.mac_w, watts, delta=1)
+                self.assertIn(self.kraken, self.b.powered)
+                self.b.wrong_step = None
+                self.b.plug(0)
+                self.run_for(2)
+        self.b.plug(100)
+        self.run_for(6)
+        self.assertEqual(self.b.pd["MCC"].pdo[0], 20)
+        self.assertEqual(self.field("gate_fault"), 0)
+
     def test_asks_until_the_mac_is_usb_host(self):
         self.assertFalse(self.b.pd["MCC"].host)             # the model says no twice, as Macs do (setUp ran for 8 s)
         self.assertEqual(self.field("hackrf_usb"), 1)

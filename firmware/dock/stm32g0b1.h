@@ -508,6 +508,7 @@ typedef struct {
 #define GPIOB ((GPIO_t *)0x50000400)
 #define GPIOC ((GPIO_t *)0x50000800)
 #define GPIOD ((GPIO_t *)0x50000c00)
+#define GPIOF ((GPIO_t *)0x50001400)
 #define I2C1 ((I2C_t *)0x40005400)
 #define I2C2 ((I2C_t *)0x40005800)
 #define ADC ((ADC_t *)0x40012400)

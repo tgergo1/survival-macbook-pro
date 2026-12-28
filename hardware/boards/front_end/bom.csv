@@ -33,5 +33,6 @@ R6,1,4R02,R,
 R15 R17 R18 R20,4,8R66,R,
 FL1,1,TA1090EC,SAW,"Tai-Saw TA1090EC data sheet revision 3.0: B in, E out, the others ground"
 U4,1,SKY16602-632LF,SKY16602,Skyworks SKY16602: the pad must stay apart from ground
+E1 E2,2,S7101-42R,SPRING,"Harwin data sheet S7101-42R: 3.5 mm free, 3.0 mm pressed, 1.2 N"
 U10,1,TCA9534A,TCA9534A,KiCad library / TI TCA9534A
 U3,1,TSS2-53LNB+,TSS2-53LNB,Mini-Circuits TSS2-53LNB+ data sheet

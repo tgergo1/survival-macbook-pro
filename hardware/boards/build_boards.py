@@ -57,6 +57,7 @@ sym("PADS4", [("1", "LF_A", P), ("2", "LF_B", P)], [("3", "HF_A", P), ("4", "HF_
 sym("PADS6", [("1", "LF_GND", P), ("2", "LF_RAW", P), ("3", "LF_PWR", P)], [("4", "HF_PWR", P), ("5", "HF_RAW", P), ("6", "HF_GND", P)], "", "wires to the six antenna pads of the Proxmark3 RDV4")
 sym("LXRW19V330", [("2", "Vt", I), ("1", "GND", P)], [("3", "PORT1", P), ("4", "PORT2", P), ("5", "NC", NC)], "boards:Murata_LXRW19V", "Murata data sheet LXRW19V330-050, section 4-2")
 sym("AO3400A", [("1", "G", I)], [("3", "D", P), ("2", "S", P)], "Package_TO_SOT_SMD:SOT-23", "AOS data sheet")
+sym("SPRING", [("1", "GND", P)], [], "boards:Harwin_S7101-42R", "Harwin data sheet S7101-42R: 3.5 mm free, 3.0 mm pressed, 1.2 N")
 sym("PADS2", [("1", "A", P)], [("2", "B", P)], "", "two bare pads, bridged by hand")
 sym("FAN4", [("1", "5V", P), ("2", "GND", P)], [("3", "PWM", P), ("4", "TACH", P)], "", "Molex Pico-EZmate 78171-0004, order as in scripts/sled_config.py LEADS")
 sym("USB2517", [("59", "USBUP_DP", B), ("58", "USBUP_DM", B), ("44", "VBUS_DET", I), ("43", "RESET_N", I), ("61", "XTAL1", I), ("60", "XTAL2", O), ("63", "RBIAS", P), ("19", "TEST", I),
@@ -150,9 +151,12 @@ def flex(ref, name, end, v5="5V"):
 
 D_ = lambda a, k, v="1N4148WS", note="": part("D", v, {"1": k, "2": a}, note=note)      # pin 1 is the cathode
 L_ = lambda v, a, b: part("L", v, {"1": a, "2": b})
+BRIDGES = ("NA", "NB", "LT", "HT")            # JP11 is the first bridge of the first bank: NFC coil, its two halves; 125 kHz; the Proxmark3's 13.56 MHz
+
+
 def trim(steps, a, b, tag):
     """Capacitors from a to b, each behind a bridge of solder. steps: (value, is it closed to begin with)."""
-    return [p for k, (v, closed) in enumerate(steps, 1) for p in (C_(v, a, f"{tag}{k}"), ic("PADS2", {"A": f"{tag}{k}", "B": b}, "bridge: closed" if closed else "bridge: open"))]
+    return [p for k, (v, closed) in enumerate(steps, 1) for p in (C_(v, a, f"{tag}{k}"), ic("PADS2", {"A": f"{tag}{k}", "B": b}, "bridge: closed" if closed else "bridge: open", f"JP{BRIDGES.index(tag) + 1}{k}"))]
 
 
 gate2 = lambda kind, a, b, y, v="+3V3": u(kind, {"A": a, "B": b, "4": y, "VCC": v, "GND": "GND"})
@@ -272,10 +276,11 @@ def front_board():
              R_("100k", "TRIPPED", "REARM"), C_("10n 50V", "REARM"), u("74LVC1G17", {"A": "REARM", "Y": "GUARD_RST", "VCC": "+3V3", "GND": "GND"}), gate2("74LVC1G32", "TRIPPED", "GUARD_RST", "BLOCK"), gate2("74LVC1G02", "TRIPPED", "GUARD_RST", "BLOCK_N")]
     out = [C_("100p 50V", "PAD_D", "HMC_RX"), C_("100p 50V", "TX_LINE", "HMC_TX"), u("HMC849A", {"RFC": "HMC_C", "VCTL": "TX_ON", "EN": "BLOCK", "VDD": "+3V3", "RF1": "HMC_TX", "RF2": "HMC_RX", "GND": "GND"}), C_("100p 50V", "HMC_C", "RADIO"),
            ic("COAX", {"RF": "RADIO", "GND": "GND"}, "HackRF radio", "J3"), C_("100n 50V", "+3V3")]
+    press = [ic("SPRING", {"GND": "GND"}, "S7101-42R", f"E{k + 1}") for k in range(2)]
     logic = [u("TCA9534A", {"SCL": "SCL_FE", "SDA": "SDA_FE", "A0": "GND", "A1": "GND", "A2": "GND", "VCC": "+3V3", "GND": "GND", "P0": "AMP", "P1": "F1", "P2": "F2", "P3": "TX"}, ("~{INT}", "P4", "P5", "P6", "P7")), *[R_("100k", n, "GND") for n in ("AMP", "F1", "F2", "TX")],
              u("74AHCT1G08", {"A": "AMP", "B": "BLOCK_N", "4": "LNA_ON", "VCC": "5V", "GND": "GND"}), gate2("74LVC1G08", "TX", "SILENCE_N", "TX_ON"), gate2("74LVC1G02", "F1", "TX_ON", "V1"), gate2("74LVC1G02", "F2", "TX_ON", "V2"), R_("100k", "SILENCE_N", "GND"), *decouple(3), C_("100n 50V", "5V")]
     iso = [x for q in ("SCL", "SDA") for x in (u("BSS138", {"G": "+3V3", "D": f"I2C_{q}", "S": f"{q}_FE"}), R_("10k", "+3V3", f"{q}_FE"))]
-    sheets = [("1_rf.kicad_sch", "1  Signal path", [("Antenna switch, filters, second switch. V2 V1 = 01: 1090 MHz filter, 10: high-pass, 11: straight, 00: transmit line", path), ("Amplifier with bypass, limiter", amp), ("Last switch: receive (VCTL low) or transmit line; EN high opens it", out)]),
+    sheets = [("1_rf.kicad_sch", "1  Signal path", [("Antenna switch, filters, second switch. V2 V1 = 01: 1090 MHz filter, 10: high-pass, 11: straight, 00: transmit line", path), ("Amplifier with bypass, limiter", amp), ("Last switch: receive (VCTL low) or transmit line; EN high opens it", out), ("Springs against the top plate: they hold the board on its pocket, which is its shield", press)]),
             ("2_control.kicad_sch", "2  Guard, logic, supply", [("Guard: trips at about -10 dBm (-7 at worst) on the line, opens the last switch and bypasses the amplifier, arms itself again after about 1 ms", guard),
                 ("Port expander at 0x38: P0 amplifier, P1 and P2 path (0 0 = straight), P3 transmit path, which radio silence blocks by wire", logic), ("Lets go of the shared I2C bus while this board is off, or it would hold down the blowers' and the switches' bus", iso), ("3.3 V", ldo()), ("Flex from the hub board", [flex("J1", "Hub -> front end", 1)])])]
     # until the last switch has opened (0.16 us) two pairs of Schottky diodes hold what the limiter lets through; a pad of 3 dB behind each (limiter.py)
@@ -310,12 +315,12 @@ def flipper_board():
     vary = lambda a, b, t: u("LXRW19V330", {"Vt": t, "GND": "GND", "PORT1": a, "PORT2": b}, (), "LXRW19V330-050")
     for k in (1, 2):
         c = "AB"[k - 1]
-        match += [L_("470n 0.5A", f"RFO{k}", f"EMC{k}"), C_("160p 1% 50V", f"EMC{k}"), C_("24p 1% 50V", f"EMC{k}", f"TUNE_{c}", "series"), C_("220p 1% 50V", f"TUNE_{c}", note="parallel"), R_("1R5 0.5W", f"TUNE_{c}", f"HF_{c}", "damps the coil"),
+        match += [L_("470n 0.5A", f"RFO{k}", f"EMC{k}"), C_("160p 1% 50V", f"EMC{k}"), C_("24p 1% 50V", f"EMC{k}", f"TUNE_{c}", "series"), C_("180p 1% 50V", f"TUNE_{c}", note="parallel"), *trim((("47p 50V", True), ("22p 50V", False)), f"TUNE_{c}", "GND", f"N{c}"), R_("1R5 0.5W", f"TUNE_{c}", f"HF_{c}", "damps the coil"),
                   C_("10p 50V", f"TUNE_{c}", f"RFI{k}"), C_("100p 50V", f"RFI{k}"), vary(f"EMC{k}", f"TUNE_{c}", "TUNE_S"), vary(f"TUNE_{c}", "GND", "TUNE_P"), vary(f"TUNE_{c}", "GND", "TUNE_P")]
     for a, t in (("AAT_A", "TUNE_S"), ("AAT_B", "TUNE_P")):
         match += [R_("10k", a, t), R_("200k", t, "GND"), C_("10n 50V", t)]
     drive = [u("74LVC8T245", {"VCCA": v, "VCCB": "5V", "DIR": v, "~{OE}": "RFID_OE_N", **{f"A{k}": "RFID_OUT" for k in range(1, 9)}, **{f"B{k}": f"LF_D{k}" for k in range(1, 9)}, "GND": "GND"}), *[R_("200", f"LF_D{k}", "LF_DRV") for k in range(1, 9)],
-             *[C_("10n C0G 50V", "LF_DRV", "LF_A") for _ in range(3)], *trim((("4n7 C0G 50V", False), ("2n2 C0G 50V", True), ("1n C0G 50V", True)), "LF_DRV", "LF_A", "LT"), R_("0", "LF_B", "GND"), R_("10k", v, "RFID_OE_N"), R_("100k", "RFID_OUT", "GND"), C_("100n 50V", v), C_("100n 50V", "5V"), C_("10u 10V", "5V")]
+             *[C_("10n C0G 50V", "LF_DRV", "LF_A") for _ in range(2)], *trim((("10n C0G 50V", True), ("10n C0G 50V", False), ("4n7 C0G 50V", False), ("2n2 C0G 50V", True), ("1n C0G 50V", True), ("1n C0G 50V", False)), "LF_DRV", "LF_A", "LT"), R_("0", "LF_B", "GND"), R_("10k", v, "RFID_OE_N"), R_("100k", "RFID_OUT", "GND"), C_("100n 50V", v), C_("100n 50V", "5V"), C_("10u 10V", "5V")]
     rx = [D_("LF_A", "LF_ENV"), R_("10k", "LF_ENV", "GND"), C_("1n 50V", "LF_ENV"), C_("47n 50V", "LF_ENV", "HP1"), R_("10k", "HP1", "AN1"), R_("100k", "AN1", "AO1"), C_("47p 50V", "AN1", "AO1"), C_("47n 50V", "AO1", "HP2"), R_("10k", "HP2", "AN2"), R_("100k", "AN2", "RFID_IN"), C_("47p 50V", "AN2", "RFID_IN"),
           u("TLV9002", {"IN1+": "VMID", "IN1-": "AN1", "OUT1": "AO1", "IN2+": "VMID", "IN2-": "AN2", "OUT2": "RFID_IN", "V+": v, "V-": "GND"}), R_("17k4", v, "VMID"), R_("10k", "VMID", "GND", "1.2 V, the comparator's own reference"), C_("1u 10V", "VMID"), C_("100n 50V", v)]
     emu = [u("AO3400A", {"G": "RFID_OE_N", "D": "LF_DRV", "S": "GND"}, (), None, "Q2"), part("D", "SMF24CA", {"1": "LF_A", "2": "LF_B"}, "D4", "two-way, holds a strong reader's field"), D_("LF_A", "MOD_D"), R_("100", "MOD_D", "MOD_R"), u("2N7002K", {"G": "RFID_MOD", "D": "MOD_R", "S": "GND"}, (), None, "Q1"), R_("100k", "RFID_MOD", "GND"), R_("100k", "LF_A", "RFID_CARRIER"), u("BAT54S", {"A": "GND", "K": v, "COM": "RFID_CARRIER"}, (), None, "D3")]
@@ -331,10 +336,10 @@ def flipper_board():
 def coil_board():
     pm = [ic("COILS", {"LF_A": "LF_RAW", "LF_B": "GND", "HF_A": "HF_A", "HF_B": "GND"}, "Proxmark3 coil board", "AE1"), ic("PADS4", {"LF_A": "LF_RAW", "LF_B": "GND", "HF_A": "HF_A", "HF_B": "GND"}, "wires from the coil board", "J1"),
           ic("PADS6", {"LF_GND": "GND", "LF_RAW": "LF_RAW", "LF_PWR": "LF_PWR", "HF_PWR": "HF_PWR", "HF_RAW": "HF_RAW", "HF_GND": "GND"}, "wires to the RDV4's antenna pads", "J3")]
-    low = [R_("10R 0.75W", "LF_PWR", "LF_S", "damps, and limits the driver's current"), C_("6n8 C0G 250V", "LF_S", "LF_RAW"), C_("1n5 C0G 100V", "LF_S", "LF_RAW"), C_("1n5 C0G 100V", "LF_S", "LF_RAW"),
-           *trim((("1n5 C0G 100V", False), ("820p C0G 100V", False), ("390p C0G 100V", True)), "LF_S", "LF_RAW", "LT")]
-    high = [R_("3R3 0.75W", "HF_RAW", "HF_A", "damps the coil"), C_("39p C0G 100V", "HF_PWR", "HF_RAW"), C_("27p C0G 100V", "HF_RAW"),
-            *trim((("18p C0G 100V", False), ("10p C0G 100V", True), ("4p7 C0G 100V", False), ("2p2 C0G 100V", False)), "HF_RAW", "GND", "HT")]
+    low = [R_("10R 0.75W", "LF_PWR", "LF_S", "damps, and limits the driver's current"), C_("6n8 C0G 250V", "LF_S", "LF_RAW"), C_("1n5 C0G 100V", "LF_S", "LF_RAW"),
+           *trim((("1n5 C0G 100V", True), ("1n5 C0G 100V", False), ("1n5 C0G 100V", False), ("820p C0G 100V", False), ("390p C0G 100V", True)), "LF_S", "LF_RAW", "LT")]
+    high = [R_("3R3 0.75W", "HF_RAW", "HF_A", "damps the coil"), C_("39p C0G 100V", "HF_PWR", "HF_RAW"),
+            *trim((("27p C0G 100V", True), ("18p C0G 100V", False), ("18p C0G 100V", False), ("10p C0G 100V", True), ("4p7 C0G 100V", False), ("2p2 C0G 100V", False)), "HF_RAW", "GND", "HT")]
     fl = [ic("COILS", {"LF_A": "FL_LF_A", "LF_B": "FL_LF_B", "HF_A": "FL_HF_A", "HF_B": "FL_HF_B"}, "Flipper Zero coil board", "AE2"), ic("PADS4", {"LF_A": "FL_LF_A", "LF_B": "FL_LF_B", "HF_A": "FL_HF_A", "HF_B": "FL_HF_B"}, "Flipper Zero board", "J2")]
     return [("1_coils.kicad_sch", "1  RFID coils and the Proxmark3's tuning tab", [("Proxmark3: a tab in place of the RDV4's own antenna board, with the same six connections", pm), ("125 kHz: capacitors in series with the coil. Close or open the bridges for the most volts in the Proxmark3's own tuning test (hw tune)", low),
         ("13.56 MHz: 39 pF from the driver, the rest across the coil. Tune the same way", high), ("Flipper Zero: tuned on the Flipper Zero board (sheets 3 and 4 there)", fl)])]
@@ -357,7 +362,7 @@ ROOM = {"R": (1.8, 1.0, .4), "C": (1.8, 1.0, .55), "D": (3.2, 1.8, 1.0), "USB251
         "TLV1117LV33": (7.4, 7.0, 1.8), "AP2112K-3.3": (3.4, 3.4, 1.45), "XTAL": (3.8, 3.1, .8), "XTAL2": (3.8, 2.1, .9), "FSUSB42MUX": (5.4, 3.5, 1.1), "TPS62933": (2.4, 2.4, .6), "EG25-G": (30, 33, 2.4), "SIM": (13, 13.5, 1.5), "SRV05-4": (3.4, 3.4, 1.45),
         "USB2514B": (6.8, 6.8, .9), "FT230XS": (5.4, 6.6, 1.75), "RAK4630": (24, 16, 3.0), "PE42442": (4.6, 4.6, .9), "LC_FILTER": (3.8, 2.2, 1.0), "SAW": (3.5, 3.5, 1.3), "TSS2-53LNB": (2.5, 2.5, .9), "SKY16602": (2.7, 2.7, .8), "HMC849A": (4.6, 4.6, .9),
         "ADL5904": (3.6, 3.6, .8), "STM32WB55RG": (8.8, 8.8, 1.0), "CC1101": (4.6, 4.6, .9), "BALUN": (2.6, 1.8, 1.05), "ST25R3916B": (5.6, 5.6, 1.0), "74LVC8T245": (7, 8.4, 1.2), "TLV9002": (3.6, 5.4, 1.1), "BAT54S": (3.4, 3.0, 1.1), "2N7002K": (3.4, 3.0, 1.1), "BSS138": (3.4, 3.0, 1.1),
-        "MICROSD": (15.0, 15.5, 1.85), "COAX": (3.0, 3.0, 1.3), "FAN4": (7, 5, 1.55), "SWD": (6.5, 1.8, .1), "PADS4": (6, 2.2, .1), "PADS6": (9, 2.2, .1), "PADS2": (2.7, 1.7, .1), "LXRW19V330": (1.9, 1.5, .6), "AO3400A": (3.4, 3.0, 1.1), "COILS": (0, 0, 0)}
+        "MICROSD": (15.0, 15.5, 1.85), "COAX": (3.0, 3.0, 1.3), "FAN4": (7, 5, 1.55), "SWD": (6.5, 1.8, .1), "PADS4": (6, 2.2, .1), "PADS6": (9, 2.2, .1), "PADS2": (2.7, 1.7, .1), "LXRW19V330": (1.9, 1.5, .6), "SPRING": (4.6, 3.1, 3.0), "AO3400A": (3.4, 3.0, 1.1), "COILS": (0, 0, 0)}
 ROOM |= {k: (2.6, 2.6, 1.1) for k in ("74LVC1G08", "74LVC1G02", "74LVC1G32", "74LVC1G17", "74AHCT1G08")}
 VALUE_ROOM = {"10u 10V": (2.3, 1.5, .9), "22u 10V": (2.8, 2.0, 1.4), "100u 6.3V": (4.4, 3.4, 2.1), "4u7 2A 4x4x1.8": (4.6, 4.6, 1.8), "3u3 3A 4x4x2": (4.6, 4.6, 2.0), "470n 0.5A": (2.3, 1.5, 1.0), "10u 0.25A": (2.8, 2.0, 1.4), "BAT15-02EL": (1.8, 1.0, .4), "SMF24CA": (4.6, 2.3, 1.1), "1R5 0.5W": (2.8, 1.8, .6), "10R 0.75W": (4.2, 2.2, .7), "3R3 0.75W": (4.2, 2.2, .7), "6n8 C0G 250V": (2.8, 1.8, 1.4),
               **{f"{v} C0G 100V": (2.4, 1.3, .9) for v in HV}}
@@ -457,8 +462,21 @@ def rules(name, parts):
         caps = lambda a, b: sum(farad(p["value"]) for p in by["C"] if set(p["nets"].values()) == {a, b})
         vary = lambda a, b: sum({p["nets"]["3"], p["nets"]["4"]} == {a, b} for p in by["LXRW19V330"])
         low, usual, high = (v * 1e-6 for v in K.IN_PLACE["Flipper Zero", "HF"])
+        steps, closed = {}, {}
+        for c in "AB":              # the bridges beside each half of the coil, and what is closed to begin with
+            q = {next(n for n in p["nets"].values() if n != f"TUNE_{c}"): farad(p["value"]) for p in by["C"] if f"TUNE_{c}" in p["nets"].values()}
+            hit = [(q[p["nets"]["1"]], p["value"].endswith("closed")) for p in by["PADS2"] if p["nets"]["1"] in q and p["nets"]["2"] == "GND"]
+            steps[c], closed[c] = sorted(v for v, _ in hit), sum(v for v, on in hit if on)
+        tune = lambda coil, more, tol=1.0: K.matched(coil, r_between("TUNE_A", "HF_A")[0], caps("EMC1", "TUNE_A"), caps("TUNE_A", "GND") + more, caps("EMC1", "GND"), vary("EMC1", "TUNE_A"), vary("TUNE_A", "GND"), tol)
+        if steps["A"] != steps["B"] or closed["A"] != closed["B"]:
+            bad.append("the two halves of the NFC coil have different capacitors")
+        for k in range(13):
+            coil = low * (1 - K.RESERVE) + (high * (1 + K.RESERVE) - low * (1 - K.RESERVE)) * k / 12 + 15e-9
+            off, volts = min(max(tune(coil, c, tol) for tol in (.98, 1.02)) for c in K.sums(0, steps["A"]))
+            if off > .1 or volts > .8 * K.VARICAP[2]:
+                bad.append(f"no setting of the bridges lets the NFC chip tune a coil of {coil * 1e6:.3f} uH: {off:.0%} of the wave come back, {volts:.0f} V")
         for coil, tol in ((low * .99 + 15e-9, .98), (low * .99 + 15e-9, 1.02), (usual + 15e-9, 1.0), (high * 1.01 + 15e-9, .98), (high * 1.01 + 15e-9, 1.02)):
-            off, volts = K.matched(coil, r_between("TUNE_A", "HF_A")[0], caps("EMC1", "TUNE_A"), caps("TUNE_A", "GND"), caps("EMC1", "GND"), vary("EMC1", "TUNE_A"), vary("TUNE_A", "GND"), tol)
+            off, volts = tune(coil, closed["A"], tol)
             if off > .1:
                 bad.append(f"the NFC chip cannot tune a coil of {coil * 1e6:.3f} uH: {off:.0%} of the wave come back")
             if volts > .8 * K.VARICAP[2]:

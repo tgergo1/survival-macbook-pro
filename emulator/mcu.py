@@ -188,7 +188,7 @@ class Mcu:
 
     def _clear(self):
         self.reg = {}
-        for p in "ABCD":
+        for p in "ABCDF":
             self.reg[f"GPIO{p}", "MODER"] = 0xFFFFFFFF if p != "A" else 0xEBFFFFFF
         for q in self.i2c.values():
             q.reset()
@@ -249,7 +249,7 @@ class Mcu:
     def clocked(self, name):
         bus = {"I2C1": ("APBENR1", "RCC_APBENR1_I2C1EN"), "I2C2": ("APBENR1", "RCC_APBENR1_I2C2EN"), "TIM3": ("APBENR1", "RCC_APBENR1_TIM3EN"), "TIM6": ("APBENR1", "RCC_APBENR1_TIM6EN"),
                "DAC": ("APBENR1", "RCC_APBENR1_DAC1EN"), "ADC": ("APBENR2", "RCC_APBENR2_ADCEN"), "USART1": ("APBENR2", "RCC_APBENR2_USART1EN"),
-               **{f"GPIO{p}": ("IOPENR", f"RCC_IOPENR_GPIO{p}EN") for p in "ABCD"}}.get(name)
+               **{f"GPIO{p}": ("IOPENR", f"RCC_IOPENR_GPIO{p}EN") for p in "ABCDF"}}.get(name)
         return bus is None or self.reg.get(("RCC", bus[0]), 0) & B[bus[1]]
 
     def _get(self, addr):

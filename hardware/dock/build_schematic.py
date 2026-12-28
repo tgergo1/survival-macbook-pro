@@ -35,7 +35,7 @@ CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005
 FOOT = {"USB_C": "dock:USB_C_GCT_USB4500-03", "NMOS": "dock:TI_Q3A_NexFET", "PMOS": "dock:Vishay_PowerPAK_SO-8", "TPS25947": "dock:TI_RPW0010A", "SW_SLIDE": "dock:CK_PCM12", "SWD": "dock:SWD_5pads",
         "L": "Inductor_SMD:L_Vishay_IHLP-5050", "24LC512": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "TPD4S480": "Package_DFN_QFN:Texas_RUK0020B_WQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm",
         "22u 63V": "Capacitor_Tantalum_SMD:CP_EIA-7343-43_Kemet-X", "NMOS 100V 3mohm": "dock:Infineon_TDSON-8", **{v: "Resistor_SMD:R_1206_3216Metric" for v in ("8m 1W small", "3m 1W", "5m 1W", "8m 1W", "17m 1W")}, "TVS5200": "dock:TI_VEB0006A", "TVS3300": "dock:TI_YZF_WLCSP-4",
-        "330u 6.3V": "Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D", "330p 100V": "Capacitor_SMD:C_0603_1608Metric", "3R3 0.75W": "Resistor_SMD:R_1206_3216Metric", "0R68": "Resistor_SMD:R_0603_1608Metric", "4u7 2A 4x4x1.8": "Inductor_SMD:L_Sunlord_SWPA4018S"}
+        "330u 6.3V": "Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D", "330p 100V": "Capacitor_SMD:C_0603_1608Metric", "3R3 0.75W": "Resistor_SMD:R_1206_3216Metric", "0R68": "Resistor_SMD:R_0603_1608Metric", "4u7 2A 4x4x1.8": "Inductor_SMD:L_Sunlord_SWPA4018S", "SMBJ5.0A": "Diode_SMD:D_SMB"}
 BOARD_FOOT = {}
 
 
@@ -93,6 +93,8 @@ sym("TVS5200", [("4", "IN", P), ("5", "IN", P), ("6", "IN", P)], [("1", "GND", P
 sym("TVS3300", [("B1", "IN", P), ("B2", "IN", P)], [("A1", "GND", P), ("A2", "GND", P)], "Package_CSP:WLCSP-4_0.89x0.89mm_Layout2x2_P0.5mm", "TI TVS3300, table 5-1, column YZF")
 sym("2N7002K", [("1", "G", I)], [("3", "D", P), ("2", "S", P)], "Package_TO_SOT_SMD:SOT-23", "KiCad library")
 sym("2N7002KDW", [("2", "G1", I), ("5", "G2", I)], [("6", "D1", P), ("1", "S1", P), ("3", "D2", P), ("4", "S2", P)], "Package_TO_SOT_SMD:SOT-363_SC-70-6", "KiCad library: two 2N7002K")
+sym("BC857B", [("1", "B", I)], [("3", "C", P), ("2", "E", P)], "Package_TO_SOT_SMD:SOT-23", "KiCad library")
+sym("TL431", [("2", "REF", I)], [("1", "K", P), ("3", "A", P)], "Package_TO_SOT_SMD:SOT-23", "TI TL431, DBZ package: 1 cathode, 2 reference, 3 anode")
 sym("BC846B", [("1", "B", I)], [("3", "C", P), ("2", "E", P)], "Package_TO_SOT_SMD:SOT-23", "KiCad library")
 sym("TMP390", [("1", "SETA", P), ("2", "SETB", P)], [("6", "OUTA", OC), ("4", "OUTB", OC), ("5", "VDD", PI), ("3", "GND", PI)], "Package_TO_SOT_SMD:SOT-563", "TI TMP390, pin table")
 sym("TPS62933", [("3", "VIN", PI), ("2", "EN", I), ("1", "RT", P), ("7", "SS", P), ("4", "GND", PI)], [("6", "BST", P), ("5", "SW", O), ("8", "FB", I)], "Package_TO_SOT_SMD:SOT-583-8", "TI TPS62933, pin table")
@@ -182,12 +184,14 @@ def gate(vin, vout, tag, shdn, uv, ov, sense, note, clamp=False, linear=False, b
     where the output may be higher than the input: FB stands 5.5 V). 6.8 nF on HGATE steady the current limit and slow the start;
     10 nF on TMR end a short circuit before the MOSFETs overheat. The Zener is asked for from 24 V up. linear: the first MOSFET is one that is made
     to carry current with voltage across it. clamp may be the two resistors of its divider. back: this gate lets a Mac's port feed VSYS. Then its
-    second MOSFET is not the only thing between VSYS and the Mac: barrier() puts another one behind it, at the net ..._MID."""
+    second MOSFET is not the only thing between VSYS and the Mac: barrier() puts another one behind the shunt, at the net ..._MID. No pin of this chip
+    lies beyond that one, so a chip that burns through cannot join VSYS to the port (single_faults.py)."""
     top, low = clamp if isinstance(clamp, tuple) else (ov, "10k")
-    drain = f"{tag}_MID" if back else f"{tag}_SNS"
+    if back:
+        vout = f"{tag}_MID"
     parts_ = [ic("LTC4364IDE", {"VCC": f"{tag}_VCC", "UV": f"{tag}_UV", "OV": f"{tag}_OV", "~{SHDN}": shdn, "TMR": f"{tag}_TMR", "FB": f"{tag}_FB" if clamp else "GND", "GND": "GND", "PAD": "GND", "HGATE": f"{tag}_HG",
                                 "SOURCE": f"{tag}_SRC", "DGATE": f"{tag}_DG", "SENSE": f"{tag}_SNS", "OUT": vout, "~{FLT}": "GATE_FLT_N"}),
-              Q_(vin, f"{tag}_HG", f"{tag}_SRC", **(dict(value="NMOS 100V 3mohm", note="100 V, for linear use") if linear else {})), Q_(drain, f"{tag}_DG", f"{tag}_SRC"), part("RS", sense, {"1": f"{tag}_SNS", "2": vout}),
+              Q_(vin, f"{tag}_HG", f"{tag}_SRC", **(dict(value="NMOS 100V 3mohm", note="100 V, for linear use") if linear else {})), Q_(f"{tag}_SNS", f"{tag}_DG", f"{tag}_SRC"), part("RS", sense, {"1": f"{tag}_SNS", "2": vout}),
               R_("100", vin, f"{tag}_VCC"), C_("100n 100V", f"{tag}_VCC"), C_("10n 50V", f"{tag}_TMR"), C_("6n8 100V", f"{tag}_HG"), R_(uv, vin, f"{tag}_UV"), R_("10k", f"{tag}_UV", "GND"),
               R_(ov, vin, f"{tag}_OV"), R_("10k", f"{tag}_OV", "GND")]
     if clamp:
@@ -284,15 +288,15 @@ SHEETS.append(("6_control.kicad_sch", "6  Control: microcontroller, fast shut-of
     ("Microcontroller: runs firmware/dock", [
         ic("STM32G0B1CBT", {"VBAT": "+3V3", "VDD": "+3V3", "VREF+": "+3V3", "VSS": "GND", "PF2/NRST": "MCU_RST", "PA13/SWDIO": "SWDIO", "PA14/SWCLK": "SWCLK", "PA0": "VSYS_MON", "PA1": "5V_MON", "PA2": "MAC_IMON",
                             "PA3": "NTC_FRONT", "PA4/DAC1": "SHED_REF", "PA5": "NTC_REAR", "PA6/TIM3": "MAC_VSET", "PA7": "VCHG_DIV", "PA8": "PD_IRQ_N", "PA9": "HOST_TX", "PA10": "HOST_RX", "PA15": "GATE_FLT_N", "PB8/I2C1_SCL": "PD_SCL", "PB9/I2C1_SDA": "PD_SDA",
-                            "PB10/I2C2_SCL": "HUB_SCL", "PB11/I2C2_SDA": "HUB_SDA", "PB0": "POWER_OK", "PB1": "CM_PG", "PB2": "SHED_ARM", "PB3": "KRAKEN_REQ", "PB4": "HACKRF_REQ", "PB5": "LINUX_REQ",
-                            "PB6": "USB_KRAKEN_SEL", "PB7": "USB_KRAKEN_OFF", "PB12": "CHG_ON", "PB13": "MACD_ON", "PB14": "MACC_BACK_ON", "PB15": "MACC_SRC_REQ", "PC6": "MAC_CONV_REQ", "PC7": "SILENCE_N",
+                            "PB10/I2C2_SCL": "HUB_SCL", "PB11/I2C2_SDA": "HUB_SDA", "PB0": "POWER_OK", "PB1": "SEE_EPR", "PC13": "GB_SEE", "PC14": "GD_SEE", "PC15": "GS_SEE", "PF0": "SEE_9V", "PF1": "SEE_15V", "PA12": "SEE_20V", "PB2": "SHED_ARM", "PB3": "KRAKEN_REQ", "PB4": "HACKRF_REQ", "PB5": "LINUX_REQ",
+                            "PB6": "USB_KRAKEN_SEL", "PB7": "USB_KRAKEN_OFF", "PB12": "CHG_REQ", "PB13": "MACD_ON", "PB14": "MACC_BACK_ON", "PB15": "MACC_SRC_REQ", "PC6": "MAC_CONV_REQ", "PC7": "SILENCE_N",
                             "PD0": "HACKRF_TX_REQ", "PD1": "LINUX_OFF_N", "PD2": "USB_HUB_RUN", "PD3": "USB_HACKRF_SEL", "PA11": "ROM_LOCK"}),
         ic("SWD", {"VCC": "+3V3", "SWDIO": "SWDIO", "SWCLK": "SWCLK", "NRST": "MCU_RST", "GND": "GND"}, "programming", "J8"),
         C_("100n 50V", "+3V3"), C_("4u7 10V", "+3V3"), C_("100n 50V", "MCU_RST"), R_("270k", "VSYS", "VSYS_MON"), R_("10k", "VSYS_MON", "GND"), R_("10k", "+5V2", "5V_MON"), R_("10k", "5V_MON", "GND"),
         R_("2k2", "+3V3", "PD_SCL"), R_("2k2", "+3V3", "PD_SDA"), R_("2k2", "+3V3", "HUB_SCL"), R_("2k2", "+3V3", "HUB_SDA"), R_("10k", "+3V3", "PD_IRQ_N"), R_("10k", "+3V3", "GATE_FLT_N")]),
     ("Serial line to the Mac: state, wishes, permission to transmit", [
-        ic("FT230XS", {"VCC": "+5V2", "VCCIO": "+3V3", "3V3OUT": "FT_3V3", "~{RESET}": "FT_3V3", "USBDP": "USB_DOCK_FP", "USBDM": "USB_DOCK_FN", "GND": "GND", "TXD": "HOST_RX", "RXD": "HOST_TX", "~{CTS}": "GND"}),
-        R_("27", "USB_DOCK_P", "USB_DOCK_FP"), R_("27", "USB_DOCK_N", "USB_DOCK_FN"), C_("47p 50V", "USB_DOCK_FP"), C_("47p 50V", "USB_DOCK_FN"), C_("100n 50V", "FT_3V3"), C_("4u7 10V", "+5V2"), R_("10k", "+3V3", "HOST_RX")]),
+        ic("FT230XS", {"VCC": "+3V3", "VCCIO": "+3V3", "3V3OUT": "+3V3", "~{RESET}": "+3V3", "USBDP": "USB_DOCK_FP", "USBDM": "USB_DOCK_FN", "GND": "GND", "TXD": "HOST_RX", "RXD": "HOST_TX", "~{CTS}": "GND"}),
+        R_("27", "USB_DOCK_P", "USB_DOCK_FP"), R_("27", "USB_DOCK_N", "USB_DOCK_FN"), C_("47p 50V", "USB_DOCK_FP"), C_("47p 50V", "USB_DOCK_FN"), C_("100n 50V", "+3V3"), C_("4u7 10V", "+3V3"), R_("10k", "+3V3", "HOST_RX")]),
     ("Plate temperature: beside two of the board's screws, which carry the plate's heat", [
         part("NTC", "10k NTC", {"1": "NTC_FRONT", "2": "GND"}), R_("10k", "+3V3", "NTC_FRONT"), part("NTC", "10k NTC", {"1": "NTC_REAR", "2": "GND"}), R_("10k", "+3V3", "NTC_REAR")]),
     ("Fast shut-off, no software: armed and charger below SHED_REF pulls SHED_N low", [
@@ -393,17 +397,29 @@ def protections():
         ic("FSUSB42MUX", {"D+": "USB_HACKRF_P", "D-": "USB_HACKRF_N", "HSD1+": "USB_MCC_P", "HSD1-": "USB_MCC_N", "HSD2+": "USB_KRAKEN_MAC_P", "HSD2-": "USB_KRAKEN_MAC_N", "SEL": "USB_HACKRF_SEL", "~{OE}": "GND", "VCC": "+3V3", "GND": "GND"}),
         R_("100k", "USB_HACKRF_SEL", "GND"), C_("100n 50V", "+3V3", note="at the HackRF's USB switch")])
     at("U3").append(R_("100k", "+3V3", "ROM_LOCK", "the three PD controllers' settings cannot be overwritten unless the microcontroller pulls this low"))
+    # ---- third round: what single_faults.py and the last open questions asked for
+    group("5 V too high (a burnt MOSFET or a broken feedback in U15): above 6.5 V the charger's gate and the converter go off for a second or two, whatever the microcontroller says. The surge diode holds the rail meanwhile", "U15").extend([
+        ic("TL431", {"REF": "OV5_REF", "K": "OV5_K", "A": "GND"}), R_("39k", "+5V2", "OV5_REF", "opens above 6.5 V"), R_("24k", "OV5_REF", "GND"), C_("1n 50V", "OV5_REF"),
+        ic("BC857B", {"B": "OV5_B", "E": "+5V2", "C": "OV5"}), R_("1k", "+5V2", "OV5_B"), R_("1k", "OV5_B", "OV5_K"),
+        R_("100", "OV5", "OV5_HOLD"), C_("1u 10V", "OV5_HOLD"), R_("1M", "OV5_HOLD", "GND", "holds for a second or two"),
+        ic("2N7002KDW", {"G1": "OV5", "D1": "CHG_ON", "S1": "GND", "G2": "OV5", "D2": "C5_EN", "S2": "GND"}), R_("10k", "CHG_REQ", "CHG_ON"),
+        part("D", "SMBJ5.0A", {"1": "+5V2", "2": "GND"}, note="holds the 5 V rail below 9 V until the charger is off")])
+    group("The microcontroller looks between the two MOSFETs of each gate: with the gate off there must be no voltage. So a burnt MOSFET is found before the barrier behind it is ever needed", GUARD).extend([
+        R_("270k", "GB_SRC", "GB_SEE"), R_("300k", "GB_SEE", "GND"), R_("270k", "GD_SRC", "GD_SEE"), R_("300k", "GD_SEE", "GND"),
+        R_("270k", "GS_SRC", "GS_SEE"), R_("1M", "GS_SEE", "GND"), part("D", "BZT52C4V7S", {"1": "GS_SEE", "2": "GND"}, note="28 V stand on the other side")])
+    group("... and at the port's voltage step. 1 Mohm each: a microcontroller that has gone mad cannot move the step through them", GUARD).extend(
+        R_("1M", net, see) for net, see in (("MCC_9V", "SEE_9V"), ("MCC_15V", "SEE_15V"), ("MCC_20V", "SEE_20V"), ("MCC_EPR_EN", "SEE_EPR")))
 
 
 def barrier(tag):
-    """What lies between a Mac's port and VSYS besides the gate's own MOSFET: a P-channel MOSFET that conducts only while VSYS is low.
+    """What lies between a Mac's port and VSYS besides the gate: a P-channel MOSFET that conducts only while VSYS is low.
     BC846B: its base sees VSYS / 13, so it conducts from 6.3 V (hot) to 9.5 V (cold) and up. Then the first half of the 2N7002K pair lets go, and
     the MOSFET's gate goes to its source. When VSYS falls, the gate is pulled down within about 15 us. The second half reports a broken barrier:
     with VSYS at a charger's voltage nothing may be left in the middle (..._MID)."""
-    return [part("PMOS", "PMOS 80V 25mohm", {"D": f"{tag}_MID", "G": f"{tag}_BG", "S": f"{tag}_SNS"}, note="second barrier"),
+    return [part("PMOS", "PMOS 80V 25mohm", {"D": f"{tag}_MID", "G": f"{tag}_BG", "S": "VSYS"}, note="second barrier"),
             ic("BC846B", {"B": f"{tag}_BB", "C": f"{tag}_BK", "E": "GND"}),
             ic("2N7002KDW", {"G1": f"{tag}_BK", "D1": f"{tag}_BD", "S1": "GND", "G2": f"{tag}_BM", "D2": "GATE_FLT_N", "S2": "GND"}),
-            R_("120k", f"{tag}_SNS", f"{tag}_BB"), R_("10k", f"{tag}_BB", "GND"), R_("100k", f"{tag}_SNS", f"{tag}_BK"), R_("47k5", f"{tag}_SNS", f"{tag}_BG"), R_("2k2", f"{tag}_BG", f"{tag}_BD"),
+            R_("120k", "VSYS", f"{tag}_BB"), R_("10k", f"{tag}_BB", "GND"), R_("100k", "VSYS", f"{tag}_BK"), R_("47k5", "VSYS", f"{tag}_BG"), R_("2k2", f"{tag}_BG", f"{tag}_BD"),
             R_("100k", f"{tag}_MID", f"{tag}_BM"), R_("10k", f"{tag}_BM", "GND")]
 
 
@@ -436,13 +452,13 @@ if PROJECT == "dock":
     layout_capacitors()
     protections()
 
-FLAGS = ["GND", "VCHG", "VSYS", "VMACC", "VMACD", "VMAC", "+5V2", "+3V3", *[f"{t}_VCC" for t in ("GC", "GS", "GB", "GD")]]     # rails that no "power output" pin drives
+FLAGS = ["GND", "VCHG", "VSYS", "VMACC", "VMACD", "VMAC", "+5V2", *[f"{t}_VCC" for t in ("GC", "GS", "GB", "GD")]]     # rails that no "power output" pin drives; +3V3 has one, at the FT230X, which is fed there
 
 # ------------------------------------------------------------------ checks on the list itself
 # highest voltage each rail can reach, with 5 % on top of the contract; the rest of the nets are 5.5 V or below, or float with a MOSFET
 VMAX = {"VCHG": 50.4, "VSYS": 50.4, "VMAC": 29.4, "VMACC": 29.4, "CM_OUT": 29.4, "VMACD": 5.5, "+5V2": 5.5, "+3V3": 3.6}
 RATING = {"LTC4364IDE": 80, "LM5177": 60, "TPD4S480": 51, "TPS26750": 24, "TPS25947": 23, "NMOS": 80, "PMOS": 80, "AP2112K-3.3": 6, "TPS62933": 30, "BC846B": 65, "2N7002KDW": 60, "TVS3300": 33, "TMP390": 5.5, "74LVC1G11": 5.5, "STM32G0B1CBT": 3.6, "FSUSB42MUX": 5.5,
-          "LMV331": 5.5, "TVS5200": 52, "2N7002K": 60, "FT230XS": 5.5, "74LVC1G08": 5.5, "74LVC1G00": 5.5, "24LC512": 5.5, "USB2514B": 3.6}
+          "LMV331": 5.5, "TL431": 36, "BC857B": 45, "TVS5200": 52, "2N7002K": 60, "FT230XS": 5.5, "74LVC1G08": 5.5, "74LVC1G00": 5.5, "24LC512": 5.5, "USB2514B": 3.6}
 
 
 def all_parts():
@@ -507,7 +523,7 @@ def review():
                 bad.append(f"{p['ref']}: the clamp is below the highest normal voltage, {VMAX.get(n['1'], 5.5)} V")
         if n["6"] in ("GC_VCC", "GS_VCC") and not any(q["nets"]["G"] == n["5"] and q["value"] == "NMOS 100V 3mohm" for q in by["NMOS"]):
             bad.append(f"{p['ref']}: this gate needs a MOSFET made for linear use: it carries current with voltage across it, while a charger steps up or while it holds the Mac's voltage down")
-        if n["1"] == "VSYS" and n["6"] == "GB_VCC" and not any(q["nets"] == {"1": "MACC_SRC_ON", "3": n["7"], "2": "GND"} for q in by["2N7002K"]):
+        if n["6"] == "GB_VCC" and not any(q["nets"] == {"1": "MACC_SRC_ON", "3": n["7"], "2": "GND"} for q in by["2N7002K"]):
             bad.append("the Mac's 28 V could come back into VSYS")
     bad += mac_guard(by, r_to)
     for port in {p["nets"]["A4"] for p in by["USB_C"]}:
@@ -580,20 +596,31 @@ def mac_guard(by, r_to):
     controllers = {pin for p in by["LTC4364IDE"] for pin in (p["nets"]["3"], p["nets"]["5"])}
     for p in by["LTC4364IDE"]:
         n = p["nets"]
-        if n["1"] != "VSYS" or n["4"] == "GC_SRC":
+        if n["4"] not in ("GB_SRC", "GD_SRC"):
             continue
-        first = next(q for q in by["NMOS"] if q["nets"]["G"] == n["3"])["nets"]["D"]
-        second = [q for q in by["PMOS"] if q["nets"]["D"] == first and q["nets"]["S"] == n["2"]]
+        first = n["1"]
+        second = [q for q in by["PMOS"] if q["nets"]["D"] == first and q["nets"]["S"] == "VSYS"]
         if not second or second[0]["nets"]["G"] in controllers:
             bad.append(f"{p['ref']}: one broken MOSFET would put the charger's voltage on the Mac")
             continue
         g = second[0]["nets"]["G"]
         opens = next((q["nets"]["1"] for q in by["BC846B"] if q["nets"]["3"] in [k["nets"]["2"] for k in by["2N7002KDW"] if k["nets"]["6"] in r_to(g)]), None)
         low = r_to(opens) if opens else {}
-        if not opens or n["2"] not in r_to(g) or not (.48 * (1 + low[n["2"]] / low["GND"]) > 5.6 and .73 * (1 + low[n["2"]] / low["GND"]) < 10):
+        if not opens or "VSYS" not in r_to(g) or not (.48 * (1 + low["VSYS"] / low["GND"]) > 5.6 and .73 * (1 + low["VSYS"] / low["GND"]) < 10):
             bad.append(f"{p['ref']}: the second barrier does not open between 5.6 and 10 V")
         if not any(k["nets"]["3"] == "GATE_FLT_N" and k["nets"]["5"] in r_to(first) for k in by["2N7002KDW"]):
             bad.append(f"{p['ref']}: a broken second barrier would stay unnoticed")
+    burnt = [p for p in by["LTC4364IDE"] if "VSYS" in p["nets"].values() and {"VMACC", "VMACD"} & {q for r in by["R"] if r["value"] == "100" and p["nets"]["6"] in r["nets"].values() for q in r["nets"].values()}]
+    bad += [f"{p['ref']}: this chip has pins on both sides of the barriers: burnt through, it would put the charger's voltage on the Mac" for p in burnt]
+    for tag, supply in (("GB", "GB_SRC"), ("GD", "GD_SRC"), ("GS", "GS_SRC")):
+        if supply not in r_to(f"{tag}_SEE"):
+            bad.append(f"{tag}: a burnt first MOSFET would stay unnoticed")
+    for net, _ in STEPS.values():
+        if not any(r["value"] == "1M" and net in r["nets"].values() for r in by["R"]):
+            bad.append(f"{net}: the microcontroller cannot see this step, or could move it")
+    ref = r_to("OV5_REF")
+    if not ref or not 6.2 <= 2.495 * (1 + ref["+5V2"] / ref["GND"]) <= 6.8 or not {"CHG_ON", "C5_EN"} <= {q for k in by["2N7002KDW"] if "OV5" in k["nets"].values() for q in k["nets"].values()}:
+        bad.append("a 5 V converter that has lost control would not take the charger off")
     return bad
 
 
@@ -810,7 +837,8 @@ def root(shared):
 # Net classes of the board: name: (track, clearance, via, drill, nets). 0.12 mm tracks and gaps with 0.4/0.2 mm vias are ordinary work for eight layers (makers take 0.09).
 CLASSES = {
     "Default": (0.12, 0.12, 0.4, 0.2, []),
-    "Rail": (0.25, 0.14, 0.5, 0.25, ["VCHG", "VSYS", "VMAC", "CM_OUT", "VMACC", "VMACD", "+5V2", "5V_KRAKEN", "5V_HACKRF", "5V_LINUX", "5V_HUB", "V3_SW"]),
+    "Charger": (0.25, 0.2, 0.5, 0.25, ["VCHG", "VSYS"]),           # up to 48 V: farther from everything than the rules for a board ask
+    "Rail": (0.25, 0.14, 0.5, 0.25, ["VMAC", "CM_OUT", "VMACC", "VMACD", "+5V2", "5V_KRAKEN", "5V_HACKRF", "5V_LINUX", "5V_HUB", "V3_SW"]),
     "Gate": (0.15, 0.14, 0.4, 0.2, ["GC_*", "GS_*", "GB_*", "GD_*"]),        # little current, but 48 V
     "Supply": (0.2, 0.12, 0.4, 0.2, ["+3V3", "*_LDO", "*_1V5"]),
     "Switch": (0.3, 0.14, 0.5, 0.25, ["C5_SW?", "CM_SW?", "C5_L", "CM_L", "C5_HO?", "CM_HO?", "C5_LO?", "CM_LO?", "C5_???G", "CM_???G", "C5_HB?", "CM_HB?", "C5_BT?", "CM_BT?", "C5_VCC", "CM_VCC", "*_SN"]),

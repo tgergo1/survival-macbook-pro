@@ -25,6 +25,7 @@ MU0 = 4e-7 * math.pi
 WIRE, LF_TURNS, LF_LAYERS = 0.23, 18, 2          # 0.2 mm enamelled wire over its lacquer
 HF = {"Proxmark3": (3, 1.0, 0.6), "Flipper Zero": (3, 0.55, 0.35)}          # turns, pitch, width
 IN_PLACE = {("Proxmark3", "HF"): (1.39, 1.47, 1.48), ("Proxmark3", "LF"): (146, 155, 156), ("Flipper Zero", "HF"): (0.759, 0.806, 0.810), ("Flipper Zero", "LF"): (45.2, 49.0, 49.2)}          # uH: least, usual, most
+RESERVE = .10                                    # the field model has met exact answers, but no real coil yet: the bridges must reach the frequency even if it is this far out
 WINDING, LEAD = {"HF": .01, "LF": .03}, .015      # how far a coil may be off its drawing; uH of the wires to the board
 EDGE, PADS = 0.8, 3.4                            # track centre to the board's edge; room for the pads on the right
 
@@ -94,7 +95,7 @@ def sums(fixed, trims):
 def tuned(name, which, bank, hertz, stray=(0.0, 0.0), tol=.05):
     """How far the resonance can stay off at worst once the best bridges are closed, as a share of the frequency. bank: every value in F, stray: least and most F that lie beside it."""
     low, _, high = IN_PLACE[name, which]
-    lo, hi = low * (1 - WINDING[which]) + LEAD, high * (1 + WINDING[which]) + LEAD
+    lo, hi = low * (1 - WINDING[which] - RESERVE) + LEAD, high * (1 + WINDING[which] + RESERVE) + LEAD
     need = [1 / ((2 * math.pi * hertz) ** 2 * (lo + (hi - lo) * k / 20) * 1e-6) for k in range(21)]
     return max(min(abs((c * t + stray[0] + (stray[1] - stray[0]) * s / 5) / n - 1) for c in bank) / 2 for n in need for s in range(6) for t in (1 - tol, 1 + tol))
 
