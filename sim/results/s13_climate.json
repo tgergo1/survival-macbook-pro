@@ -49,14 +49,14 @@
    "what": "start at -10 C, sled as cold as the air",
    "result": "5 of 5 boards that dislike the cold join in by themselves",
    "limit": "",
-   "note": "HackRF after 25 min; KrakenSDR after 25 min; Airspy after 25 min; Wi-Fi after 25 min; Proxmark3 after 25 min"
+   "note": "KrakenSDR after 25 min; HackRF after 25 min; Proxmark3 after 25 min; Wi-Fi after 25 min; Airspy after 25 min"
   },
   {
    "verdict": "INFO",
    "what": "start at -20 C, sled as cold as the air",
    "result": "1 of 6 boards that dislike the cold join in by themselves",
    "limit": "",
-   "note": "Linux after 5 min; waiting for more warmth: HackRF, KrakenSDR, Airspy, Wi-Fi, Proxmark3"
+   "note": "Linux after 5 min; waiting for more warmth: KrakenSDR, HackRF, Proxmark3, Wi-Fi, Airspy"
   },
   {
    "verdict": "INFO",

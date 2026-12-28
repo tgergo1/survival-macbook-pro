@@ -11,13 +11,19 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 
-STACKS = {"3313": (0.0994, 4.1), "7628": (0.2104, 4.4)}          # prepreg between the outer and the first inner layer: mm, dielectric constant
+STACKS = {"3313": (0.0994, 4.1), "7628": (0.2104, 4.4), "2116": (0.1090, 4.16)}          # prepreg between the outer and the first inner layer: mm, dielectric constant
+# A line inside the board: the ground plane under it and the one over it, mm and dielectric constant each. The dock's sixth layer in JLCPCB's 8-layer stack of 1.6 mm with 2116
+# and 1 oz inside: 0.25 mm of core on one side, two sheets of 2116 on the other
+BURIED = {"2116 inside": ((0.250, 4.23), (0.218, 4.16))}
+INNER = 0.030                                                    # copper of an inner layer, mm
 COPPER, MASK, MASK_ER = 0.035, 0.02, 3.8
 # line: stack, width, gap between the pair (None: a single line), distance to the ground area beside it, wanted ohm, tolerance
 LINES = {
     "Radio, modem, LoRa and Flipper Zero": ("3313", 0.15, None, 0.16, 50, 0.10),
     "Radio, HackRF front end": ("7628", 0.28, None, 0.16, 50, 0.10),
-    "USB pair, all boards": ("3313", 0.15, 0.15, 0.16, 90, 0.15),
+    "USB pair, the seven small boards": ("3313", 0.15, 0.15, 0.16, 90, 0.15),
+    "USB pair, dock, outer faces": ("2116", 0.15, 0.15, 0.16, 90, 0.15),
+    "USB pair, dock, inside": ("2116 inside", 0.15, 0.15, 0.16, 90, 0.15),
 }
 
 
@@ -36,19 +42,22 @@ def graded(marks, fine, reach):
     return np.array(sorted(set(np.round(out + [pts[-1]], 7))))
 
 
-def capacitance(width, gap, side, h, er, mask=True, odd=True):
-    """F/m of one line to everything at 0 V. With a gap: one line of a pair in opposite phase, the middle between them is at 0 V."""
+def capacitance(width, gap, side, h, er, mask=True, odd=True, over=None):
+    """F/m of one line to everything at 0 V. With a gap: one line of a pair in opposite phase, the middle between them is at 0 V.
+    over: (mm, dielectric constant) of the layer between the line and a second ground plane over it, for a line inside the board."""
     x0 = gap / 2 if gap else 0.0                       # half of the picture: the other one is its mirror image
     x1 = x0 + width if gap else width / 2
     far = x1 + side
-    t = COPPER
+    t = INNER if over else COPPER
     xs = graded([0, *([x0] if gap else []), x1, far, far + 2.0], 0.004, 0.1)
-    ys = graded([0, h, h + t, h + t + MASK, h + 6.0], 0.004, 0.25)
+    ys = graded([0, h, h + t, h + t + over[0]] if over else [0, h, h + t, h + t + MASK, h + 6.0], 0.004, 0.25)
     nx, ny = len(xs), len(ys)
     cx, cy = (xs[1:] + xs[:-1]) / 2, (ys[1:] + ys[:-1]) / 2
     eps = np.ones((ny - 1, nx - 1))
     eps[cy < h] = er
-    if mask:
+    if over:
+        eps[cy > h] = over[1]
+    elif mask:
         eps[(cy > h) & (cy < h + MASK)] = MASK_ER                                               # between the copper
         eps[np.ix_((cy > h) & (cy < h + t + MASK), (cx > x0 - MASK) & (cx < x1 + MASK) | (cx > far - MASK))] = MASK_ER       # round it
     v = np.full((ny, nx), np.nan)
@@ -81,8 +90,12 @@ def capacitance(width, gap, side, h, er, mask=True, odd=True):
 
 def impedance(stack, width, gap=None, side=0.16):
     """Ohm of a single line, or of a pair between its two lines; and the dielectric constant the wave sees."""
-    h, er = STACKS[stack]
-    c, air = capacitance(width, gap, side, h, er), capacitance(width, gap, side, h, 1.0, mask=False)
+    if stack in BURIED:
+        (h, er), over = BURIED[stack]
+        c, air = capacitance(width, gap, side, h, er, over=over), capacitance(width, gap, side, h, 1.0, over=(over[0], 1.0))
+    else:
+        h, er = STACKS[stack]
+        c, air = capacitance(width, gap, side, h, er), capacitance(width, gap, side, h, 1.0, mask=False)
     return (2 if gap else 1) / (299792458 * math.sqrt(c * air)), c / air
 
 
@@ -103,7 +116,7 @@ def main():
         z, e = impedance(stack, w, gap, side)
         ok = abs(z / want - 1) <= tol
         failed += not ok
-        print(f"{'ok  ' if ok else 'FAIL'} {name}: {w} mm{f' and {gap} mm apart' if gap else ''} on {STACKS[stack][0]} mm of {stack}: {z:.1f} ohm, wanted {want} (+-{tol:.0%}); {math.sqrt(e) / 0.299792458:.2f} ps/mm")
+        print(f"{'ok  ' if ok else 'FAIL'} {name}: {w} mm{f' and {gap} mm apart' if gap else ''} on {STACKS[stack][0] if stack in STACKS else BURIED[stack][0][0]} mm of {stack}: {z:.1f} ohm, wanted {want} (+-{tol:.0%}); {math.sqrt(e) / 0.299792458:.2f} ps/mm")
     return failed
 
 

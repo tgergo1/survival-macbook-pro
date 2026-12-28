@@ -33,7 +33,7 @@ CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005
 # The other boards have their own list, BOARD_FOOT, filled in hardware/boards/build_boards.py.
 FOOT = {"USB_C": "dock:USB_C_GCT_USB4500-03", "NMOS": "dock:TI_Q3A_NexFET", "PMOS": "dock:Vishay_PowerPAK_SO-8", "TPS25947": "dock:TI_RPW0010A", "SW_SLIDE": "dock:CK_PCM12", "SWD": "dock:SWD_5pads",
         "L": "Inductor_SMD:L_Vishay_IHLP-5050", "24LC512": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "TPD4S480": "Package_DFN_QFN:Texas_RUK0020B_WQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm",
-        "22u 63V": "Capacitor_Tantalum_SMD:CP_EIA-7343-43_Kemet-X", "NMOS 100V 3mohm": "dock:Infineon_TDSON-8", "8m 1W small": "Resistor_SMD:R_1206_3216Metric", "TVS5200": "dock:TI_VEB0006A",
+        "22u 63V": "Capacitor_Tantalum_SMD:CP_EIA-7343-43_Kemet-X", "NMOS 100V 3mohm": "dock:Infineon_TDSON-8", **{v: "Resistor_SMD:R_1206_3216Metric" for v in ("8m 1W small", "3m 1W", "5m 1W", "8m 1W", "17m 1W")}, "TVS5200": "dock:TI_VEB0006A", "TVS3300": "dock:TI_YZF_WLCSP-4",
         "330u 6.3V": "Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D", "330p 100V": "Capacitor_SMD:C_0603_1608Metric", "3R3 0.75W": "Resistor_SMD:R_1206_3216Metric", "0R68": "Resistor_SMD:R_0603_1608Metric", "4u7 2A 4x4x1.8": "Inductor_SMD:L_Sunlord_SWPA4018S"}
 BOARD_FOOT = {}
 
@@ -797,13 +797,13 @@ def root(shared):
                                          + "\n".join(body) + '\n(sheet_instances (path "/" (page "1")))\n)\n')
 
 
-# Net classes of the board: name: (track, clearance, via, drill, nets). 0.12 mm tracks and gaps with 0.4/0.2 mm vias are ordinary six-layer work (makers take 0.09).
+# Net classes of the board: name: (track, clearance, via, drill, nets). 0.12 mm tracks and gaps with 0.4/0.2 mm vias are ordinary work for eight layers (makers take 0.09).
 CLASSES = {
     "Default": (0.12, 0.12, 0.4, 0.2, []),
     "Rail": (0.25, 0.14, 0.5, 0.25, ["VCHG", "VSYS", "VMAC", "CM_OUT", "VMACC", "VMACD", "+5V2", "5V_KRAKEN", "5V_HACKRF", "5V_LINUX", "5V_HUB", "V3_SW"]),
     "Gate": (0.15, 0.14, 0.4, 0.2, ["GC_*", "GS_*", "GB_*", "GD_*"]),        # little current, but 48 V
     "Supply": (0.2, 0.12, 0.4, 0.2, ["+3V3", "*_LDO", "*_1V5"]),
-    "Switch": (0.3, 0.14, 0.5, 0.25, ["C5_SW?", "CM_SW?", "C5_L", "CM_L", "C5_HO?", "CM_HO?", "C5_LO?", "CM_LO?", "C5_???G", "CM_???G", "C5_HB?", "CM_HB?", "C5_BT?", "CM_BT?", "C5_VCC", "CM_VCC"]),
+    "Switch": (0.3, 0.14, 0.5, 0.25, ["C5_SW?", "CM_SW?", "C5_L", "CM_L", "C5_HO?", "CM_HO?", "C5_LO?", "CM_LO?", "C5_???G", "CM_???G", "C5_HB?", "CM_HB?", "C5_BT?", "CM_BT?", "C5_VCC", "CM_VCC", "*_SN"]),
     "USB": (0.15, 0.12, 0.4, 0.2, ["USB_*_P", "USB_*_N", "USB_*_FP", "USB_*_FN"]),
 }
 

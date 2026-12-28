@@ -17,19 +17,20 @@ import placement as P
 HERE = Path(__file__).resolve().parent
 OX, OY = 20.0, 90.0                         # KiCad sheet: x = OX + sled x, y = OY - sled y
 nm, mm = pcbnew.FromMM, pcbnew.ToMM
-LAYERS = {"lid": pcbnew.F_Cu, "gnd1": pcbnew.In1_Cu, "mid": pcbnew.In2_Cu, "deep": pcbnew.In3_Cu, "gnd2": pcbnew.In4_Cu, "pocket": pcbnew.B_Cu}
-ROUTED = ["lid", "mid", "deep", "gnd2", "pocket"]   # ground plane 1 stays whole
+LAYERS = {"lid": pcbnew.F_Cu, "gnd1": pcbnew.In1_Cu, "mid": pcbnew.In2_Cu, "deep": pcbnew.In3_Cu, "gnd3": pcbnew.In4_Cu, "low": pcbnew.In5_Cu, "gnd2": pcbnew.In6_Cu, "pocket": pcbnew.B_Cu}
+ROUTED = ["lid", "mid", "deep", "low", "pocket"]   # the three ground planes stay whole: no track ever runs in them
 ALL, LID, POCKET = 2 ** len(ROUTED) - 1, 1, 2 ** (len(ROUTED) - 1)
-GND2_TO = 32.0                              # the crowded left end may use ground plane 2 for tracks as far as this
 CLASS = list(SCH.CLASSES)
 PLANES = ("GND", "+3V3", "+5V2", "VSYS")
 STEP = 0.1
-POUR_COST = {"lid": 5, "pocket": 6, "mid": 0, "deep": 5}      # how much dearer a track is through the copper area of another net; 0: never
+POUR_COST = {"lid": 5, "pocket": 6, "mid": 0, "deep": 5, "low": 5}      # how much dearer a track is through the copper area of another net; 0: never
 STITCH = (((28, 24, 128, 38), 0.8), ((1, 1.5, 131, 57.5), 1.7))        # rectangles and how close the ground vias stand in them: closely round the two converters
 PAIRS = None                                # how much dearer it is for a pair to part, and to go where only one of them fits (None: the router's own figures)
+IN_PAD = 0.4                                   # vias may stand in pads at least this wide, mm: the factory fills all vias with resin and plates them over (IPC-4761 type VII), so no solder runs away
 PAIR_VIA = 1.6                              # price of a via in a pair, mm of track
 LID_ONLY = ()                               # net classes that may only run on the lid face
 OUTSIDE = ()                                # net classes that may only run on the two faces, over ground
+COVERED = {"USB": ("lid", "low", "pocket")}  # net classes that may only run where both neighbours of their layer are ground (or air)
 THROUGH = {"+3V3"}                          # areas that ground vias may pierce
 
 
@@ -88,6 +89,7 @@ class Pad:
         self.ref, self.num, self.net = ref, q.GetNumber(), q.GetNetname()
         self.x, self.y = xy(q.GetPosition())
         self.hole = mm(max(q.GetDrillSize().x, q.GetDrillSize().y)) / 2
+        self.wide = mm(min(q.GetSizeX(), q.GetSizeY()))
         self.shapes = {}
         for name, layer in LAYERS.items():
             if q.IsOnLayer(layer):
@@ -321,7 +323,8 @@ def problem(pads, vias, edge):
             if name in mask:
                 out.append(f"poly {owner} {mask[name]} 0 {text(s)}")
         for s in list(p.shapes.values())[:1]:
-            out.append(f"novia 0.28 {text(s)}")
+            if p.wide < IN_PAD:
+                out.append(f"novia 0.28 {text(s)}")
         if p.hole:
             out.append(f"poly {owner} {ALL} 0.2 {text(circle(p.x, p.y, p.hole))}")
             out.append(f"novia 0.5 {text(circle(p.x, p.y, p.hole))}")
@@ -350,7 +353,7 @@ def problem(pads, vias, edge):
                         if q:
                             out.append(f"cost {ROUTED.index(layer)} {number[net]} {POUR_COST[layer]} {text(box(*q))}")
                 continue
-            out.append(f"cost {ROUTED.index(layer)} {number[net]} {4 if net == '+3V3' or (net == '+5V2' and r[2] < 30) else POUR_COST[layer]} {text(box(*r))}")
+            out.append(f"cost {ROUTED.index(layer)} {number[net]} {12 if net == '+3V3' or (net == '+5V2' and r[2] < 30) else POUR_COST[layer]} {text(box(*r))}")
     for layer, net, rects in P.KEEP:
         for r in rects:
             out.append(f"cost {ROUTED.index(layer)} {number[net]} 0 {text(box(r[0] - 0.1, r[1] - 0.1, r[2] + 0.1, r[3] + 0.1))}")
@@ -361,9 +364,6 @@ def problem(pads, vias, edge):
     for layer, net, rects in P.KEEP_TRACKS:
         for r in rects:
             out.append(f"cost {ROUTED.index(layer)} {number[net]} 0 {text(box(*r))}")
-    if "gnd2" in ROUTED:
-        out.append(f"cost {ROUTED.index('gnd2')} -1 4 {text(box(0, 0, GND2_TO, 60))}")
-        out.append(f"cost {ROUTED.index('gnd2')} -1 0 {text(box(GND2_TO, 0, 133, 60))}")
     # what is joined already: pads and via fields in the same area
     for name, k in list(number.items()):
         net = plain(name)
@@ -413,7 +413,7 @@ def problem(pads, vias, edge):
     nx, ny = (round((math.ceil(max(q[k] for q in edge)) - o) / STEP) + 1 for k, o in ((0, x0), (1, y0)))
     head = [f"grid {x0} {y0} {nx} {ny} {STEP}", f"layers {len(ROUTED)}"]
     head += [f"pairs {PAIRS[0]} {PAIRS[1]}"] if PAIRS else []
-    head += [f"class {k} {w} {c} {1 if v > 0.4 else 2 if c > 0.12 else 0}" + (f" {LID}" if name in LID_ONLY else f" {LID | POCKET}" if name in OUTSIDE else "") for k, (name, (w, c, v, _, _)) in enumerate(SCH.CLASSES.items())]
+    head += [f"class {k} {w} {c} {1 if v > 0.4 else 2 if c > 0.12 else 0}" + (f" {LID}" if name in LID_ONLY else f" {LID | POCKET}" if name in OUTSIDE else f" {sum(1 << ROUTED.index(q) for q in COVERED[name])}" if name in COVERED else "") for k, (name, (w, c, v, _, _)) in enumerate(SCH.CLASSES.items())]
     return "\n".join(head + out) + "\n", names
 
 

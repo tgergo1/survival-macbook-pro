@@ -265,6 +265,10 @@
         "pattern": "CM_VCC"
       },
       {
+        "netclass": "Switch",
+        "pattern": "*_SN"
+      },
+      {
         "netclass": "USB",
         "pattern": "USB_*_P"
       },

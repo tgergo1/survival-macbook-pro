@@ -336,7 +336,7 @@ static void settle(const string& out, vector<int> todo, int tries, double learn,
             if (!n.ok || clashes(n) || (m && (!m->ok || clashes(*m)))) { put(n, -1); if (m) put(*m, -1); n = old; n.stamp.clear(), put(n, 1); if (m) *m = oldMate, m->stamp.clear(), put(*m, 1); }
         }
     }
-    if (queue.size() < least) dump(out);
+    if (queue.empty() || queue.size() < least) dump(out);
     cerr << "still waiting: " << queue.size(); for (int q : queue) cerr << " " << net[q].name; cerr << "\n";
 }
 
@@ -398,15 +398,15 @@ int main(int argc, char** argv) {
         for (auto& n : net) if (n.owner != &n - net.data()) wasVias[n.owner].insert(wasVias[n.owner].end(), n.vias.begin(), n.vias.end());
         for (int id : todo) { Net& n = net[id]; if (!stands(id) || (n.kind && !stands(n.mate))) n.ok = false; }
         for (int id : todo) { Net& n = net[id]; if (!n.ok) n.path.clear(), n.vias.clear(); put(n, 1); }
-        settle(out, todo, tries, learn2, price2, dice);
-        return 0;
+        if (!rounds) { settle(out, todo, tries, learn2, price2, dice); return 0; }
+        press = max(1.0, cap * .2);               // everybody bargains again, but from where they stand
     }
-    for (int it = 0; it < rounds; it++) {
+    for (int it = was.empty() ? 0 : 2; it < rounds; it++) {
         int moved = 0;
         for (int id : todo) {
             Net& n = net[id];
             if (n.kind == 2) continue;      // goes with its mate
-            bool again = it < 2 || clashes(n) || (n.kind == 1 && clashes(net[n.mate]));
+            bool again = it < 2 || !n.ok || clashes(n) || (n.kind == 1 && clashes(net[n.mate]));
             if (!again) continue;
             moved++;
             if (it) { put(n, -1); if (n.kind == 1) put(net[n.mate], -1); }
@@ -425,6 +425,12 @@ int main(int argc, char** argv) {
         press = min(press * 1.35, cap);
         if (it > 8) shuffle(todo.begin(), todo.end(), dice);      // no net is always the first to choose
     }
-    if (bad) settle(out, todo, tries, learn2, price2, dice);
+    if (bad) {
+        // where it was tight: how much the tracks fought for each square of 3 mm
+        std::map<pair<int, int>, double> hot; for (auto& h : hist) for (int c = 0; c < N; c++) if (h[c] > 0) hot[{int(c % NX * S / 3), int(c / NX * S / 3)}] += h[c];
+        vector<pair<double, pair<int, int>>> list; for (auto& h : hot) list.push_back({-h.second, h.first}); sort(list.begin(), list.end());
+        for (size_t i = 0; i < min<size_t>(list.size(), 12); i++) cerr << "tight around " << X0 + list[i].second.first * 3 + 1.5 << " " << Y0 + list[i].second.second * 3 + 1.5 << ": " << -list[i].first << "\n";
+    }
+    settle(out, todo, tries, learn2, price2, dice);          // also when all is well: at its end everyone goes once more on the straightest way
     return 0;
 }

@@ -100,6 +100,14 @@ def veb():
     write("TI_VEB0006A", "TI VEB0006A UQFN-HR, 6 contacts, 1.6 x 1.6 mm (TVS5200)", body, (-1.1, -0.95, 1.1, 0.95))
 
 
+def yzf():
+    """KiCad's 4-ball WLCSP, 0.5 mm pitch, with a courtyard for close neighbours: KiCad's own keeps 1 mm free all round (TI YZF, TVS3300)."""
+    t = (KICAD / "Package_CSP.pretty/WLCSP-4_0.89x0.89mm_Layout2x2_P0.5mm.kicad_mod").read_text()
+    t = re.sub(r'\n\t\((?:fp_line|fp_rect|fp_poly)(?:(?!\n\t\)).)*?"F\.CrtYd".*?\n\t\)', "", t, flags=re.S)
+    t = re.sub(r"\(model.*?\n\t\)\n", "", t.replace('"WLCSP-4_0.89x0.89mm_Layout2x2_P0.5mm"', '"TI_YZF_WLCSP-4"'), flags=re.S)
+    (OUT / "TI_YZF_WLCSP-4.kicad_mod").write_text(t.rstrip()[:-1] + box(-.7, -.7, .7, .7, "F.CrtYd") + "\n)\n")
+
+
 def pcm12():
     """KiCad's C&K PCM12 with its four feet named MP."""
     t = (KICAD / "Button_Switch_SMD.pretty/SW_SPDT_PCM12.kicad_mod").read_text()
@@ -116,7 +124,7 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     if len(sys.argv) > 1:
         KICAD = Path(sys.argv[1])
-    usb_c(), rpw(), q3a(), tdson(), powerpak(), veb(), pcm12(), swd()
+    usb_c(), rpw(), q3a(), tdson(), powerpak(), veb(), yzf(), pcm12(), swd()
     for n_ in (14, 20, 22, 34):
         fh34srj(n_)
     print(*sorted(q.stem for q in OUT.glob("*")), sep="\n")
