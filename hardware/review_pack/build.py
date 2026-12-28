@@ -43,7 +43,7 @@ BOARDS = [
     ("modem", "Modem carrier", "50 x 44 x 1.6 mm", "Quectel EG25-G (LTE and GNSS), SIM socket, 3.8 V converter, a small USB hub and a serial bridge.",
      [("3.8 V", "TPS62933, up to 2 A, 2 x 100 µF beside the modem"), ("Bursts", "2G is locked out by software; a burst would pull the modem's 5 V to 4.74 V"), ("Antennas", "LTE and GNSS on MHF4 jacks, 3.3 V for the active GNSS antenna")], ["modem"]),
     ("front_end", "HackRF front end", "42 x 15 x 1.6 mm", "Between the antenna and the HackRF: 1090 MHz filter, high-pass or straight through, amplifier with bypass, two limiter stages, power detector that opens the last switch, and a transmit path.",
-     [("Amplifier", "TSS2-53LNB+, 22 dB"), ("Protection", "SKY16602-632LF, two pairs of BAT15-02EL with 3 dB pads, then ADL5904 and HMC849A; trips at about -10 dBm, at worst -7 dBm"), ("Leak from behind the amplifier to its input", "-31 dB at 1 GHz, -20 dB at 5 to 6 GHz, calculated"),
+     [("Amplifier", "TSS2-53LNB+, 22 dB"), ("Protection", "SKY16602-632LF, two pairs of BAT15-02EL with 3 dB pads, then ADL5904 and HMC849A; trips at about -10 dBm, at worst -7 dBm"), ("Loop from the amplifier's output back to its input", "-31 dB at 1 GHz, -20 dB at 5 to 6 GHz, gain included, calculated"),
       ("50 Ω lines", "0.28 mm wide over 0.21 mm of dielectric, 49 Ω"), ("State when unpowered or silent", "receive, straight through; transmitting is blocked by wire")], ["front_end"]),
     ("flipper", "Flipper Zero circuits", "67 x 36 x 1.6 mm", "The Flipper Zero's circuits without its case: STM32WB55 processor, CC1101 Sub-GHz radio, ST25R3916B NFC, 125 kHz reader, microSD.",
      [("Supply", "5 V, about 1.3 W while NFC sends; 3.3 V from a TLV1117LV33"), ("Sub-GHz", "CC1101, balun from 350 MHz, three switched low-pass filters"), ("NFC matching", "about 24 Ω for a coil of 0.75 to 0.83 µH: the chip tunes itself with two varactors (LXRW19V)")], ["flipper"]),
@@ -185,7 +185,7 @@ def front(pages):
 <tr><td>Voltage lost in the supply copper at 80 °C</td><td>calculated as a mesh, listed with each board</td></tr>
 <tr><td>Both converters: loop, load steps, ringing</td><td>simulated over all inputs, loads and tolerances (dock/converters.py, dock/ringing.py)</td></tr>
 <tr><td>Charger stepping up, limits of the Mac's port, second barriers</td><td>calculated with tolerances; every single broken MOSFET run in an emulator with the real firmware</td></tr>
-<tr><td>HackRF's guard, crosstalk on the front end, RFID coils in place</td><td>ngspice and own field solutions (boards/limiter.py, crosstalk.py, coil_tuning.py)</td></tr>
+<tr><td>HackRF's guard, crosstalk on the front end, RFID coils in place</td><td>ngspice and field calculations of our own (boards/limiter.py, crosstalk.py, coil_tuning.py)</td></tr>
 <tr><td>Heat, frost, thin air</td><td>3-D heat model of the whole sled from -20 to 45 °C (sim/s07, s13)</td></tr>
 <tr><td>Each cable's fuse against the rating of its contacts</td><td>dock's four cables and all outputs of the USB hub pass</td></tr>
 <tr><td>Heights, screws, connectors and cables in a 3D model of the sled</td><td>no collisions; planted faults were caught</td></tr></table>

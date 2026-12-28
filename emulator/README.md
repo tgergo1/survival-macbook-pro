@@ -42,8 +42,8 @@ pip install numpy unicorn pyelftools meshtastic
 
 ## What only hardware can show
 
-Whether the circuit works as drawn: stability of the converters, ringing, noise, real part tolerances. Whether the PD controllers can be set up
-this way. Whether a Mac behaves like the model when the charger goes, and delivers 15 W from both ports. The USB hubs, and the role swap that keeps the Mac the USB host while the sled charges it.
+Whether the circuit works as drawn: the converters' stability and ringing are calculated beside the [diagram](../hardware/dock/README.md), their noise is not. Whether the PD controllers can be set up
+[this way](../hardware/dock/pd_settings.md). Whether a Mac behaves like the model when the charger goes, and delivers 15 W from both ports. The USB hubs, and the role swap that keeps the Mac the USB host while the sled charges it.
 Whether a CM5 can keep up with krakensdr_doa. The macOS drivers. Reception with real antennas next to a real computer. Heat.
 
 ## The test
@@ -51,6 +51,12 @@ Whether a CM5 can keep up with krakensdr_doa. The macOS drivers. Reception with 
 [`sim/s11_emulator.py`](../sim/s11_emulator.py) runs the sled for five minutes, pulls the charger, uses the silence switch, covers the heading antenna and hangs
 the firmware, then compares the log with what was really sent. Results are in the [summary](../sim/results/summary.md).
 `python -m emulator.test_firmware` compares the firmware's logic with `scripts/dock_logic.py` on 160 random days, and runs the built firmware against `radios/dock.py`: every wish for boards must arrive, and the Linux computer must get its 30 s to shut down and then go off.
+It also breaks things on the emulated dock, and the Mac must come through each time:
+
+- each of the four MOSFET barriers between 48 V and the Mac, one after the other (and two at once, to see that the test notices)
+- a firmware that always asks for full voltage, with chargers of 65 to 240 W
+- a Mac that never agrees to be the USB host
+- a dip of the 5 V far shorter than the firmware's tick, and a board that is too hot
 
 ## Files
 

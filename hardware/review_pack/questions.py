@@ -38,8 +38,8 @@ QUESTIONS = [
      "Please compare these four with the drawings. Ours are in the folders dock.pretty and boards.pretty."),
 
     ("C", "HackRF front end: what to measure", "HackRF front end, sheet 1 and layout",
-     "22 dB amplifier, two limiter stages, detector and switches on 42 x 15 mm. The way back from the amplifier now runs far from its input: by our field solution at most <b>-31 dB leaks back at 1 GHz and -20 dB at 5 to 6 GHz</b>, so the gain moves by 0.9 dB at most and the amplifier "
-     "stays stable. In the first 0.16 µs, before the last switch opens, diodes and pads hold the HackRF at about -6 dBm, -3.6 dBm at worst; it stands -5 dBm for ever.",
+     "22 dB amplifier, two limiter stages, detector and switches on 42 x 15 mm. The way back from the amplifier now runs far from its input: by our estimate the loop through the board stays below <b>-31 dB at 1 GHz and -20 dB at 5 to 6 GHz, the amplifier's gain included</b>. So the gain moves by 0.9 dB at most and the board "
+     "cannot make it oscillate. In the first 0.16 µs, before the last switch opens, diodes and pads hold the HackRF at about -6 dBm, -3.6 dBm at worst; it stands -5 dBm for ever.",
      "The amplifier needs a 47 nH coil at its input, which costs reception below 80 MHz (1.4 dB at 100 MHz, 9 dB at 60 MHz). The Airspy covers those bands.",
      "Would you add a shield can? We would measure gain, stability with an open input, and the guard's trip level (-10 dBm, at worst -7 dBm)."),
     ("C", "RFID coils: trimming on the first boards", "RFID coils; Flipper Zero, sheets 3 and 4",
@@ -58,7 +58,7 @@ SETTLED = [
     ("6. 5 V planned for 8 A, asked for 9 A", "The converter gives 11.8 A from a supply of 20 V up. Its lowest current limit, 15.4 A, lies above the sum of all fuses, so a fuse opens first. If the 5 V sag, or rise above 5.9 V, the big loads go off by wire.", "calculated with all tolerances"),
     ("7. PD controllers never tried", "Every setting is written down (dock/pd_settings.md), and the memories are write protected. The straps give the three chips their own addresses and a start from a flat sled.", "TI's manual SLVUCR7 and data sheet"),
     ("8. Footprints from single libraries", "MOSFETs, surge diodes, USB-C sockets and microSD socket agree with the makers' numbers.", "drawings and KiCad's library. Four left, see question 5"),
-    ("9. HackRF front end might oscillate", "Laid out again: the line behind the amplifier is kept away from its input, with ground between.", "own 2-D field solution of all neighbouring lines (boards/crosstalk.py)"),
+    ("9. HackRF front end might oscillate", "Laid out again: the line behind the amplifier is kept away from its input, with ground between.", "coupling of every piece of line with every other, added up as if all in step (boards/crosstalk.py). See question 6"),
     ("10. HackRF open to +6 dBm for 0.2 µs", "Two pairs of Schottky diodes with 3 dB pads behind the limiter.", "ngspice (boards/limiter.py)"),
     ("11. Ground layer cut by tracks", "The dock has eight layers now. Three of them are unbroken ground; no track runs through any of them.", "KiCad's rules, and the copper worked out as a mesh"),
     ("12. Heat", "3.3 V now comes from switching converters on dock and hub. A temperature switch beside the converters sheds the big loads at 100 °C without software. In a room of 35 °C the plate reaches 57 °C and the hottest part 72 °C; with a dead front blower or at 3000 m, 78 °C at most. Every part stands -25 to 85 °C or more.", "3-D heat model of the whole sled (sim/s07, s13)"),

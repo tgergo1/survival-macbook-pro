@@ -337,8 +337,8 @@ Nothing has been ordered, and no part has been held in hand.
 
 **What this list cannot promise**
 
-- **The circuits behind it are first drafts.** All eight boards of our own have [circuit diagrams](../hardware/boards/README.md) down to the last resistor, but nobody has reviewed or built them. The matching parts of the
-  two RFID coils and the antennas are starting values: measure, then swap. The dock and the seven boards have one table each for their small parts, so some parts appear in both.
+- **No engineer has reviewed the circuits behind it.** All eight boards of our own have [circuit diagrams](../hardware/boards/README.md) down to the last resistor, but none was built. The matching parts of the
+  two RFID coils are calculated and have bridges to trim them. The dock and the seven boards have one table each for their small parts, so some parts appear in both.
 - **Parts made to our drawings** (last table) come from services that take orders online. They quote after you upload the files.
 - **The four stud screws** need the Mac's own thread, about M1.7 x 0.35. Nobody sells them ready-made. Measure one of your screws and ask the shop whether it cuts that thread; if it does not, the studs have to go to a local watch or instrument maker.
 - **Scarce parts** (100 or fewer on the page): buy them first.

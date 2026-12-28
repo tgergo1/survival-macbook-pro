@@ -1,6 +1,6 @@
 # The seven small boards: do they fit?
 
-**Yes. All parts fit their boards and every connection is routed, after two parts were changed.** No engineer has checked these layouts and no board has been made. Do not order them yet.
+**Yes. All parts fit their boards and every connection is routed, after a few parts were changed.** No engineer has checked these layouts and no board has been made. Do not order them yet.
 
 ![Both faces of every board](boards_layout.png)
 
@@ -8,16 +8,16 @@ Left: the face under the lid. Right: the face in the pocket, mirrored as you see
 
 | Board | Size (mm) | Layers | Parts | Pins compared with the diagram |
 |---|---|---|---|---|
-| USB hub (`usb_hub`) | 113 x 20 x 1.6 | 6 | 122 | 524 |
-| Modem carrier (`modem`) | 50 x 44 x 1.6 | 6 | 78 | 300 |
+| USB hub (`usb_hub`) | 113 x 20 x 1.6 | 6 | 130 | 546 |
+| Modem carrier (`modem`) | 50 x 44 x 1.6 | 6 | 78 | 301 |
 | LoRa carrier (`lora`) | 35 x 30 x 1.6 | 4 | 15 | 59 |
 | Linux carrier (`linux`) | 44 x 59 x 1.0 | 4 | 20 | 260 |
-| HackRF front end (`front_end`) | 42 x 15 x 1.6 | 6 | 67 | 274 |
-| Flipper Zero circuits (`flipper`) | 67 x 36 x 1.6 | 6 | 137 | 503 |
-| RFID coils (`coils`): Proxmark3 tuning tab | 14 x 10 x 0.8 | 2 | 15 | 32 |
+| HackRF front end (`front_end`) | 42 x 15 x 1.6 | 6 | 77 | 294 |
+| Flipper Zero circuits (`flipper`) | 67 x 36 x 1.6 | 6 | 156 | 560 |
+| RFID coils (`coils`): Proxmark3 tuning tab | 18 x 12.5 x 0.8 | 2 | 26 | 52 |
 | RFID coils: two printed coils | 60 x 34 and 40 x 16, both 0.6 | 2 | | |
 
-Finest detail: tracks and gaps 0.12 mm, vias 0.4 mm with a 0.2 mm hole.
+Finest detail: tracks and gaps 0.12 mm, vias 0.4 mm with a 0.2 mm hole. All but the front end get a [conformal coating](../coating.md).
 
 ## What did not fit, and what changed
 
@@ -30,15 +30,15 @@ Finest detail: tracks and gaps 0.12 mm, vias 0.4 mm with a 0.2 mm hole.
 
 - **SIM and microSD card go in before the boards are screwed down.** They cannot be reached afterwards.
 - **Front blower's plug (J11 on the hub):** its wires leave to the side and must bend at once.
-- **Tuning tab:** it is soldered to the Proxmark3's antenna pads. The 3D model does not show it, because we found no drawing that says where those pads are.
+- **Tuning tab:** it is soldered to the Proxmark3's antenna pads. The 3D model does not show it, because we found no drawing that says where those pads are. Measure the stock antenna with an ohmmeter first.
 
 ## What was checked
 
 | Check | Result |
 |---|---|
 | KiCad's design rules (`drc.txt` in each folder) | 0 errors, nothing unconnected. 3 warnings for thin joints in the ground filling, between areas that have vias of their own |
-| Boards against circuit diagrams | 1954 pins, 0 differences |
-| 3D model of the sled | all checks pass with 409 parts in their real places; 18 cable ends meet their connector; 110 of 110 faults put in on purpose are caught |
+| Boards against circuit diagrams | 2072 pins, 0 differences |
+| 3D model of the sled | all checks pass with 443 parts in their real places; 18 cable ends meet their connector; 115 of 115 faults put in on purpose are caught |
 
 The model's check 24 is new: it compares outline, screws and connectors of every layout with the sled, and stops on a missing part or on two parts in one place.
 
@@ -46,31 +46,34 @@ Voltage lost in the supply copper at peak current, at 80 C, with 17 um of copper
 
 | Path | Current | Lost |
 |---|---|---|
-| Hub: 5 V from the dock to everything at once | 5.4 A | 33 mV |
-| Hub: switch to the modem's connector | 1.7 A | 7 mV |
+| Hub: 5 V from the dock to everything at once | 5.3 A | 32 mV |
+| Hub: switch to the modem's connector | 1.7 A | 9 mV |
 | Modem: 5 V to the converter, converter to the module | 1.7 A, 2 A | 8 mV, 12 mV |
 | Linux: 5 V to the computer | 2 A | 10 mV |
-| Every other path | up to 0.6 A | below 8 mV |
+| HackRF front end: 5 V to its coil and regulator | 0.25 A | 10 mV |
+| Every other path | up to 0.6 A | below 10 mV |
 
-**Hub flex.** The sled plans with 2.6 A on the hub's cable, but everything at its peak at once draws 4.5 A, and 5.4 A for 0.6 ms while the modem calls over 2G. The cable now has eleven 5 V contacts (5.5 A) instead of eight, and the dock's fuse opens before they are overloaded.
+**Hub flex.** The sled plans with 2.6 A on the hub's cable, but everything at its peak at once draws 4.5 A, and 5.3 A for 0.6 ms while the modem calls over 2G. The cable now has eleven 5 V contacts (5.5 A) instead of eight, and the dock's fuse opens before they are overloaded.
 
 Behind that fuse every output of the hub has its own limit: 0.72 to 0.87 A for cables with two contacts (1 A), 0.39 to 0.50 A for the heading jack, 2.1 to 2.4 A for the modem. `build_boards.py` compares each limit with the cable's contacts and with what the board behind it draws at its peak.
 
-**Printed coils**, calculated in open air (ferrite and aluminium will change them, so measure in place):
+**The coils in their place**, with 1 mm of ferrite over them and the aluminium window round them (`coil_tuning.py`). The range runs from weak ferrite with thick glue to strong ferrite with thin glue:
 
 | | Printed 13.56 MHz coil | Wire coil for 125 kHz |
 |---|---|---|
-| Proxmark3 | 3 turns, 1.02 uH | 2 x 18 turns, 92 uH, 2.7 ohm |
-| Flipper Zero | 3 turns, 0.56 uH; its matching is planned for 0.65 uH | 2 x 18 turns, 29 uH, 1.3 ohm |
+| Proxmark3 | 3 turns, 1.39 to 1.48 uH (1.02 in open air) | 2 x 18 turns, 146 to 156 uH (92), 2.7 ohm |
+| Flipper Zero | 3 turns, 0.76 to 0.81 uH (0.56) | 2 x 18 turns, 45 to 49 uH (29), 1.3 ohm |
+
+The Flipper Zero's NFC chip follows its coil from 0.75 to 0.83 uH by itself. Everything else has solder bridges, and `build_boards.py` stops when they do not reach the frequency over the whole range.
 
 ## What an engineer should look at first
 
-- **Footprints.** The SKY16602 limiter now has the pads of figure 12 in Skyworks' data sheet 202945N, which three public libraries confirm; the first guess would not have worked. The TSS2-53LNB+ amplifier's middle pad still needs a look. The RAK4630 and the microSD socket come from a single library each. Compare all with the makers' drawings.
+- **Footprints.** Compared with makers' numbers or KiCad's library, except three: the middle pad of the TSS2-53LNB+ amplifier, the RAK4630 (from one library) and the order of the LXRW19V's pads. Compare these with the makers' drawings.
 - **50 ohm lines.** Solved with [`../impedance.py`](../impedance.py) for JLCPCB's stacks: 0.15 mm wide is 48.4 ohm on JLC06161H-3313 or its 4-layer equal, 0.28 mm is 48.9 ohm on the 7628 stack of the front end. USB pairs are 86 ohm. Order these stacks, or run it again for another factory.
-- **HackRF front end.** The line from the amplifier back to the guard is 38 mm long with four vias, because the board is only 15 mm high. Nobody has simulated crosstalk or ringing.
+- **HackRF front end.** The way back from the amplifier runs along the other edge of the board. Added up as if all leaks came in step, the loop stays at -31 dB at 1 GHz and -20 dB at 5 to 6 GHz, gain included. Measure it with an open input.
 - **Modem.** The GNSS line is 41 mm long and changes sides twice. The middle under the module, which Quectel reserves, is free of tracks, vias and copper on its face. Where that area ends is read from the gap in the pads.
-- **USB pairs.** They run side by side where they can. Bends make both lines equal where there is room. The largest difference left is 5.9 mm (LTE on the hub), about 40 ps.
-- **Heat.** The hub's 3.3 V regulator turns up to 0.8 W into heat, by estimate 50 degC above the air in its pocket; its copper was not simulated.
+- **USB pairs.** They run side by side where they can. Bends make both lines equal where there is room. The largest difference left in a fast pair is 2.8 mm (LTE on the hub), about 20 ps.
+- **Heat.** The hub's 3.3 V now comes from a converter with about 0.15 W of loss. The Flipper Zero board's linear regulator turns up to 0.6 W into heat while NFC sends.
 
 ## Change something
 

@@ -289,7 +289,7 @@ To both ports the bridge is a USB-C cable, so it has to behave like one:
 | Data to the Mac, 15 W from it → Thunderbolt 4 L2 | VBUS, GND, CC, D+, D- (all other radios' USB) | nothing: 5 V, 3 A and USB 2.0 need no marker chip |
 | 140 W to the Mac, 15 W from it → Thunderbolt 4 L1 | VBUS, GND, CC, VCONN, D+, D- (the HackRF's USB) | 50 V, 5 A, USB 2.0, EPR |
 
-Without the marker chip (Hynetek HUSB332) the Mac would charge at 20 V and 3 A at most. Both links are plain USB 2.0. The Mac must stay the USB host on the port that charges it, so the dock's PD controller asks for a data role swap there; try that on the real Mac before ordering boards.
+Without the marker chip (Hynetek HUSB332) the Mac would charge at 20 V and 3 A at most. Both links are plain USB 2.0. The Mac must stay the USB host on the port that charges it, so the dock's PD controller asks for a data role swap there. If the Mac does not agree, the dock moves the HackRF to the hub on the data port. Try on the real Mac which of the two happens.
 
 ## Heading jack and radio silence switch
 

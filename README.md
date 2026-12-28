@@ -141,7 +141,7 @@ Every dimension lives in [`scripts/sled_config.py`](scripts/sled_config.py). Whe
 
   The KrakenSDR and the Wi-Fi adapter can be switched to the Linux computer instead.
 
-  This is plain USB 2.0, which needs no driver. An earlier version had a Thunderbolt controller and two USB controllers on the dock; no shop sells that controller (Intel JHL7440). What has to be tried on a real Mac: it must stay the USB host on the port that charges it (a USB PD data role swap). If it does not, the HackRF works only without the charger.
+  This is plain USB 2.0, which needs no driver. An earlier version had a Thunderbolt controller and two USB controllers on the dock; no shop sells that controller (Intel JHL7440). What has to be tried on a real Mac: it must stay the USB host on the port that charges it (a USB PD data role swap). If it does not, the dock moves the HackRF to the hub on the other port by itself, and the KrakenSDR then has to run on the Linux computer.
 - **Power.** One cable from one charger; see [One-cable power](#one-cable-power).
 - **One timeline for all radios.** [`timeline/`](timeline/README.md) collects what every radio program reports into one log with one clock and the sled's position, and shows it on one map. It is tested on a [simulated week](sim/results/summary.md), not on hardware.
 - **A virtual sled.** [`emulator/`](emulator/README.md) runs the whole thing without hardware: the dock's [firmware](firmware/dock) on an emulated microcontroller wired as in the circuit diagram, the makers' own radio programs on emulated USB radios, the Linux computer, and the timeline at the end. Its README says which parts are real code and which are models.
@@ -350,7 +350,7 @@ scripts/geom.py                Mesh helpers (boxes, lathe, prisms, booleans, fil
 scripts/check_model.py         Design-rule check: collisions, buried and loose parts, screws, Mac fit and insertion,
                                tolerances, keep-outs, heat pipes, cooling, USB and charger power,
                                Kraken phase matching, the bought antennas' sizes and distances, the antenna cover's half turn
-scripts/test_check.py          Breaks the model and the circuits in 104 ways and confirms the check catches each one
+scripts/test_check.py          Breaks the model and the circuits in 115 ways and confirms the check catches each one
 timeline/                      One searchable log and one map for all the radios (software, runs on macOS or Linux)
 radios/                        Small programs between the radios and the timeline
 firmware/dock/                 The dock's firmware (STM32G0B1)
@@ -382,7 +382,7 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 ./scripts/fetch_assets.sh
 $B -b --factory-startup --python scripts/build_sled.py                       # writes model/osint_sled.blend
 $B -b --factory-startup --python scripts/check_model.py                      # must print "all checks passed"
-python scripts/test_check.py   # needs the bpy module; about six minutes on four cores
+python scripts/test_check.py   # needs the bpy module; about ten minutes on four cores
 $B -b --factory-startup --python scripts/render_views.py -- hero final       # or any view above; draft for previews
 ```
 
@@ -395,8 +395,8 @@ To edit it by hand, open `model/osint_sled.blend`. To change the design, edit `s
 - **The KrakenSDR's case does real work.** Its aluminium case is both a heatsink and a shield, and tuner temperature swings cause phase drift that ruins direction finding. The sled replaces it with a shielded pocket, a shared isothermal bar on its own heat pipe, and PWM-controlled blowers to hold the temperature steady. The pigtails are equal length by construction; the KrakenSDR's own calibration still has to run after warm-up.
 - **The Linux computer's power is a plan, not a measurement.** 5 W needs its clock capped, and running the KrakenSDR's software on it at that clock is untried (KrakenRF supports the Raspberry Pi 4 and 5).
 - **De-casing voids warranties**, and every radio's shielding now depends on its pocket wall and a good ground contact along the board edge (use the conductive gasket of the shopping list on the wall tops).
-- **The dock's circuit diagram and board layout are drafts** ([`hardware/dock/`](hardware/dock/README.md), KiCad 9). The power path, both converters (LM5177), the three PD controllers (TPS26750), the four power gates (LTC4364), the USB hub (USB2514B) and the microcontroller are drawn pin by pin. It was [compared with the data sheets](hardware/REVIEW.md), which found and fixed serious faults, and all 326 parts now have a place and every track is routed ([what fits and what changed](hardware/dock/LAYOUT.md)). But no engineer has checked it and nothing was tried on a bench. The PD policy, above all the data role swap on the charging port, still needs checking on real hardware.
-- **The seven other boards' diagrams and layouts are second drafts too** ([`hardware/boards/`](hardware/boards/README.md)): USB hub, modem carrier, LoRa carrier, Linux carrier, HackRF front end, Flipper Zero circuits and RFID coils. They are complete down to the last resistor and pass the electrical rule check, and were [compared with the data sheets](hardware/REVIEW.md), and all seven are laid out: every part has a place and every connection is routed ([what fits and what changed](hardware/boards/LAYOUT.md)). But no engineer has checked them. The Flipper Zero circuits need their own build of its open firmware.
+- **The dock's circuit diagram and board layout are not reviewed** ([`hardware/dock/`](hardware/dock/README.md), KiCad 9). The power path, both converters (LM5177), the three PD controllers (TPS26750), the four power gates (LTC4364), the USB hub (USB2514B) and the microcontroller are drawn pin by pin. It was [compared with the data sheets](hardware/REVIEW.md), which found and fixed serious faults, and all 395 parts now have a place on eight layers and every track is routed ([what fits and what changed](hardware/dock/LAYOUT.md)). But no engineer has checked it and nothing was tried on a bench. **What stands between a 48 V charger and the Mac needs no software:** two barriers in each way back, and a voltage limit that follows the USB PD contract. The settings of the PD controllers are [written down](hardware/dock/pd_settings.md) but were never loaded into a chip.
+- **The seven other boards' diagrams and layouts are not reviewed either** ([`hardware/boards/`](hardware/boards/README.md)): USB hub, modem carrier, LoRa carrier, Linux carrier, HackRF front end, Flipper Zero circuits and RFID coils. They are complete down to the last resistor and pass the electrical rule check, and were [compared with the data sheets](hardware/REVIEW.md), and all seven are laid out: every part has a place and every connection is routed ([what fits and what changed](hardware/boards/LAYOUT.md)). But no engineer has checked them. The Flipper Zero circuits need their own build of its open firmware.
 - **The stud screws are custom parts.** They must copy a measured stock screw's thread and length exactly. A stud that is too long can damage the Mac. Do not use a longer stock-thread screw to "reach" the sled.
 - **Transmit.** Keep the radio silence switch on while the receivers are listening: it also holds the HackRF's hardware transmit lock. Transmitting without a licence, and acting on intercepted communications, is illegal in most jurisdictions.
 - **MacBook dimensions are measured from photos, not a drawing** (±0.5 mm). See [docs/mac_measurements.md](docs/mac_measurements.md). Plug overmould sizes are typical values.
@@ -428,7 +428,7 @@ To edit it by hand, open `model/osint_sled.blend`. To change the design, edit `s
 
 ## Simulations
 
-[`sim/`](sim/README.md) simulates power, USB, antennas, interference, receivers, control software, heat, strength, the RFID coils and the antenna cover from the numbers in `sled_config.py`. Its [results](sim/results/summary.md) show no open fault in the design. What a design change cannot remove:
+[`sim/`](sim/README.md) simulates power, USB, antennas, interference, receivers, control software, heat, frost, strength, the RFID coils and the antenna cover from the numbers in `sled_config.py`. Its [results](sim/results/summary.md) show no open fault in the design. What a design change cannot remove:
 
 - **15 W from both left Mac ports at once is unconfirmed.** Everything about running from the Mac's battery depends on it.
 - **A pulled charger restarts the KrakenSDR**, which then has to calibrate again.

@@ -2,6 +2,7 @@
 
 26 December 2026. Every chip's pins, supply limits, strap resistors and typical circuit were compared with its maker's data sheet, and pin numbers also with
 KiCad's library where it has the part. Done by Claude, not by an electronics engineer. Nothing has been built or measured.
+The tables below are the state of that day. What was changed since stands under [Changed on 28 December](#changed-on-28-december).
 
 ## Would have destroyed something or stopped the sled
 
@@ -34,20 +35,38 @@ The LoRa carrier and the coils needed no change to their circuits. On the USB hu
 
 - The ST25R3916B's VDD_DR is the supply *input* of its antenna drivers and belongs on VDD_RF, as drawn. Read from the [ST25R3917B](https://www.st.com/resource/en/datasheet/st25r3917b.pdf) data sheet, whose pins are the same apart from three.
 - The TPS26750 can source 28 V. TI's guide does it with a converter outside the chip.
-- Converter compensation was recalculated by hand from TI's example: about 6 kHz for the 5 V converter, 5 to 13 kHz for the Mac's. Plausible; TI's calculator should confirm it.
+- The TA1090EC's data sheet, revision 3.0, names B as input, E as output and the others as ground, as drawn.
+
+## Changed on 28 December
+
+The first document for an engineer listed 13 risks. This is what was done about each.
+
+| | Risk | Now |
+|---|---|---|
+| 1 | One broken MOSFET could put 48 V on the Mac | A second barrier of other parts in each way back, which needs no supply and no software; a broken one is reported and the charger kept out |
+| 2 | The Mac's voltage depended on software | Five limits in hardware, chosen by the USB PD controller's outputs: 5.9, 10.2, 16.5, 21.8, 30.4 V |
+| 3 | Parts at the charger's input | MOSFETs made for linear use at the charger and at the Mac's gate, five times the needed power in hand; surge diodes at all three sockets |
+| 4 | The Mac might refuse to be USB host while it is charged | It is asked again and again; if it still refuses, a switch moves the HackRF to the hub on the data port |
+| 5 | Converters not simulated | Loop, load steps and ringing worked out over all inputs, loads and tolerances; new coils, polymer capacitors, snubbers and gate resistors |
+| 6 | 5 V planned for 8 A, asked for 9 A | 11.8 A from 20 V up; its lowest current limit lies above the sum of all fuses |
+| 7 | USB PD controllers never tried | [Every setting is written down](dock/pd_settings.md); their memories are write protected |
+| 8 | Footprints from single libraries | Compared with makers' numbers; three drawings left |
+| 9 | HackRF front end might oscillate | Laid out again; the loop through the board stays below -20 dB, gain included |
+| 10 | HackRF open to +6 dBm for 0.2 us | A second limiter stage holds it at about -6 dBm |
+| 11 | Tracks in the dock's ground layer | Eight layers, three of them unbroken ground |
+| 12 | Heat | Converters instead of linear regulators on dock and hub, a temperature switch without software, parts for -25 to 85 C and more, [conformal coating](coating.md), firmware rules for frost |
+| 13 | RFID coils matched by guess | Worked out with ferrite and aluminium; the Flipper Zero's NFC tunes itself, bridges trim the rest |
+
+Writing down the settings for point 7 showed a fault in point 2: the firmware offered 15 or 20 V in the second place of its list, where the circuit expects 9 V. The Mac would have been
+held at 10 V. The offers now keep their places, and the circuit check and an emulator test watch over it.
+
+`check_model.py` tests for these; `test_check.py` proves for each that the test fails when the fault is put back.
 
 ## Still open
 
 For the engineer, in order of risk: [`review_pack/questions.py`](review_pack/questions.py).
 
-1. **TA1090EC:** settled. Its data sheet, revision 3.0, names B as input, E as output and the others as ground, as drawn.
+1. Nothing has run on real parts. The first dock board gets its barriers, limits and converters measured before a laptop is connected ([list](dock/README.md#open-before-ordering)).
 2. **HackRF below about 80 MHz:** the front end's amplifier needs a 47 nH coil to ground at its input, also when bypassed. Calculated reception loss: 1.4 dB at 100 MHz, 9 dB at 60 MHz, 26 dB at 30 MHz. The Airspy covers those bands. Transmitting loses 2 dB at 60 MHz, because of the series capacitors.
-3. **Power gates while the charger steps up:** settled by calculation. The MOSFET at the charger is now an ISC035N10NM5LF2, made for linear use; it has five times the needed power in hand when hot. Measure it on the first board.
-4. **2G calls:** with the lower supply the modem would see 4.74 V in a 2G burst (goal 4.75 V). The dock locks it to LTE, so this does not happen in normal use.
-5. **Start-up of the hubs:** settled. A reset chip (TLV803S) on the hub and modem boards, as Microchip advises.
-6. The dock now has a [board layout](dock/LAYOUT.md), and its parts are in the 3D model. So have the [other seven boards](boards/LAYOUT.md).
-7. **Surge diodes:** settled. A TVS5200 at each USB-C socket.
-8. **The USB hub's load switches:** settled. Each has its own current limit (TPS2553, TPS25221).
-9. **Voltage to the Mac:** a clamp in two steps (about 23 V, and 30 V only with an extended contract) no longer lets 28 V through to a Mac that agreed 20 V. 20 V at a 5 V contract are still possible if the firmware fails.
-10. **HackRF guard:** the ADL5904 differs by 2.5 dB from one to the next. Its threshold is now 49 mV: trips at about -10 dBm, at worst -7 dBm.
-11. The PD controllers' settings, the coils' tuning and the guard's trip level still need real hardware.
+3. **2G calls:** the modem would see 4.74 V in a 2G burst (goal 4.75 V). The dock locks it to LTE, so this does not happen in normal use.
+4. The PD controllers' settings, the coils' trimming and the guard's trip level need real hardware.
