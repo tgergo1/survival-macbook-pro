@@ -25,7 +25,7 @@ from questions import GROUPS, QUESTIONS, SETTLED  # noqa: E402
 A3 = pymupdf.paper_rect("a3-l")
 INK, GREY = (0.1, 0.12, 0.15), (0.42, 0.45, 0.5)
 LAYERS = {
-    "dock": ["signals, small parts", "ground", "5.1 V, 3.3 V, Mac's supply, some signals", "48 V", "ground", "signals", "ground", "signals, power parts"],
+    "dock": ["signals, small parts", "ground", "5.1 V, 3.3 V, Mac's supply, some signals", "48 V, some signals", "ground", "signals", "ground", "signals, power parts"],
     6: ["signals", "ground", "supply", "supply and signals", "ground", "signals"],
     4: ["signals", "ground", "supply", "signals"],
     2: ["signals", "signals"],
@@ -174,7 +174,7 @@ def front(pages):
 <p>The gates are LTC4364-2 with two MOSFETs back to back. The rail called +5V2 in the diagrams is set to 5.12 V.</p>
 {questions()}
 <h2 class="new">What we settled ourselves</h2>
-<p>These points were open in earlier versions of this document. Numbers are those of the first version's thirteen questions. Please object where you would have chosen differently.</p>
+<p>These points were open in earlier versions of this document. Numbers are those of the first version's thirteen questions. Programs and lists named here are in the archive that comes with this document. Please object where you would have chosen differently.</p>
 <table><tr><th style="width:24%">Was open</th><th>What we did</th><th style="width:22%">Based on</th></tr>{"".join(f"<tr><td><b>{a}</b></td><td>{b}</td><td>{c}</td></tr>" for a, b, c in SETTLED)}</table>
 <h2>What was checked, and what that proves</h2>
 <table><tr><th style="width:44%">Check</th><th>Result</th></tr>
@@ -183,10 +183,10 @@ def front(pages):
 <tr><td>KiCad 9 design rules on the layouts</td><td>0 errors, nothing unconnected; a few warnings for thin ground necks</td></tr>
 <tr><td>Every pin of every layout against its diagram</td><td>3548 pins, 0 differences</td></tr>
 <tr><td>Voltage lost in the supply copper at 80 °C</td><td>calculated as a mesh, listed with each board</td></tr>
-<tr><td>Both converters: loop, load steps, ringing</td><td>simulated over all inputs, loads and tolerances (dock/converters.py, dock/ringing.py)</td></tr>
+<tr><td>Both converters: loop, load steps, ringing</td><td>simulated over all inputs, loads and tolerances (converters.py, ringing.py)</td></tr>
 <tr><td>Charger stepping up, limits of the Mac's port, second barriers</td><td>calculated with tolerances; every single broken MOSFET run in an emulator with the real firmware</td></tr>
-<tr><td>HackRF's guard, crosstalk on the front end, RFID coils in place</td><td>ngspice and field calculations of our own (boards/limiter.py, crosstalk.py, coil_tuning.py)</td></tr>
-<tr><td>Heat, frost, thin air</td><td>3-D heat model of the whole sled from -20 to 45 °C (sim/s07, s13)</td></tr>
+<tr><td>HackRF's guard, crosstalk on the front end, RFID coils in place</td><td>ngspice and field calculations of our own (limiter.py, crosstalk.py, coil_tuning.py)</td></tr>
+<tr><td>Heat, frost, thin air</td><td>3-D heat model of the whole sled from -20 to 45 °C</td></tr>
 <tr><td>Each cable's fuse against the rating of its contacts</td><td>dock's four cables and all outputs of the USB hub pass</td></tr>
 <tr><td>Heights, screws, connectors and cables in a 3D model of the sled</td><td>no collisions; planted faults were caught</td></tr></table>
 <p>These checks find slips. The simulations rest on data sheets and on estimates for stray inductances; none was compared with a measurement. <b>Not done:</b> radiated noise and EMC, an approval as a radio product, any test on real parts.</p>
@@ -196,12 +196,12 @@ def front(pages):
 <tr><td>Copper</td><td>dock: 35 µm on all eight layers. Other boards: 35 µm outside, 17 µm inside</td></tr>
 <tr><td>Dielectric below the outer layers</td><td>dock: 0.11 mm (JLCPCB stack JLC08161H-2116). Others: 0.1 mm (JLC06161H-3313 or its 4-layer equal), 0.21 mm on the HackRF front end (7628)</td></tr>
 <tr><td>Assembly</td><td>parts on both faces, from 0402 up. The dock's vias are filled and plated over, as some stand in pads. No blind vias</td></tr>
-<tr><td>Conformal coating</td><td>acrylic on seven boards, not on the HackRF front end; what stays bare is in coating.md</td></tr>
+<tr><td>Conformal coating</td><td>acrylic on seven boards, not on the HackRF front end; what stays bare is in conformal_coating.md</td></tr>
 <tr><td>Left end of the dock</td><td>stands in a milled recess that leaves 0.4 mm of aluminium at the USB sockets</td></tr></table>
 <h2>How to read the drawings</h2>
 <p>Each board has a page with its key numbers and chips, then its circuit diagram, then its copper layers and parts, enlarged; the scale stands on the page. The first layer is the face under the lid. All copper is seen from there, through the board. The parts of the lower face are shown mirrored, as you see them when you turn the board over. Part numbers in the chip lists are links to shops.</p>
 <p><b>The circuit diagrams join parts by net names, not by drawn wires,</b> because a program writes them. That makes them slow to read; the power drawing on page 2 shows how the dock's main parts follow each other.</p>
-<p>The KiCad 9 projects, Gerber files for review and full parts lists come in a separate archive, <b>board-review-files.zip</b>.</p>"""
+<p>The KiCad 9 projects, Gerber files for review, full parts lists, the USB PD settings and the calculations come in a separate archive, <b>board-review-files.zip</b>.</p>"""
 
 
 def board_page(b):

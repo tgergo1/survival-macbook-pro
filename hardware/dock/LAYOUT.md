@@ -10,7 +10,7 @@ Above: the face under the lid. Below: the face in the pocket, mirrored as you se
 |---|---|
 | Board | 1.6 mm, eight layers, 35 um of copper on each, about 131 x 41 mm with a tongue for the switch |
 | Stack | JLCPCB JLC08161H-2116 |
-| Layers from the lid down | signals; ground; 5.1 V, 3.3 V, the Mac's supply and some signals; 48 V; ground; signals; ground; signals and power parts |
+| Layers from the lid down | signals; ground; 5.1 V, 3.3 V, the Mac's supply and some signals; 48 V and some signals; ground; signals; ground; signals and power parts |
 | Finest detail | tracks and gaps 0.12 mm, vias 0.4 mm with a 0.2 mm hole |
 | Vias | filled and plated over, because some stand in pads |
 | Coating | acrylic, see [`../coating.md`](../coating.md) |

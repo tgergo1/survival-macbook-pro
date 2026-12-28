@@ -1,4 +1,4 @@
-ERC report (2026-12-28T14:20:37+0000, Encoding UTF8)
+ERC report (2026-12-28T14:51:44+0000, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
@@ -81,7 +81,7 @@ Report includes: Errors, Warnings, Exclusions
     @(182.88 mm, 68.58 mm): Symbol U12 Pin 13 [GPIO11, Bidirectional, Line]
     @(20.32 mm, 386.08 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
 
-***** Sheet /4  5.2 V converter: feeds every board in the sled/
+***** Sheet /4  5.12 V converter: feeds every board in the sled/
 
 ***** Sheet /5  Mac converter: 5 to 28 V, set by the dock's microcontroller/
 
@@ -91,6 +91,6 @@ Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /8  USB 2.0 hub on the Mac's data port/
 
-***** Sheet /9  What protects the Mac without software: voltage steps and second barriers/
+***** Sheet /9  Protects the Mac without software/
 
  ** ERC messages: 18  Errors 0  Warnings 18

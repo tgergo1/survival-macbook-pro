@@ -10,6 +10,7 @@ import csv
 import json
 import re
 import sys
+import textwrap
 import uuid
 from collections import defaultdict
 from pathlib import Path
@@ -258,7 +259,7 @@ SHEETS.append(("1_charger.kicad_sch", "1  Charger input: USB-C PD 3.1, up to 48 
 ]))
 SHEETS.append(("2_mac_charge.kicad_sch", "2  Mac's charging port: up to 28 V 5 A out, 5 V 3 A back", [
     ("Port and PD controller (source and sink)", [ic("USB_C", {"VBUS": "VMACC", "CC1": "MCC_C1", "CC2": "MCC_C2", "D+": "USB_MCC_P", "D-": "USB_MCC_N", "GND": "GND", "SHIELD": "GND"}, "power to the Mac, HackRF's USB", "J2"), *pd26750("MCC", "VMACC", "MCC_C1", "MCC_C2")]),
-    gate("VMAC", "VMACC", "GS", "MACC_SRC_ON", "24k", "232k", "8m 1W", "Gate: Mac converter to the port. Off until the dock switches it on; holds the port just above the voltage the Mac's contract says (next group); 6.2 A limit", clamp=("47k5", "12k7"), linear=True),
+    gate("VMAC", "VMACC", "GS", "MACC_SRC_ON", "24k", "232k", "8m 1W", "Gate: Mac converter to the port. Off until the dock switches it on; holds the port just above the voltage the Mac's contract says (sheet 9); 6.2 A limit", clamp=("47k5", "12k7"), linear=True),
     gate("VMACC", "VSYS", "GB", "GB_EN", "24k", "37k4", "17m 1W", "Gate: 5 V from the Mac to VSYS. Does not start above 5.9 V; 2.9 A limit", back=True),
     ("The way back is shut by wire while the way out is open: the power going out can never come back in", [
         R_("10k", "MACC_BACK_ON", "GB_EN"), ic("2N7002K", {"G": "MACC_SRC_ON", "D": "GB_EN", "S": "GND"})]),
@@ -268,7 +269,7 @@ SHEETS.append(("3_mac_data.kicad_sch", "3  Mac's data port: USB 2.0, 5 V 3 A in,
         ic("USB_C", {"VBUS": "VMACD", "CC1": "MCD_C1", "CC2": "MCD_C2", "D+": "USB_UP_P", "D-": "USB_UP_N", "GND": "GND", "SHIELD": "GND"}, "data to the Mac", "J3"), *pd26750("MCD", "VMACD", "MCD_C1", "MCD_C2")]),
     gate("VMACD", "VSYS", "GD", "MACD_ON", "24k", "37k4", "17m 1W", "Gate: 5 V from the Mac to VSYS. On by itself, so the sled carries on when the charger is pulled; 2.9 A limit", back=True),
 ]))
-SHEETS.append(("4_converter_5v.kicad_sch", "4  5.2 V converter: feeds every board in the sled", [
+SHEETS.append(("4_converter_5v.kicad_sch", "4  5.12 V converter: feeds every board in the sled", [
     ("LM5177 buck-boost, 4.5 to 48 V in, 5.12 V 11 A out (all fuses together: 10.8 A), so that no board sees more than 5.25 V. Reference 1.0 V", converter("C5", "+5V2", "2u2 29A 8mohm", "2m5 3W", "6x 100u 10V", "41k2", "10k", "C5_EN", None, None, "+5V2", ("12k", "6n8 100V", "150p 50V"), "34k")),
     ("Starts above 4.2 V", [R_("47k5", "VSYS", "C5_EN"), R_("20k", "C5_EN", "GND")]),
     ("3.3 V for the logic. Stands 30 V at its input, so a broken 5 V converter does not take the logic with it", [ic("TPS62933", {"VIN": "+5V2", "EN": "V3_EN", "SS": "V3_SS", "GND": "GND", "BST": "V3_BST", "SW": "V3_SW", "FB": "V3_FB"}), C_("22u 10V", "+5V2"), C_("22u 10V", "+3V3")]),
@@ -327,7 +328,7 @@ SHEETS.append(("8_usb_hub.kicad_sch", "8  USB 2.0 hub on the Mac's data port", [
 
 
 GUARD = "9_mac_guard.kicad_sch"
-SHEETS.append((GUARD, "9  What protects the Mac without software: voltage steps and second barriers", []))
+SHEETS.append((GUARD, "9  Protects the Mac without software", []))
 
 
 def single_capacitors():
@@ -692,8 +693,8 @@ def draw(file, title, groups, shared, flags, paper="A3"):
     sheet, body, used = uid(file, "sheet"), [], set()
     path = f"/{uid('root')}/{sheet}"
     pw, ph = {"A3": (420.0, 297.0), "A2": (594.0, 420.0)}[paper]
-    text = lambda s, x, y, size=1.8, bold=False: body.append(
-        f"(text {q(s)} (exclude_from_sim no) (at {f3(x)} {f3(y)} 0) (effects (font (size {size} {size}){' (bold yes)' if bold else ''}) (justify left bottom)) (uuid {q(uid(file, s, x, y))}))")
+    text = lambda s, x, y, size=1.8, bold=False, up="bottom": body.append(
+        f"(text {q(s)} (exclude_from_sim no) (at {f3(x)} {f3(y)} 0) (effects (font (size {size} {size}){' (bold yes)' if bold else ''}) (justify left {up})) (uuid {q(uid(file, s, x, y))}))")
 
     def label(net, x, y, right):
         kind = "global_label" if net in shared else "label"
@@ -706,7 +707,11 @@ def draw(file, title, groups, shared, flags, paper="A3"):
         pins, w, top, bot = geometry(kind)
         small = kind in TWO or kind in ("NMOS", "PMOS")
         foot = footprint(p)
-        props = [("Reference", p["ref"], -2.54 if small else -w, -top - (1.7 if small else 3.2), False), ("Value", p["value"] + (f" ({p['note']})" if p["note"] and p["note"] != "80 V" else ""), 3.6 if small else -w, -top - (1.7 if small else 0.8), False),
+        note = p["note"] if p["note"] != "80 V" else ""
+        if small and note and len(p["value"] + note) > 28:            # too long to stand beside the value: under the part
+            text("\n".join(textwrap.wrap(note, 62)), x - 2.54, y + (4.6 if "MOS" in kind else 2.2), 1.0, up="top")
+            note = ""
+        props = [("Reference", p["ref"], -2.54 if small else -w, -top - (1.7 if small else 3.2), False), ("Value", p["value"] + (f" ({note})" if note else ""), 3.6 if small else -w, -top - (1.7 if small else 0.8), False),
                  ("Footprint", foot, 0, 0, True), ("Datasheet", "", 0, 0, True), ("Description", SYM.get(kind, {}).get("source", ""), 0, 0, True)]
         s = [f"(symbol (lib_id {q(f'{PROJECT}:{kind}')}) (at {f3(x)} {f3(y)} 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid {q(uid(p['ref']))})"]
         for n, v, dx, dy, hide in props:
@@ -744,7 +749,9 @@ def draw(file, title, groups, shared, flags, paper="A3"):
                 stacks.append(cur)
         height = max([sum(c[2] for c in s_) for s_ in stacks] + [step * len(c) for c in cols] + [10]) + 12.7
         width = sum(max(c[1] for c in s_) for s_ in stacks) + 66.04 * len(cols)
-        width = max(width, 1.75 * len(name) + 8)
+        name = "\n".join(textwrap.wrap(name, max(int(width / 1.7), len(name) // 2 + 8)))           # at most two lines
+        broad = max([len(line) for line in name.split("\n")]) * 1.7 if name else 0
+        width = max(width, broad)
         if x0 > 20 and x0 + min(width, pw - 40) > pw - 12:
             x0, y0, lane_h = 15.24, y0 + lane_h, 0.0
         if name:
@@ -765,7 +772,7 @@ def draw(file, title, groups, shared, flags, paper="A3"):
             for k, p in enumerate(c):
                 place(p, snap(x + 30.48), snap(y0 + 10.16 + step * k))
             x += 66.04
-        x0, lane_h = x + 5.08, max(lane_h, height)
+        x0, lane_h = max(x, x0 + broad) + 5.08, max(lane_h, height)
     if y0 + lane_h > ph - 34:
         if paper == "A3":
             return draw(file, title, groups, shared, flags, "A2")
