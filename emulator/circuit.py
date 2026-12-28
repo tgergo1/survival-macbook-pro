@@ -163,7 +163,7 @@ class PD(I2CDevice):
         self.lost()
 
     def lost(self):
-        self.there, self.sink, self.current, self.pdo, self.caps, self.cmd = False, True, 0, None, [], []
+        self.there, self.sink, self.current, self.pdo, self.caps, self.cmd, self.place = False, True, 0, None, [], [], 0        # place: of the contract in our list of offers, 7 is the first of the extended range
         self.host = False                                      # we are the USB host at this port
 
     def get(self, reg):
@@ -186,7 +186,7 @@ class PD(I2CDevice):
         if reg == 0x32:
             spr, epr = d[0] & 7, d[0] >> 3 & 7
             word = lambda k: int.from_bytes(d[3 + 4 * k:7 + 4 * k], "little")
-            self.caps = [((w >> 10 & 0x3FF) * .05, (w & 0x3FF) * .01) for w in [word(k) for k in range(spr)] + [word(7 + k) for k in range(epr)]]
+            self.caps = [((w >> 10 & 0x3FF) * .05, (w & 0x3FF) * .01, k) for k in [*range(spr), *range(7, 7 + epr)] for w in [word(k)]]
         elif reg == 0x08:
             self.cmd.append(d.decode())
         else:
@@ -352,11 +352,13 @@ class Board:
     def _port_guard(self):
         """What the Mac's ports really get: no more than the clamp of the contract, and nothing from VSYS while one barrier of the two holds."""
         mcc = self.pd["MCC"]
-        agreed = mcc.pdo[0] if mcc.there and not mcc.sink and mcc.pdo else 5.0
-        if self.step_to != agreed:
-            self.step_to, self.step_at = agreed, self.t + .03
+        source = mcc.there and not mcc.sink and mcc.pdo
+        agreed = mcc.pdo[0] if source else 5.0
+        step = {0: 5, 1: 9, 2: 15, 3: 20, 7: 28}[mcc.place] if source else 5            # its outputs MCC_9V to MCC_EPR_EN know the place of the contract, not its voltage
+        if self.step_to != step:
+            self.step_to, self.step_at = step, self.t + .03
         if self.t >= self.step_at:
-            self.clamp_at = self.n.clamp[min(self.n.clamp, key=lambda v: abs(v - agreed))]
+            self.clamp_at = self.n.clamp[step]
         if mcc.there and not mcc.sink:
             self.v["VMACC"] = min(self.v["VMACC"], self.clamp_at)
         for port, tag in (("VMACC", "GB"), ("VMACD", "GD")):
@@ -490,7 +492,8 @@ class Board:
             if "SSrC" in cmds:
                 self.mac_todo = (self.t + self.rng.uniform(.05, .3), None)
             if self.mac_todo and self.t >= self.mac_todo[0] and mcc.caps:
-                mcc.pdo = max(mcc.caps, key=lambda c: c[0] * c[1])
+                best = max(mcc.caps, key=lambda c: (round(c[0] * c[1]), c[0]))        # the most power, and of equals the highest voltage
+                mcc.pdo, mcc.place = best[:2], best[2]
                 self.mac_w = min(mcc.pdo[0] * mcc.pdo[1], PW["mac_max_w"])
                 self.mac_todo = None
         for q in (mcc, mcd):                                     # who is the USB host: at first whoever gives the power

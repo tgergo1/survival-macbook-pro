@@ -120,18 +120,19 @@ static void pdo_at(uint8_t *caps, uint8_t slot, uint32_t mv, uint32_t ma) {     
     for (uint8_t i = 0; i < 4; i++) caps[3 + 4 * slot + i] = (uint8_t)(w >> 8 * i);
 }
 
+/* Each voltage keeps its place in the list, whatever else is offered: the PD controller tells the circuit which place the Mac has taken, and the
+ * circuit limits the port to that voltage (sheet 9). A 20 V offer in the second place would be held at 10 V. */
 static void offer_to_mac(contract_t c) {
+    static const uint16_t places[] = {5000, 9000, 15000, 20000};
     uint8_t m[2 + 3 + 4 * 8] = {PD_TX_SOURCE_CAPS, 3 + 4 * 8};
-    uint8_t *caps = m + 2, spr = 1;
-    uint32_t mw = (uint32_t)c.mv * c.ma / 1000, a5 = mw / 5;
-    pdo_at(caps, 0, 5000, c.mv && a5 < 3000 ? a5 / 10 * 10 : 3000);         /* PD wants 5 V first */
-    if (c.mv > 5000 && c.mv <= 20000) pdo_at(caps, spr++, c.mv, c.ma);
-    if (c.mv > 20000) {                                                      /* extended range: slots 8 and up */
-        uint32_t a20 = mw / 20;
-        pdo_at(caps, spr++, 20000, a20 > 5000 ? 5000 : a20 / 10 * 10);
-        pdo_at(caps, 7, c.mv, c.ma);
+    uint8_t *caps = m + 2, n = 0;
+    uint32_t mw = (uint32_t)c.mv * c.ma / 1000;
+    for (; n < 4 && (!n || places[n] <= c.mv); n++) {
+        uint32_t most = places[n] < 20000 ? 3000 : 5000, ma = mw * 1000 / places[n];
+        pdo_at(caps, n, places[n], !c.mv || ma > most ? most : ma / 10 * 10);
     }
-    caps[0] = (uint8_t)(spr | (c.mv > 20000 ? 1 << 3 : 0));
+    if (c.mv > 20000) pdo_at(caps, 7, c.mv, c.ma);                           /* extended range: places 8 and up */
+    caps[0] = (uint8_t)(n | (c.mv > 20000 ? 1 << 3 : 0));
     i2c_write(I2C1, PD_MCC, m, sizeof m);
     pd_command(PD_MCC, "SSrC");
 }

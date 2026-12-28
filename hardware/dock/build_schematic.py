@@ -529,6 +529,9 @@ def review():
                 bad.append(f"{p['ref']}: a broken 5 V converter would reach the board behind it")
         if any(p["nets"]["7"] != "ROM_LOCK" for p in by["24LC512"]):
             bad.append("a PD controller's settings could be overwritten")
+        places = [int(v) for v in re.search(r"places\[\] = \{([\d, ]+)\}", (HERE.parents[1] / "firmware/dock/main.c").read_text())[1].split(",")]
+        if places != [5000, *(1000 * v for v in STEPS if v < 28)]:                    # MCC_9V to MCC_20V tell the place of the Mac's contract among the offers, not its voltage
+            bad.append("the firmware offers the Mac its voltages in another order than the clamp's steps")
     arr = int(re.search(r"TIM3->ARR = (\d+)", (HERE.parents[1] / "firmware/dock/main.c").read_text())[1]) if HERE.name == "dock" else 99
     if not 150e3 <= 16e6 / (arr + 1) <= 500e3:
         bad.append(f"the firmware drives DTRK at {16e3 / (arr + 1):.0f} kHz, the LM5177 takes 150 to 500 kHz")

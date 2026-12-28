@@ -424,9 +424,9 @@ def rim():
     return [(x0, P.Y0, tx0, P.Y0 + m), (tx1, P.Y0, P.X1, P.Y0 + m), (x0, P.Y1 - m, P.X1, P.Y1), (P.X1 - m, P.Y0, P.X1, P.Y1)]
 
 
-def solve(work, rounds=12, tries=200000, price=80, learn=1, seed=1):
-    """Compile and run the router. rounds: of everybody at once; tries: of single nets after that; price: of a place that another net holds; learn: how fast fought-over places get dearer."""
+def solve(work, rounds=12, tries=200000, price=80, learn=1, seed=1, cap=20):
+    """Compile and run the router. rounds: of everybody at once, their price of a place that another net holds growing to cap at most; tries: of single nets after that; price: of a place that another net holds; learn: how fast fought-over places get dearer."""
     exe = work / "router"
     subprocess.run(["g++", "-O3", "-march=native", "-std=c++20", "-o", exe, HERE / "router.cpp"], check=True)
     with open(work / "log.txt", "w") as err:
-        subprocess.run([exe, work / "task.txt", work / "result.txt", *map(str, (rounds, tries, 20, 2, price, learn, seed))], check=True, stderr=err)
+        subprocess.run([exe, work / "task.txt", work / "result.txt", *map(str, (rounds, tries, cap, 2, price, learn, seed))], check=True, stderr=err)

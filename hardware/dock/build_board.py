@@ -6,8 +6,8 @@ Runs with the Python that KiCad 9 brings along (it needs the module pcbnew):
     python3 hardware/dock/build_board.py route          the copper only. It starts from routes.txt, the last routing that worked, and does anew what no longer fits
 
 Small parts stay where parts.txt has them as long as that place is free; delete it to place them all anew.
-After a bigger change of places delete routes.txt. The router (router.cpp, compiled with g++) then starts from nothing, which can take an hour and
-does not always end well; other values in routing.solve() give it another try.
+After a bigger change of places delete routes.txt. The router (router.cpp, compiled with g++) then starts from nothing: some minutes, and
+it does not always find a way. Then give it another try with another seed and a lower cap (50) in SOLVE; four seeds side by side found one each time.
 """
 import json
 import math
@@ -193,7 +193,7 @@ class Placer:
 
 
 PLACER = Placer
-SOLVE = {}                                   # other values for routing.solve()
+SOLVE = dict(rounds=300, cap=200)            # values for routing.solve(): many rounds at a high price, so that a few new tracks find room among the old ones
 CROWDED = ("U1", "U2", "U5", "U6", "U11", "U12", "U20", "U32", "U4", "U8", "U9", "U14")
 GAP, ROOM = 0.3, 0.55                                  # between courtyards of small parts, and round a chip with many pins: for tracks and vias
 # faces of the pocket side that belong to the copper of the power path: no small parts here

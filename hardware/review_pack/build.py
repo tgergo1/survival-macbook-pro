@@ -25,30 +25,33 @@ from questions import GROUPS, QUESTIONS, SETTLED  # noqa: E402
 A3 = pymupdf.paper_rect("a3-l")
 INK, GREY = (0.1, 0.12, 0.15), (0.42, 0.45, 0.5)
 LAYERS = {
-    "dock": ["signals, small parts", "ground", "5.1 V, 3.3 V, Mac's supply", "48 V", "ground", "signals, power parts"],
+    "dock": ["signals, small parts", "ground", "5.1 V, 3.3 V, Mac's supply, some signals", "48 V", "ground", "signals", "ground", "signals, power parts"],
     6: ["signals", "ground", "supply", "supply and signals", "ground", "signals"],
     4: ["signals", "ground", "supply", "signals"],
     2: ["signals", "signals"],
 }
 # folder, title, size, layers, what it does, numbers, drawings of the layout
 BOARDS = [
-    ("dock", "Dock", "131 x 41 x 1.6 mm", "Takes the charger (USB PD, up to 48 V 5 A), feeds the Mac (up to 28 V 5 A) and every radio (5.12 V 8 A), carries the USB lines and runs the power logic.",
-     [("Charger input", "5 to 48 V, 5 A; gate limit 6.2 A"), ("To the Mac", "5 to 28 V, 5 A; back from it 5 V, 2.9 A per port"), ("5 V converter", "LM5177, 400 kHz, 4.7 µH, 5.12 V, 8 A"), ("Mac converter", "LM5177, 400 kHz, 6.8 µH, 28 V scaled down by DTRK"),
-      ("Load switches", "TPS259470A: KrakenSDR 3.0 A, HackRF 1.0 A, Linux 1.8 A, hub 5.0 A"), ("Copper loss", "48 V rail 17 mV at 5 A; Mac's supply 106 mV, 0.53 W at 5 A; 5 V rail 47 mV, 0.23 W at 8 A; hub 16 mV at 4.45 A"), ("Hottest via", "2.2 A, 0.5 mm with a 0.25 mm hole, at the hub's fuse")], ["dock"]),
+    ("dock", "Dock", "131 x 41 x 1.6 mm", "Takes the charger (USB PD, up to 48 V 5 A), feeds the Mac (up to 28 V 5 A) and every radio (5.12 V, up to 11.8 A), carries the USB lines, runs the power logic, and keeps the charger's voltage away from the Mac.",
+     [("Charger input", "5 to 48 V, 5 A; gate limit 6.2 A"), ("To the Mac", "5 to 28 V, 5 A; back from it 5 V, 2.9 A per port"), ("Mac's port, highest voltage", "5.9, 10.2, 16.5, 21.8 or 30.4 V, by contract, without software"), ("Second barriers", "Q20 and Q21, closed above 9.5 V on VSYS at the latest"),
+      ("5 V converter", "LM5177, 400 kHz, 2.2 µH, 2.5 mΩ; 11.8 A from 20 V up, 8 A from 15 V"), ("Mac converter", "LM5177, 400 kHz, 4.7 µH, 3 mΩ; 28 V scaled down by DTRK"), ("3.3 V", "TPS62933 converter"),
+      ("Load switches", "TPS259470A: KrakenSDR 3.0 A, HackRF 1.0 A, Linux 1.8 A, hub 5.0 A; all open above 5.9 V"), ("Too hot or 5 V too low", "TMP390 (100 °C, back at 90 °C) and the converter's PGOOD pull POWER_OK low: Mac, KrakenSDR and HackRF go off by wire"),
+      ("Copper loss", "48 V rail 20 mV at 5 A; Mac's supply 118 mV, 0.59 W at 5 A; 5 V rail 47 mV, 0.25 W at 8 A; hub 13 mV at 4.45 A"), ("Hottest via", "2.1 A, 0.5 mm with a 0.25 mm hole, filled, on the 5 V rail")], ["dock"]),
     ("usb_hub", "USB hub", "113 x 20 x 1.6 mm", "Seven-port USB 2.0 hub (USB2517), a load switch for each small radio, the controller of the three blowers. Fed by the dock over a 34-contact flat cable.",
-     [("Supply", "5 V, 2.6 A planned, 4.45 A steady worst case, 5.35 A for 0.6 ms"), ("Load switches", "each with its own limit: TPS2553 0.72 to 0.87 A, heading jack 0.39 to 0.50 A, modem 2.1 to 2.4 A (TPS25221)"), ("Copper loss", "33 mV with everything at 5.35 A"), ("3.3 V", "TLV1117LV33, 0.2 A estimated, 0.4 A at most (0.8 W)"),
+     [("Supply", "5 V, 2.6 A planned, 4.45 A steady worst case, 5.3 A for 0.6 ms"), ("Load switches", "each with its own limit: TPS2553 0.72 to 0.87 A, heading jack 0.39 to 0.50 A, modem 2.1 to 2.4 A (TPS25221)"), ("Copper loss", "32 mV with everything at 5.3 A"), ("3.3 V", "TPS62933 converter, 0.2 A estimated, 0.4 A at most: 0.15 W of heat instead of 0.8 W before"),
       ("Shut-off by wire", "SHED_N (charger gone) and SILENCE_N (radio silence) act without software")], ["usb_hub"]),
     ("modem", "Modem carrier", "50 x 44 x 1.6 mm", "Quectel EG25-G (LTE and GNSS), SIM socket, 3.8 V converter, a small USB hub and a serial bridge.",
      [("3.8 V", "TPS62933, up to 2 A, 2 x 100 µF beside the modem"), ("Bursts", "2G is locked out by software; a burst would pull the modem's 5 V to 4.74 V"), ("Antennas", "LTE and GNSS on MHF4 jacks, 3.3 V for the active GNSS antenna")], ["modem"]),
-    ("front_end", "HackRF front end", "42 x 15 x 1.6 mm", "Between the antenna and the HackRF: 1090 MHz filter, high-pass or straight through, amplifier with bypass, limiter, power detector that opens the last switch, and a transmit path.",
-     [("Amplifier", "TSS2-53LNB+, 22 dB"), ("Protection", "SKY16602-632LF, then ADL5904 and HMC849A; trips at about -10 dBm, at worst -7 dBm"), ("50 Ω lines", "0.28 mm wide over 0.21 mm of dielectric, 49 Ω"), ("State when unpowered or silent", "receive, straight through; transmitting is blocked by wire")], ["front_end"]),
+    ("front_end", "HackRF front end", "42 x 15 x 1.6 mm", "Between the antenna and the HackRF: 1090 MHz filter, high-pass or straight through, amplifier with bypass, two limiter stages, power detector that opens the last switch, and a transmit path.",
+     [("Amplifier", "TSS2-53LNB+, 22 dB"), ("Protection", "SKY16602-632LF, two pairs of BAT15-02EL with 3 dB pads, then ADL5904 and HMC849A; trips at about -10 dBm, at worst -7 dBm"), ("Leak from behind the amplifier to its input", "-31 dB at 1 GHz, -20 dB at 5 to 6 GHz, calculated"),
+      ("50 Ω lines", "0.28 mm wide over 0.21 mm of dielectric, 49 Ω"), ("State when unpowered or silent", "receive, straight through; transmitting is blocked by wire")], ["front_end"]),
     ("flipper", "Flipper Zero circuits", "67 x 36 x 1.6 mm", "The Flipper Zero's circuits without its case: STM32WB55 processor, CC1101 Sub-GHz radio, ST25R3916B NFC, 125 kHz reader, microSD.",
-     [("Supply", "5 V, about 1.3 W while NFC sends; 3.3 V from a TLV1117LV33"), ("Sub-GHz", "CC1101, balun from 350 MHz, three switched low-pass filters"), ("NFC matching", "for a coil of 0.65 µH at about 24 Ω")], ["flipper"]),
+     [("Supply", "5 V, about 1.3 W while NFC sends; 3.3 V from a TLV1117LV33"), ("Sub-GHz", "CC1101, balun from 350 MHz, three switched low-pass filters"), ("NFC matching", "about 24 Ω for a coil of 0.75 to 0.83 µH: the chip tunes itself with two varactors (LXRW19V)")], ["flipper"]),
     ("linux", "Linux carrier", "44 x 59 x 1.0 mm", "Holds a Raspberry Pi Compute Module 5 and brings its three USB lines to the dock.",
      [("Supply", "5 V, 1.6 A flat out; dock's fuse 1.63 to 1.99 A; four contacts for 0.5 A each"), ("Rule", "nothing may put a voltage on the module while it is off, hence U1 and the pull-up on the module's own 3.3 V")], ["linux"]),
     ("lora", "LoRa carrier", "35 x 30 x 1.6 mm", "Holds a RAK4630 (nRF52840 and SX1262) with its 3.3 V regulator and an antenna jack.", [("Supply", "5 V, AP2112K-3.3"), ("Footprint", "RAK4630 pads from a single public library")], ["lora"]),
-    ("coils", "RFID coils", "14 x 10 x 0.8 mm; 60 x 34 and 40 x 16 x 0.6 mm", "Tuning tab for the Proxmark3, and two boards that each carry a printed 13.56 MHz coil and an opening for a wire coil for 125 kHz.",
-     [("Proxmark3, 13.56 MHz / 125 kHz", "3 turns, 1.02 µH / 2 x 18 turns, 92 µH, 2.7 Ω"), ("Flipper Zero, 13.56 MHz / 125 kHz", "3 turns, 0.56 µH / 2 x 18 turns, 29 µH, 1.3 Ω")], ["coils", "coil_proxmark3", "coil_flipper"]),
+    ("coils", "RFID coils", "18 x 12.5 x 0.8 mm; 60 x 34 and 40 x 16 x 0.6 mm", "Tuning tab for the Proxmark3, and two boards that each carry a printed 13.56 MHz coil and an opening for a wire coil for 125 kHz.",
+     [("Proxmark3, in place", "13.56 MHz 1.39 to 1.48 µH; 125 kHz 146 to 156 µH"), ("Flipper Zero, in place", "13.56 MHz 0.76 to 0.81 µH; 125 kHz 45 to 49 µH"), ("Range", "from thin glue and strong ferrite to thick glue and weak ferrite; solder bridges on the tab and the Flipper Zero board trim the rest")], ["coils", "coil_proxmark3", "coil_flipper"]),
 ]
 CSS = """
 @page { size: A4; margin: 17mm 17mm 18mm 17mm }
@@ -83,23 +86,26 @@ def power_path():
     box(0, 150, 150, 62, "Mac's data port (J3)", "gives 5 V, 3 A", "U12 TPS26750, U11", fill=port)
     box(0, 300, 150, 76, "Mac's charging port (J2)", "takes 5 to 28 V, 5 A", "or gives 5 V, 3 A", "U6 TPS26750, U5", fill=port)
     box(190, 20, 150, 62, "Gate U4", "Q2, Q3, R5; 6.2 A", "holds VSYS below 55 V")
-    box(190, 150, 150, 62, "Gate U14", "Q10, Q11, R38; 2.9 A", "starts below 5.9 V only")
-    box(190, 262, 150, 62, "Gate U9", "Q7, Q8, R25; 2.9 A", "shut by U10 while U8 is on")
-    box(190, 366, 150, 62, "Gate U8", "Q5, Q6, R17; 6.2 A", "port below 23 or 30 V")
-    o.append('<rect x="378" y="14" width="12" height="414" fill="#1a1e25"/><text x="384" y="446" font-size="11" font-weight="700" text-anchor="middle">VSYS, 4.5 to 48 V, 128 µF</text>')
-    box(430, 20, 170, 76, "5 V converter U15", "LM5177, L1, Q12 to Q15", "5.12 V, 8 A, 400 kHz", "(net +5V2)")
+    box(190, 128, 150, 48, "Gate U14", "Q10, Q11, R38; 2.9 A")
+    box(190, 184, 150, 48, "Second barrier Q21", "shut above 9.5 V, no software", fill="#dfeee2")
+    box(190, 250, 150, 48, "Gate U9", "Q7, Q8, R25; 2.9 A")
+    box(190, 306, 150, 48, "Second barrier Q20", "shut above 9.5 V, no software", fill="#dfeee2")
+    box(190, 372, 150, 76, "Gate U8", "Q5, Q6, R17; 6.2 A", "port below 5.9, 10.2, 16.5,", "21.8 or 30.4 V, by contract")
+    o.append('<rect x="378" y="14" width="12" height="424" fill="#1a1e25"/><text x="348" y="456" font-size="11" font-weight="700">VSYS, 4.5 to 48 V, 128 µF</text>')
+    box(430, 20, 170, 76, "5 V converter U15", "LM5177, L1, Q12 to Q15", "5.12 V, 11.8 A, 400 kHz", "(net +5V2)")
     box(430, 330, 170, 76, "Mac converter U17", "LM5177, L2, Q16 to Q19", "5 to 28 V, 5 A, 400 kHz", "set by DTRK from U20")
     o.append('<rect x="628" y="14" width="12" height="282" fill="#1a1e25"/>')
     for k, (u, amps, name) in enumerate((("U27", "3.0 A", "KrakenSDR (J4)"), ("U28", "1.0 A", "HackRF (J5)"), ("U29", "1.8 A", "Linux carrier (J6)"), ("U30", "5.0 A", "USB hub (J7)"))):
         y = 14 + 74 * k
-        box(674, y, 170, 60, name, f"{u} TPS259470A, {amps}", "small boards and blowers" if k == 3 else "off at once with SHED_N" if k < 2 else "keeps running")
+        box(674, y, 170, 60, name, f"{u} TPS259470A, {amps}", "small boards and blowers" if k == 3 else "off by SHED_N, POWER_OK" if k < 2 else "keeps running")
         wire((640, y + 30), (672, y + 30))
-    box(674, 336, 170, 64, "Fast shut-off", "U22, U23: charger below", "limit pulls SHED_N low", fill="#f7efe0")
-    wire((150, 51), (188, 51)), wire((340, 51), (376, 51)), wire((150, 181), (188, 181)), wire((340, 181), (376, 181))
-    wire((150, 316), (188, 300)), wire((340, 293), (376, 293)), wire((390, 58), (428, 58)), wire((600, 58), (626, 58)), wire((390, 368), (428, 368))
-    wire((515, 406), (515, 470), (265, 470), (265, 430)), wire((190, 397), (75, 397), (75, 378))
-    o.append('<text x="300" y="486" font-size="10.5">VMAC</text>')
-    return ('<svg viewBox="-2 0 850 492" style="width:100%" font-family="Liberation Sans, Arial, sans-serif" fill="#1a1e25"><defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">'
+    box(674, 322, 170, 50, "SHED_N, by wire", "U22, U23: charger too low", fill="#f7efe0")
+    box(674, 384, 170, 50, "POWER_OK, by wire", "U15, U43: 5 V low, too hot", fill="#f7efe0")
+    wire((150, 51), (188, 51)), wire((340, 51), (376, 51)), wire((150, 170), (188, 152)), wire((340, 208), (376, 208))
+    wire((150, 316), (188, 280)), wire((340, 330), (376, 330)), wire((390, 58), (428, 58)), wire((600, 58), (626, 58)), wire((390, 368), (428, 368))
+    wire((515, 406), (515, 476), (265, 476), (265, 450)), wire((190, 410), (75, 410), (75, 378))
+    o.append('<text x="300" y="490" font-size="10.5">VMAC</text>')
+    return ('<svg viewBox="-2 0 850 496" style="width:100%" font-family="Liberation Sans, Arial, sans-serif" fill="#1a1e25"><defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">'
             '<path d="M0 0L8 4L0 8z"/></marker></defs>' + "".join(o) + "</svg>")
 
 
@@ -163,28 +169,34 @@ def front(pages):
 <table><tr><th>Board</th><th>Size</th><th class="r">Layers</th><th class="r">Parts</th><th>Questions</th><th class="r">Page</th></tr>{table}</table>
 <h2 class="new">How the power flows</h2>
 <p>A charger of up to 240 W (48 V 5 A) feeds the dock. Two LM5177 converters make 5.12 V for the radios and 5 to 28 V for the Mac. Without a charger the Mac feeds the sled with 5 V over two ports, and the big loads stay off. The dock's 5.12 V goes to four flat cables: KrakenSDR, HackRF, Linux carrier and USB hub. The hub board switches the supply of all smaller boards. When the charger is pulled, a comparator sheds the big loads without software.</p>
+<p><b>Between the 48 V rail and each port of the Mac stand two barriers that share no part</b> (green: the second ones). The voltage that the Mac can get is limited by its contract, in hardware.</p>
 {power_path()}
 <p>The gates are LTC4364-2 with two MOSFETs back to back. The rail called +5V2 in the diagrams is set to 5.12 V.</p>
 {questions()}
 <h2 class="new">What we settled ourselves</h2>
-<p>These points were open in the first version of this document. Please object where you would have chosen differently.</p>
+<p>These points were open in earlier versions of this document. Numbers are those of the first version's thirteen questions. Please object where you would have chosen differently.</p>
 <table><tr><th style="width:24%">Was open</th><th>What we did</th><th style="width:22%">Based on</th></tr>{"".join(f"<tr><td><b>{a}</b></td><td>{b}</td><td>{c}</td></tr>" for a, b, c in SETTLED)}</table>
 <h2>What was checked, and what that proves</h2>
 <table><tr><th style="width:44%">Check</th><th>Result</th></tr>
 <tr><td>Pins, limits, strap resistors and typical circuit of every chip against its data sheet</td><td>done once by the AI; the faults it found are corrected</td></tr>
-<tr><td>KiCad 9 electrical rules</td><td>0 errors. 21 warnings on the dock, all for unused two-way pins tied to ground</td></tr>
+<tr><td>KiCad 9 electrical rules</td><td>0 errors. 18 warnings on the dock, all for unused two-way pins tied to ground</td></tr>
 <tr><td>KiCad 9 design rules on the layouts</td><td>0 errors, nothing unconnected; a few warnings for thin ground necks</td></tr>
-<tr><td>Every pin of every layout against its diagram</td><td>3254 pins, 0 differences</td></tr>
-<tr><td>Voltage lost in the supply copper at 80 °C</td><td>calculated, listed with each board</td></tr>
+<tr><td>Every pin of every layout against its diagram</td><td>3548 pins, 0 differences</td></tr>
+<tr><td>Voltage lost in the supply copper at 80 °C</td><td>calculated as a mesh, listed with each board</td></tr>
+<tr><td>Both converters: loop, load steps, ringing</td><td>simulated over all inputs, loads and tolerances (dock/converters.py, dock/ringing.py)</td></tr>
+<tr><td>Charger stepping up, limits of the Mac's port, second barriers</td><td>calculated with tolerances; every single broken MOSFET run in an emulator with the real firmware</td></tr>
+<tr><td>HackRF's guard, crosstalk on the front end, RFID coils in place</td><td>ngspice and own field solutions (boards/limiter.py, crosstalk.py, coil_tuning.py)</td></tr>
+<tr><td>Heat, frost, thin air</td><td>3-D heat model of the whole sled from -20 to 45 °C (sim/s07, s13)</td></tr>
 <tr><td>Each cable's fuse against the rating of its contacts</td><td>dock's four cables and all outputs of the USB hub pass</td></tr>
 <tr><td>Heights, screws, connectors and cables in a 3D model of the sled</td><td>no collisions; planted faults were caught</td></tr></table>
-<p>These checks find slips. They do not show that a converter is stable, that a radio path is quiet, or that a part survives. <b>Not done:</b> circuit simulation of the converters as drawn, simulation of the USB and radio lines, EMC, an approval as a radio product.</p>
+<p>These checks find slips. The simulations rest on data sheets and on estimates for stray inductances; none was compared with a measurement. <b>Not done:</b> radiated noise and EMC, an approval as a radio product, any test on real parts.</p>
 <h2 class="new">Making the boards</h2>
 <table><tr><th style="width:36%">Rule</th><th>Used</th></tr>
 <tr><td>Finest track and gap</td><td>0.12 mm</td></tr><tr><td>Smallest via</td><td>0.4 mm with a 0.2 mm hole; on supplies 0.5 with 0.25 mm</td></tr>
-<tr><td>Copper</td><td>dock: 35 µm assumed on all layers. Other boards: 35 µm outside, 17 µm inside</td></tr>
-<tr><td>Dielectric below the outer layers</td><td>0.1 mm (JLCPCB stack JLC06161H-3313 or its 4-layer equal), 0.21 mm on the HackRF front end (7628)</td></tr>
-<tr><td>Assembly</td><td>parts on both faces, from 0402 up. No blind or filled vias are asked for</td></tr>
+<tr><td>Copper</td><td>dock: 35 µm on all eight layers. Other boards: 35 µm outside, 17 µm inside</td></tr>
+<tr><td>Dielectric below the outer layers</td><td>dock: 0.11 mm (JLCPCB stack JLC08161H-2116). Others: 0.1 mm (JLC06161H-3313 or its 4-layer equal), 0.21 mm on the HackRF front end (7628)</td></tr>
+<tr><td>Assembly</td><td>parts on both faces, from 0402 up. The dock's vias are filled and plated over, as some stand in pads. No blind vias</td></tr>
+<tr><td>Conformal coating</td><td>acrylic on seven boards, not on the HackRF front end; what stays bare is in coating.md</td></tr>
 <tr><td>Left end of the dock</td><td>stands in a milled recess that leaves 0.4 mm of aluminium at the USB sockets</td></tr></table>
 <h2>How to read the drawings</h2>
 <p>Each board has a page with its key numbers and chips, then its circuit diagram, then its copper layers and parts, enlarged; the scale stands on the page. The first layer is the face under the lid. All copper is seen from there, through the board. The parts of the lower face are shown mirrored, as you see them when you turn the board over. Part numbers in the chip lists are links to shops.</p>

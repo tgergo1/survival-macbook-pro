@@ -199,6 +199,14 @@ class Protects(Talks):
         self.assertEqual(self.b.pd["MCC"].pdo[0], 28)
         self.assertAlmostEqual(self.b.v["VMACC"], 28, delta=.6)
         self.assertLess(max(self.b.mac_max.values()), 1.05)
+        for watts in (65, 100):                             # the circuit's limit must let the agreed voltage through, not only keep more out
+            self.b.plug(0)
+            self.run_for(2)
+            self.b.plug(watts)
+            self.run_for(6)
+            volts = self.b.pd["MCC"].pdo[0]
+            self.assertGreaterEqual(volts, 15)
+            self.assertAlmostEqual(self.b.v["VMACC"], volts, delta=.6)
 
     def test_stuck_firmware_cannot_overvolt_the_mac(self):
         self.b.plug(0)
