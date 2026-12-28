@@ -1,0 +1,22 @@
+[
+ {
+  "net": "5V",
+  "what": "flex to regulator",
+  "amps": 0.35,
+  "drop_mv": 6.3,
+  "loss_mw": 2,
+  "a_per_mm": 1.5,
+  "via_a": 0.0,
+  "bad": false
+ },
+ {
+  "net": "+3V3",
+  "what": "regulator to processor and card reader",
+  "amps": 0.35,
+  "drop_mv": 3.4,
+  "loss_mw": 1,
+  "a_per_mm": 2.5,
+  "via_a": 0.25,
+  "bad": false
+ }
+]

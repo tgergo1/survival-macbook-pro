@@ -21,6 +21,8 @@ from routing import LAYERS, mm, xy  # noqa: E402
 
 RHO = 1.72e-5 * (1 + 0.0039 * 60)           # ohm mm at 80 C
 OUNCE = 0.035                               # mm
+INNER = 0.035                               # mm, the layers inside
+TRACKS = False                              # count the tracks too; the dock carries its power in areas
 H = 0.2
 X0, Y0, NX, NY = 0.0, 0.0, 670, 295
 DEPTH = {"lid": 0.0, "gnd1": 0.2, "mid": 0.6, "deep": 1.0, "gnd2": 1.4, "pocket": 1.6}
@@ -64,7 +66,7 @@ def outlines(shape):
 
 def solve(board, net, amps, sources, sinks):
     names = list(LAYERS)
-    copper = np.zeros((6, NY, NX), bool)
+    copper = np.zeros((len(names), NY, NX), bool)
     for z in board.Zones():
         if z.GetNetname() == net and not z.GetIsRuleArea():
             for k, n in enumerate(names):
@@ -86,16 +88,21 @@ def solve(board, net, amps, sources, sinks):
         if t.GetNetname() == net and isinstance(t, pcbnew.PCB_VIA):
             x, y = xy(t.GetPosition())
             links.append((round((y - Y0) / H), round((x - X0) / H), math.pi * mm(t.GetDrill()) * 0.02))
+        elif TRACKS and t.GetNetname() == net:
+            line = pcbnew.SHAPE_POLY_SET()
+            t.TransformShapeToPolygon(line, t.GetLayer(), 0, pcbnew.FromMM(0.005), pcbnew.ERROR_INSIDE)
+            for o in outlines(line):
+                copper[[k for k, n in enumerate(names) if LAYERS[n] == t.GetLayer()][0]] |= raster(o)
     number = -np.ones_like(copper, dtype=int)
     number[copper] = np.arange(copper.sum())
-    g = OUNCE / RHO                                  # siemens of one square
+    g = np.array([(OUNCE if n in ("lid", "pocket") else INNER) / RHO for n in names])          # siemens of one square
     a, b, c = [], [], []
     for s, t in ((number[:, :, :-1], number[:, :, 1:]), (number[:, :-1], number[:, 1:])):
         k = (s >= 0) & (t >= 0)
-        a.append(s[k]), b.append(t[k]), c.append(np.full(k.sum(), g))
+        a.append(s[k]), b.append(t[k]), c.append(np.broadcast_to(g[:, None, None], k.shape)[k])
     planar = sum(map(len, a))                        # the edges after these stand upright, in the vias
     for j, i, area in links:
-        ks = [k for k in range(6) if number[k, j, i] >= 0]
+        ks = [k for k in range(len(names)) if number[k, j, i] >= 0]
         for p, q in zip(ks, ks[1:]):
             a.append([number[p, j, i]]), b.append([number[q, j, i]]), c.append([area / RHO / (DEPTH[names[q]] - DEPTH[names[p]])])
     a, b, c = map(np.concatenate, (a, b, c))

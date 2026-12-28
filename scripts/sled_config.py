@@ -208,15 +208,15 @@ BOARDS = [
          chips=[(87, 150, 9, 9, 1.0), (40, 140, 6, 6, 1.0), (140, 140, 5, 5, 1.0)],
          cans=[(x, 203, 21, 19, 3.4) for x in KX],
          ufl={f"Kraken CH{i}": (x, KRAKEN_UFL_Y) for i, x in enumerate(KX)}),
-    # The third chip is the coil of a filter in the Airspy's 5 V: it keeps the converters' ripple out of the HF receiver.
-    # The fourth drives the three blowers (Microchip EMC2303-1: three PWM outputs, three speed inputs, on I2C; full speed if the dock falls silent).
-    dict(name="USB 2.0 hub (low-rate devices)", art=("USB 2.0 HUB", "7 ports"), rect=(175, 114, 288, 134), holes=[(177.6, 117), (272, 117), (186, 131), (258, 131)],
-         chips=[(205, 124, 9, 9, 0.9), (255, 124, 5, 5, 0.9), (194, 124, 4, 4, 1.8), (228, 124, 4, 4, 0.9)]),
+    # Our own boards name their layout: every part then stands where hardware/boards/<layout>/places.json has it.
+    # L1 of the hub is a filter in the Airspy's 5 V: it keeps the converters' ripple out of the HF receiver. U23 drives the three blowers
+    # (Microchip EMC2303-1: three PWM outputs, three speed inputs, on I2C; full speed if the dock falls silent).
+    dict(name="USB 2.0 hub (low-rate devices)", art=("USB 2.0 HUB", "7 ports"), rect=(175, 114, 288, 134), holes=[(177.6, 117), (272, 117), (186, 131), (258, 131)], layout="usb_hub"),
     # LTE + GNSS modem: Quectel EG25-G, a 29 x 32 x 2.4 mm solder-down LTE Cat 4 module (USB 2.0) on a
     # small carrier of our own, with a 2-port USB hub and a USB-serial bridge on the modem's main UART:
     # macOS has a driver for the bridge but none for the modem's own ports. It replaces the Flipper One, which is 40 mm thick and cannot go inside.
     dict(name="LTE + GNSS modem (EG25-G carrier)", art=("LTE + GNSS", "carrier for EG25-G"), rect=(60, 62, 110, 106), mat="pcb_purple",
-         cans=[(80, 85, 29, 32, 2.4)], chips=[(103, 78, 6, 6, 0.9), (103, 87, 6.4, 5, 1.75)], ufl={"LTE": (100, 68), "GNSS": (100, 98)}),
+         cans=[(80, 85, 29, 32, 2.4)], layout="modem", ufl={"LTE": (100, 68), "GNSS": (100, 98)}),
     # Airspy HF+ Discovery: board measured from RigPix's inside photos, scaled by the
     # ATSAM3U1C's 14 x 14 mm LQFP-100 body: about 58 x 42 mm, four ~3.2 mm corner holes
     # ~4.5 mm in, SMA on a short edge (fits the published 60 x 45 x 10 mm case).
@@ -234,8 +234,8 @@ BOARDS = [
          chips=[(210, 48, 14, 14, 1.2), (241, 48, 10, 10, 1.4)]),
     # Flipper Zero: its four inner boards are not published and its body is 100 mm long, so they do not fit this bay. This is a board of
     # our own with the same circuits (STM32WB55, CC1101, 125 kHz and NFC front ends), 67 x 36 mm.
-    dict(name="Flipper Zero (its circuits on our own board)", art=("FLIPPER ZERO", "circuits"), rect=(269, 18, BOARD_MAX_X, 54), holes=[(272, 24.5), (333, 24.5), (272, 48), (333, 48)],
-         chips=[(300, 38, 8, 8, 1.0), (322, 36, 4, 4, 0.9)], ufl={"Flipper Zero Sub-GHz": (277, 37)}),
+    dict(name="Flipper Zero (its circuits on our own board)", art=("FLIPPER ZERO", "circuits"), rect=(269, 18, BOARD_MAX_X, 54), holes=[(272, 24.5), (333, 24.5), (272, 48), (333, 48)], layout="flipper",
+         ufl={"Flipper Zero Sub-GHz": (277, 37)}),
     # BLE sniffer: Nordic nRF52840 Dongle (PCA10059), 46 x 15.24 mm; no mounting holes, held by a
     # VHB pad on its pocket wall. Its PCB antenna needs re-working to a pigtail inside the shielded sled.
     dict(name="BLE sniffer nRF52840 Dongle (PCA10059)", art=("nRF52840 Dongle", "PCA10059"), rect=(290, 120, BOARD_MAX_X, 135.24), holes=[],
@@ -244,7 +244,7 @@ BOARDS = [
     # LoRa: RAKwireless RAK4630 module (nRF52840 + SX1262, 15 x 23 x 3 mm) soldered to a 35 x 30 mm carrier of our own, with a
     # 3.3 V regulator, USB and a programming header. The RAK4631 as sold plugs into a base board and cannot fit: see LORA_STACK.
     dict(name="LoRa node (RAK4630 carrier)", art=("LoRa NODE", "carrier for RAK4630"), rect=(301, 140, BOARD_MAX_X, 170), mat="pcb_purple",
-         cans=[(318, 155, 23, 15, 3.0)], ufl={"LoRa": (309, 157)}),
+         cans=[(318, 155, 23, 15, 3.0)], layout="lora", ufl={"LoRa": (309, 157)}),
     # Dock board: a USB 2.0 hub on the Mac's data port for the KrakenSDR, the Linux computer, the hub board and the dock's own serial
     # line. The HackRF goes to the Mac's charging port on its own, so the two fastest radios sit on two different root ports of the Mac
     # (480 Mbit/s each). Until December 2026 a Thunderbolt controller with two USB controllers stood here: no shop sells the Intel
@@ -262,11 +262,22 @@ BOARDS = [
     # Because the guard sits behind the amplifier, it protects the HackRF from the amplifier too. Transmit path: the
     # fourth way, past filters and amplifier, on the dock's command and never in radio silence. It gets its 5 V from the hub:
     # the HackRF's antenna port cannot feed the amplifier. How well unpowered switches isolate is not in their data sheets.
-    dict(name="HackRF front end (filters, amplifier, guard)", art=("RF FRONT END", "0.5-5 GHz"), rect=(268.5, 55.5, 310.5, 70.5), holes=[],
-         chips=[(306.5, 63.8, 4, 4, 0.9), (300.8, 64.0, 3.8, 3.8, 1.3), (300.9, 60.2, 3.2, 1.6, 1.0), (296, 63.8, 4, 4, 0.9), (291.5, 63.8, 2, 2, 0.9),
-                (287.4, 63.8, 2.3, 2.3, 0.8), (283, 64.2, 3, 3, 0.8), (277, 61, 4, 4, 0.9)],
+    dict(name="HackRF front end (filters, amplifier, guard)", art=("RF FRONT END", "0.5-5 GHz"), rect=(268.5, 55.5, 310.5, 70.5), holes=[], layout="front_end",
          ufl={"Guard radio": (272.5, 60.3), "HackRF": (283.0, 62.5)}),
 ]
+
+
+def _layout(spec, name):
+    """Sets a board's parts to its layout. The module that "cans" already holds is left out."""
+    parts = json.loads((Path(__file__).resolve().parents[1] / f"hardware/boards/{name}/places.json").read_text())["parts"]
+    parts = [q for q in parts if tuple(q[2:]) not in {tuple(c) for c in spec.get("cans", ())}]
+    for face, chips, refs in (("pocket", "chips", "refs"), ("lid", "back_chips", "back_refs")):
+        spec[chips], spec[refs] = [tuple(q[2:]) for q in parts if q[1] == face], [q[0] for q in parts if q[1] == face]
+
+
+for _b in BOARDS:
+    if "layout" in _b:
+        _layout(_b, _b["layout"])
 
 # Height of the LoRa parts in the pocket under a chips-down board, mm. The plug-in stack is a lower bound: the module, the thinnest
 # usual circuit board under it, and the lowest board-to-board connector there is.
@@ -280,13 +291,15 @@ FRONT_END = dict(switch={900: 1.0, 2100: 1.2, 6000: 2.1}, saw_1090=2.3, highpass
                  bypass={500: 0.7, 1000: 0.7, 2000: 0.9, 3000: 1.0, 5000: 0.9})
 
 # The Linux computer: a Raspberry Pi Compute Module 5 (no wireless), chips down on the base plate, under a carrier of our own.
-# Outline, thickness, stack and processor height: Raspberry Pi's data sheet. Places of chips and connectors: the reverse-engineered
-# board file at github.com/schlae/cm5-reveng, turned to stand upright here (its long side runs along y).
+# Outline, thickness, stack and processor height: Raspberry Pi's data sheet. Places of the chips: the reverse-engineered board file at
+# github.com/schlae/cm5-reveng, turned to stand upright here (its long side runs along y). The connectors, 33.92 mm apart: Raspberry Pi's own CM4 footprint.
 LINUX = dict(name="Linux computer carrier", art=("LINUX", "carrier for CM5"), rect=(15.5, 58.3, 59.5, 117.3), top=9.0, t=1.0,
              module=(17.5, 60.3, 57.5, 115.3), module_t=1.24, stack=1.5, holes=[(21.0, 63.8), (54.0, 63.8), (21.0, 111.8), (54.0, 111.8)],
              chips=[("BCM2712", 40.5, 83.4, 17.0, 17.0, 2.2), ("LPDDR4X", 25.9, 83.4, 10.0, 14.5, 1.1), ("RP1", 35.7, 67.0, 12.0, 12.0, 1.2),
                     ("PMIC", 48.1, 105.3, 6.0, 6.0, 0.9), ("PHY", 47.0, 64.8, 7.0, 7.0, 0.8)],
-             back_chips=[("eMMC", 30.75, 101.4, 11.5, 13.0, 0.9)], connectors=[(20.4, 90.4), (54.5, 90.4)], conn=(4.0, 22.5))
+             back_chips=[("eMMC", 30.75, 101.4, 11.5, 13.0, 0.9)], connectors=[(20.54, 90.34), (54.46, 90.34)], conn=(4.0, 22.5))
+# The parts of the carrier, all on its upper face, where hardware/boards/linux has them: (name, x, y, w, d, h)
+LINUX["parts"] = [(q[0], *q[2:]) for q in json.loads((Path(__file__).resolve().parents[1] / "hardware/boards/linux/places.json").read_text())["parts"]]
 LINUX_Z0 = LINUX["top"] - LINUX["t"] - LINUX["stack"] - LINUX["module_t"]       # chip side of the module
 
 # Radio silence: a slide switch in the front wall (C&K PCM12SMTR, 6.7 x 2.7 x 1.4 mm, 2 mm travel) under a tongue of the dock

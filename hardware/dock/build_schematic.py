@@ -20,6 +20,7 @@ from sled_config import FFC_ROUTES, POWER, ffc_ways  # noqa: E402
 from wiring import pinout  # noqa: E402
 
 NS = uuid.UUID("5d0c5a52-7b7e-4c0e-9a55-5e1ed0c40001")
+RIM = True                                  # the milled wall of a pocket touches this board
 PROJECT, BOARD = "dock", "Dock board"       # hardware/boards/build_boards.py draws the other boards with this program and sets these
 OVERVIEW = """Power:  charger (J1) -> gate GC -> VSYS.  Mac data port (J3) -> gate GD -> VSYS.  Mac charging port (J2) -> gate GB -> VSYS.
 VSYS -> 5.2 V converter -> load switches -> the four flexes.  VSYS -> Mac converter -> gate GS -> J2.
@@ -29,10 +30,11 @@ CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005
 
 
 # Footprints of the dock's parts where the symbol has none or the part on the shopping list comes in another package. "dock:" is dock.pretty.
-# hardware/boards does not use these: its boards have no layout yet.
+# The other boards have their own list, BOARD_FOOT, filled in hardware/boards/build_boards.py.
 FOOT = {"USB_C": "dock:USB_C_GCT_USB4500-03", "NMOS": "dock:TI_Q3A_NexFET", "TPS25947": "dock:TI_RPW0010A", "SW_SLIDE": "dock:CK_PCM12", "SWD": "dock:SWD_5pads",
         "L": "Inductor_SMD:L_Vishay_IHLP-5050", "24LC512": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "TPD4S480": "Package_DFN_QFN:Texas_RUK0020B_WQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm",
         "22u 63V": "Capacitor_Tantalum_SMD:CP_EIA-7343-43_Kemet-X"}
+BOARD_FOOT = {}
 
 
 def footprint(p):
@@ -40,6 +42,8 @@ def footprint(p):
     kind, value = p["kind"], p["value"].split("x ")[-1]
     if PROJECT == "dock" and (kind in FOOT or value in FOOT or kind.startswith("FH34SRJ")):
         return FOOT.get(value) or FOOT.get(kind) or f"dock:Hirose_{kind}-0.5SH"
+    if PROJECT != "dock" and (kind in BOARD_FOOT or (kind, value) in BOARD_FOOT or kind.startswith("FH34SRJ")):
+        return BOARD_FOOT.get((kind, value)) or BOARD_FOOT.get(kind) or f"boards:Hirose_{kind}-0.5SH"
     if kind == "C" and (re.search(r"\d+u", value) or value in CAP_SIZE):
         return f"Capacitor_SMD:C_{CAP_SIZE.get(value, '1210_3225')}Metric"
     return TWO[kind] if kind in TWO else SYM.get(kind, {}).get("footprint", "")
@@ -358,8 +362,8 @@ def check_list():
             ends[net].append(f"{p['ref']}.{pin}")
         rated = RATING.get(p["kind"])
         if p["kind"] == "C":
-            m = re.search(r"(\d+)V", p["value"])
-            rated = int(m.group(1)) if m else None
+            m = re.search(r"([\d.]+)V", p["value"])
+            rated = float(m.group(1)) if m else None
             if rated is None:
                 bad.append(f"{p['ref']}: capacitor without a voltage rating")
         for net in p["nets"].values():
@@ -652,9 +656,10 @@ def main(bad=None):
                                          + "\n".join(lib_symbol(k) for k in kinds) + "\n)\n")
     (HERE / "sym-lib-table").write_text('(sym_lib_table (version 7)\n  (lib (name "%s")(type "KiCad")(uri "${KIPRJMOD}/%s.kicad_sym")(options "")(descr "%s symbols, generated"))\n)\n' % (PROJECT, PROJECT, BOARD))
     pro = {"meta": {"filename": f"{PROJECT}.kicad_pro", "version": 3}, "schematic": {"legacy_lib_dir": "", "legacy_lib_list": []}}
-    if PROJECT == "dock":
-        pro |= board_rules()
-        (HERE / "fp-lib-table").write_text('(fp_lib_table (version 7)\n  (lib (name "dock")(type "KiCad")(uri "${KIPRJMOD}/dock.pretty")(options "")(descr "Dock board footprints KiCad does not have"))\n)\n')
+    pro |= board_rules()
+    lib, at, what = ("dock", "dock", "Dock board") if PROJECT == "dock" else ("boards", "../boards", "Small boards'")
+    (HERE / "fp-lib-table").write_text('(fp_lib_table (version 7)\n  (lib (name "%s")(type "KiCad")(uri "${KIPRJMOD}/%s.pretty")(options "")(descr "%s footprints KiCad does not have"))\n)\n' % (lib, at, what))
+    if RIM:
         (HERE / f"{PROJECT}.kicad_dru").write_text('(version 1)\n(rule "metal touches the board here: nothing but ground"\n  (condition "(A.intersectsArea(\'rim*\') || A.intersectsArea(\'screw*\')) && A.NetName != \'GND\'")\n  (constraint disallow track via))\n')
     (HERE / f"{PROJECT}.kicad_pro").write_text(json.dumps(pro, indent=2) + "\n")
     with open(HERE / "bom.csv", "w", newline="") as f:

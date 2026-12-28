@@ -69,7 +69,7 @@
 (property "Value" "SIM" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
 (property "Footprint" "" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Datasheet" "" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
-(property "Description" "ISO 7816 contact names; shell of SMN-303" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Description" "ISO 7816 contact names" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (symbol "SIM_0_1" (rectangle (start -15.24 2.54) (end 15.24 -10.16) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "SIM_1_1" (pin passive line (at -17.78 -0 0) (length 2.54) (name "VCC" (effects (font (size 1.0 1.0)))) (number "C1" (effects (font (size 1.0 1.0))))) (pin passive line (at -17.78 -2.54 0) (length 2.54) (name "RST" (effects (font (size 1.0 1.0)))) (number "C2" (effects (font (size 1.0 1.0))))) (pin passive line (at -17.78 -5.08 0) (length 2.54) (name "CLK" (effects (font (size 1.0 1.0)))) (number "C3" (effects (font (size 1.0 1.0))))) (pin passive line (at 17.78 -0 180) (length 2.54) (name "I/O" (effects (font (size 1.0 1.0)))) (number "C7" (effects (font (size 1.0 1.0))))) (pin passive line (at 17.78 -2.54 180) (length 2.54) (name "GND" (effects (font (size 1.0 1.0)))) (number "C5" (effects (font (size 1.0 1.0))))) (pin passive line (at 17.78 -5.08 180) (length 2.54) (name "VPP" (effects (font (size 1.0 1.0)))) (number "C6" (effects (font (size 1.0 1.0))))) (pin passive line (at 17.78 -7.62 180) (length 2.54) (name "SHELL" (effects (font (size 1.0 1.0)))) (number "SH" (effects (font (size 1.0 1.0)))))))
 (symbol "SRV05-4" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)

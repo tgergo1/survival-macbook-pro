@@ -1,0 +1,32 @@
+[
+ {
+  "net": "5V",
+  "what": "flex to converter",
+  "amps": 1.7,
+  "drop_mv": 7.8,
+  "loss_mw": 13,
+  "a_per_mm": 6.0,
+  "via_a": 1.13,
+  "bad": false
+ },
+ {
+  "net": "BUCK_SW",
+  "what": "converter to coil",
+  "amps": 2.0,
+  "drop_mv": 8.2,
+  "loss_mw": 16,
+  "a_per_mm": 7.1,
+  "via_a": 0.0,
+  "bad": false
+ },
+ {
+  "net": "VBAT",
+  "what": "coil to modem",
+  "amps": 2.0,
+  "drop_mv": 3.8,
+  "loss_mw": 7,
+  "a_per_mm": 1.8,
+  "via_a": 0.38,
+  "bad": false
+ }
+]

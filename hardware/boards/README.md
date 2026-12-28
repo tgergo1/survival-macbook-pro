@@ -1,7 +1,9 @@
-# The seven other boards: circuit diagrams, second drafts
+# The seven other boards: circuit diagrams and board layouts, second drafts
 
 **Compared with the data sheets ([what was wrong](../REVIEW.md)), but not checked by an engineer, not simulated as drawn, not built. Do not order boards from them.** They settle which parts the boards need, down to the last
 resistor, and give an engineer something concrete to correct. The [dock board](../dock/README.md) has its own folder.
+
+**All seven are laid out** (December 2026): [what fits, what changed and what an engineer should look at](LAYOUT.md).
 
 | Board | Diagram | Parts | What it does |
 |---|---|---|---|
@@ -32,15 +34,15 @@ than 62 % of a board or are too tall for its pocket, a load switch that radio si
 
 These checks find wiring slips. They do not show that the circuits work.
 
-## Open before layout
+## Still open
 
 1. **Tune the coils.** The matching parts are calculated for coils without ferrite and aluminium around them, with a guess of what those add. Build the coils, measure them in place, then choose the capacitors. How the Proxmark3 RDV4
-   expects its antennas to be tuned is described nowhere we found; check on the board. Its capacitors sit on a 14 x 10 mm tab at its antenna pads, which the 3D model does not show.
+   expects its antennas to be tuned is described nowhere we found; check on the board. Its capacitors sit on a 14 x 10 mm tab at its antenna pads, which the 3D model does not show. The Flipper Zero's printed coil is calculated at 0.56 uH in open air, the matching is for 0.65 uH.
 2. **Flipper Zero firmware.** The circuits need their own build: no display, buttons, battery or sound, other pins for 125 kHz emulation (PB2, PC3), Bluetooth not connected. The balun is specified from 350 MHz, so 315 MHz will lose more than 433 or 868 MHz.
    While it reads a card it takes about 1.3 W, against 0.3 W in the power budget; the hub's 5 V line has the reserve.
 3. **HackRF transmit and filters.** The dock's firmware does not raise HACKRF_TX_EN, choose the transmit path or choose a filter yet. The front end stays on "receive, straight through". Until that is written the HackRF cannot transmit through the sled.
-4. **Look up in the makers' drawings:** which pins of the TA1090EC filter are input and output (its data sheet shows it only as a picture).
-5. **Radio paths** need 50 ohm layout, and the guard's trip level must be set with a signal generator.
+4. **Look up in the makers' drawings:** the pads of the SKY16602 limiter (provisional) and the middle pad of the TSS2-53LNB+ amplifier.
+5. **Radio paths** are laid out for 50 ohm by calculation: the factory must confirm its layer stack. The guard's trip level must be set with a signal generator.
 6. **The hub's supply current** is an estimate (0.2 A). At its maximum of about 0.4 A the 3.3 V regulator turns 0.8 W into heat.
 
 ## Rebuild

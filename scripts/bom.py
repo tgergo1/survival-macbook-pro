@@ -113,7 +113,7 @@ CHIPS = {      # what it is, part number, link, stock, price, what it replaced
     "TPS22918": ("load switch", "TPS22918DBVR", "C131941", 24529, 0.35), "TPS2553": ("0.5 A limit of the heading jack", "TPS2553DBVR", "C55266", 26138, 0.54),
     "TLV1117LV33": ("3.3 V regulator, 1 A", "TLV1117LV33DCYR", "C15578", 12927, 0.39, "AP2112K-3.3 on the USB hub board: it would run too hot at the hub's 0.4 A"), "AP2112K-3.3": ("3.3 V regulator", "AP2112K-3.3TRG1", "C51118", 49168, 0.17),
     "FSUSB42MUX": ("USB switch of the Wi-Fi module", "FSUSB42MUX", "C11355", 40040, ASK), "EG25-G": ("LTE and GNSS module", "Quectel EG25GGB-256-SGNS", "C8750274", 225, 59.82), "USB2514B-AEZC": ("four-port USB 2.0 hub", "USB2514B-AEZC-TR", "C16251", 7920, 1.82),
-    "FT230XS": ("USB to serial bridge", "FT230XS-R", "C69082", 2168, 8.23), "TPS62933": ("3.8 V converter", "TPS62933DRLR", "C3200405", 9911, 0.47), "SMN-303": ("nano SIM socket", "SMN-303", "C266888", 55784, 0.43),
+    "FT230XS": ("USB to serial bridge", "FT230XS-R", "C69082", 2168, 8.23), "TPS62933": ("3.8 V converter", "TPS62933DRLR", "C3200405", 9911, 0.47), "NANO SIM 7P H1.37": ("nano SIM socket", "SHOU HAN NANO SIM 7P H1.37", "C7529384", 67020, 0.15),
     "SRV05-4": ("protection of the SIM lines", "SRV05-4", "C558418", 253650, 0.02), "RAK4630": ("LoRa module", "RAK4630-9-SM-I", "C33033533", 178, 18.95),
     "STM32WB55RGV6": ("processor", "STM32WB55RGV6", "C401505", 313, 13.34, "STM32WB55REV6: 512 KB is too small for the Flipper Zero's open firmware"), "CC1101": ("Sub-GHz radio", "CC1101RGPR", "C29953", 12420, 1.94),
     "ST25R3916B": ("NFC chip", "ST25R3916B-AQWT", "C5267436", 2401, 4.67), "HHM1591A2": ("balun, 350 to 950 MHz", "TDK HHM1591A2", "C695165", 1293, 0.18), "LFCN-320+": ("low-pass filter for 315 MHz", "Mini-Circuits LFCN-320+", "C879842", 375, 3.75),
@@ -128,6 +128,7 @@ CHIPS = {      # what it is, part number, link, stock, price, what it replaced
     "DF40C-100DS": ("100-contact board connector, 1.5 mm stack", "Hirose DF40C-100DS-0.4V(51)", "C597931", 35262, 0.97),
 }
 SMALL = {      # part number, link, stock
+    "100u 6.3V": ("KEMET T520B107M006ATE040", "C116740", 14739, "a 1210 ceramic, 0.05 mm too tall under the top plate"),
     "4u7 2A 4x4x1.8": ("Sunlord SWPA4018S4R7MT", "C60117", 12889, "SWPA4018S100MT, 10 uH, in the Airspy's 5 V: the simulation was made with 4.7 uH"), "3u3 3A 4x4x2": ("Sunlord SWPA4020S3R3MT", "C83424", 3486), "470n 0.5A": ("Murata LQW18CNR47J00D", "C341701", 14398),
     "47n": ("Murata LQW15AN47NG00D", "C22334", 229250), "56n": ("Murata LQW15AN56NG00D", "C167482", 97189), "10u 0.25A": ("Murata LQM21DN100M70L", "C6980427", 5310), "26 MHz": ("YXC X322526MMB4SI", "C15192", 44475), "27.12 MHz": ("YXC X32252712MOB4SI", "C113669", 60562), "32 MHz": ("YXC X201632MKB4SI", "C718072", 67781),
     "32.768 kHz": ("Seiko SC-32S, 7 pF", "C97604", 92481), **{f"{v} 50V": (f"Yageo CC0402JRNPO9BN{c}", l, n) for v, c, l, n in (("10p", 100, "C106199", 3957153), ("15p", 150, "C106997", 993431), ("22p", 220, "C106203", 1007505), ("33p", 330, "C107005", 6109532),
@@ -265,7 +266,7 @@ part(8, 1, "Circuit boards: dock, USB hub, modem carrier, LoRa carrier, Flipper 
 part(8, len(FFC_ROUTES), "Flat flex cables, two layers, 0.15 mm, stiffened ends", "JLCPCB flex", JLC_PCB, _MADE, "by quote", "FFC (", True)
 
 # objects of the 3D file that are not parts of the sled: the Mac, the scene, free space, and second views of a part already counted
-NOT_PARTS = ("Mac ", "MacBook", "Display", "Floor", "Camera", "Keep-out", "Keyboard", "Keycaps", "proto", "Raised whip", "Speaker", "Touch ID", "Trackpad", "Flipper Zero body", "HackRF Pro PCB (real, reference", "Small parts")
+NOT_PARTS = ("Linux carrier parts", "Mac ", "MacBook", "Display", "Floor", "Camera", "Keep-out", "Keyboard", "Keycaps", "proto", "Raised whip", "Speaker", "Touch ID", "Trackpad", "Flipper Zero body", "HackRF Pro PCB (real, reference", "Small parts")
 
 
 def problems():

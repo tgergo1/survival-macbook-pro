@@ -25,6 +25,7 @@ import routing as RT  # noqa: E402
 from routing import LAYERS, nm, mm, pt, xy  # noqa: E402
 
 LIB = Path("/usr/share/kicad/footprints")
+OWN = HERE / "dock.pretty"
 PCB = HERE / "dock.kicad_pcb"
 WORK = Path("/tmp/dock_route")
 ROUTES = HERE / "routes.txt"
@@ -45,7 +46,7 @@ def outline():
 
 def load(p):
     lib, name = SCH.footprint(p).split(":")
-    f = pcbnew.FootprintLoad(str(HERE / "dock.pretty" if lib == "dock" else LIB / f"{lib}.pretty"), name)
+    f = pcbnew.FootprintLoad(str(OWN if lib == OWN.stem else LIB / f"{lib}.pretty"), name)
     assert f, f"{p['ref']}: no footprint {lib}:{name}"
     f.SetFPID(pcbnew.LIB_ID(lib, name))
     return f
@@ -81,6 +82,8 @@ def hit(a, b, g=0.0):
 
 class Placer:
     """Puts the small parts next to the pins they belong to."""
+    sides = ("lid", "pocket")
+
     def __init__(self, board, parts, fps):
         self.board, self.parts, self.f = board, {p["ref"]: p for p in parts}, fps
         self.placed, self.boxes = set(), {}
@@ -142,6 +145,12 @@ class Placer:
                 out.append((n, c, None, None, 1.5 if len(c) == 1 else 1.0))
         return out
 
+    def inside(self, side, x0, y0, x1, y1):
+        """Is this courtyard on the board, clear of its edge?"""
+        m = P.RIM + 0.1 if side == "pocket" else 0.4
+        tx0, ty0, tx1 = P.TONGUE
+        return ((x0 >= 7.6) & (x1 <= P.X1 - m) & (y0 >= P.Y0 + m) & (y1 <= P.Y1 - m)) | ((x0 >= tx0 + .5) & (x1 <= tx1 - .5) & (y0 >= ty0 + .5) & (y1 <= P.Y1 - m))
+
     def best(self, ref, reach=14.0, step=0.25):
         """Cheapest free place: (cost, face, x, y, angle)."""
         tg = self.targets(ref)
@@ -154,7 +163,7 @@ class Placer:
         seeds = {(round(q[0]), round(q[1])) for q in ends}
         c0 = np.unique(np.concatenate([np.c_[gx[disc] + a, gy[disc] + b] for a, b in seeds]), axis=0)
         f, ans = self.f[ref], None
-        for side in ("lid", "pocket"):
+        for side in self.sides:
             for ang in (0, 90, 180, 270):
                 self.put(ref, side, 0, 0, angle=ang)
                 b0, own = court(f), {q.GetNumber(): xy(q.GetPosition()) for q in f.Pads()}
@@ -174,15 +183,15 @@ class Placer:
                 bx0, by0, bx1, by1 = b0[0] + x, b0[1] + y, b0[2] + x, b0[3] + y
                 for q, g in boxes:
                     ok &= ~((bx0 < q[2] + g) & (q[0] < bx1 + g) & (by0 < q[3] + g) & (q[1] < by1 + g))
-                m = P.RIM + 0.1 if side == "pocket" else 0.4
-                tx0, ty0, tx1 = P.TONGUE
-                ok &= ((bx0 >= 7.6) & (bx1 <= P.X1 - m) & (by0 >= P.Y0 + m) & (by1 <= P.Y1 - m)) | ((bx0 >= tx0 + .5) & (bx1 <= tx1 - .5) & (by0 >= ty0 + .5) & (by1 <= P.Y1 - m))
+                ok &= self.inside(side, bx0, by0, bx1, by1)
                 if ok.any():
                     i = np.argmin(np.where(ok, c, 1e9))
                     ans = (float(c[i]), side, float(x[i]), float(y[i]), ang)
         return ans
 
 
+PLACER = Placer
+SOLVE = {}                                   # other values for routing.solve()
 CROWDED = ("U1", "U2", "U5", "U6", "U11", "U12", "U20", "U32", "U4", "U8", "U9", "U14")
 GAP, ROOM = 0.3, 0.55                                  # between courtyards of small parts, and round a chip with many pins: for tracks and vias
 # faces of the pocket side that belong to the copper of the power path: no small parts here
@@ -192,7 +201,7 @@ POURS = [(8.2, 20.4, 28.6, 24.6), (8.2, 32.2, 28.6, 40.8), (8.2, 49.0, 28.6, 53.
 def build():
     parts = SCH.all_parts()
     board = pcbnew.BOARD()
-    board.SetCopperLayerCount(6)
+    board.SetCopperLayerCount(len(LAYERS))
     nets, fps = {}, {}
     for n in sorted({n for p in parts for n in p["nets"].values()}):
         nets[n] = pcbnew.NETINFO_ITEM(board, n)
@@ -223,13 +232,13 @@ def build():
         board.Add(s)
     for k, (x, y) in enumerate(P.HOLES):
         h = pcbnew.FootprintLoad(str(LIB / "MountingHole.pretty"), "MountingHole_2.2mm_M2_ISO7380")
-        h.SetReference(f"H{k + 1}"), h.SetPosition(pt(x, y)), h.SetBoardOnly(True), h.SetExcludedFromBOM(True), h.SetExcludedFromPosFiles(True)
+        h.SetReference(f"H{k + 1}"), h.Value().SetVisible(False), h.Reference().SetLayer(pcbnew.F_Fab), h.SetPosition(pt(x, y)), h.SetBoardOnly(True), h.SetExcludedFromBOM(True), h.SetExcludedFromPosFiles(True)
         board.Add(h)
     return board, parts, fps
 
 
 def place(board, parts, fps, log=print):
-    pl = Placer(board, parts, fps)
+    pl = PLACER(board, parts, fps)
     for ref, (side, x, y, want) in P.FIXED.items():
         pl.put(ref, side, x, y, want)
         pl.fix(ref, side)
@@ -343,7 +352,7 @@ def start_routing(board, log=print):
 def route(board, log=print, solve=True):
     pads, vias, names = start_routing(board, log)
     if solve:
-        RT.solve(WORK)
+        RT.solve(WORK, **SOLVE)
     lines = (WORK / "result.txt").read_text().splitlines()
     tracks, bad = [], []
     for w in map(str.split, lines):
@@ -384,10 +393,14 @@ def route(board, log=print, solve=True):
 
 
 # Bodies of the parts, mm, as the footprint lies unturned: width, depth and the most they may be high (makers' drawings)
+OFF_CENTRE = ("SIM_nano", "microSD_HYC")          # their bodies are not centred on the pads
 BODY = {"RUK0020B": (3, 3, 0.8), "NexFET": (3.3, 3.3, 0.9), "VQFN-32": (4, 4, 1.0), "SOIC-8": (4.9, 3.9, 1.75), "C_0402": (1.0, 0.5, 0.6), "C_0603": (1.6, 0.8, 0.95), "C_1206": (3.2, 1.6, 1.8),
         "C_0805": (2.0, 1.25, 1.45), "R_0402": (1.0, 0.5, 0.4), "DFN-14": (4, 3, 0.8), "R_2512": (6.35, 3.2, 0.8), "SOD-323": (1.7, 1.25, 1.0), "C_1210": (3.2, 2.5, 2.8), "7343-43": (7.3, 4.3, 4.3), "SOT-23-5": (1.6, 2.9, 1.45),
         "SOT-23": (1.3, 2.9, 1.12), "HTSSOP-38": (4.4, 9.7, 1.2), "IHLP-5050": (13.2, 12.9, 3.5), "SOT-353": (1.25, 2.0, 1.1), "LQFP-48": (7, 7, 1.6), "SSOP-16": (3.9, 4.9, 1.75), "PCM12": (6.7, 2.7, 1.5),
         "LED_0603": (1.6, 0.8, 0.8), "RPW0010A": (2, 2, 0.8), "MSOP-10": (3, 3, 1.1), "QFN-36": (6, 6, 1.0), "Crystal_SMD_3225": (3.2, 2.5, 0.8)}
+
+
+DRAWN = ("Hirose", "USB_C", "SWD", "MountingHole")
 
 
 def bodies(board):
@@ -397,12 +410,14 @@ def bodies(board):
         name = str(f.GetFPID().GetLibItemName())
         size = next((v for k, v in BODY.items() if k in name), None)
         if not size:
-            assert name.startswith(("Hirose", "USB_C", "SWD", "MountingHole")), name
+            assert name.startswith(DRAWN), name
             continue
         w, d, h = size
         if round(f.GetOrientationDegrees()) % 180:
             w, d = d, w
         x, y = xy(f.GetPosition())
+        if name.startswith(OFF_CENTRE):
+            x, y = xy(pcbnew.BOX2I.GetCenter(next(q for q in f.GraphicalItems() if q.GetShape() == pcbnew.SHAPE_T_RECTANGLE and q.GetLayer() in (pcbnew.F_Fab, pcbnew.B_Fab)).GetBoundingBox()))
         rows.append([f.GetReference(), "pocket" if f.IsFlipped() else "lid", round(x, 2), round(y, 2), w, d, h])
     edge = [[round(v, 3) for v in q] for q in outline()]
     (HERE / "places.json").write_text('{"outline": ' + json.dumps(edge) + ',\n "holes": ' + json.dumps(P.HOLES) + ',\n "parts": [\n' + ",\n".join("  " + json.dumps(r) for r in rows) + "\n ]}\n")

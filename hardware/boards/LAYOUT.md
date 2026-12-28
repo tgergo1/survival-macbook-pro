@@ -1,0 +1,82 @@
+# The seven small boards: do they fit?
+
+**Yes. All parts fit their boards and every connection is routed, after two parts were changed.** No engineer has checked these layouts and no board has been made. Do not order them yet.
+
+![Both faces of every board](boards_layout.png)
+
+Left: the face under the lid. Right: the face in the pocket, mirrored as you see it from there. Copper layer by layer: `<board>/<board>_layout.pdf`.
+
+| Board | Size (mm) | Layers | Parts | Pins compared with the diagram |
+|---|---|---|---|---|
+| USB hub (`usb_hub`) | 113 x 20 x 1.6 | 6 | 122 | 520 |
+| Modem carrier (`modem`) | 50 x 44 x 1.6 | 6 | 78 | 300 |
+| LoRa carrier (`lora`) | 35 x 30 x 1.6 | 4 | 15 | 59 |
+| Linux carrier (`linux`) | 44 x 59 x 1.0 | 4 | 20 | 260 |
+| HackRF front end (`front_end`) | 42 x 15 x 1.6 | 6 | 67 | 274 |
+| Flipper Zero circuits (`flipper`) | 67 x 36 x 1.6 | 6 | 137 | 503 |
+| RFID coils (`coils`): Proxmark3 tuning tab | 14 x 10 x 0.8 | 2 | 15 | 32 |
+| RFID coils: two printed coils | 60 x 34 and 40 x 16, both 0.6 | 2 | | |
+
+Finest detail: tracks and gaps 0.12 mm, vias 0.4 mm with a 0.2 mm hole.
+
+## What did not fit, and what changed
+
+1. **Modem: two 100 uF capacitors** came within 0.30 mm of the top plate, which needs 0.35 mm. They are now flat polymer capacitors (KEMET T520B107M006ATE040, at most 2.1 mm high).
+2. **Modem: SIM socket.** It is now the SHOU HAN NANO SIM 7P H1.37 instead of the SMN-303, and stands where its two pegs pass between the module's rows of pads.
+3. **Flipper Zero: microSD socket.** It reached 1.2 mm into the pocket's wall and moved 1.4 mm.
+4. **Linux: the two connectors** of the Compute Module stand 33.92 mm apart, as in Raspberry Pi's own footprint. The sled had 34.1 mm.
+
+## What to know when assembling
+
+- **SIM and microSD card go in before the boards are screwed down.** They cannot be reached afterwards.
+- **Front blower's plug (J11 on the hub):** its wires leave to the side and must bend at once.
+- **Tuning tab:** it is soldered to the Proxmark3's antenna pads. The 3D model does not show it, because we found no drawing that says where those pads are.
+
+## What was checked
+
+| Check | Result |
+|---|---|
+| KiCad's design rules (`drc.txt` in each folder) | 0 errors, nothing unconnected. 3 warnings for thin joints in the ground filling, between areas that have vias of their own |
+| Boards against circuit diagrams | 1948 pins, 0 differences |
+| 3D model of the sled | all checks pass with 409 parts in their real places; 18 cable ends meet their connector; 102 of 102 faults put in on purpose are caught |
+
+The model's check 24 is new: it compares outline, screws and connectors of every layout with the sled, and stops on a missing part or on two parts in one place.
+
+Voltage lost in the supply copper at peak current, at 80 C, with 17 um of copper inside (`check_layouts.py`):
+
+| Path | Current | Lost |
+|---|---|---|
+| Hub: 5 V from the dock to everything at once | 5.4 A | 34 mV |
+| Hub: switch to the modem's connector | 1.7 A | 7 mV |
+| Modem: 5 V to the converter, converter to the module | 1.7 A, 2 A | 8 mV, 12 mV |
+| Linux: 5 V to the computer | 2 A | 10 mV |
+| Every other path | up to 0.6 A | below 8 mV |
+
+**Hub flex.** The sled plans with 2.6 A on the hub's cable. If the software let everything draw its peak at once, 5.4 A would run over eight contacts made for 0.5 A each. The dock must keep that from happening.
+
+**Printed coils**, calculated in open air (ferrite and aluminium will change them, so measure in place):
+
+| | Printed 13.56 MHz coil | Wire coil for 125 kHz |
+|---|---|---|
+| Proxmark3 | 3 turns, 1.02 uH | 2 x 18 turns, 92 uH, 2.7 ohm |
+| Flipper Zero | 3 turns, 0.56 uH; its matching is planned for 0.65 uH | 2 x 18 turns, 29 uH, 1.3 ohm |
+
+## What an engineer should look at first
+
+- **Provisional footprints.** The pads of the SKY16602 limiter are a guess, because its drawing could not be read. The TSS2-53LNB+ amplifier's middle pad needs a look too. The RAK4630 and the microSD socket come from a single library each. Compare all with the makers' drawings.
+- **50 ohm lines.** Widths are calculated for 0.1 mm between the outer and the ground layer (0.15 mm wide) and 0.21 mm on the front end (0.34 mm wide). The board factory has to confirm its layer stack.
+- **HackRF front end.** The line from the amplifier back to the guard is 37 mm long with four vias, because the board is only 15 mm high. Nobody has simulated crosstalk or ringing.
+- **Modem.** The GNSS line is 41 mm long and changes sides twice. The USB pair to the hub chip and several signals run under the module on its own face: compare with Quectel's keep-out rules.
+- **USB pairs.** They run side by side where they can. The largest differences in length are 6 mm (LTE on the hub) and 5 mm (KrakenSDR on the Linux carrier), about 40 ps.
+- **Heat.** The hub's 3.3 V regulator turns up to 0.8 W into heat; its copper was not simulated.
+
+## Change something
+
+Places and copper areas are in `boards_placement.py`, net classes in `build_boards.py`, pads in `footprints.py`, the coils in `build_coils.py`. With KiCad 9's own Python:
+
+```bash
+python3 hardware/boards/build_layouts.py lora        # places the parts, then routes from the tracks in routes.txt
+python3 hardware/boards/check_layouts.py lora        # needs numpy and scipy too; without a name: all seven
+```
+
+The programs of the [dock board](../dock/LAYOUT.md) do the work.

@@ -38,10 +38,10 @@ The LoRa carrier and the coils needed no change to their circuits. On the USB hu
 
 ## Still open
 
-1. **TA1090EC:** the pin numbers stand only in a picture we could not read. Look at the outline drawing before layout.
+1. **TA1090EC:** settled. Its data sheet, revision 3.0, names B as input, E as output and the others as ground, as drawn.
 2. **HackRF below about 80 MHz:** the front end's amplifier needs a 47 nH coil to ground at its input, also when bypassed. Calculated reception loss: 1.4 dB at 100 MHz, 9 dB at 60 MHz, 26 dB at 30 MHz. The Airspy covers those bands. Transmitting loses 2 dB at 60 MHz, because of the series capacitors.
 3. **Power gates while the charger steps up:** with 6.8 nF the gate follows at about 3 V/ms. A charger may climb ten times faster, and then the MOSFET works for about 10 ms: at most 24 W and 0.11 J by calculation (`python3 hardware/dock/gate_step.py`, 10 W of load). Compare it with the MOSFET's safe operating area and measure it on the first board.
 4. **2G calls:** with the lower supply the modem would see 4.74 V in a 2G burst (goal 4.75 V). The dock locks it to LTE, so this does not happen in normal use.
 5. **Start-up of the hubs:** Microchip advises against the resistor and capacitor on the reset pin of the hub and modem boards. It should work, a reset chip would be surer.
-6. The dock now has a [board layout](dock/LAYOUT.md), and its parts are in the 3D model. The other seven boards have none yet.
+6. The dock now has a [board layout](dock/LAYOUT.md), and its parts are in the 3D model. So have the [other seven boards](boards/LAYOUT.md).
 7. The PD controllers' settings, the coils' tuning and the guard's trip level still need real hardware.

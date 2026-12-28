@@ -486,6 +486,8 @@ for cname, cx, cy, w, d, h in LX["chips"]:
 for cname, cx, cy, w, d, h in LX["back_chips"]:
     mparts.append(rbox("LX IC", cx - w / 2, cy - d / 2, mz1, cx + w / 2, cy + d / 2, mz1 + h, M["chip"], C_BOARDS, bevel=0.15))
 module = join(mparts, "Linux module (Raspberry Pi CM5, no wireless)")
+join([rbox("LX part", cx - w / 2, cy - d / 2, lc1, cx + w / 2, cy + d / 2, lc1 + h, detail.package(dict(name=LX["name"], refs=[ref]), "refs", 0, M), C_BOARDS) for ref, cx, cy, w, d, h in LX["parts"]],
+     "Linux carrier parts")
 detail.module_marks(module, LX["chips"], mz0, C_BDETAIL)
 for k, (cx, cy) in enumerate(LX["connectors"]):
     w, d = LX["conn"]

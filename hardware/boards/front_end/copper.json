@@ -1,0 +1,22 @@
+[
+ {
+  "net": "5V",
+  "what": "flex to amplifier coil and regulator",
+  "amps": 0.25,
+  "drop_mv": 7.3,
+  "loss_mw": 1,
+  "a_per_mm": 1.1,
+  "via_a": 0.0,
+  "bad": false
+ },
+ {
+  "net": "+3V3",
+  "what": "regulator to the last switch",
+  "amps": 0.1,
+  "drop_mv": 1.4,
+  "loss_mw": 0,
+  "a_per_mm": 0.6,
+  "via_a": 0.1,
+  "bad": false
+ }
+]
