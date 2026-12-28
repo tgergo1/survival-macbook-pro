@@ -18,11 +18,11 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1] / "scripts"), str(HERE.parent / "dock")]
 import build_schematic as D  # noqa: E402
 from build_schematic import B, C_, I, NC, O, OC, P, PI, PO, R_, SYM, ic, part, sym  # noqa: E402
-from sled_config import BOARDS as PLAN, FFC_ROUTES, LINUX, RFID, ffc_ways  # noqa: E402
+from sled_config import BOARDS as PLAN, FFC, FFC_ROUTES, LINUX, RFID, ffc_ways  # noqa: E402
 from wiring import pinout  # noqa: E402
 
 BASE_NS = D.NS
-# Net classes: track width, clearance, via, its hole, nets. RF is 50 ohm over ground 0.1 mm below, on the front end over 0.21 mm (0.34 wide).
+# Net classes: track width, clearance, via, its hole, nets. RF is 50 ohm over ground 0.1 mm below, on the front end over 0.21 mm (0.28 wide); hardware/impedance.py works them out.
 CLASSES = {
     "Default": (0.12, 0.12, 0.4, 0.2, []),
     "Rail": (0.3, 0.14, 0.5, 0.25, ["5V", "5V_*", "VBAT", "AIRSPY_RAW"]),
@@ -62,7 +62,8 @@ sym("PCA9535PW", [("22", "SCL", I), ("23", "SDA", B), ("1", "~{INT}", OC), ("21"
     [(str(4 + k), f"P0{k}", B) for k in range(8)] + [(str(13 + k), f"P1{k}", B) for k in range(8)], "Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm", "NXP PCA9535 data sheet")
 sym("TCA9534A", [("14", "SCL", I), ("15", "SDA", B), ("13", "~{INT}", OC), ("1", "A0", I), ("2", "A1", I), ("3", "A2", I), ("16", "VCC", PI), ("8", "GND", PI)],
     [(p, f"P{k}", B) for k, p in enumerate(("4", "5", "6", "7", "9", "10", "11", "12"))], "Package_SO:TSSOP-16_4.4x5mm_P0.65mm", "KiCad library / TI TCA9534A")
-sym("TPS22918", [("1", "VIN", PI), ("3", "ON", I), ("4", "CT", P)], [("6", "VOUT", PO), ("5", "QOD", P), ("2", "GND", PI)], "Package_TO_SOT_SMD:SOT-23-6", "TI TPS22918, pin table")
+sym("TPS25221", [("1", "IN", PI), ("3", "EN", I), ("5", "ILIM", P)], [("6", "OUT", PO), ("4", "~{FAULT}", OC), ("2", "GND", PI)], "Package_TO_SOT_SMD:SOT-23-6", "TI TPS25221 data sheet, DBV package")
+sym("TLV803S", [("3", "VDD", PI)], [("2", "~{RESET}", OC), ("1", "GND", PI)], "Package_TO_SOT_SMD:SOT-23", "TI TLV803S data sheet, DBZ package")
 sym("TPS2553", [("1", "IN", PI), ("3", "EN", I), ("5", "ILIM", P)], [("6", "OUT", PO), ("4", "~{FAULT}", OC), ("2", "GND", PI)], "Package_TO_SOT_SMD:SOT-23-6", "TI TPS2553, pin table")
 sym("EMC2303-1", [("1", "SMDATA", B), ("2", "SMCLK", I), ("4", "ADDR_SEL", I), ("9", "CLK", B), ("10", "~{ALERT}", OC), ("3", "VDD", PI), ("13", "GND", PI)],
     [("5", "PWM1", OC), ("6", "TACH1", I), ("7", "PWM2", OC), ("8", "TACH2", I), ("11", "PWM3", OC), ("12", "TACH3", I)], "Package_DFN_QFN:VQFN-12-1EP_4x4mm_P0.8mm_EP2.1x2.1mm", "KiCad library / Microchip EMC2303, table 5-1")
@@ -156,6 +157,11 @@ def xtal(value, x1, x2, load, ref):
 
 
 # ------------------------------------------------------------------ USB hub board
+# Current limit of each cable's switch: resistor at ILIM. Data sheets: TPS2553 33 kohm 0.72 to 0.87 A, 60.4 kohm 0.39 to 0.50 A; TPS25221 24 kohm 2.13 to 2.42 A
+LIMIT = {n: "33k" for n in ("FRONT", "WIFI", "AIRSPY", "PM3", "FLIPPER", "LORA", "BLE")} | {"LTE": "24k", "HDG": "60k4"}
+PEAK_A = dict(LTE=1.7, WIFI=0.6, PM3=0.35, AIRSPY=0.3, FRONT=0.25, FLIPPER=0.35, LORA=0.15, BLE=0.05, HDG=0.3)          # the most each board takes
+
+
 def hub_board():
     ports = [("AIRSPY", 1), ("LTE", 2), ("PM3", 3), ("LORA", 4), ("WIFI_HUB", 5), ("FLIPPER", 6), ("BLE", 7)]
     usb = {f"DN{k}_{s}": f"USB_{n}_{q}" for n, k in ports for s, q in (("DP", "P"), ("DM", "N"))}
@@ -163,7 +169,7 @@ def hub_board():
                          "HS_IND/CFG_SEL1": "CFG1", "CFG_SEL2": "+3V3", "SDA/NON_REM1": "NR1", "SUSP_IND/NON_REM0": "NR0", "VDD18": "HUB_1V8", "VDD18PLL": "HUB_1V8PLL", "VDD33CR": "+3V3", "VDD33": "+3V3", "VDD33PLL": "+3V3",
                          "VDDA33": "+3V3", "VSS": "GND", **usb}, ("PRTPWR", "OCS_N", "LED"), "USB2517-JZX"),
            *xtal("24 MHz", "HUB_X1", "HUB_X2", "18p 50V", "Y1"), R_("1M", "HUB_X1", "HUB_X2"), R_("12k", "HUB_RBIAS", "GND", "1 %"), C_("1u 10V", "HUB_1V8"), C_("1u 10V", "HUB_1V8PLL"), R_("10k", "+3V3", "HUB_VDET"),
-           R_("10k", "+3V3", "HUB_RST_N"), C_("1u 10V", "HUB_RST_N"), R_("100k", "CFG0", "GND"), R_("100k", "+3V3", "CFG1"), R_("100k", "NR1", "GND"), R_("100k", "+3V3", "NR0"), *decouple(8), C_("4u7 10V", "+3V3")]
+           R_("10k", "+3V3", "HUB_RST_N"), R_("100k", "CFG0", "GND"), R_("100k", "+3V3", "CFG1"), R_("100k", "NR1", "GND"), R_("100k", "+3V3", "NR0"), *decouple(8), C_("4u7 10V", "+3V3")]
     mux = [u("FSUSB42MUX", {"D+": "USB_WIFI_P", "D-": "USB_WIFI_N", "HSD1+": "USB_WIFI_HUB_P", "HSD1-": "USB_WIFI_HUB_N", "HSD2+": "USB_WIFI_LX_P", "HSD2-": "USB_WIFI_LX_N", "SEL": "WIFI_SEL", "~{OE}": "GND", "VCC": "+3V3", "GND": "GND"}),
            R_("100k", "WIFI_SEL", "GND"), C_("100n 50V", "+3V3")]
     supply = [u("TLV1117LV33", {"IN": "5V", "OUT": "+3V3", "GND": "GND"}), C_("10u 10V", "5V"), C_("22u 10V", "+3V3")]
@@ -176,16 +182,18 @@ def hub_board():
     sw = []
     for n in ("LTE", "FRONT", "WIFI", "AIRSPY", "PM3", "FLIPPER", "LORA", "BLE"):
         out = "AIRSPY_RAW" if n == "AIRSPY" else f"5V_{n}"
-        sw += [u("TPS22918", {"VIN": "5V", "ON": "AIRSPY_REQ" if n == "AIRSPY" else f"{n}_ON", "CT": f"{n}_CT", "VOUT": out, "QOD": out, "GND": "GND"}), C_("1n 50V", f"{n}_CT"), C_("1u 10V", "5V"), C_("10u 10V", out)]
-    hdg = [u("TPS2553", {"IN": "5V", "EN": "HDG_ON", "ILIM": "HDG_ILIM", "OUT": "5V_HDG", "GND": "GND"}, ("~{FAULT}",)), R_("47k5", "HDG_ILIM", "GND"), C_("1u 10V", "5V"), C_("10u 10V", "5V_HDG")]
+        sw += [u("TPS25221" if n == "LTE" else "TPS2553", {"IN": "5V", "EN": "AIRSPY_REQ" if n == "AIRSPY" else f"{n}_ON", "ILIM": f"{n}_ILIM", "OUT": out, "GND": "GND"}, ("~{FAULT}",)),
+               R_(LIMIT[n], f"{n}_ILIM", "GND"), C_("1u 10V", "5V"), C_("10u 10V", out)]
+    hdg = [u("TPS2553", {"IN": "5V", "EN": "HDG_ON", "ILIM": "HDG_ILIM", "OUT": "5V_HDG", "GND": "GND"}, ("~{FAULT}",)), R_(LIMIT["HDG"], "HDG_ILIM", "GND"), C_("1u 10V", "5V"), C_("10u 10V", "5V_HDG")]
     fans = [u("EMC2303-1", {"SMDATA": "I2C_SDA", "SMCLK": "I2C_SCL", "ADDR_SEL": "FAN_ADDR", "CLK": "FAN_CLK", "~{ALERT}": "FAN_ALERT_N", "VDD": "+3V3", "GND": "GND", **{f"{q}{k}": f"{q}{k}" for q in ("PWM", "TACH") for k in (1, 2, 3)}}),
             R_("4k7", "+3V3", "FAN_ADDR", "address 0x2E"), R_("10k", "FAN_CLK", "GND"), R_("10k", "+3V3", "FAN_ALERT_N"), *[R_("10k", "+3V3", f"{q}{k}") for q in ("PWM", "TACH") for k in (1, 2, 3)], C_("100n 50V", "+3V3"),
             *[ic("FAN4", {"5V": "5V", "GND": "GND", "PWM": f"PWM{k}", "TACH": f"TACH{k}"}, f"{n} blower", f"J{10 + k}") for k, n in ((1, "front"), (2, "rear"), (3, "right"))], *decouple(3, "5V", "10u 10V")]
     names = [("Airspy HF+", "5V_AIRSPY"), ("LTE modem", "5V_LTE"), ("Proxmark3", "5V_PM3"), ("LoRa", "5V_LORA"), ("Wi-Fi", "5V_WIFI"), ("Flipper Zero", "5V_FLIPPER"), ("BLE dongle", "5V_BLE"), ("front end", "5V_FRONT"), ("heading jack", "5V_HDG")]
+    hub.append(u("TLV803S", {"VDD": "+3V3", "~{RESET}": "HUB_RST_N", "GND": "GND"}))
     return [("1_hub.kicad_sch", "1  Seven-port USB 2.0 hub and 3.3 V", [("Hub: ports 1 to 7 = Airspy, LTE, Proxmark3, LoRa, Wi-Fi, Flipper Zero, BLE. Default settings, power switches are not the hub's", hub),
                                                                        ("Wi-Fi's USB: to the Mac (SEL low) or to the Linux computer", mux), ("3.3 V", supply)]),
             ("2_switches.kicad_sch", "2  Port expander, wired-in shut-off, load switches", [("Port expander at I2C address 0x20: the dock's wishes", exp),
-                ("SHED_N low: charger gone. SILENCE_N low: radio silence. Both act without software", gates), ("Load switches", sw), ("Heading jack: 0.5 A limit, because its cable leaves the sled", hdg),
+                ("SHED_N low: charger gone. SILENCE_N low: radio silence. Both act without software", gates), ("Load switches, each with a current limit that its cable's contacts stand: 0.8 A for two contacts, 2.3 A for the modem's six", sw), ("Heading jack: 0.44 A limit, for one contact", hdg),
                 ("Filter in the Airspy's 5 V", [L_("4u7 2A 4x4x1.8", "AIRSPY_RAW", "5V_AIRSPY"), C_("22u 10V", "5V_AIRSPY")])]),
             ("3_fans_flexes.kicad_sch", "3  Blowers and flex connectors", [("Blower controller at I2C address 0x2E", fans),
                 ("Flex connectors. Contacts as in docs/wiring_plan.md", [flex("J1", "Dock -> USB hub", 1), *[flex(f"J{k + 2}", f"Hub -> {n}", 0, v) for k, (n, v) in enumerate(names)]])])]
@@ -206,10 +214,11 @@ def modem_board():
                            "SDA/NON_REM1": "NR1", "SUSP_IND/NON_REM0": "NR0", "TEST": "GND", "VDDA33": "+3V3", "VDD33": "+3V3", "VSS": "GND", "USBDP_DN1": "USB_MODEM_P", "USBDM_DN1": "USB_MODEM_N", "USBDP_DN2": "USB_SER_P", "USBDM_DN2": "USB_SER_N",
                            "USBDP_DN3": "OFF3_P", "USBDM_DN3": "OFF3_N", "USBDP_DN4": "OFF4_P", "USBDM_DN4": "OFF4_N"},
              (*[f"PRTPWR{k}/BC_EN{k}" for k in (1, 2, 3, 4)], *[f"OCS_N{k}" for k in (1, 2, 3, 4)]), "USB2514B-AEZC"),
-           *xtal("24 MHz", "X1", "X2", "18p 50V", "Y1"), R_("1M", "X1", "X2"), R_("12k", "RBIAS", "GND", "1 %"), C_("1u 10V", "CR"), C_("1u 10V", "PLL"), R_("10k", "+3V3", "VDET"), R_("10k", "+3V3", "RST_N"), C_("1u 10V", "RST_N"),
+           *xtal("24 MHz", "X1", "X2", "18p 50V", "Y1"), R_("1M", "X1", "X2"), R_("12k", "RBIAS", "GND", "1 %"), C_("1u 10V", "CR"), C_("1u 10V", "PLL"), R_("10k", "+3V3", "VDET"), R_("10k", "+3V3", "RST_N"),
            R_("100k", "CFG0", "GND"), R_("100k", "CFG1", "GND"), R_("10k", "+3V3", "NR0"), R_("100k", "NR1", "GND"), *[R_("10k", "+3V3", f"OFF{k}_{q}") for k in (3, 4) for q in "PN"], *decouple(6), C_("4u7 10V", "+3V3")]
     ser = [u("FT230XS", {"VCC": "5V", "VCCIO": "MODEM_1V8", "3V3OUT": "FT_3V3", "~{RESET}": "FT_3V3", "USBDP": "SER_FP", "USBDM": "SER_FN", "GND": "GND", "TXD": "MODEM_RX", "RXD": "MODEM_TX", "~{CTS}": "GND"}, ("~{RTS}", "CBUS0", "CBUS1", "CBUS2", "CBUS3")),
            R_("27", "USB_SER_P", "SER_FP"), R_("27", "USB_SER_N", "SER_FN"), C_("47p 50V", "SER_FP"), C_("47p 50V", "SER_FN"), C_("100n 50V", "FT_3V3"), C_("4u7 10V", "5V")]
+    hub.append(u("TLV803S", {"VDD": "+3V3", "~{RESET}": "RST_N", "GND": "GND"}))
     return [("1_modem.kicad_sch", "1  Modem, SIM, antennas, 3.8 V", [("3.8 V for the modem. Reference 0.8 V. 200 uF beside the modem carry its bursts", buck), ("Quectel EG25-G", modem), ("Nano SIM, protected against touch", sim), ("Antenna jacks; the GNSS patch gets 3.3 V over its coax", rf)]),
             ("2_usb.kicad_sch", "2  USB hub, serial bridge, 3.3 V", [("Port 1: modem. Port 2: serial bridge, which macOS has a driver for. Ports 3 and 4 off: data pins pulled to 3.3 V", hub), ("Serial bridge at the modem's 1.8 V", ser), ("3.3 V", ldo()), ("Flex from the hub board", [flex("J1", "Hub -> LTE modem", 1)])])]
 
@@ -244,7 +253,7 @@ def front_board():
     amp = [C_("100p 50V", "RX_SEL", "LNA_IN"), L_("47n", "LNA_IN", "GND"), u("TSS2-53LNB", {"RF-IN": "LNA_IN", "VEN": "LNA_ON", "VCTRL": "LNA_CTL", "VDD": "LNA_VDD", "RF-OUT": "LNA_OUT", "GND": "GND"}, (), "TSS2-53LNB+"), R_("3k92", "LNA_ON", "LNA_CTL"),
            L_("56n", "5V", "LNA_VDD"), C_("100n 50V", "LNA_VDD"), C_("10p 50V", "LNA_VDD"), C_("100n 50V", "5V"), C_("10u 10V", "5V"), C_("100p 50V", "LNA_OUT", "LIM_IN"), u("SKY16602", {"IN": "LIM_IN", "OUT": "GUARDED", "GND": "GND"}, (), "SKY16602-632LF")]
     guard = [R_("100", "GUARDED", "TAP"), C_("100p 50V", "TAP", "DET_IN"), u("ADL5904", {"RFIN": "DET_IN", "VIN-": "TRIP_REF", "RST": "GUARD_RST", "ENBL": "+3V3", "VPOS": "+3V3", "DECL": "DET_DECL", "CRMS": "DET_CRMS", "Q": "TRIPPED", "VRMS": "DET_RMS", "GND": "GND"}, ("~{Q}", "VCAL")),
-             R_("10k", "+3V3", "TRIP_REF"), R_("191", "TRIP_REF", "GND", "62 mV"), C_("100n 50V", "TRIP_REF"), R_("4R02", "DET_DECL", "DECL_C"), C_("100n 50V", "DECL_C"), C_("100n 50V", "DET_CRMS", "DET_DECL"), C_("10n 50V", "DET_RMS"), *decouple(2),
+             R_("10k", "+3V3", "TRIP_REF"), R_("150", "TRIP_REF", "GND", "49 mV"), C_("100n 50V", "TRIP_REF"), R_("4R02", "DET_DECL", "DECL_C"), C_("100n 50V", "DECL_C"), C_("100n 50V", "DET_CRMS", "DET_DECL"), C_("10n 50V", "DET_RMS"), *decouple(2),
              R_("100k", "TRIPPED", "REARM"), C_("10n 50V", "REARM"), u("74LVC1G17", {"A": "REARM", "Y": "GUARD_RST", "VCC": "+3V3", "GND": "GND"}), gate2("74LVC1G32", "TRIPPED", "GUARD_RST", "BLOCK"), gate2("74LVC1G02", "TRIPPED", "GUARD_RST", "BLOCK_N")]
     out = [C_("100p 50V", "GUARDED", "HMC_RX"), C_("100p 50V", "TX_LINE", "HMC_TX"), u("HMC849A", {"RFC": "HMC_C", "VCTL": "TX_ON", "EN": "BLOCK", "VDD": "+3V3", "RF1": "HMC_TX", "RF2": "HMC_RX", "GND": "GND"}), C_("100p 50V", "HMC_C", "RADIO"),
            ic("COAX", {"RF": "RADIO", "GND": "GND"}, "HackRF radio", "J3"), C_("100n 50V", "+3V3")]
@@ -252,7 +261,7 @@ def front_board():
              u("74AHCT1G08", {"A": "AMP", "B": "BLOCK_N", "4": "LNA_ON", "VCC": "5V", "GND": "GND"}), gate2("74LVC1G08", "TX", "SILENCE_N", "TX_ON"), gate2("74LVC1G02", "F1", "TX_ON", "V1"), gate2("74LVC1G02", "F2", "TX_ON", "V2"), R_("100k", "SILENCE_N", "GND"), *decouple(3), C_("100n 50V", "5V")]
     iso = [x for q in ("SCL", "SDA") for x in (u("BSS138", {"G": "+3V3", "D": f"I2C_{q}", "S": f"{q}_FE"}), R_("10k", "+3V3", f"{q}_FE"))]
     return [("1_rf.kicad_sch", "1  Signal path", [("Antenna switch, filters, second switch. V2 V1 = 01: 1090 MHz filter, 10: high-pass, 11: straight, 00: transmit line", path), ("Amplifier with bypass, limiter", amp), ("Last switch: receive (VCTL low) or transmit line; EN high opens it", out)]),
-            ("2_control.kicad_sch", "2  Guard, logic, supply", [("Guard: trips at about -7 dBm on the line, opens the last switch and bypasses the amplifier, arms itself again after about 1 ms", guard),
+            ("2_control.kicad_sch", "2  Guard, logic, supply", [("Guard: trips at about -10 dBm (-7 at worst) on the line, opens the last switch and bypasses the amplifier, arms itself again after about 1 ms", guard),
                 ("Port expander at 0x38: P0 amplifier, P1 and P2 path (0 0 = straight), P3 transmit path, which radio silence blocks by wire", logic), ("Lets go of the shared I2C bus while this board is off, or it would hold down the blowers' and the switches' bus", iso), ("3.3 V", ldo()), ("Flex from the hub board", [flex("J1", "Hub -> front end", 1)])])]
 
 
@@ -317,7 +326,7 @@ ALL = {
     "coils": ("RFID coils", coil_board, [], (14.0, 10.0), 2.6, "The coils lie in the base plate's windows under their ferrite."),
 }
 # room each part takes on the board with the gap around it (mm), and its height
-ROOM = {"R": (1.8, 1.0, .4), "C": (1.8, 1.0, .55), "D": (3.2, 1.8, 1.0), "USB2517": (10, 10, .9), "PCA9535PW": (7, 8.4, 1.2), "TCA9534A": (7, 5.6, 1.2), "TPS22918": (3.4, 3.4, 1.45), "TPS2553": (3.4, 3.4, 1.45), "EMC2303-1": (4.8, 4.8, .9),
+ROOM = {"R": (1.8, 1.0, .4), "C": (1.8, 1.0, .55), "D": (3.2, 1.8, 1.0), "USB2517": (10, 10, .9), "PCA9535PW": (7, 8.4, 1.2), "TCA9534A": (7, 5.6, 1.2), "TPS25221": (3.4, 3.4, 1.45), "TLV803S": (3.4, 3.0, 1.1), "TPS2553": (3.4, 3.4, 1.45), "EMC2303-1": (4.8, 4.8, .9),
         "TLV1117LV33": (7.4, 7.0, 1.8), "AP2112K-3.3": (3.4, 3.4, 1.45), "XTAL": (3.8, 3.1, .8), "XTAL2": (3.8, 2.1, .9), "FSUSB42MUX": (5.4, 3.5, 1.1), "TPS62933": (2.4, 2.4, .6), "EG25-G": (30, 33, 2.4), "SIM": (13, 13.5, 1.5), "SRV05-4": (3.4, 3.4, 1.45),
         "USB2514B": (6.8, 6.8, .9), "FT230XS": (5.4, 6.6, 1.75), "RAK4630": (24, 16, 3.0), "PE42442": (4.6, 4.6, .9), "LC_FILTER": (3.8, 2.2, 1.0), "SAW": (3.5, 3.5, 1.3), "TSS2-53LNB": (2.5, 2.5, .9), "SKY16602": (2.7, 2.7, .8), "HMC849A": (4.6, 4.6, .9),
         "ADL5904": (3.6, 3.6, .8), "STM32WB55RG": (8.8, 8.8, 1.0), "CC1101": (4.6, 4.6, .9), "BALUN": (2.6, 1.8, 1.05), "ST25R3916B": (5.6, 5.6, 1.0), "74LVC8T245": (7, 8.4, 1.2), "TLV9002": (3.6, 5.4, 1.1), "BAT54S": (3.4, 3.0, 1.1), "2N7002K": (3.4, 3.0, 1.1), "BSS138": (3.4, 3.0, 1.1),
@@ -336,7 +345,7 @@ def room(p):
     return VALUE_ROOM.get(p["value"]) or ROOM.get(p["kind"]) or ROOM["R"]
 
 
-RATING = {"USB2517": 3.6, "PCA9535PW": 5.5, "TCA9534A": 5.5, "TPS22918": 5.5, "TPS2553": 6.5, "EMC2303-1": 3.6, "TLV1117LV33": 5.5, "TPS62933": 30, "RAK4630": 5.5, "PE42442": 5.5, "TSS2-53LNB": 5.5, "HMC849A": 5.5, "ADL5904": 3.6, "STM32WB55RG": 3.6, "CC1101": 3.6,
+RATING = {"USB2517": 3.6, "PCA9535PW": 5.5, "TCA9534A": 5.5, "TPS25221": 6, "TLV803S": 6, "TPS2553": 6.5, "EMC2303-1": 3.6, "TLV1117LV33": 5.5, "TPS62933": 30, "RAK4630": 5.5, "PE42442": 5.5, "TSS2-53LNB": 5.5, "HMC849A": 5.5, "ADL5904": 3.6, "STM32WB55RG": 3.6, "CC1101": 3.6,
           "ST25R3916B": 5.5, "TLV9002": 5.5, "74LVC1G02": 5.5, "74LVC1G32": 5.5, "74LVC1G17": 5.5, "74AHCT1G08": 5.5, "74LVC8T245": 5.5}
 
 
@@ -366,6 +375,17 @@ def rules(name, parts):
         wired = {q for q in silent if any(q.startswith(short[n]) for n, w in (("LTE", 1), ("WIFI", 1), ("PM3", 1), ("FLIPPER", 1), ("LORA", 1), ("BLE", 1)))}
         if silent != wired:
             bad.append(f"radio silence does not reach {silent - wired} by wire")
+        for n, cable in {"LTE": "LTE modem", "FRONT": "front end", "WIFI": "Wi-Fi", "AIRSPY": "Airspy HF+", "PM3": "Proxmark3", "FLIPPER": "Flipper Zero", "LORA": "LoRa", "BLE": "BLE dongle", "HDG": "heading jack"}.items():
+            sw = next((p for k in ("TPS2553", "TPS25221") for p in by[k] if p["nets"]["5"] == f"{n}_ILIM"), None)          # what each cable's switch lets through at most, and its contacts stand
+            if not sw:
+                bad.append(f"the cable to {cable} has no current limit")
+                continue
+            k, amps = r_between(f"{n}_ILIM", "GND")[0] / 1e3, next(r[2] for r in FFC_ROUTES if r[0] == f"Hub -> {cable}") * FFC["contact_a"]
+            low, high = (25.05 / k ** 1.017, 23.2 / k ** .94) if sw["kind"] == "TPS2553" else (51.0 / k, 58.0 / k)               # curves through the data sheets' tables
+            if high > amps:
+                bad.append(f"the switch to {cable} lets {high:.2f} A through, its contacts stand {amps:.1f} A")
+            if low < PEAK_A[n]:
+                bad.append(f"the switch to {cable} may limit at {low:.2f} A, the board behind it takes {PEAK_A[n]:.2f} A")
         if r_between("+3V3", "FAN_ADDR") != [4700.0]:
             bad.append("the blower controller's address resistor is not 4.7 kohm (0x2E)")
     if name == "modem":
@@ -378,7 +398,7 @@ def rules(name, parts):
         if any(p["nets"].get("14") == "I2C_SCL" or p["nets"].get("15") == "I2C_SDA" for p in by["TCA9534A"]):
             bad.append("the port expander hangs on the shared I2C bus although this board can be off")
         v = 3.3 * r_between("TRIP_REF", "GND")[0] / (r_between("TRIP_REF", "GND")[0] + r_between("+3V3", "TRIP_REF")[0])
-        if not .055 <= v <= .070:
+        if not .044 <= v <= .053:
             bad.append(f"the guard's threshold is {v * 1e3:.0f} mV")
     if name == "linux":
         ours = {n for p in parts for n in p["nets"].values()}
@@ -417,7 +437,7 @@ def load(name):
     D.SHEETS[:], D.FLAGS[:] = sheets(), flags
     D.VMAX.clear(), D.VMAX.update({"5V": 5.5, "VBAT": 3.9, "+3V3": 3.4} | {f"5V_{q}": 5.5 for q in ("LTE", "FRONT", "WIFI", "AIRSPY", "PM3", "FLIPPER", "LORA", "BLE", "HDG")})
     D.RATING.update(RATING)
-    D.CLASSES = {n: (0.34, *c[1:]) if n == "RF" and name in RF_WIDE else c for n, c in CLASSES.items()}
+    D.CLASSES = {n: (0.28, *c[1:]) if n == "RF" and name in RF_WIDE else c for n, c in CLASSES.items()}
     return D.all_parts()
 
 

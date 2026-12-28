@@ -1,14 +1,19 @@
 ** Drc report for dock.kicad_pcb **
-** Created on 2026-12-28T04:58:38+0000 **
+** Created on 2026-12-28T10:23:25+0000 **
 ** Report includes: Errors, Warnings, Exclusions **
 
-** Found 2 DRC violations **
-[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0741 mm) (F.Cu)
+** Found 3 DRC violations **
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0789 mm) (F.Cu)
     Rule: board setup constraints; warning
-    @(28.9000 mm, 33.5000 mm): Zone 'GND lid' [GND] on F.Cu, priority 0
-[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0472 mm) (In2.Cu)
+    @(40.2000 mm, 66.6000 mm): Zone '5V_KRAKEN' [5V_KRAKEN] on F.Cu, priority 5
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0796 mm) (B.Cu)
     Rule: board setup constraints; warning
-    @(28.9000 mm, 33.5000 mm): Zone 'GND mid' [GND] on In2.Cu, priority 0
+    @(92.6000 mm, 47.8000 mm): Track [+3V3] on B.Cu, length 2.8000 mm
+    @(92.3000 mm, 47.5000 mm): Track [+3V3] on B.Cu, length 6.3000 mm
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0796 mm) (In2.Cu)
+    Rule: board setup constraints; warning
+    @(51.9000 mm, 48.0000 mm): Track [+3V3] on In2.Cu, length 0.6000 mm
+    @(51.3000 mm, 48.0000 mm): Via [+3V3] on F.Cu - B.Cu
 
 ** Found 0 unconnected pads **
 

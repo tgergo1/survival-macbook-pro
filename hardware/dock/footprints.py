@@ -78,6 +78,20 @@ def q3a():
     (OUT / "TI_Q3A_NexFET.kicad_mod").write_text(re.sub(r"\(model.*?\n\t\)\n", "", t, flags=re.S))
 
 
+def tdson():
+    """KiCad's SuperSO8 footprint with the pads named S, G and D like the symbol (Infineon ISC035N10NM5LF2)."""
+    t = (KICAD / "Package_TO_SOT_SMD.pretty/TDSON-8-1.kicad_mod").read_text()
+    for a, b in (("1", "S"), ("2", "S"), ("3", "S"), ("4", "G"), ("5", "D")):
+        t = t.replace(f'(pad "{a}"', f'(pad "{b}"')
+    (OUT / "Infineon_TDSON-8.kicad_mod").write_text(re.sub(r"\(model.*?\n\t\)\n", "", t.replace('"TDSON-8-1"', '"Infineon_TDSON-8"'), flags=re.S))
+
+
+def veb():
+    """TI VEB0006A, 1.6 x 1.6 mm (TVS5200): three ground contacts on one side, three inputs on the other, 0.5 mm apart, the rows 1.5 mm apart."""
+    body = [pad(str(k + 1), -.75, .5 * (k - 1), .5, .25, "rect") for k in range(3)] + [pad(str(6 - k), .75, .5 * (k - 1), .5, .25, "rect") for k in range(3)] + [box(-.8, -.8, .8, .8, "F.Fab", 0.1)]
+    write("TI_VEB0006A", "TI VEB0006A UQFN-HR, 6 contacts, 1.6 x 1.6 mm (TVS5200)", body, (-1.1, -0.95, 1.1, 0.95))
+
+
 def pcm12():
     """KiCad's C&K PCM12 with its four feet named MP."""
     t = (KICAD / "Button_Switch_SMD.pretty/SW_SPDT_PCM12.kicad_mod").read_text()
@@ -94,7 +108,7 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     if len(sys.argv) > 1:
         KICAD = Path(sys.argv[1])
-    usb_c(), rpw(), q3a(), pcm12(), swd()
+    usb_c(), rpw(), q3a(), tdson(), veb(), pcm12(), swd()
     for n_ in (14, 20, 22, 34):
         fh34srj(n_)
     print(*sorted(q.stem for q in OUT.glob("*")), sep="\n")

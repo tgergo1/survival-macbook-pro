@@ -1,6 +1,6 @@
 # Dock board: does it fit?
 
-**Yes, all 309 parts fit and every net is routed, but only after changes to the sled.** No engineer has checked this layout and no board has been made. Do not order it yet.
+**Yes, all 326 parts fit and every net is routed, but only after changes to the sled.** No engineer has checked this layout and no board has been made. Do not order it yet.
 
 ![Both faces of the board](dock_layout.png)
 
@@ -25,7 +25,7 @@ Above: the face under the lid. Below: the face in the pocket, mirrored as you se
 | Check | Result |
 |---|---|
 | KiCad's design rules ([`drc.txt`](drc.txt)) | 0 errors, nothing unconnected, 2 warnings for thin necks in the ground filling |
-| Board against circuit diagram (`check_nets.py`) | 1253 pins, 0 differences |
+| Board against circuit diagram (`check_nets.py`) | 1300 pins, 0 differences |
 | 3D model of the sled | all checks pass with every part in its place, and 104 of 104 faults put in on purpose are caught |
 | Heat, all boards on and the Mac charging at 140 W | converter switches 55 C or less on the board, controllers 65 C, in a 25 C room |
 
@@ -37,25 +37,27 @@ Voltage lost in the copper at full load, at 80 C (`check_copper.py`):
 |---|---|---|
 | Charger socket to its gate | 5 A | 6 mV |
 | 48 V to both converters | 5 A | 15 mV |
-| Mac's supply across the board | 5 A | 109 mV, 0.5 W |
-| Out to the Mac's socket | 5 A | 5 mV |
-| 5.1 V to the four load switches | 8 A | 37 mV, 0.2 W |
-| Load switch to the hub's cable | 4.5 A | 13 mV |
+| Mac's supply across the board | 5 A | 106 mV, 0.5 W |
+| Out to the Mac's socket | 5 A | 6 mV |
+| 5.1 V to the four load switches | 8 A | 47 mV, 0.2 W |
+| Load switch to the hub's cable | 4.5 A | 16 mV |
 
-The hottest single via carries 2.1 A, at the load switch of the USB hub. That warms it by about 3 mW, but it is a lot for a 0.25 mm hole.
+The hottest single via carries 2.2 A, at the load switch of the USB hub. That warms it by about 3 mW, but it is a lot for a 0.25 mm hole.
 
 **Fuse and cable of the USB hub.** With everything at its peak at once the hub draws 4.45 A. The old fuse (3.5 A) would have cut off the whole hub board, and its cable stood 4 A. The cable now has 34 contacts, eleven of them for 5 V (5.5 A), and the fuse opens at 5.0 A, between 4.45 and 5.45 A with its tolerance. A capacitor lets the modem's 0.6 ms bursts pass. `build_schematic.py` now stops when a cable and its fuse do not match; this also found the Linux cable's fuse a little too large (now 1.8 A).
 
-**Charger stepping from 5 to 48 V.** The gate follows ten times slower than a charger may climb, so its MOSFET works for about 10 ms: at most 24 W and 0.11 J with 10 W of load (`gate_step.py`).
-Whether the MOSFET stands that has to be read from its safe operating area. A better layout does not help; less load during the step does.
+**Charger stepping from 5 to 48 V.** The gate follows ten times slower than a charger may climb, so its MOSFET works for about 10 ms: at most 35 W and 0.12 J (`gate_step.py`).
+The first choice, a small CSD18543Q3A, was not made for that. An ISC035N10NM5LF2 is: it stands 370 W for that long at 25 degC, about 185 W hot. The program stops when less than a factor of three is left.
+
+**Surge diodes and other additions after the first review pack.** A TVS5200 stands at each USB-C socket, five more 10 uF capacitors on the 48 V rail, 100 nF at 2.8 mm from the switches of each converter, and 2.2 ohm in the gates that make the fast edges. `placement.py` keeps small parts where they stood (`parts.txt`), and the tracks were found anew.
+
+**USB pairs** are 86 ohm on the factory's stack JLC06161H-3313 ([`../impedance.py`](../impedance.py)). Bends make both lines of a fast pair equal where there is room: the HackRF's pair now differs by 0.7 mm, the largest are 7.4 mm (Linux) and 5.2 mm (KrakenSDR).
 
 ## What an engineer should look at first
 
-- **Distance of small capacitors.** At the PD controllers some stand 6 to 9 mm from the chip, because that corner is full. The right third of the board's lid side is nearly empty: moving a PD controller's memory or the load switches there would make room.
-- **Converters.** The gate tracks are 13 to 22 mm long and the nearest input capacitors 4 to 5 mm from the switches. Ringing and noise were not simulated, and radios sit next to them.
-- **USB pairs.** They run side by side where they can, but the impedance is not calculated. The HackRF's two lines differ by 11 mm in length.
+- **Converters.** The gate tracks are 12 to 20 mm long. Loop, ringing and noise were not simulated, and radios sit next to them.
 - **Second ground layer.** At the left end, up to x = 32 mm, it also carries some tracks.
-- **Footprints.** Nine are our own (`dock.pretty`). They were compared with other public libraries, not with every maker's drawing. For the USB4500 sockets those libraries differ by 0.3 mm in the place of the contacts: check it against GCT's drawing.
+- **Footprints.** Eleven are our own (`dock.pretty`). They were compared with other public libraries or drawn from data sheet numbers (TVS5200, ISC035N10NM5LF2), not compared with every maker's drawing. For the USB4500 sockets those libraries differ by 0.3 mm in the place of the contacts: check it against GCT's drawing.
 
 All open questions for all boards, riskiest first, are in `hardware/review_pack/questions.py`; `build.py` beside it makes one PDF for the engineer from them and all drawings.
 

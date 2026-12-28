@@ -63,6 +63,8 @@ DOCK = {
     "LMV331": ("LMV331IDBVR", "C34731", 111416), "LTC4364CDE": ("LTC4364IDE-2#TRPBF", "https://www.mouser.com/c/?q=584-C4364IDE-2TRPBF", 6137), "STM32G0B1CBT": ("STM32G0B1CBT6", "C2847904", 2033),
     "TPD4S480": ("TI TPD4S480RUKR", "C43131250", 2153), "TPS25947": ("TI TPS259470ARPWR", "C3662799", 14220), "TPS26750": ("TI TPS26750SRSMR", "https://www.mouser.com/c/?q=595-TPS26750SRSMR", 619, "TPS65987DDJ on the data port (not recommended for new designs)"),
     "USB2514B-AEZC": ("Microchip USB2514B-AEZC-TR", "C16251", 7920, _NOTB), "24 MHz": ("YXC X322524MOB4SI", "C70590", 138705, "X322524MSB4SI: made for 20 pF, the 18 pF capacitors beside it give about 12"), "NMOS 60V 8mohm": ("TI CSD18543Q3A", "C840100", 1007),
+    "NMOS 100V 3mohm": ("Infineon ISC035N10NM5LF2ATMA1", "https://www.mouser.com/c/?q=726-ISC035N10NM5LF2A", 7134, "TI CSD18543Q3A at the charger's input: not made to carry current while the charger steps from 5 to 48 V"),
+    "TVS5200": ("TI TVS5200VEBR", TP.format("TVS5200VEBR"), 1228), "8m 1W small": ("Yageo PE1206FRF470R008L", "C326567", 7685),
     "10k NTC": ("Murata NCP15XH103J03RC", "C96633", 17244), "amber": ("BL-HJC37A-AV-TRB", "C5123495", 4528), "radio silence": ("C&K PCM12SMTR", "C221841", 4801, "C&K OS102011MA1QN1, too high for the pocket"),
     "4u7 24A 15mohm": ("Vishay IHLP5050CEER4R7M01", TP.format("IHLP5050CEER4R7M01"), 1231), "6u8 18A 22mohm": ("Vishay IHLP5050CEER6R8M01", "https://www.mouser.com/c/?q=70-IHLP5050CEER6R8M1", 4565),
     "22u 63V": ("KEMET T521X226M063ATE075", "C4984061", 479, "one 68 uF 63 V electrolytic: every one on sale is 8 to 10 mm tall, the pocket is 4.3 mm deep"),
@@ -74,7 +76,7 @@ DOCK = {
     "3m 1W": ("3 mohm shunt", "C49164933"), "5m 1W": ("5 mohm shunt", "C7419996"), "8m 1W": ("8 mohm shunt", "C7420012"), "17m 1W": ("17 mohm shunt", "C201283"),
     **{v: ("0402, 1 %", c) for v, c in {"10": "C138066", "100": "C106233", "100k": "C25741", "10k": "C25744", "12k": "C25752", "200k": "C25764", "1M": "C26083", "13k3": "C274352", "1k": "C2906899", "1k1": "C25860", "1k82": "C185449",
                                         "1k91": "C2998115", "20k": "C25765", "232k": "C3013159", "24k": "C25769", "27": "C25100", "270k": "C2909341", "2k2": "C114762", "37k4": "C185422", "3k3": "C2909345", "3k32": "C60075",
-                                        "41k2": "C26978", "60k4": "C25911", "88k7": "C25922", "430k": "C3013191", "47k5": "C2930010", "78k7": "C2998104", "82k": "C137932", "665": "C477780"}.items()},
+                                        "41k2": "C26978", "60k4": "C25911", "88k7": "C25922", "430k": "C3013191", "47k5": "C2930010", "78k7": "C2998104", "82k": "C137932", "665": "C477780", "2R2": "C25101", "40k2": "C25893", "33k": "C25779"}.items()},
 }
 NOT_HERE = {"FH34SRJ", "USB_C", "SWD"}       # counted with the connectors below; SWD is a row of bare pads
 _dock_missing = []
@@ -110,7 +112,8 @@ BOARDS = {"usb_hub": "USB hub", "modem": "modem", "lora": "LoRa", "linux": "Linu
 CHIPS = {      # what it is, part number, link, stock, price, what it replaced
     "USB2517-JZX": ("seven-port USB 2.0 hub", "USB2517-JZX", "C1521556", 1669, 4.13), "EMC2303-1": ("controller of the three blowers", "EMC2303-1-KP-TR", "C621414", 104, 3.47),
     "PCA9535PW": ("port expander, 16 lines", "PCA9535PW,118", "C255606", 5674, 1.22), "TCA9534A": ("port expander, 8 lines", "TCA9534APWR", "C206010", 5544, 1.37),
-    "TPS22918": ("load switch", "TPS22918DBVR", "C131941", 24529, 0.35), "TPS2553": ("0.5 A limit of the heading jack", "TPS2553DBVR", "C55266", 26138, 0.54),
+    "TPS2553": ("load switch with a current limit", "TPS2553DBVR", "C55266", 26138, 0.54, "TPS22918, which has no current limit"), "TPS25221": ("the modem's load switch, limits at 2.3 A", "TPS25221DBVR", "C470965", 1595, 0.60, "TPS22918, which has no current limit"),
+    "TLV803S": ("reset chip of a USB hub", "TLV803SDBZR", "C132016", 18518, 0.19, "a resistor and a capacitor, which Microchip advises against"),
     "TLV1117LV33": ("3.3 V regulator, 1 A", "TLV1117LV33DCYR", "C15578", 12927, 0.39, "AP2112K-3.3 on the USB hub board: it would run too hot at the hub's 0.4 A"), "AP2112K-3.3": ("3.3 V regulator", "AP2112K-3.3TRG1", "C51118", 49168, 0.17),
     "FSUSB42MUX": ("USB switch of the Wi-Fi module", "FSUSB42MUX", "C11355", 40040, ASK), "EG25-G": ("LTE and GNSS module", "Quectel EG25GGB-256-SGNS", "C8750274", 225, 59.82), "USB2514B-AEZC": ("four-port USB 2.0 hub", "USB2514B-AEZC-TR", "C16251", 7920, 1.82),
     "FT230XS": ("USB to serial bridge", "FT230XS-R", "C69082", 2168, 8.23), "TPS62933": ("3.8 V converter", "TPS62933DRLR", "C3200405", 9911, 0.47), "NANO SIM 7P H1.37": ("nano SIM socket", "SHOU HAN NANO SIM 7P H1.37", "C7529384", 67020, 0.15),
@@ -134,7 +137,7 @@ SMALL = {      # part number, link, stock
     "32.768 kHz": ("Seiko SC-32S, 7 pF", "C97604", 92481), **{f"{v} 50V": (f"Yageo CC0402JRNPO9BN{c}", l, n) for v, c, l, n in (("10p", 100, "C106199", 3957153), ("15p", 150, "C106997", 993431), ("22p", 220, "C106203", 1007505), ("33p", 330, "C107005", 6109532),
                                                                                                                          ("100p", 101, "C106200", 4265911), ("270p", 271, "C107003", 131984), ("390p", 391, "C282239", 53269))},
     "10n 50V": ("Samsung CL05B103KB5NNNC", "C15195", 4058818), "10n C0G 50V": ("Murata GRM1555C1H103JE01D", "C22400107", 71022), "4n7 C0G 50V": ("Murata GRM1555C1H472JE01D", "C1518204", 173559), "2n2 C0G 50V": ("Murata GRM1555C1H222GA01D", "C2987940", 100695),
-    "2u2 10V": ("Yageo CC0402KRX5R6BB225", "C326606", 191393), "4R02": ("Yageo RC0402FR-074R02L", "C327249", 10014), "191": ("Yageo RC0402FR-07191RL", "C185456", 10562),
+    "2u2 10V": ("Yageo CC0402KRX5R6BB225", "C326606", 191393), "4R02": ("Yageo RC0402FR-074R02L", "C327249", 10014), "150": ("UNI-ROYAL 0402WGF1500TCE", "C25082", 453318),
     **{v: (f"Uniroyal 0402WGF{c}TCE", l, n) for v, c, l, n in (("0", "0000", "C17168", 14721417), ("15k", "1502", "C25756", 1669230), ("17k4", "1742", "C26957", 91230), ("200", "2000", "C25087", 1701061), ("22", "220J", "C25092", 6276031), ("3k92", "3921", "C25892", 10194),
                                                              ("49R9", "499J", "C25120", 1594806), ("4k7", "4701", "C25900", 11796650), ("56k", "5602", "C25796", 535553))},
 }

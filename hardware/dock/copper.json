@@ -3,39 +3,39 @@
   "net": "VCHG",
   "what": "Charger socket to its gate",
   "amps": 5.0,
-  "drop_mv": 6.1,
-  "loss_mw": 31,
-  "a_per_mm": 6.7,
+  "drop_mv": 9.8,
+  "loss_mw": 49,
+  "a_per_mm": 6.6,
   "via_a": 0.0,
-  "vias": 12
+  "vias": 10
  },
  {
   "net": "VSYS",
   "what": "48 V rail: charger gate to both converters",
   "amps": 5.0,
-  "drop_mv": 15.0,
-  "loss_mw": 62,
-  "a_per_mm": 2.2,
-  "via_a": 1.14,
-  "vias": 41
+  "drop_mv": 17.3,
+  "loss_mw": 74,
+  "a_per_mm": 3.8,
+  "via_a": 1.22,
+  "vias": 43
  },
  {
   "net": "VSYS",
   "what": "48 V rail on 5 V from the Mac's data port",
   "amps": 2.9,
-  "drop_mv": 10.5,
-  "loss_mw": 30,
-  "a_per_mm": 2.4,
-  "via_a": 0.37,
-  "vias": 41
+  "drop_mv": 17.2,
+  "loss_mw": 50,
+  "a_per_mm": 4.7,
+  "via_a": 0.97,
+  "vias": 43
  },
  {
   "net": "CM_OUT",
   "what": "Mac converter to its output shunt",
   "amps": 5.0,
-  "drop_mv": 5.9,
+  "drop_mv": 6.0,
   "loss_mw": 30,
-  "a_per_mm": 1.6,
+  "a_per_mm": 1.5,
   "via_a": 0.0,
   "vias": 3
  },
@@ -43,21 +43,21 @@
   "net": "VMAC",
   "what": "Mac's voltage: shunt to the port's gate",
   "amps": 5.0,
-  "drop_mv": 109.1,
-  "loss_mw": 545,
-  "a_per_mm": 8.2,
-  "via_a": 0.68,
-  "vias": 37
+  "drop_mv": 105.9,
+  "loss_mw": 529,
+  "a_per_mm": 5.8,
+  "via_a": 0.75,
+  "vias": 34
  },
  {
   "net": "VMACC",
   "what": "Gate to the Mac's charging socket",
   "amps": 5.0,
-  "drop_mv": 4.8,
-  "loss_mw": 24,
-  "a_per_mm": 4.8,
+  "drop_mv": 5.6,
+  "loss_mw": 28,
+  "a_per_mm": 4.7,
   "via_a": 0.0,
-  "vias": 5
+  "vias": 4
  },
  {
   "net": "CM_L",
@@ -74,8 +74,8 @@
   "what": "Mac converter: coil to output switch",
   "amps": 6.0,
   "drop_mv": 2.6,
-  "loss_mw": 15,
-  "a_per_mm": 3.4,
+  "loss_mw": 16,
+  "a_per_mm": 3.3,
   "via_a": 0.0,
   "vias": 0
  },
@@ -83,9 +83,9 @@
   "net": "C5_L",
   "what": "5 V converter: shunt to coil",
   "amps": 9.0,
-  "drop_mv": 10.3,
-  "loss_mw": 92,
-  "a_per_mm": 7.7,
+  "drop_mv": 10.1,
+  "loss_mw": 91,
+  "a_per_mm": 8.3,
   "via_a": 0.0,
   "vias": 1
  },
@@ -93,9 +93,9 @@
   "net": "C5_SW2",
   "what": "5 V converter: coil to output switch",
   "amps": 9.0,
-  "drop_mv": 4.2,
-  "loss_mw": 38,
-  "a_per_mm": 4.9,
+  "drop_mv": 4.0,
+  "loss_mw": 36,
+  "a_per_mm": 4.8,
   "via_a": 0.0,
   "vias": 0
  },
@@ -103,19 +103,19 @@
   "net": "+5V2",
   "what": "5 V converter to the four load switches",
   "amps": 8.0,
-  "drop_mv": 36.8,
-  "loss_mw": 211,
-  "a_per_mm": 12.1,
-  "via_a": 2.1,
-  "vias": 39
+  "drop_mv": 47.3,
+  "loss_mw": 234,
+  "a_per_mm": 12.0,
+  "via_a": 2.19,
+  "vias": 42
  },
  {
   "net": "5V_HUB",
   "what": "Load switch to the hub's cable",
   "amps": 4.45,
-  "drop_mv": 13.4,
-  "loss_mw": 60,
-  "a_per_mm": 11.9,
+  "drop_mv": 16.1,
+  "loss_mw": 72,
+  "a_per_mm": 22.2,
   "via_a": 0.0,
   "vias": 0
  }

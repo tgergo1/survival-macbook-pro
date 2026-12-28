@@ -1,5 +1,5 @@
 ** Drc report for modem.kicad_pcb **
-** Created on 2026-12-28T00:58:20+0000 **
+** Created on 2026-12-28T10:34:26+0000 **
 ** Report includes: Errors, Warnings, Exclusions **
 
 ** Found 2 DRC violations **

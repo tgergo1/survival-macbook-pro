@@ -85,6 +85,7 @@ def use(name):
     RT.STITCH = (((x0 + .5, y0 + .5, x1, y1), p.STITCH),) if p.STITCH else ()
     RT.rim, RT.in_rim = rim, in_rim
     BB.outline, BB.PLACER, BB.HERE, BB.OWN = outline, Placer, folder, HERE / "boards.pretty"
+    BB.PARTS = None
     BB.PCB, BB.ROUTES, BB.WORK = folder / f"{name}.kicad_pcb", folder / "routes.txt", Path(f"/tmp/route_{name}")
     BB.SOLVE = p.SOLVE
     BB.PLANES, BB.CROWDED, BB.DRAWN = {"GND", *p.PLANES, *p.WIDE}, p.CROWDED, DRAWN

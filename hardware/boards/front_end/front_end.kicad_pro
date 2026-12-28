@@ -65,7 +65,7 @@
       },
       {
         "name": "RF",
-        "track_width": 0.34,
+        "track_width": 0.28,
         "clearance": 0.15,
         "via_diameter": 0.4,
         "via_drill": 0.2,

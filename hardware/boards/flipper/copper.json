@@ -15,7 +15,7 @@
   "amps": 0.35,
   "drop_mv": 3.4,
   "loss_mw": 1,
-  "a_per_mm": 2.5,
+  "a_per_mm": 2.4,
   "via_a": 0.25,
   "bad": false
  }

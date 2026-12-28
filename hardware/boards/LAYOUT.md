@@ -37,8 +37,8 @@ Finest detail: tracks and gaps 0.12 mm, vias 0.4 mm with a 0.2 mm hole.
 | Check | Result |
 |---|---|
 | KiCad's design rules (`drc.txt` in each folder) | 0 errors, nothing unconnected. 3 warnings for thin joints in the ground filling, between areas that have vias of their own |
-| Boards against circuit diagrams | 1952 pins, 0 differences |
-| 3D model of the sled | all checks pass with 409 parts in their real places; 18 cable ends meet their connector; 104 of 104 faults put in on purpose are caught |
+| Boards against circuit diagrams | 1954 pins, 0 differences |
+| 3D model of the sled | all checks pass with 409 parts in their real places; 18 cable ends meet their connector; 110 of 110 faults put in on purpose are caught |
 
 The model's check 24 is new: it compares outline, screws and connectors of every layout with the sled, and stops on a missing part or on two parts in one place.
 
@@ -54,7 +54,7 @@ Voltage lost in the supply copper at peak current, at 80 C, with 17 um of copper
 
 **Hub flex.** The sled plans with 2.6 A on the hub's cable, but everything at its peak at once draws 4.5 A, and 5.4 A for 0.6 ms while the modem calls over 2G. The cable now has eleven 5 V contacts (5.5 A) instead of eight, and the dock's fuse opens before they are overloaded.
 
-Behind that fuse the hub's own load switches have no current limit, and most of their cables have two contacts (1 A). An engineer should decide whether they need one.
+Behind that fuse every output of the hub has its own limit: 0.72 to 0.87 A for cables with two contacts (1 A), 0.39 to 0.50 A for the heading jack, 2.1 to 2.4 A for the modem. `build_boards.py` compares each limit with the cable's contacts and with what the board behind it draws at its peak.
 
 **Printed coils**, calculated in open air (ferrite and aluminium will change them, so measure in place):
 
@@ -66,11 +66,11 @@ Behind that fuse the hub's own load switches have no current limit, and most of 
 ## What an engineer should look at first
 
 - **Footprints.** The SKY16602 limiter now has the pads of figure 12 in Skyworks' data sheet 202945N, which three public libraries confirm; the first guess would not have worked. The TSS2-53LNB+ amplifier's middle pad still needs a look. The RAK4630 and the microSD socket come from a single library each. Compare all with the makers' drawings.
-- **50 ohm lines.** Widths are calculated for 0.1 mm between the outer and the ground layer (0.15 mm wide) and 0.21 mm on the front end (0.34 mm wide). The board factory has to confirm its layer stack.
-- **HackRF front end.** The line from the amplifier back to the guard is 37 mm long with four vias, because the board is only 15 mm high. Nobody has simulated crosstalk or ringing.
-- **Modem.** The GNSS line is 41 mm long and changes sides twice. The USB pair to the hub chip and several signals run under the module on its own face: compare with Quectel's keep-out rules.
-- **USB pairs.** They run side by side where they can. The largest differences in length are 6 mm (LTE on the hub) and 5 mm (KrakenSDR on the Linux carrier), about 40 ps.
-- **Heat.** The hub's 3.3 V regulator turns up to 0.8 W into heat; its copper was not simulated.
+- **50 ohm lines.** Solved with [`../impedance.py`](../impedance.py) for JLCPCB's stacks: 0.15 mm wide is 48.4 ohm on JLC06161H-3313 or its 4-layer equal, 0.28 mm is 48.9 ohm on the 7628 stack of the front end. USB pairs are 86 ohm. Order these stacks, or run it again for another factory.
+- **HackRF front end.** The line from the amplifier back to the guard is 38 mm long with four vias, because the board is only 15 mm high. Nobody has simulated crosstalk or ringing.
+- **Modem.** The GNSS line is 41 mm long and changes sides twice. The middle under the module, which Quectel reserves, is free of tracks, vias and copper on its face. Where that area ends is read from the gap in the pads.
+- **USB pairs.** They run side by side where they can. Bends make both lines equal where there is room. The largest difference left is 5.9 mm (LTE on the hub), about 40 ps.
+- **Heat.** The hub's 3.3 V regulator turns up to 0.8 W into heat, by estimate 50 degC above the air in its pocket; its copper was not simulated.
 
 ## Change something
 

@@ -44,7 +44,7 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 
 | No. | Cable | From | To | Drawn, mm | Order, mm | Bends | Notes |
 |---|---|---|---|---|---|---|---|
-| C01 | HackRF radio | MHF4 plug on a glued tab | MHF4 plug (front end) | 227.8 | 254 | 1 bend of 4.5 mm |  |
+| C01 | HackRF radio | MHF4 plug on a glued tab | MHF4 plug (front end) | 228.5 | 254 | 1 bend of 4.5 mm |  |
 | C02 | Kraken CH0 | MHF4 plug on a glued tab | SMA bulkhead jack, y = 64.9 mm | 348.1 | 356 | 1 bend of 5 mm, S-bend into the jack | five of the same article |
 | C03 | Kraken CH1 | MHF4 plug on a glued tab | SMA bulkhead jack, y = 92.8 mm | 348.1 | 356 | 1 bend of 5 mm, S-bend into the jack | five of the same article |
 | C04 | Kraken CH2 | MHF4 plug on a glued tab | SMA bulkhead jack, y = 120.7 mm | 348.1 | 356 | 1 bend of 5 mm, S-bend into the jack | five of the same article |
@@ -75,7 +75,7 @@ The first three belong to the blowers, the last two to the RFID coils under the 
 
 | No. | Cable | From | To | Drawn, mm | Order, mm | Bends | Notes |
 |---|---|---|---|---|---|---|---|
-| W01 | Front blower | Pico-EZmate plug, 4 contacts, on the hub | the blower's own leads, cut to length | 31.8 | 60 | free, no sharp folds | 5V_FAN, GND, PWM1, TACH1 |
+| W01 | Front blower | Pico-EZmate plug, 4 contacts, on the hub | the blower's own leads, cut to length | 31.7 | 60 | free, no sharp folds | 5V_FAN, GND, PWM1, TACH1 |
 | W02 | Right blower | Pico-EZmate plug, 4 contacts, on the hub | the blower's own leads, cut to length | 82.7 | 110 | free, no sharp folds | 5V_FAN, GND, PWM3, TACH3 |
 | W03 | Rear blower | Pico-EZmate plug, 4 contacts, on the hub | the blower's own leads, cut to length | 144.7 | 170 | free, no sharp folds | 5V_FAN, GND, PWM2, TACH2 |
 | W04 | Proxmark3 coil | soldered to the coil board | soldered to the Proxmark3 board's antenna pads | 13.5 | 40 | free, no sharp folds | LF_A, LF_B, HF_A, HF_B |

@@ -53,7 +53,7 @@ These checks find wiring slips. They do not show that the circuit works.
 4. MOSFETs, coils and capacitors now have part numbers and shop links ([shopping list](../../docs/shopping_list.md)). Whether they run cool enough is calculated, not measured.
 5. The [firmware](../../firmware/dock) is written and runs in the [emulator](../../emulator/README.md) on this diagram's netlist, not on a chip. The addresses of
    the three PD controllers on their shared I2C bus are read from the straps and not tried on a chip.
-6. The time margin with a 20 V charger is thin: the capacitors last 0.43 ms and the design asks for 0.40 ms. Measure it on the first board.
+6. With a 20 V charger the capacitors last 0.55 ms after it is pulled; the design asks for 0.40 ms. Measure it on the first board.
 
 ## Rebuild
 

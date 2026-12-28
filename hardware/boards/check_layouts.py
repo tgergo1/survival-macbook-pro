@@ -18,15 +18,16 @@ import check_nets as CN
 
 DROP = 0.10                                 # V, most that a rail may lose on one of these boards
 VIA, WIDTH = 1.8, 9.0                       # A in one via at the peak (6 mW in it; the dock has 2.1 A), A per mm of copper
-MODEM, WIFI, PM3, AIRSPY, FRONT, FLIPPER, LORA, BLE, HEADING, FANS, HUB = 1.7, 0.6, 0.35, 0.3, 0.25, 0.35, 0.15, 0.05, 0.55, (0.45, 0.1, 0.1), 0.4
+MODEM, WIFI, PM3, AIRSPY, FRONT, FLIPPER, LORA, BLE = (BL.BOARDS.PEAK_A[q] for q in "LTE WIFI PM3 AIRSPY FRONT FLIPPER LORA BLE".split())
+HEADING, FANS, HUB = 0.5, (0.45, 0.1, 0.1), 0.4                        # the heading jack at its limit: its cable leaves the sled
 OUT = {"U14": ("5V_LTE", "J3", "1 2 3 4 5 6", MODEM), "U15": ("5V_FRONT", "J9", "1 2", FRONT), "U16": ("5V_WIFI", "J6", "1 2", WIFI), "U18": ("5V_PM3", "J4", "1 2", PM3), "U19": ("5V_FLIPPER", "J7", "1 2", FLIPPER),
        "U20": ("5V_LORA", "J5", "1 2", LORA), "U21": ("5V_BLE", "J8", "1 2", BLE), "U22": ("5V_HDG", "J10", "1", HEADING)}
 TAKES = [(u, "1", a) for u, (_, _, _, a) in OUT.items()] + [("U17", "1", AIRSPY), ("U3", "3", HUB), *[(f"J{11 + k}", "1", a) for k, a in enumerate(FANS)]]
 TOTAL = sum(a for *_, a in TAKES)
 RAILS = {          # board: [(net, what, A, from, to with its share)]
     "usb_hub": [("5V", "dock's flex to all switches, blowers, 3.3 V, everything at once", TOTAL, [("J1", "24 25 26 27 28 29 30 31 32 33 34", 1)], [(u, p, a / TOTAL) for u, p, a in TAKES]),
-                *[(net, f"switch to {j}", a, [(u, "6" if u == "U22" else "5 6", 1)], [(j, pins, 1)]) for u, (net, j, pins, a) in OUT.items()],
-                ("AIRSPY_RAW", "switch to coil", AIRSPY, [("U17", "5 6", 1)], [("L1", "1", 1)]), ("5V_AIRSPY", "coil to J2", AIRSPY, [("L1", "2", 1)], [("J2", "1 2", 1)]),
+                *[(net, f"switch to {j}", a, [(u, "6", 1)], [(j, pins, 1)]) for u, (net, j, pins, a) in OUT.items()],
+                ("AIRSPY_RAW", "switch to coil", AIRSPY, [("U17", "6", 1)], [("L1", "1", 1)]), ("5V_AIRSPY", "coil to J2", AIRSPY, [("L1", "2", 1)], [("J2", "1 2", 1)]),
                 ("+3V3", "regulator to the USB hub", HUB, [("U3", "2", 1)], [("U1", "5 10 13 24 46 52 57 64", 1)])],
     "modem": [("5V", "flex to converter", MODEM, [("J1", "11 12 13 14 15 16", 1)], [("U1", "3", 1)]), ("BUCK_SW", "converter to coil", 2.0, [("U1", "5", 1)], [("L1", "1", 1)]),
               ("VBAT", "coil to modem", 2.0, [("L1", "2", 1)], [("U2", "57 58", .7), ("U2", "59 60", .3)])],

@@ -207,9 +207,66 @@ def moats(tracks, pads):
     return out
 
 
+EVEN = 2.0                                   # mm, the most a fast USB pair's two lines may differ in length before the shorter one gets bends (12 ps)
+SLOW = ("USB_DOCK_",)                       # 12 Mbit/s: no need
+
+
+def even(tracks, vias, pads, edge, log=print):
+    """Bends in the shorter line of every fast USB pair, where there is room for them, until both are as long. Returns {pair: (before, after)}."""
+    out = {}
+    fast = sorted({n[0][:-1] for n in tracks if n[0].startswith("USB_") and n[0].endswith("P") and SCH.CLASSES and CLASS[class_of(n[0])] == "USB" and not n[0].startswith(SLOW)})
+    length = lambda net: sum(math.dist(a, b) for n, _, a, b, _ in tracks if n == net)
+    for pair in fast:
+        p, n = length(pair + "P"), length(pair + "N")
+        if not n:
+            continue
+        need, short, first = abs(p - n), pair + ("P" if p < n else "N"), abs(p - n)
+        for i in sorted(range(len(tracks)), key=lambda i: -math.dist(tracks[i][2], tracks[i][3])):
+            net, layer, a, b, w = tracks[i]
+            run = math.dist(a, b)
+            if need <= EVEN / 2 or net != short or run < 0.9:
+                continue
+            ux, uy = (b[0] - a[0]) / run, (b[1] - a[1]) / run
+            box_ = (min(a[0], b[0]) - 2, min(a[1], b[1]) - 2, max(a[0], b[0]) + 2, max(a[1], b[1]) + 2)
+            near = [(q[2], q[3], q[4] / 2) for k, q in enumerate(tracks) if k != i and q[1] == layer and min(q[2][0], q[3][0]) < box_[2] and max(q[2][0], q[3][0]) > box_[0] and min(q[2][1], q[3][1]) < box_[3] and max(q[2][1], q[3][1]) > box_[1]]
+            shapes = [z.shapes[layer] for z in pads if layer in z.shapes and box_[0] - 3 < z.x < box_[2] + 3 and box_[1] - 3 < z.y < box_[3] + 3]
+            holes = [(x, y, r) for _, x, y, r, _ in vias.all if box_[0] < x < box_[2] and box_[1] < y < box_[3]] + [(x, y, 2.4) for x, y in P.HOLES]
+            areas = [r for l_, m, rects in pours() if l_ == layer and m != "GND" for r in rects] + [r for l_, _, rects in P.KEEP if l_ == layer for r in rects]
+            gap = w / 2 + 0.16
+
+            def free(x, y):
+                return dist(edge, x, y) < -0.45 and not (layer == "pocket" and in_rim(x, y)) and all(segment(c, d, x, y) > gap + h for c, d, h in near) and all(math.hypot(x - c, y - d) > gap + r for c, d, r in holes) \
+                    and all(dist(s, x, y) > gap for s in shapes) and not any(r[0] - gap < x < r[2] + gap and r[1] - gap < y < r[3] + gap for r in areas)
+
+            way, at = [a], 0.2
+            while at + 0.7 <= run and need > EVEN / 2:
+                best = None
+                for side in (1, -1):
+                    high = min(1.5, need / 2)
+                    while high >= 0.3 and not best:
+                        spot = lambda t, h: (a[0] + ux * t - uy * side * h, a[1] + uy * t + ux * side * h)
+                        steps = int(high / 0.1) + 1
+                        if all(free(*spot(t, high * k / steps)) for t in (at, at + 0.5) for k in range(2, steps + 1)) and all(free(*spot(at + 0.1 * k, high)) for k in range(6)):
+                            best = [spot(at, 0), spot(at, high - 0.1), spot(at + 0.1, high), spot(at + 0.4, high), spot(at + 0.5, high - 0.1), spot(at + 0.5, 0)]
+                            need -= 2 * high - 0.12
+                        high -= 0.1
+                    if best:
+                        break
+                way += best or []
+                at += 1.0 if best else 0.1
+            if len(way) > 1:
+                way.append(b)
+                pieces = [(net, layer, c, d, w) for c, d in zip(way, way[1:]) if math.dist(c, d) > 1e-6]
+                tracks[i] = pieces[0]
+                tracks += pieces[1:]
+        out[pair] = (first, abs(length(pair + "P") - length(pair + "N")))
+    log("USB pairs, difference before and after: " + ", ".join(f"{k[:-1]} {a:.1f} {b:.1f}" for k, (a, b) in out.items() if a > 0.05))
+    return out
+
+
 def stitch(vias, tracks):
     """Ground vias wherever there is room: closely round the two converters, whose current comes back through them, further apart elsewhere."""
-    foreign = [r for _, net, rects in pours() if net not in THROUGH for r in rects]
+    foreign = [r for _, net, rects in pours() if net not in THROUGH for r in rects] + [r for rects in getattr(P, "EMPTY", {}).values() for r in rects]
     before = len(vias.all)
     for (x0, y0, x1, y1), pitch in STITCH:
         for j in range(int((y1 - y0) / pitch) + 1):
@@ -297,6 +354,9 @@ def problem(pads, vias, edge):
         for r in rects:
             out.append(f"cost {ROUTED.index(layer)} {number[net]} 0 {text(box(r[0] - 0.1, r[1] - 0.1, r[2] + 0.1, r[3] + 0.1))}")
             out.append(f"cost -1 {number[net]} 1000 {text(box(r[0] - 0.3, r[1] - 0.3, r[2] + 0.3, r[3] + 0.3))}")
+    for layer, rects in getattr(P, "EMPTY", {}).items():
+        for r in rects:
+            out += [f"cost {ROUTED.index(layer)} -1 0 {text(box(*r))}", f"novia 0.3 {text(box(*r))}"]
     for layer, net, rects in P.KEEP_TRACKS:
         for r in rects:
             out.append(f"cost {ROUTED.index(layer)} {number[net]} 0 {text(box(*r))}")

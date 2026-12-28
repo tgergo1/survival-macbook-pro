@@ -230,6 +230,14 @@
       },
       {
         "netclass": "Switch",
+        "pattern": "C5_???G"
+      },
+      {
+        "netclass": "Switch",
+        "pattern": "CM_???G"
+      },
+      {
+        "netclass": "Switch",
         "pattern": "C5_HB?"
       },
       {

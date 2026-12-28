@@ -284,6 +284,7 @@ for _b in BOARDS:
 LORA_STACK = dict(module=3.0, clear=0.3, plug_in=(3.0, 0.8, 0.6))
 
 # Makers' figures. The guard's detector sits behind the amplifier; loss_db is what follows it (the last switch and the coupler).
+# trip_dbm is the latest it can trip: 49 mV at the detector mean -9.8 dBm on the line, and one ADL5904 differs from the next by 2.5 dB, with heat 2.8 dB.
 GUARD = dict(trip_dbm=-7.0, trip_ns=12.0, switch_ns=150.0, isolation_db=50.0, leak_dbm=6.0, loss_db=1.2)
 # The rest of the front end. (MHz: dB) tables: PE42442 per pass, TSS2-53LNB+ gain, noise figure and bypass loss; the filter is a Tai-Saw TA1090EC SAW.
 FRONT_END = dict(switch={900: 1.0, 2100: 1.2, 6000: 2.1}, saw_1090=2.3, highpass=0.6, limiter=0.3,
@@ -681,7 +682,7 @@ POWER = dict(
     shed_s=0.2e-3,           # comparator and load switches: the big loads are off this long after the charger's voltage falls
     shed_drop=0.10,          # the comparator trips when the charger's voltage is this far below its normal value
     shed_lag_s=20e-6,        # its input filter (10 us), the comparator, a logic gate and the Mac converter's enable pin
-    bulk_f=100e-6,           # capacitance on the converters' input at 20 V, the worst case for the shut-off: 3 x 22 uF polymer and what bias leaves of 6 x 10 uF ceramic
+    bulk_f=128e-6,           # capacitance on the converters' input at 20 V, the worst case for the shut-off: 3 x 22 uF polymer and what bias and ageing leave of 11 x 10 uF ceramic (5.7 uF each)
     port_limit_a=2.9,        # each Mac port's current limit; the dock trims it against its own shunt (untrimmed it is only good to 10 %)
     port_limit_tol=0.02,
     surge=0.25,              # a board draws this much more for 0.2 s when it starts (assumption); on the battery there must be room for it

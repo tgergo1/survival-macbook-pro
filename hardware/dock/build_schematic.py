@@ -33,7 +33,7 @@ CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005
 # The other boards have their own list, BOARD_FOOT, filled in hardware/boards/build_boards.py.
 FOOT = {"USB_C": "dock:USB_C_GCT_USB4500-03", "NMOS": "dock:TI_Q3A_NexFET", "TPS25947": "dock:TI_RPW0010A", "SW_SLIDE": "dock:CK_PCM12", "SWD": "dock:SWD_5pads",
         "L": "Inductor_SMD:L_Vishay_IHLP-5050", "24LC512": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "TPD4S480": "Package_DFN_QFN:Texas_RUK0020B_WQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm",
-        "22u 63V": "Capacitor_Tantalum_SMD:CP_EIA-7343-43_Kemet-X"}
+        "22u 63V": "Capacitor_Tantalum_SMD:CP_EIA-7343-43_Kemet-X", "NMOS 100V 3mohm": "dock:Infineon_TDSON-8", "8m 1W small": "Resistor_SMD:R_1206_3216Metric", "TVS5200": "dock:TI_VEB0006A"}
 BOARD_FOOT = {}
 
 
@@ -87,6 +87,7 @@ sym("LM5177", [("3", "VIN", PI), ("1", "BIAS", PI), ("4", "EN/UVLO", I), ("12", 
      ("28", "NC", NC), ("33", "NC", NC)], "Package_SO:HTSSOP-38-1EP_4.4x9.7mm_P0.5mm_EP2.74x4.75mm_ThermalVias", "TI SNVSBU4, table 4-1")
 sym("TPS25947", [("5", "IN", PI), ("1", "EN/UVLO", I), ("2", "OVLO", I), ("10", "ITIMER", P), ("9", "ILM", P)],
     [("6", "OUT", PO), ("3", "AUXOFF", OC), ("4", "~{FLT}", OC), ("7", "DVDT", P), ("8", "GND", PI)], "", "TI SLVSFC9, pin table, column TPS259470x")
+sym("TVS5200", [("4", "IN", P), ("5", "IN", P), ("6", "IN", P)], [("1", "GND", P), ("2", "GND", P), ("3", "GND", P)], "", "TI TVS5200, table 5-1")
 sym("2N7002K", [("1", "G", I)], [("3", "D", P), ("2", "S", P)], "Package_TO_SOT_SMD:SOT-23", "KiCad library")
 sym("FSUSB42MUX", [("3", "D+", B), ("4", "D-", B), ("2", "SEL", I), ("10", "~{OE}", I)],
     [("7", "HSD1+", B), ("6", "HSD1-", B), ("9", "HSD2+", B), ("8", "HSD2-", B), ("1", "VCC", PI), ("5", "GND", PI)], "Package_SO:MSOP-10_3x3mm_P0.5mm", "KiCad library")
@@ -143,8 +144,8 @@ def C_(v, a, b="GND", note=""):
     return part("C", v, {"1": a, "2": b}, note=note)
 
 
-def Q_(d, g, s, note="60 V"):
-    return part("NMOS", "NMOS 60V 8mohm", {"D": d, "G": g, "S": s}, note=note)
+def Q_(d, g, s, note="60 V", value="NMOS 60V 8mohm"):
+    return part("NMOS", value, {"D": d, "G": g, "S": s}, note=note)
 
 
 def ic(kind, nets, value=None, ref=None):
@@ -167,18 +168,19 @@ def flex(ref, name):
     return part(f"FH34SRJ-{len(pins)}S", f"to {name.split(' -> ')[1]}", pins | {"MP": "GND"}, ref)
 
 
-def gate(vin, vout, tag, shdn, uv, ov, sense, note, clamp=False):
+def gate(vin, vout, tag, shdn, uv, ov, sense, note, clamp=False, linear=False, low="10k"):
     """Power gate: current limit, reverse block, over- and undervoltage lockout. Both comparators switch at 1.25 V. The OV pin only keeps a gate that
     is off from starting; it does not open one that is on. clamp: FB holds the output at the OV voltage until the timer opens the gate (not
     where the output may be higher than the input: FB stands 5.5 V). 6.8 nF on HGATE steady the current limit and slow the start;
-    10 nF on TMR end a short circuit before the MOSFETs overheat. The Zener is asked for from 24 V up."""
+    10 nF on TMR end a short circuit before the MOSFETs overheat. The Zener is asked for from 24 V up. linear: the first MOSFET is one that is made
+    to carry current with voltage across it. low: lower resistor of the clamp's divider."""
     parts_ = [ic("LTC4364CDE", {"VCC": f"{tag}_VCC", "UV": f"{tag}_UV", "OV": f"{tag}_OV", "~{SHDN}": shdn, "TMR": f"{tag}_TMR", "FB": f"{tag}_FB" if clamp else "GND", "GND": "GND", "PAD": "GND", "HGATE": f"{tag}_HG",
                                 "SOURCE": f"{tag}_SRC", "DGATE": f"{tag}_DG", "SENSE": f"{tag}_SNS", "OUT": vout, "~{FLT}": "GATE_FLT_N"}),
-              Q_(vin, f"{tag}_HG", f"{tag}_SRC"), Q_(f"{tag}_SNS", f"{tag}_DG", f"{tag}_SRC"), part("RS", sense, {"1": f"{tag}_SNS", "2": vout}),
+              Q_(vin, f"{tag}_HG", f"{tag}_SRC", **(dict(value="NMOS 100V 3mohm", note="100 V, for linear use") if linear else {})), Q_(f"{tag}_SNS", f"{tag}_DG", f"{tag}_SRC"), part("RS", sense, {"1": f"{tag}_SNS", "2": vout}),
               R_("100", vin, f"{tag}_VCC"), C_("100n 100V", f"{tag}_VCC"), C_("10n 50V", f"{tag}_TMR"), C_("6n8 100V", f"{tag}_HG"), R_(uv, vin, f"{tag}_UV"), R_("10k", f"{tag}_UV", "GND"),
               R_(ov, vin, f"{tag}_OV"), R_("10k", f"{tag}_OV", "GND")]
     if clamp:
-        parts_ += [R_(ov, vout, f"{tag}_FB"), R_("10k", f"{tag}_FB", "GND"), part("D", "BZT52C15S", {"1": f"{tag}_HG", "2": f"{tag}_SRC"})]
+        parts_ += [R_(ov, vout, f"{tag}_FB"), R_(low, f"{tag}_FB", "GND"), part("D", "BZT52C15S", {"1": f"{tag}_HG", "2": f"{tag}_SRC"})]
     return (note, parts_)
 
 
@@ -239,12 +241,12 @@ def esw(vout, en, ilim, note, timer=False):
 SS = ["TX1+", "TX1-", "RX1+", "RX1-", "TX2+", "TX2-", "RX2+", "RX2-"]
 SHEETS.append(("1_charger.kicad_sch", "1  Charger input: USB-C PD 3.1, up to 48 V 5 A", [
     ("Charger port and PD controller (sink)", [ic("USB_C", {"VBUS": "VCHG", "CC1": "CHG_C1", "CC2": "CHG_C2", "GND": "GND", "SHIELD": "GND"}, "USB-C PD in", "J1"), *pd26750("CHG", "VCHG", "CHG_C1", "CHG_C2")]),
-    gate("VCHG", "VSYS", "GC", "CHG_ON", "24k", "430k", "8m 1W", "Gate: charger to VSYS. On by itself, so a flat sled starts on 5 V. Locks out below 4.3 V, holds VSYS below 55 V; 6.2 A limit", clamp=True),
-    ("VSYS bulk (100 uF after bias derating, carries the big loads for 0.2 ms)", [C_("6x 10u 100V", "VSYS"), C_("3x 22u 63V", "VSYS", note="polymer tantalum")]),
+    gate("VCHG", "VSYS", "GC", "CHG_ON", "24k", "430k", "8m 1W small", "Gate: charger to VSYS. On by itself, so a flat sled starts on 5 V. Locks out below 4.3 V, holds VSYS below 55 V; 6.2 A limit", clamp=True, linear=True),
+    ("VSYS bulk (128 uF after bias derating, carries the big loads for 0.25 ms)", [C_("6x 10u 100V", "VSYS"), C_("3x 22u 63V", "VSYS", note="polymer tantalum")]),
 ]))
 SHEETS.append(("2_mac_charge.kicad_sch", "2  Mac's charging port: up to 28 V 5 A out, 5 V 3 A back", [
     ("Port and PD controller (source and sink)", [ic("USB_C", {"VBUS": "VMACC", "CC1": "MCC_C1", "CC2": "MCC_C2", "D+": "USB_HACKRF_P", "D-": "USB_HACKRF_N", "GND": "GND", "SHIELD": "GND"}, "power to the Mac, HackRF's USB", "J2"), *pd26750("MCC", "VMACC", "MCC_C1", "MCC_C2")]),
-    gate("VMAC", "VMACC", "GS", "MACC_SRC_ON", "24k", "232k", "8m 1W", "Gate: Mac converter to the port. Off until the dock switches it on; holds the port below 30 V if the converter fails; 6.2 A limit", clamp=True),
+    gate("VMAC", "VMACC", "GS", "MACC_SRC_ON", "24k", "232k", "8m 1W", "Gate: Mac converter to the port. Off until the dock switches it on; holds the port at 23 V at most, and at 30 V once a 28 V contract is made; 6.2 A limit", clamp=True, low="13k3"),
     gate("VMACC", "VSYS", "GB", "GB_EN", "24k", "37k4", "17m 1W", "Gate: 5 V from the Mac to VSYS. Does not start above 5.9 V; 2.9 A limit"),
     ("The way back is shut by wire while the way out is open: the power going out can never come back in", [
         R_("10k", "MACC_BACK_ON", "GB_EN"), ic("2N7002K", {"G": "MACC_SRC_ON", "D": "GB_EN", "S": "GND"})]),
@@ -334,9 +336,25 @@ def layout_capacitors():
         at(ref).append(C_(value, net, note=note))
 
 
+def protections():
+    """Added after the engineer's questions were written (hardware/review_pack): these keep the numbers of all other parts as they were."""
+    at = lambda ref: next(ps for _, _, groups in SHEETS for _, ps in groups if any(p["ref"] == ref for p in ps))
+    for socket, net in (("J1", "VCHG"), ("J2", "VMACC"), ("J3", "VMACD")):                            # a surge diode on each port's supply contacts: 60 V at most, what the MOSFETs behind it stand
+        at(socket).append(ic("TVS5200", {"IN": net, "GND": "GND"}))
+    at("U8").extend([ic("2N7002K", {"G": "MCC_EPR_EN", "D": "GS_CLAMP", "S": "GND"}), R_("40k2", "GS_FB", "GS_CLAMP", "lifts the clamp from 23 to 30 V in EPR mode")])
+    at("C13").extend(C_("10u 100V", "VSYS") for _ in range(5))
+    for chip, t in (("U15", "C5"), ("U17", "CM")):                                                    # the two switches whose edges make the noise
+        for pin in ("HO1", "LO2"):
+            next(p for p in at(chip) if p["kind"] == "NMOS" and p["nets"]["G"] == f"{t}_{pin}")["nets"]["G"] = f"{t}_{pin}G"
+            at(chip).append(R_("2R2", f"{t}_{pin}", f"{t}_{pin}G", "slows the edge; to be trimmed on the first board"))
+    for chip, net in (("U15", "VSYS"), ("U17", "VSYS"), ("U17", "CM_OUT")):
+        at(chip).append(C_("100n 100V", net, note="right beside the switches: keeps the fast part of their current in a small loop"))
+
+
 single_capacitors()
 if PROJECT == "dock":
     layout_capacitors()
+    protections()
 
 FLAGS = ["GND", "VCHG", "VSYS", "VMACC", "VMACD", "VMAC", "+5V2", *[f"{t}_VCC" for t in ("GC", "GS", "GB", "GD")]]     # rails that no "power output" pin drives
 
@@ -344,7 +362,7 @@ FLAGS = ["GND", "VCHG", "VSYS", "VMACC", "VMACD", "VMAC", "+5V2", *[f"{t}_VCC" f
 # highest voltage each rail can reach, with 5 % on top of the contract; the rest of the nets are 5.5 V or below, or float with a MOSFET
 VMAX = {"VCHG": 50.4, "VSYS": 50.4, "VMAC": 29.4, "VMACC": 29.4, "CM_OUT": 29.4, "VMACD": 5.5, "+5V2": 5.5, "+3V3": 3.6}
 RATING = {"LTC4364CDE": 80, "LM5177": 60, "TPD4S480": 51, "TPS26750": 24, "TPS25947": 23, "NMOS": 60, "AP2112K-3.3": 6, "STM32G0B1CBT": 3.6, "FSUSB42MUX": 5.5,
-          "LMV331": 5.5, "2N7002K": 60, "FT230XS": 5.5, "74LVC1G08": 5.5, "74LVC1G00": 5.5, "24LC512": 5.5, "USB2514B": 3.6}
+          "LMV331": 5.5, "TVS5200": 52, "2N7002K": 60, "FT230XS": 5.5, "74LVC1G08": 5.5, "74LVC1G00": 5.5, "24LC512": 5.5, "USB2514B": 3.6}
 
 
 def all_parts():
@@ -403,10 +421,23 @@ def review():
         n = p["nets"]
         if not any(n["5"] in c["nets"].values() for c in by["C"]):
             bad.append(f"{p['ref']}: no capacitor on HGATE")
-        if n["14"] != "GND" and VMAX.get(n["1"], 5.5) * r_to(n["14"])["GND"] / (r_to(n["14"])["GND"] + r_to(n["14"])[n["1"]]) > 1.25:
-            bad.append(f"{p['ref']}: the clamp is below the highest normal voltage")
+        if n["14"] != "GND":
+            low, top = r_to(n["14"])["GND"], r_to(n["14"])[n["1"]]
+            steps, high = {VMAX.get(n["1"], 5.5): low}, r_to(n["14"]).get("GS_CLAMP")
+            if n["1"] == "VMACC":                                              # 28 V only in EPR mode: until then the clamp must hold what 20 V devices stand
+                steps = {21.0: low, VMAX["VMACC"]: 1 / (1 / low + 1 / (high or 1e12))}
+                if not high or not any(q["nets"] == {"1": "MCC_EPR_EN", "3": "GS_CLAMP", "2": "GND"} for q in by["2N7002K"]) or 1.25 * (1 + top / low) > 24:
+                    bad.append(f"{p['ref']}: 28 V could reach a Mac that asked for 20 V at most")
+            for volts, r_low in steps.items():
+                if volts * r_low / (r_low + top) > 1.25:
+                    bad.append(f"{p['ref']}: the clamp is below the highest normal voltage, {volts} V")
+        if n["6"] == "GC_VCC" and not any(q["nets"]["G"] == n["5"] and q["value"] == "NMOS 100V 3mohm" for q in by["NMOS"]):
+            bad.append(f"{p['ref']}: the charger's gate needs a MOSFET made for linear use, a charger steps up faster than the gate")
         if n["1"] == "VSYS" and n["6"] == "GB_VCC" and not any(q["nets"] == {"1": "MACC_SRC_ON", "3": n["7"], "2": "GND"} for q in by["2N7002K"]):
             bad.append("the Mac's 28 V could come back into VSYS")
+    for port in {p["nets"]["A4"] for p in by["USB_C"]}:
+        if not any(port in p["nets"].values() for p in by["TVS5200"]):
+            bad.append(f"{port}: no surge diode at the socket")
     for p in by["LM5177"]:
         t, n = p["nets"]["3"], p["nets"]
         coil = next(float(q["value"].split()[0].replace("u", ".")) for q in by["L"] if n["25"] in q["nets"].values())
@@ -628,7 +659,7 @@ CLASSES = {
     "Rail": (0.25, 0.14, 0.5, 0.25, ["VCHG", "VSYS", "VMAC", "CM_OUT", "VMACC", "VMACD", "+5V2", "5V_KRAKEN", "5V_HACKRF", "5V_LINUX", "5V_HUB"]),
     "Gate": (0.15, 0.14, 0.4, 0.2, ["GC_*", "GS_*", "GB_*", "GD_*"]),        # little current, but 48 V
     "Supply": (0.2, 0.12, 0.4, 0.2, ["+3V3", "*_LDO", "*_1V5"]),
-    "Switch": (0.3, 0.14, 0.5, 0.25, ["C5_SW?", "CM_SW?", "C5_L", "CM_L", "C5_HO?", "CM_HO?", "C5_LO?", "CM_LO?", "C5_HB?", "CM_HB?", "C5_VCC", "CM_VCC"]),
+    "Switch": (0.3, 0.14, 0.5, 0.25, ["C5_SW?", "CM_SW?", "C5_L", "CM_L", "C5_HO?", "CM_HO?", "C5_LO?", "CM_LO?", "C5_???G", "CM_???G", "C5_HB?", "CM_HB?", "C5_VCC", "CM_VCC"]),
     "USB": (0.15, 0.12, 0.4, 0.2, ["USB_*_P", "USB_*_N", "USB_*_FP", "USB_*_FN"]),
 }
 

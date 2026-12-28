@@ -12,7 +12,7 @@ F10,Hub -> Flipper Zero,"flat flex, 2 layers","Hub board, FH34SRJ-8S-0.5SH(50)",
 F11,Hub -> BLE dongle,"flat flex, 2 layers","Hub board, FH34SRJ-8S-0.5SH(50)",FH34SRJ-8S-0.5SH(50) on a glued tab on the BLE dongle board,19.6,21.6,"0 L-corners, not folded","8 contacts, 4.5 mm wide"
 F12,Hub -> front end,"flat flex, 2 layers","Hub board, FH34SRJ-10S-0.5SH(50)",FH34SRJ-10S-0.5SH(50) on the front end board,100.8,102.8,"1 L-corner, not folded","10 contacts, 5.5 mm wide"
 F13,Hub -> heading jack,"flat flex, 2 layers","Hub board, FH34SRJ-6S-0.5SH(50)",FH34SRJ-6S-0.5SH(50) on the heading jack board,65.7,67.7,"1 L-corner, not folded","6 contacts, 3.5 mm wide"
-C01,HackRF radio,"MHF4 to MHF4, 10 in",MHF4 plug on a glued tab,MHF4 plug (front end),227.8,254,1 bend of 4.5 mm,
+C01,HackRF radio,"MHF4 to MHF4, 10 in",MHF4 plug on a glued tab,MHF4 plug (front end),228.5,254,1 bend of 4.5 mm,
 C02,Kraken CH0,"MHF4 to SMA jack, 14 in",MHF4 plug on a glued tab,"SMA bulkhead jack, y = 64.9 mm",348.1,356,"1 bend of 5 mm, S-bend into the jack",five of the same article
 C03,Kraken CH1,"MHF4 to SMA jack, 14 in",MHF4 plug on a glued tab,"SMA bulkhead jack, y = 92.8 mm",348.1,356,"1 bend of 5 mm, S-bend into the jack",five of the same article
 C04,Kraken CH2,"MHF4 to SMA jack, 14 in",MHF4 plug on a glued tab,"SMA bulkhead jack, y = 120.7 mm",348.1,356,"1 bend of 5 mm, S-bend into the jack",five of the same article
@@ -36,7 +36,7 @@ C21,Flipper Zero Sub-GHz (cover),"MHF4 to U.FL, 16 in","U.FL plug on the rail's 
 C22,LTE (cover),"MHF4 to U.FL, 32 in","U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 31.5 mm","MHF4 plug on the antenna board, whose trace leads to the FXUB63.07.0150C's own plug",500.0,813,"through the hinge pin, none under 4 mm",
 C23,Airspy HF+ (cover),"MHF4 to U.FL, 16 in","U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 42.5 mm","MHF4 plug on the antenna board, whose trace leads to the YouLoop's SMA jack",384.3,406,"through the hinge pin, none under 4 mm",
 C24,HackRF (cover),"MHF4 to U.FL, 16 in","U.FL plug on the rail's board, whose trace leads to the SMA plug at y = 53.5 mm","MHF4 plug on the antenna board, whose trace leads to the ANT500's SMA jack",344.0,406,"through the hinge pin, none under 4 mm",
-W01,Front blower,"4 loose wires, 0.7 mm over insulation","Pico-EZmate plug, 4 contacts, on the hub","the blower's own leads, cut to length",31.8,60,"free, no sharp folds","5V_FAN, GND, PWM1, TACH1"
+W01,Front blower,"4 loose wires, 0.7 mm over insulation","Pico-EZmate plug, 4 contacts, on the hub","the blower's own leads, cut to length",31.7,60,"free, no sharp folds","5V_FAN, GND, PWM1, TACH1"
 W02,Right blower,"4 loose wires, 0.7 mm over insulation","Pico-EZmate plug, 4 contacts, on the hub","the blower's own leads, cut to length",82.7,110,"free, no sharp folds","5V_FAN, GND, PWM3, TACH3"
 W03,Rear blower,"4 loose wires, 0.7 mm over insulation","Pico-EZmate plug, 4 contacts, on the hub","the blower's own leads, cut to length",144.7,170,"free, no sharp folds","5V_FAN, GND, PWM2, TACH2"
 W04,Proxmark3 coil,"4 loose wires, 0.61 mm over insulation",soldered to the coil board,soldered to the Proxmark3 board's antenna pads,13.5,40,"free, no sharp folds","LF_A, LF_B, HF_A, HF_B"

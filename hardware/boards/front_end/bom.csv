@@ -24,7 +24,7 @@ U1 U2,2,PE42442,PE42442,"pSemi PE42442 data sheet, pin and truth tables"
 R3,1,100,R,
 R7 R8 R9 R10 R11 R12,6,100k,R,
 R4 R13 R14,3,10k,R,
-R5,1,191,R,
+R5,1,150,R,
 R2,1,3k92,R,
 R1,1,49R9,R,
 R6,1,4R02,R,
