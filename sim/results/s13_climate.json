@@ -1,0 +1,98 @@
+{
+ "title": "Climate",
+ "tool": "the heat model of s07 at other temperatures, against the makers' ranges of all parts",
+ "findings": [
+  {
+   "verdict": "INFO",
+   "what": "the MacBook Pro itself",
+   "result": "10 to 35 C at work, -25 to 45 C in the bag, up to 90 % humidity without dew, up to 3000 m",
+   "limit": "Apple's data",
+   "note": "the sled is made to go further than that on both sides, so the Mac sets the limit"
+  },
+  {
+   "verdict": "OK",
+   "what": "195 different parts on our eight boards",
+   "result": "all made for -25 to 85 C or more",
+   "limit": "-20 C",
+   "note": "the narrowest in the cold: TF-01A, SHOU HAN NANO SIM 7P H1.37"
+  },
+  {
+   "verdict": "OK",
+   "what": "35 C room, the Mac's own limit",
+   "result": "plate 57 C, hottest board spot 72 C (Dock controllers)",
+   "limit": "65 C to touch, 85 C for the parts",
+   "note": "the Mac charges at 60 W"
+  },
+  {
+   "verdict": "OK",
+   "what": "35 C at 3000 m",
+   "result": "plate 60 C, hottest board spot 75 C (Dock controllers)",
+   "limit": "65 C to touch, 85 C for the parts",
+   "note": "the Mac charges at 60 W"
+  },
+  {
+   "verdict": "OK",
+   "what": "45 C, a car in the sun: 10 K beyond the Mac's range",
+   "result": "plate 61 C, hottest board spot 77 C (Dock controllers)",
+   "limit": "65 C to touch, 85 C for the parts",
+   "note": "the Mac charges at 60 W, KrakenSDR, LTE off"
+  },
+  {
+   "verdict": "OK",
+   "what": "35 C room and the front blower fails",
+   "result": "plate 62 C, hottest board spot 78 C",
+   "limit": "65 C to touch, 85 C for the parts",
+   "note": "KrakenSDR off"
+  },
+  {
+   "verdict": "OK",
+   "what": "start at -10 C, sled as cold as the air",
+   "result": "5 of 5 boards that dislike the cold join in by themselves",
+   "limit": "",
+   "note": "HackRF after 25 min; KrakenSDR after 25 min; Airspy after 25 min; Wi-Fi after 25 min; Proxmark3 after 25 min"
+  },
+  {
+   "verdict": "INFO",
+   "what": "start at -20 C, sled as cold as the air",
+   "result": "1 of 6 boards that dislike the cold join in by themselves",
+   "limit": "",
+   "note": "Linux after 5 min; waiting for more warmth: HackRF, KrakenSDR, Airspy, Wi-Fi, Proxmark3"
+  },
+  {
+   "verdict": "INFO",
+   "what": "heat pipes in frost",
+   "result": "the water in them freezes below 0 C and they carry little until the plate has thawed them",
+   "limit": "",
+   "note": "their sintered wick holds the ice, so freezing does not burst them; counted above"
+  },
+  {
+   "verdict": "OK",
+   "what": "the coldest part of our boards against the Mac's coldest room",
+   "result": "35 K to spare",
+   "limit": "20 K",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "temperature sensors: coldest reading that is still told from a broken sensor",
+   "result": "-45 C",
+   "limit": "-40 C",
+   "note": "a broken one counts as very hot, so the blowers run and boards are shed"
+  },
+  {
+   "verdict": "OK",
+   "what": "48 V between copper under solder mask, up to 3050 m",
+   "result": "0.14 mm kept (net classes Rail, Gate and Switch)",
+   "limit": "0.13 mm",
+   "note": "IPC-2221B, permanent coating; between inner layers 0.1 mm would do"
+  },
+  {
+   "verdict": "OK",
+   "what": "48 V between neighbouring bare pins of LM5177 and LTC4364",
+   "result": "0.20 mm",
+   "limit": "0.13 mm with conformal coating, 0.4 mm without",
+   "note": "so the dock is ordered with conformal coating: hardware/coating.md says where it goes and where it must not"
+  }
+ ],
+ "values": {}
+}

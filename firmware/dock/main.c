@@ -154,7 +154,7 @@ static uint32_t behind_divider(uint16_t code) { return (uint32_t)code * 3300u / 
 
 static int32_t ntc_cc(uint16_t code) {                   /* 0.01 C; a broken or shorted sensor reads as very hot */
     enum { N = sizeof NTC_CODE / sizeof *NTC_CODE };
-    if (code > NTC_CODE[0] + 200 || code < NTC_CODE[N - 1]) return 12000;
+    if (code > NTC_CODE[0] + 25 || code < NTC_CODE[N - 1]) return 12000;
     for (uint8_t i = 1; i < N; i++)
         if (code >= NTC_CODE[i]) {
             int32_t step = NTC_CODE[i - 1] - NTC_CODE[i], in = NTC_CODE[i - 1] - code;

@@ -74,18 +74,24 @@ DOCK = {
                                                              ("34k", "3402", "C48939", 17927), ("39k", "3902", "C25783", 365968), ("3k74", "3741", "C15172", 131793), ("5k62", "5621", "C25909", 17494), ("8k2", "8201", "C25924", 475087))},
     "TPS62933": ("TI TPS62933DRLR", "C3200405", 9911), "4u7 2A 4x4x1.8": ("Sunlord SWPA4018S4R7MT", "C60117", 12889),
     "2k43": ("FRC0402F2431TS", "C5126216", 18752),
-    "10k NTC": ("Murata NCP15XH103J03RC", "C96633", 17244), "amber": ("BL-HJC37A-AV-TRB", "C5123495", 4528), "radio silence": ("C&K PCM12SMTR", "C221841", 4801, "C&K OS102011MA1QN1, too high for the pocket"),
+    "10k NTC": ("Murata NCP15XH103J03RC", "C96633", 17244), "amber": ("ams OSRAM LY L29K-H1J2-26", "C2900143", 5314, "BL-HJC37A-AV-TRB, which is an 0402 and does not fit the pads"), "radio silence": ("C&K PCM12SMTR", "C221841", 4801, "C&K OS102011MA1QN1, too high for the pocket"),
     "4u7 24A 15mohm": ("Vishay IHLP5050CEER4R7M01", TP.format("IHLP5050CEER4R7M01"), 1231), "6u8 18A 22mohm": ("Vishay IHLP5050CEER6R8M01", "https://www.mouser.com/c/?q=70-IHLP5050CEER6R8M1", 4565),
     "22u 63V": ("KEMET T521X226M063ATE075", "C4984061", 479, "one 68 uF 63 V electrolytic: every one on sale is 8 to 10 mm tall, the pocket is 4.3 mm deep"),
     "10u 100V": ("Murata GRM32EC72A106KE05L", "C576517"), "10u 50V": ("Murata GCM32EC71H106KA03L", "C126612"), "100u 10V": ("Samsung CL32A107MPVNNNE", "C23742", 7612), "2u2 100V": ("Yageo CC1206KKX7R0BB225", "C577211", 1940122), "6n8 100V": ("Yageo CC0603KRX7R0BB682", "C576854", 13213), "10n 50V": ("Samsung CL05B103KB5NNNC", "C15195", 4058818),
     "BZT52C15S": ("Diodes Inc. BZT52C15S-7-F", "C260889", 4686), "2N7002K": ("2N7002K", "C3008053", 549002), "100n 100V": ("Murata GRM155R62A104KE14D", "C162178"),
     "100n 50V": ("Samsung CL05B104KB54PNC", "C307331", 20100000), "18n 50V": ("Yageo CC0402KRX7R9BB183", "C576740"), "18p 50V": ("Yageo CC0402JRNPO9BN180", "C106202"), "180p 50V": ("Yageo CC0402JRNPO9BN181", "C106999", 295995),
-    "220p 50V": ("0402 C0G", "C107025"), "47p 50V": ("0402 C0G", "C60137"), "1n 50V": ("0402 X7R", "C76947"), "1n8 50V": ("0402 X7R", "C107024"), "47n 50V": ("0402 X7R", "C272875"), "3n3 50V": ("0402 X7R", "C107028"),
-    "4u7 10V": ("0402 X5R", "C1705"), "10u 10V": ("0603 X5R", "C19702"), "22u 10V": ("Samsung CL21A226MPQNNNE", "C29277", 342185), "1u 10V": ("0402 X5R", "C14445"),
+    "220p 50V": ("Yageo CC0402FRNPO9BN221", "C326765", 614439, "CC0402KRX7R9BB221, an X7R whose value moves with heat and voltage"), "47p 50V": ("Yageo CC0402JRNPO9BN470", "C60137"), "1n 50V": ("Murata GRM1555C1H102JA01D", "C76947"),
+    "1n8 50V": ("Yageo CC0402KRX7R9BB182", "C107024"), "47n 50V": ("Yageo CC0402KRX7R9BB473", "C272875"), "3n3 50V": ("Yageo CC0402KRX7R9BB332", "C107028"),
+    "4u7 10V": ("Samsung CL05A475KP5NRNC", "C368809", 1293500, "CL10A475KP8NNNC, which is an 0603 and does not fit the pads"), "10u 10V": ("Samsung CL10A106KP8NNNC", "C19702"), "22u 10V": ("Samsung CL21A226MPQNNNE", "C29277", 342185), "1u 10V": ("Samsung CL05A105KP5NNNC", "C14445"),
     "3m 1W": ("3 mohm shunt", "C49164933"), "5m 1W": ("5 mohm shunt", "C7419996"), "8m 1W": ("8 mohm shunt", "C7420012"), "17m 1W": ("17 mohm shunt", "C201283"),
-    **{v: ("0402, 1 %", c) for v, c in {"10": "C138066", "100": "C106233", "100k": "C25741", "10k": "C25744", "12k": "C25752", "200k": "C25764", "1M": "C26083", "13k3": "C274352", "1k": "C2906899", "1k1": "C25860", "1k82": "C185449",
-                                        "1k91": "C2998115", "20k": "C25765", "232k": "C3013159", "24k": "C25769", "27": "C25100", "270k": "C2909341", "2k2": "C114762", "37k4": "C185422", "3k3": "C2909345", "3k32": "C60075",
-                                        "41k2": "C26978", "60k4": "C25911", "88k7": "C25922", "430k": "C3013191", "47k5": "C2930010", "78k7": "C2998104", "82k": "C137932", "665": "C477780", "2R2": "C25101", "40k2": "C25893", "33k": "C25779"}.items()},
+    # each of these numbers was looked up in the shop again: size, value and 1 %
+    "10": ("Yageo RC0402FR-0710RL", "C138066"), "100": ("Uniroyal 0402WGF1000TCE", "C25076", "in stock", "RC0402JR-07100RL, which is only good to 5 %"), "100k": ("Uniroyal 0402WGF1003TCE", "C25741"),
+    "10k": ("Uniroyal 0402WGF1002TCE", "C25744"), "12k": ("Uniroyal 0402WGF1202TCE", "C25752"), "200k": ("Uniroyal 0402WGF2003TCE", "C25764"), "1M": ("Uniroyal 0402WGF1004TCE", "C26083"), "13k3": ("Yageo RC0402FR-0713K3L", "C274352"),
+    "1k": ("Uniroyal 0402WGF1001TCE", "C11702", 6353000, "FRC0402J102, which is only good to 5 %"), "1k1": ("Uniroyal 0402WGF1101TCE", "C25860"), "1k82": ("Yageo RC0402FR-071K82L", "C185449"),
+    "20k": ("Uniroyal 0402WGF2002TCE", "C25765"), "232k": ("FOJAN FRC0402F2323TS", "C3013159"), "24k": ("Uniroyal 0402WGF2402TCE", "C25769"), "27": ("Uniroyal 0402WGF270JTCE", "C25100"), "270k": ("FOJAN FRC0402F2703TS", "C2909341"),
+    "2k2": ("Yageo RC0402FR-072K2L", "C114762"), "37k4": ("Yageo RC0402FR-0737K4L", "C185422"), "3k3": ("FOJAN FRC0402F3301TS", "C2909345"), "3k32": ("Uniroyal 0402WGF3321TCE", "C60075"), "41k2": ("Uniroyal 0402WGF4122TCE", "C26978"),
+    "60k4": ("Uniroyal 0402WGF6042TCE", "C25911"), "430k": ("Uniroyal 0402WGF4303TCE", "C25786", 15800, "FRC0402J434, which is only good to 5 %"), "47k5": ("FOJAN FRC0402F4752TS", "C2930010"),
+    "78k7": ("FOJAN FRC0402F7872TS", "C2998104"), "82k": ("Yageo RC0402FR-0782KL", "C137932"), "665": ("Yageo RC0402FR-07665RL", "C477780"), "33k": ("Uniroyal 0402WGF3302TCE", "C25779"),
 }
 NOT_HERE = {"FH34SRJ", "USB_C", "SWD"}       # counted with the connectors below; SWD is a row of bare pads
 _dock_missing = []
@@ -247,6 +253,7 @@ for mm, n in sorted(Counter(min(HEAT_PIPE_STOCK, key=lambda q: abs(q - fits.pipe
     part(6, n, f"Heat pipe, sintered copper, round 5 mm, {mm} mm long (pressed to 1.7 mm and bent by hand)", _HP[mm][0], f"https://www.trustedparts.com/en/part/advanced-thermal-solutions/{_HP[mm][0]}", _HP[mm][1], _HP[mm][2],
          "Heat pipe", False, "pipes cut to length: sealed pipes cannot be cut")
 part(6, 1, "Thermal putty, 30 g, 8 W/mK", "t-Global TG-N8000-30", "https://www.digikey.co.uk/en/products/detail/t-global-technology/TG-N8000-30/21572751", 34, "GBP 39.36", "Thermal putty", False, "t-Global TG-PP10: not found in stock")
+part(6, 1, "Conformal coating, acrylic, 200 ml can: repairs, and the RFID coils once they are tuned (hardware/coating.md)", "Electrolube HPA200H", RS.format("conformal-coatings/2909476"), 876, "GBP 14.78")
 part(6, 1, "Conductive epoxy: heat pipes in their grooves, HackRF fence", "RS 918-5006", RS.format("adhesives/9185006"), 16, "GBP 111.47", "HackRF shield fence")
 part(6, 1, "Thermal epoxy: pedestals, fins", "RS 181-0363", RS.format("adhesives/1810363"))
 

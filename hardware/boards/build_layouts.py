@@ -22,7 +22,7 @@ from boards_placement import PLACES  # noqa: E402
 
 SCH = BOARDS.D
 FOUR = {"lid": pcbnew.F_Cu, "gnd1": pcbnew.In1_Cu, "mid": pcbnew.In2_Cu, "pocket": pcbnew.B_Cu}
-SIX = dict(RT.LAYERS)
+SIX = {"lid": pcbnew.F_Cu, "gnd1": pcbnew.In1_Cu, "mid": pcbnew.In2_Cu, "deep": pcbnew.In3_Cu, "gnd2": pcbnew.In4_Cu, "pocket": pcbnew.B_Cu}
 TWO = {"lid": pcbnew.F_Cu, "pocket": pcbnew.B_Cu}
 CORNER = 1.5
 BB.BODY |= {"SIM_nano": (13.72, 13.72, 1.37), "microSD_HYC": (14.8, 14.5, 1.85), "3528-21": (3.5, 2.8, 2.1), "RAK4630": (23, 15, 3.0), "EG25-G": (32, 29, 2.4), "QFN-64": (9, 9, 0.9), "QFN-68": (8, 8, 1.0), "QFN-32": (5, 5, 1.0), "QFN-20": (4, 4, 0.9), "QFN-24": (4, 4, 0.9),
@@ -82,7 +82,7 @@ def use(name):
     RT.CLASS, RT.PLANES, RT.THROUGH = list(SCH.CLASSES), ("GND", *p.PLANES), set(p.PLANES)
     RT.POUR_COST = dict(lid=5, pocket=6, mid=3, deep=3) | p.POUR_COST
     RT.LID_ONLY = p.LID_ONLY
-    RT.OUTSIDE, RT.PAIRS, RT.PAIR_VIA = p.OUTSIDE, (4, 4), 4.0
+    RT.OUTSIDE, RT.COVERED, RT.PAIRS, RT.PAIR_VIA = p.OUTSIDE, {}, (4, 4), 4.0
     RT.STITCH = (((x0 + .5, y0 + .5, x1, y1), p.STITCH),) if p.STITCH else ()
     RT.rim, RT.in_rim = rim, in_rim
     BB.outline, BB.PLACER, BB.HERE, BB.OWN = outline, Placer, folder, HERE / "boards.pretty"

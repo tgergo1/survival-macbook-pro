@@ -27,8 +27,8 @@ class Contract(ct.Structure):
 
 
 class State(ct.Structure):
-    _fields_ = [("on", ct.c_uint16), ("hot", ct.c_uint16), ("tx_ok", ct.c_uint16), ("offer", Contract), ("charger_w", ct.c_int32), ("port_uw", ct.c_int32 * 2), ("integ", ct.c_int32),
-                ("fan_pm", ct.c_uint16), ("settle", ct.c_uint16), ("wait", ct.c_uint16), ("trim_wait", ct.c_uint16), ("trim", ct.c_uint8), ("amplifier", ct.c_bool)]
+    _fields_ = [("on", ct.c_uint16), ("hot", ct.c_uint16), ("cold", ct.c_uint16), ("tx_ok", ct.c_uint16), ("offer", Contract), ("charger_w", ct.c_int32), ("port_uw", ct.c_int32 * 2), ("integ", ct.c_int32),
+                ("fan_pm", ct.c_uint16), ("settle", ct.c_uint16), ("wait", ct.c_uint16), ("trim_wait", ct.c_uint16), ("trim", ct.c_uint8), ("amplifier", ct.c_bool), ("still", ct.c_bool)]
 
 
 class Input(ct.Structure):
@@ -85,7 +85,7 @@ def day(seed, lib, ticks=20000):
             elif k == 5:
                 ports = tuple(float(q) for q in rng.choice([0, 2.5, 7.5, 15], 2))
             else:
-                plate = float(rng.uniform(25, 70))
+                plate = float(rng.uniform(-40, 25) if rng.random() < .3 else rng.uniform(25, 70))
         plate = round(plate + rng.normal(0, .02), 2)
         a = py.step(charger, acc, set(want), plate, tx, exposed, ports, silent)
         b = c.step(charger, acc, set(want), plate, tx, exposed, ports, silent)
@@ -121,7 +121,8 @@ class SameDecisions(unittest.TestCase):
     def test_notices_faults(self):
         text = (FW / "logic.c").read_text()
         for old, new in (("d->wait = 6000", "d->wait = 5999"), ("steps >= 20", "steps > 20"), ("d->settle = 40;                                   /*", "d->settle = 41;   /*"),
-                         ("<= l->peak", "<= l->budget"), ("!HAS(d->on, B_WI_FI_ADAPTER)", "true")):
+                         ("<= l->peak", "<= l->budget"), ("!HAS(d->on, B_WI_FI_ADAPTER)", "true"),
+                         ("COLD_MIN[b] + COLD_GAP", "COLD_MIN[b]"), ("d->still && ", "")):
             self.assertIn(old, text)
             self.assertTrue(self.run_days(24, text.replace(old, new)), f"not noticed: {old} -> {new}")
 

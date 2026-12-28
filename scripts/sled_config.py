@@ -688,6 +688,10 @@ POWER = dict(
     port_limit_tol=0.02,
     surge=0.25,              # a board draws this much more for 0.2 s when it starts (assumption); on the battery there must be room for it
     ripple=0.03,             # and the running boards' load wanders by this much (assumption)
+    # coldest plate a bought board is switched on at, C. Linux: the Compute Module 5's product brief; modem: Quectel's EG25-G; the others
+    # name no lower limit, so they count as made for 0 C and up. A board that is not listed is good for -40 C
+    cold_min_c={"KrakenSDR (5 tuners, onboard hub)": 0.0, "HackRF (RX)": 0.0, "Wi-Fi adapter": 0.0, "Airspy HF+ Discovery": 0.0, "Proxmark3 RDV4": 0.0,
+                "Linux computer (CM5, clock capped)": -20.0, "LTE + GNSS modem (est., LTE active)": -35.0},
     trim_mac_w=60.0,         # what the Mac still gets when the plate is warm and the dock trades charging for comfort
     fan_battery=0.69,        # fan speed limit on the Mac's battery: power goes with the cube, so a third
     overhead_w=1.0,          # PD controllers, OR-ing, quiescent

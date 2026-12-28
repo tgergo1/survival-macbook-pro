@@ -5,21 +5,14 @@
   {
    "verdict": "OK",
    "what": "hottest point of the base plate, everything on, Mac charging at 140 W",
-   "result": "49 C at 25 C room, average 44 C",
+   "result": "48 C at 25 C room, average 44 C",
    "limit": "50 C",
    "note": "front blower 0.82, rear blower 0.37, right blower 0.32 L/s"
   },
   {
    "verdict": "OK",
-   "what": "USB hub chip: board temperature under it",
-   "result": "65 C",
-   "limit": "85 C",
-   "note": ""
-  },
-  {
-   "verdict": "OK",
    "what": "Dock controllers: board temperature under it",
-   "result": "65 C",
+   "result": "64 C",
    "limit": "85 C",
    "note": ""
   },
@@ -32,8 +25,8 @@
   },
   {
    "verdict": "OK",
-   "what": "USB hub board regulator: board temperature under it",
-   "result": "63 C",
+   "what": "USB hub chip: board temperature under it",
+   "result": "60 C",
    "limit": "85 C",
    "note": ""
   },
@@ -46,8 +39,15 @@
   },
   {
    "verdict": "OK",
+   "what": "Dock USB hub chip: board temperature under it",
+   "result": "57 C",
+   "limit": "85 C",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
    "what": "Linux BCM2712: board temperature under it",
-   "result": "51 C",
+   "result": "50 C",
    "limit": "80 C",
    "note": ""
   },
@@ -61,7 +61,7 @@
   {
    "verdict": "OK",
    "what": "spread between the five KrakenSDR tuners",
-   "result": "0.7 K at 48 C",
+   "result": "0.8 K at 48 C",
    "limit": "3 K",
    "note": ""
   },
@@ -75,7 +75,7 @@
   {
    "verdict": "OK",
    "what": "Heat pipe 2 (HackRF): heat carried",
-   "result": "1.0 W",
+   "result": "0.9 W",
    "limit": "9 W (assumed)",
    "note": ""
   },
@@ -152,42 +152,42 @@
  ],
  "values": {
   "chips": {
-   "KrakenSDR tuner 0": 47.36575035743229,
-   "KrakenSDR tuner 1": 47.82432243512192,
-   "KrakenSDR tuner 2": 48.114502631681155,
-   "KrakenSDR tuner 3": 47.967909505448226,
-   "KrakenSDR tuner 4": 47.693187648365885,
-   "KrakenSDR hub": 50.14481001923285,
-   "LTE modem": 48.88277018456789,
-   "HackRF processor": 43.29626677214045,
-   "HackRF converter": 45.3382382882775,
-   "HackRF transceiver": 46.61953594679389,
-   "Airspy radio": 55.03906509974267,
-   "Airspy processor": 55.03906509974267,
-   "Wi-Fi chip": 47.170055088676335,
-   "Proxmark3": 56.9543832396692,
-   "Flipper Zero": 46.76966289477584,
-   "LoRa node": 43.77304762012548,
-   "BLE sniffer": 43.93056652661165,
-   "Linux BCM2712": 50.59129894883702,
-   "Linux LPDDR4X": 49.675327102825655,
-   "Linux RP1": 62.98806371670746,
-   "Linux PMIC": 59.46456174845802,
-   "HackRF amplifier": 57.08830322906331,
-   "USB hub chip": 65.49077109841411,
-   "USB hub board regulator": 62.61688253791677,
-   "Dock USB hub chip": 57.32822755211614,
-   "Dock controllers": 64.61677061056555,
-   "5 V converter inductor": 50.02211050625905,
-   "5 V converter switch 1": 51.12424026241504,
-   "5 V converter switch 2": 51.81495287285788,
-   "5 V converter switch 3": 54.020364474627094,
-   "5 V converter switch 4": 55.237696021362225,
-   "Mac converter inductor": 47.75257814539957,
-   "Mac converter switch 1": 51.23827207878271,
-   "Mac converter switch 2": 52.787189515561465,
-   "Mac converter switch 3": 49.3742687029612,
-   "Mac converter switch 4": 50.85338824053273
+   "KrakenSDR tuner 0": 47.22360286851427,
+   "KrakenSDR tuner 1": 47.69033215558417,
+   "KrakenSDR tuner 2": 47.98685576876169,
+   "KrakenSDR tuner 3": 47.8452052240101,
+   "KrakenSDR tuner 4": 47.574907957845966,
+   "KrakenSDR hub": 50.011825353716944,
+   "LTE modem": 48.76565032735933,
+   "HackRF processor": 43.09782554868704,
+   "HackRF converter": 45.11832154984395,
+   "HackRF transceiver": 46.427155068150824,
+   "Airspy radio": 54.775692255983394,
+   "Airspy processor": 54.775692255983394,
+   "Wi-Fi chip": 46.891378571458525,
+   "Proxmark3": 56.781279789874866,
+   "Flipper Zero": 46.59029436474385,
+   "LoRa node": 43.58582492746831,
+   "BLE sniffer": 43.72172050446537,
+   "Linux BCM2712": 50.48528831709282,
+   "Linux LPDDR4X": 49.569872405516676,
+   "Linux RP1": 62.883534770590394,
+   "Linux PMIC": 59.35584448202441,
+   "HackRF amplifier": 56.865044102390584,
+   "USB hub chip": 60.29008378941568,
+   "USB hub board converter": 50.9659969331881,
+   "Dock USB hub chip": 57.17439018198147,
+   "Dock controllers": 64.36195805265044,
+   "5 V converter inductor": 53.47001343890885,
+   "5 V converter switch 1": 51.0009791830112,
+   "5 V converter switch 2": 51.691797301948625,
+   "5 V converter switch 3": 53.43669217969317,
+   "5 V converter switch 4": 54.69839104930984,
+   "Mac converter inductor": 47.656341576996915,
+   "Mac converter switch 1": 51.1348392390748,
+   "Mac converter switch 2": 52.68155680164074,
+   "Mac converter switch 3": 49.284055821604106,
+   "Mac converter switch 4": 50.763911872947794
   }
  }
 }
