@@ -96,6 +96,8 @@ def sky16602():
 def pads():
     b = [pad(str(k + 1), 0, 1.5 * k - 2.25, 1.6, 1.0, layers=BARE) for k in range(4)]
     write("Pads_4_wires", "Four bare pads for enamelled wires, 1.5 mm apart", b, (-1.0, -2.95, 1.0, 2.95), "smd exclude_from_pos_files")
+    b = [pad(str(k + 1), 0, 1.5 * k - 3.75, 1.6, 1.0, layers=BARE) for k in range(6)]
+    write("Pads_6_wires", "Six bare pads for wires, 1.5 mm apart", b, (-1.0, -4.45, 1.0, 4.45), "smd exclude_from_pos_files")
     write("Pads_bridge", "Two bare pads, bridged by hand", [pad(n, x, 0, .9, 1.2, layers=BARE) for n, x in (("1", -.65), ("2", .65))], (-1.3, -.8, 1.3, .8), "smd exclude_from_pos_files")
 
 

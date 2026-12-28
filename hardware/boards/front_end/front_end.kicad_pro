@@ -274,6 +274,10 @@
       },
       {
         "netclass": "RF",
+        "pattern": "PAD_?"
+      },
+      {
+        "netclass": "RF",
         "pattern": "HMC_RX"
       },
       {
@@ -326,11 +330,15 @@
       },
       {
         "netclass": "Coil",
-        "pattern": "HF_A"
+        "pattern": "TUNE_A"
       },
       {
         "netclass": "Coil",
-        "pattern": "HF_B"
+        "pattern": "TUNE_B"
+      },
+      {
+        "netclass": "Coil",
+        "pattern": "HF_*"
       },
       {
         "netclass": "Coil",
@@ -343,6 +351,18 @@
       {
         "netclass": "Coil",
         "pattern": "LF_DRV"
+      },
+      {
+        "netclass": "Coil",
+        "pattern": "LF_RAW"
+      },
+      {
+        "netclass": "Coil",
+        "pattern": "LF_PWR"
+      },
+      {
+        "netclass": "Coil",
+        "pattern": "LF_S"
       },
       {
         "netclass": "Slow USB",

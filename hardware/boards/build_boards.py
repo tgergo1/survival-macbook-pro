@@ -20,6 +20,7 @@ import build_schematic as D  # noqa: E402
 from build_schematic import B, C_, I, NC, O, OC, P, PI, PO, R_, SYM, ic, part, sym  # noqa: E402
 from sled_config import BOARDS as PLAN, FFC, FFC_ROUTES, LINUX, RFID, ffc_ways  # noqa: E402
 from wiring import pinout  # noqa: E402
+import build_coils as K  # noqa: E402
 
 BASE_NS = D.NS
 # Net classes: track width, clearance, via, its hole, nets. RF is 50 ohm over ground 0.1 mm below, on the front end over 0.21 mm (0.28 wide); hardware/impedance.py works them out.
@@ -27,9 +28,9 @@ CLASSES = {
     "Default": (0.12, 0.12, 0.4, 0.2, []),
     "Rail": (0.3, 0.14, 0.5, 0.25, ["5V", "5V_*", "VBAT", "AIRSPY_RAW"]),
     "Supply": (0.2, 0.12, 0.4, 0.2, ["+3V3", "*_1V8", "*_1V8PLL", "LNA_VDD", "NFC_DR", "NFC_AM", "NFC_A", "NFC_D", "NFC_AG", "SMPS_LX", "SMPS_FB", "GNSS_BIAS"]),
-    "RF": (0.15, 0.15, 0.4, 0.2, ["ANT", "ANT_*", "RF_LORA", "SAW_*", "HPF_*", "STRAIGHT", "TX_LINE", "RX_SEL", "LNA_IN", "LNA_OUT", "LIM_IN", "GUARDED", "HMC_RX", "HMC_TX", "HMC_C", "RADIO", "SUB_*", "F315_*", "F433_*", "F868_*"]),
+    "RF": (0.15, 0.15, 0.4, 0.2, ["ANT", "ANT_*", "RF_LORA", "SAW_*", "HPF_*", "STRAIGHT", "TX_LINE", "RX_SEL", "LNA_IN", "LNA_OUT", "LIM_IN", "GUARDED", "PAD_?", "HMC_RX", "HMC_TX", "HMC_C", "RADIO", "SUB_*", "F315_*", "F433_*", "F868_*"]),
     "Switch": (0.4, 0.14, 0.5, 0.25, ["BUCK_SW"]),
-    "Coil": (0.3, 0.15, 0.5, 0.25, ["RFO1", "RFO2", "EMC1", "EMC2", "HF_A", "HF_B", "LF_A", "LF_B", "LF_DRV"]),
+    "Coil": (0.3, 0.15, 0.5, 0.25, ["RFO1", "RFO2", "EMC1", "EMC2", "TUNE_A", "TUNE_B", "HF_*", "LF_A", "LF_B", "LF_DRV", "LF_RAW", "LF_PWR", "LF_S"]),
     "Slow USB": (0.15, 0.12, 0.4, 0.2, ["USB_BLE_?", "USB_FLIPPER_?", "USB_LORA_?", "USB_PM3_?", "USB_SER_?"]),        # 12 Mbit/s: no need to run as a pair
     "USB": (0.15, 0.12, 0.4, 0.2, ["USB_*_P", "USB_*_N"]),
 }
@@ -40,7 +41,10 @@ D.BOARD_FOOT |= {("C", "100u 6.3V"): "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Keme
                  "TSS2-53LNB": "Package_DFN_QFN:DFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.6mm", "SAW": "Filter:Filter_SAW-6_3.8x3.8mm", "LC_FILTER": "Filter:Filter_Mini-Circuits_FV1206",
                  "DF40-100-1": "Connector_Hirose_DF40:Hirose_DF40C-100DS-0.4V_2x50_P0.4mm", "DF40-100-2": "boards:Hirose_DF40C-100DS_101-200", ("XTAL", "32 MHz"): "Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm",
                  ("L", "3u3 3A 4x4x2"): "Inductor_SMD:L_Sunlord_SWPA4020S", ("L", "4u7 2A 4x4x1.8"): "Inductor_SMD:L_Sunlord_SWPA4018S", ("L", "47n"): "Inductor_SMD:L_0402_1005Metric", ("L", "56n"): "Inductor_SMD:L_0402_1005Metric",
-                 ("L", "470n 0.5A"): "Inductor_SMD:L_0603_1608Metric", ("L", "10u 0.25A"): "Inductor_SMD:L_0805_2012Metric"}
+                 ("L", "470n 0.5A"): "Inductor_SMD:L_0603_1608Metric", ("L", "10u 0.25A"): "Inductor_SMD:L_0805_2012Metric", ("D", "BAT15-02EL"): "Diode_SMD:D_SOD-882", ("D", "SMF24CA"): "Diode_SMD:D_SOD-123F", "PADS6": "boards:Pads_6_wires", ("R", "1R5 0.5W"): "Resistor_SMD:R_0805_2012Metric",
+                 ("R", "10R 0.75W"): "Resistor_SMD:R_1206_3216Metric", ("R", "3R3 0.75W"): "Resistor_SMD:R_1206_3216Metric"}
+HV = ("1n5", "820p", "390p", "39p", "27p", "18p", "10p", "4p7", "2p2")          # pF and nF that stand 100 V: the voltage across a tuned coil
+D.CAP_SIZE |= {"6n8 C0G 250V": "0805_2012", **{f"{v} C0G 100V": "0603_1608" for v in HV}}
 
 # ------------------------------------------------------------------ symbols that the dock does not have
 for n_ in sorted({ffc_ways(r[2], r[0]) for r in FFC_ROUTES}):
@@ -49,6 +53,9 @@ for n_ in sorted({ffc_ways(r[2], r[0]) for r in FFC_ROUTES}):
         sym(f"FH34SRJ-{n_}S", [(str(k + 1), f"{k + 1}", P) for k in range(h)], [(str(k + 1), f"{k + 1}", P) for k in range(h, n_)] + [("MP", "TABS", P)], "", "Hirose FH34SRJ")
 sym("COAX", [("1", "RF", P)], [("2", "GND", P)], "", "I-PEX MHF4 or Hirose U.FL jack")
 sym("PADS4", [("1", "LF_A", P), ("2", "LF_B", P)], [("3", "HF_A", P), ("4", "HF_B", P)], "", "bare pads for the four coil wires")
+sym("PADS6", [("1", "LF_GND", P), ("2", "LF_RAW", P), ("3", "LF_PWR", P)], [("4", "HF_PWR", P), ("5", "HF_RAW", P), ("6", "HF_GND", P)], "", "wires to the six antenna pads of the Proxmark3 RDV4")
+sym("LXRW19V330", [("2", "Vt", I), ("1", "GND", P)], [("3", "PORT1", P), ("4", "PORT2", P), ("5", "NC", NC)], "boards:Murata_LXRW19V", "Murata data sheet LXRW19V330-050, section 4")
+sym("AO3400A", [("1", "G", I)], [("3", "D", P), ("2", "S", P)], "Package_TO_SOT_SMD:SOT-23", "AOS data sheet")
 sym("PADS2", [("1", "A", P)], [("2", "B", P)], "", "two bare pads, bridged by hand")
 sym("FAN4", [("1", "5V", P), ("2", "GND", P)], [("3", "PWM", P), ("4", "TACH", P)], "", "Molex Pico-EZmate 78171-0004, order as in scripts/sled_config.py LEADS")
 sym("USB2517", [("59", "USBUP_DP", B), ("58", "USBUP_DM", B), ("44", "VBUS_DET", I), ("43", "RESET_N", I), ("61", "XTAL1", I), ("60", "XTAL2", O), ("63", "RBIAS", P), ("19", "TEST", I),
@@ -142,6 +149,11 @@ def flex(ref, name, end, v5="5V"):
 
 D_ = lambda a, k, v="1N4148WS", note="": part("D", v, {"1": k, "2": a}, note=note)      # pin 1 is the cathode
 L_ = lambda v, a, b: part("L", v, {"1": a, "2": b})
+def trim(steps, a, b, tag):
+    """Capacitors from a to b, each behind a bridge of solder. steps: (value, is it closed to begin with)."""
+    return [p for k, (v, closed) in enumerate(steps, 1) for p in (C_(v, a, f"{tag}{k}"), ic("PADS2", {"A": f"{tag}{k}", "B": b}, "bridge: closed" if closed else "bridge: open"))]
+
+
 gate2 = lambda kind, a, b, y, v="+3V3": u(kind, {"A": a, "B": b, "4": y, "VCC": v, "GND": "GND"})
 decouple = lambda n, net="+3V3", v="100n 50V": [C_(v, net) for _ in range(n)]
 
@@ -255,14 +267,19 @@ def front_board():
     guard = [R_("100", "GUARDED", "TAP"), C_("100p 50V", "TAP", "DET_IN"), u("ADL5904", {"RFIN": "DET_IN", "VIN-": "TRIP_REF", "RST": "GUARD_RST", "ENBL": "+3V3", "VPOS": "+3V3", "DECL": "DET_DECL", "CRMS": "DET_CRMS", "Q": "TRIPPED", "VRMS": "DET_RMS", "GND": "GND"}, ("~{Q}", "VCAL")),
              R_("10k", "+3V3", "TRIP_REF"), R_("150", "TRIP_REF", "GND", "49 mV"), C_("100n 50V", "TRIP_REF"), R_("4R02", "DET_DECL", "DECL_C"), C_("100n 50V", "DECL_C"), C_("100n 50V", "DET_CRMS", "DET_DECL"), C_("10n 50V", "DET_RMS"), *decouple(2),
              R_("100k", "TRIPPED", "REARM"), C_("10n 50V", "REARM"), u("74LVC1G17", {"A": "REARM", "Y": "GUARD_RST", "VCC": "+3V3", "GND": "GND"}), gate2("74LVC1G32", "TRIPPED", "GUARD_RST", "BLOCK"), gate2("74LVC1G02", "TRIPPED", "GUARD_RST", "BLOCK_N")]
-    out = [C_("100p 50V", "GUARDED", "HMC_RX"), C_("100p 50V", "TX_LINE", "HMC_TX"), u("HMC849A", {"RFC": "HMC_C", "VCTL": "TX_ON", "EN": "BLOCK", "VDD": "+3V3", "RF1": "HMC_TX", "RF2": "HMC_RX", "GND": "GND"}), C_("100p 50V", "HMC_C", "RADIO"),
+    out = [C_("100p 50V", "PAD_D", "HMC_RX"), C_("100p 50V", "TX_LINE", "HMC_TX"), u("HMC849A", {"RFC": "HMC_C", "VCTL": "TX_ON", "EN": "BLOCK", "VDD": "+3V3", "RF1": "HMC_TX", "RF2": "HMC_RX", "GND": "GND"}), C_("100p 50V", "HMC_C", "RADIO"),
            ic("COAX", {"RF": "RADIO", "GND": "GND"}, "HackRF radio", "J3"), C_("100n 50V", "+3V3")]
     logic = [u("TCA9534A", {"SCL": "SCL_FE", "SDA": "SDA_FE", "A0": "GND", "A1": "GND", "A2": "GND", "VCC": "+3V3", "GND": "GND", "P0": "AMP", "P1": "F1", "P2": "F2", "P3": "TX"}, ("~{INT}", "P4", "P5", "P6", "P7")), *[R_("100k", n, "GND") for n in ("AMP", "F1", "F2", "TX")],
              u("74AHCT1G08", {"A": "AMP", "B": "BLOCK_N", "4": "LNA_ON", "VCC": "5V", "GND": "GND"}), gate2("74LVC1G08", "TX", "SILENCE_N", "TX_ON"), gate2("74LVC1G02", "F1", "TX_ON", "V1"), gate2("74LVC1G02", "F2", "TX_ON", "V2"), R_("100k", "SILENCE_N", "GND"), *decouple(3), C_("100n 50V", "5V")]
     iso = [x for q in ("SCL", "SDA") for x in (u("BSS138", {"G": "+3V3", "D": f"I2C_{q}", "S": f"{q}_FE"}), R_("10k", "+3V3", f"{q}_FE"))]
-    return [("1_rf.kicad_sch", "1  Signal path", [("Antenna switch, filters, second switch. V2 V1 = 01: 1090 MHz filter, 10: high-pass, 11: straight, 00: transmit line", path), ("Amplifier with bypass, limiter", amp), ("Last switch: receive (VCTL low) or transmit line; EN high opens it", out)]),
+    sheets = [("1_rf.kicad_sch", "1  Signal path", [("Antenna switch, filters, second switch. V2 V1 = 01: 1090 MHz filter, 10: high-pass, 11: straight, 00: transmit line", path), ("Amplifier with bypass, limiter", amp), ("Last switch: receive (VCTL low) or transmit line; EN high opens it", out)]),
             ("2_control.kicad_sch", "2  Guard, logic, supply", [("Guard: trips at about -10 dBm (-7 at worst) on the line, opens the last switch and bypasses the amplifier, arms itself again after about 1 ms", guard),
                 ("Port expander at 0x38: P0 amplifier, P1 and P2 path (0 0 = straight), P3 transmit path, which radio silence blocks by wire", logic), ("Lets go of the shared I2C bus while this board is off, or it would hold down the blowers' and the switches' bus", iso), ("3.3 V", ldo()), ("Flex from the hub board", [flex("J1", "Hub -> front end", 1)])])]
+    # until the last switch has opened (0.16 us) two pairs of Schottky diodes hold what the limiter lets through; a pad of 3 dB behind each (limiter.py)
+    pair = lambda n: [part("D", "BAT15-02EL", {"1": a, "2": b}) for a, b in (("GND", n), (n, "GND"))]
+    hold = [*pair("GUARDED"), R_("8R66", "GUARDED", "PAD_A"), R_("143", "PAD_A", "GND"), R_("8R66", "PAD_A", "PAD_B"), *pair("PAD_B"), R_("8R66", "PAD_B", "PAD_C"), R_("143", "PAD_C", "GND"), R_("8R66", "PAD_C", "PAD_D")]
+    sheets[0][2].insert(2, ("Holds the HackRF near its -5 dBm in the 0.16 us before the last switch opens", hold))          # last, so that all other parts keep their numbers
+    return sheets
 
 
 # ------------------------------------------------------------------ Flipper Zero circuits
@@ -284,33 +301,40 @@ def flipper_board():
             pe("SUB_A", "F315_O", "F433_O", "F868_O", "SUB_T2"), R_("49R9", "SUB_T1", "GND"), R_("49R9", "SUB_T2", "GND"), C_("100p 50V", "SUB_A", "SUB_ANT"), ic("COAX", {"RF": "SUB_ANT", "GND": "GND"}, "Sub-GHz antenna", "J2"), R_("100k", "RF_SW_0", "GND"), *decouple(2)]
     reg = lambda n: [C_("2u2 10V", n), C_("10n 50V", n)]
     nfc = [u("ST25R3916B", {"SCLK": "R_SCK", "MOSI": "R_MOSI", "MISO": "R_MISO", "BSS": "NFC_CS_N", "IRQ": "NFC_IRQ_C", "I2C_EN": "GND", "XTI": "NFC_X1", "XTO": "NFC_X2", "VDD_IO": v, "VDD": v, "VDD_TX": v, "VDD_RF": "NFC_DR", "VDD_DR": "NFC_DR", "VDD_AM": "NFC_AM", "VDD_A": "NFC_A", "VDD_D": "NFC_D",
-                            "AGDC": "NFC_AG", "RFO1": "RFO1", "RFO2": "RFO2", "RFI1": "RFI1", "RFI2": "RFI2", **{q: "GND" for q in ("GND_D", "GND_DR1", "GND_DR2", "VSS", "GND_A", "PAD")}}, ("MCU_CLK", "EXT_LM", "AAT_A", "AAT_B", "TAD1", "TAD2")),
+                            "AGDC": "NFC_AG", "RFO1": "RFO1", "RFO2": "RFO2", "RFI1": "RFI1", "RFI2": "RFI2", **{q: "GND" for q in ("GND_D", "GND_DR1", "GND_DR2", "VSS", "GND_A", "PAD")}, "AAT_A": "AAT_A", "AAT_B": "AAT_B"}, ("MCU_CLK", "EXT_LM", "TAD1", "TAD2")),
            *xtal("27.12 MHz", "NFC_X1", "NFC_X2", "18p 50V", "Y4"), R_("1k", "NFC_IRQ_C", "NFC_IRQ"), R_("10k", v, "NFC_CS_N"), *reg(v), *reg("NFC_DR"), *reg("NFC_AM"), *reg("NFC_A"), *reg("NFC_D"), C_("1u 10V", "NFC_AG"), C_("10n 50V", "NFC_AG"), C_("100n 50V", v)]
     match = []
+    vary = lambda a, b, t: u("LXRW19V330", {"Vt": t, "GND": "GND", "PORT1": a, "PORT2": b}, (), "LXRW19V330-050")
     for k in (1, 2):
         c = "AB"[k - 1]
-        match += [L_("470n 0.5A", f"RFO{k}", f"EMC{k}"), C_("270p 50V", f"EMC{k}"), C_("47p 50V", f"EMC{k}", f"HF_{c}", "series, trim"), C_("390p 50V", f"HF_{c}", note="parallel, trim"), C_("10p 50V", f"HF_{c}", f"RFI{k}"), C_("100p 50V", f"RFI{k}")]
+        match += [L_("470n 0.5A", f"RFO{k}", f"EMC{k}"), C_("160p 1% 50V", f"EMC{k}"), C_("24p 1% 50V", f"EMC{k}", f"TUNE_{c}", "series"), C_("220p 1% 50V", f"TUNE_{c}", note="parallel"), R_("1R5 0.5W", f"TUNE_{c}", f"HF_{c}", "damps the coil"),
+                  C_("10p 50V", f"TUNE_{c}", f"RFI{k}"), C_("100p 50V", f"RFI{k}"), vary(f"EMC{k}", f"TUNE_{c}", "TUNE_S"), vary(f"TUNE_{c}", "GND", "TUNE_P"), vary(f"TUNE_{c}", "GND", "TUNE_P")]
+    for a, t in (("AAT_A", "TUNE_S"), ("AAT_B", "TUNE_P")):
+        match += [R_("10k", a, t), R_("200k", t, "GND"), C_("10n 50V", t)]
     drive = [u("74LVC8T245", {"VCCA": v, "VCCB": "5V", "DIR": v, "~{OE}": "RFID_OE_N", **{f"A{k}": "RFID_OUT" for k in range(1, 9)}, **{f"B{k}": f"LF_D{k}" for k in range(1, 9)}, "GND": "GND"}), *[R_("200", f"LF_D{k}", "LF_DRV") for k in range(1, 9)],
-             *[C_("10n C0G 50V", "LF_DRV", "LF_A", "series, trim") for _ in range(4)], C_("4n7 C0G 50V", "LF_DRV", "LF_A", "trim"), C_("2n2 C0G 50V", "LF_DRV", "LF_A", "trim"), R_("0", "LF_B", "GND"), R_("10k", v, "RFID_OE_N"), R_("100k", "RFID_OUT", "GND"), C_("100n 50V", v), C_("100n 50V", "5V"), C_("10u 10V", "5V")]
+             *[C_("10n C0G 50V", "LF_DRV", "LF_A") for _ in range(3)], *trim((("4n7 C0G 50V", False), ("2n2 C0G 50V", True), ("1n C0G 50V", True)), "LF_DRV", "LF_A", "LT"), R_("0", "LF_B", "GND"), R_("10k", v, "RFID_OE_N"), R_("100k", "RFID_OUT", "GND"), C_("100n 50V", v), C_("100n 50V", "5V"), C_("10u 10V", "5V")]
     rx = [D_("LF_A", "LF_ENV"), R_("10k", "LF_ENV", "GND"), C_("1n 50V", "LF_ENV"), C_("47n 50V", "LF_ENV", "HP1"), R_("10k", "HP1", "AN1"), R_("100k", "AN1", "AO1"), C_("47p 50V", "AN1", "AO1"), C_("47n 50V", "AO1", "HP2"), R_("10k", "HP2", "AN2"), R_("100k", "AN2", "RFID_IN"), C_("47p 50V", "AN2", "RFID_IN"),
           u("TLV9002", {"IN1+": "VMID", "IN1-": "AN1", "OUT1": "AO1", "IN2+": "VMID", "IN2-": "AN2", "OUT2": "RFID_IN", "V+": v, "V-": "GND"}), R_("17k4", v, "VMID"), R_("10k", "VMID", "GND", "1.2 V, the comparator's own reference"), C_("1u 10V", "VMID"), C_("100n 50V", v)]
-    emu = [D_("LF_A", "MOD_D"), R_("100", "MOD_D", "MOD_R"), u("2N7002K", {"G": "RFID_MOD", "D": "MOD_R", "S": "GND"}, (), None, "Q1"), R_("100k", "RFID_MOD", "GND"), R_("100k", "LF_A", "RFID_CARRIER"), u("BAT54S", {"A": "GND", "K": v, "COM": "RFID_CARRIER"}, (), None, "D3")]
+    emu = [u("AO3400A", {"G": "RFID_OE_N", "D": "LF_DRV", "S": "GND"}, (), None, "Q2"), part("D", "SMF24CA", {"1": "LF_A", "2": "LF_B"}, "D4", "two-way, holds a strong reader's field"), D_("LF_A", "MOD_D"), R_("100", "MOD_D", "MOD_R"), u("2N7002K", {"G": "RFID_MOD", "D": "MOD_R", "S": "GND"}, (), None, "Q1"), R_("100k", "RFID_MOD", "GND"), R_("100k", "LF_A", "RFID_CARRIER"), u("BAT54S", {"A": "GND", "K": v, "COM": "RFID_CARRIER"}, (), None, "D3")]
     pads = [ic("PADS4", {"LF_A": "LF_A", "LF_B": "LF_B", "HF_A": "HF_A", "HF_B": "HF_B"}, "coil board", "J3")]
     return [("1_mcu.kicad_sch", "1  Processor, card, supply", [("STM32WB55RG with 1 MB, pins as in the Flipper Zero's open firmware where that has them", mcu), ("Memory card", sd), ("3.3 V. The small regulator of the other boards would reach 150 degrees while the NFC chip sends", ldo(kind="TLV1117LV33")), ("Flex from the hub board", [flex("J1", "Hub -> Flipper Zero", 1)])]),
             ("2_subghz.kicad_sch", "2  Sub-GHz radio", [("CC1101 and balun. The balun's DC pin only sees a capacitor, so both radio pins rest at the same voltage", sub), ("Band filters. RF_SW_1 RF_SW_0 = 01: 315 MHz, 10: 433 MHz, 11: 868 and 915 MHz, 00: off", filt)]),
-            ("3_nfc.kicad_sch", "3  NFC, 13.56 MHz", [("ST25R3916B at 3.3 V", nfc), ("Filter and matching for a 0.65 uH coil at about 24 ohm. Trim after measuring the coil under its ferrite", match)]),
-            ("4_lf.kicad_sch", "4  125 kHz reader and emulation", [("Driver: eight outputs share the coil's current; RFID_OE_N high lets go of the coil for emulation", drive), ("Receiver: envelope, two stages of ten times, 0.3 to 34 kHz; the processor's own comparator follows", rx),
-                ("Emulation: RFID_MOD loads the coil, RFID_CARRIER hears the reader's clock", emu), ("Coil wires", pads)])]
+            ("3_nfc.kicad_sch", "3  NFC, 13.56 MHz", [("ST25R3916B at 3.3 V", nfc), ("Filter and matching: 24 ohm for a coil of 0.75 to 0.83 uH. The chip turns the two tuning voltages (AAT_A, AAT_B) until it fits; the dividers keep them below 3.2 V", match)]),
+            ("4_lf.kicad_sch", "4  125 kHz reader and emulation", [("Driver: eight outputs share the coil's current; RFID_OE_N high lets go of it for emulation. Close or open the bridges for the most voltage at LF_A", drive), ("Receiver: envelope, two stages of ten times, 0.3 to 34 kHz; the processor's own comparator follows", rx),
+                ("Emulation: Q2 puts the capacitors across the coil, so that it resonates with the reader. RFID_MOD loads it, RFID_CARRIER hears the reader's clock", emu), ("Coil wires", pads)])]
 
 
 # ------------------------------------------------------------------ coils
 def coil_board():
-    pair = lambda v, a, b, mid, note: [C_(v, a, mid, note), C_(v, mid, b, note)]
-    pm = [ic("COILS", {"LF_A": "LF_A", "LF_B": "LF_B", "HF_A": "HF_A", "HF_B": "HF_B"}, "Proxmark3 coil board", "AE1"), ic("PADS4", {"LF_A": "LF_A", "LF_B": "LF_B", "HF_A": "HF_A", "HF_B": "HF_B"}, "Proxmark3 antenna pads", "J1"),
-          *pair("10n C0G 50V", "LF_A", "LF_B", "T1", "fitted"), *pair("10n C0G 50V", "LF_A", "LF_B", "T2", "trim"), *pair("4n7 C0G 50V", "LF_A", "LF_B", "T3", "trim"), *pair("2n2 C0G 50V", "LF_A", "LF_B", "T4", "trim"),
-          *pair("100p 50V", "HF_A", "HF_B", "T5", "fitted"), *pair("47p 50V", "HF_A", "HF_B", "T6", "trim"), *pair("22p 50V", "HF_A", "HF_B", "T7", "trim")]
+    pm = [ic("COILS", {"LF_A": "LF_RAW", "LF_B": "GND", "HF_A": "HF_A", "HF_B": "GND"}, "Proxmark3 coil board", "AE1"), ic("PADS4", {"LF_A": "LF_RAW", "LF_B": "GND", "HF_A": "HF_A", "HF_B": "GND"}, "wires from the coil board", "J1"),
+          ic("PADS6", {"LF_GND": "GND", "LF_RAW": "LF_RAW", "LF_PWR": "LF_PWR", "HF_PWR": "HF_PWR", "HF_RAW": "HF_RAW", "HF_GND": "GND"}, "wires to the RDV4's antenna pads", "J3")]
+    low = [R_("10R 0.75W", "LF_PWR", "LF_S", "damps, and limits the driver's current"), C_("6n8 C0G 250V", "LF_S", "LF_RAW"), C_("1n5 C0G 100V", "LF_S", "LF_RAW"), C_("1n5 C0G 100V", "LF_S", "LF_RAW"),
+           *trim((("1n5 C0G 100V", False), ("820p C0G 100V", False), ("390p C0G 100V", True)), "LF_S", "LF_RAW", "LT")]
+    high = [R_("3R3 0.75W", "HF_RAW", "HF_A", "damps the coil"), C_("39p C0G 100V", "HF_PWR", "HF_RAW"), C_("27p C0G 100V", "HF_RAW"),
+            *trim((("18p C0G 100V", False), ("10p C0G 100V", True), ("4p7 C0G 100V", False), ("2p2 C0G 100V", False)), "HF_RAW", "GND", "HT")]
     fl = [ic("COILS", {"LF_A": "FL_LF_A", "LF_B": "FL_LF_B", "HF_A": "FL_HF_A", "HF_B": "FL_HF_B"}, "Flipper Zero coil board", "AE2"), ic("PADS4", {"LF_A": "FL_LF_A", "LF_B": "FL_LF_B", "HF_A": "FL_HF_A", "HF_B": "FL_HF_B"}, "Flipper Zero board", "J2")]
-    return [("1_coils.kicad_sch", "1  RFID coils and the Proxmark3's tuning tab", [("Proxmark3: capacitors on a 14 x 10 mm tab at its antenna pads, two in series each for 100 V", pm), ("Flipper Zero: tuned on the Flipper Zero board (sheets 3 and 4 there)", fl)])]
+    return [("1_coils.kicad_sch", "1  RFID coils and the Proxmark3's tuning tab", [("Proxmark3: a tab in place of the RDV4's own antenna board, with the same six connections", pm), ("125 kHz: capacitors in series with the coil. Close or open the bridges for the most volts in the Proxmark3's own tuning test (hw tune)", low),
+        ("13.56 MHz: 39 pF from the driver, the rest across the coil. Tune the same way", high), ("Flipper Zero: tuned on the Flipper Zero board (sheets 3 and 4 there)", fl)])]
 
 
 _rect = lambda start: next(b["rect"] for b in PLAN if b["name"].startswith(start))
@@ -323,17 +347,18 @@ ALL = {
     "linux": ("Linux carrier", linux_board, ["GND", "5V"], _size(LINUX["rect"]), LINUX["stack"] - .3, "5 V from the dock feeds the module, which makes its own 3.3 V. All three USB lines go to the dock."),
     "front_end": ("HackRF front end", front_board, ["GND", "5V", "LNA_VDD"], _size(_rect("HackRF front end")), 4.2, "Receive: antenna -> filter -> amplifier -> limiter -> guard -> HackRF. Transmit: past all of them, only if the dock asks and radio silence is off."),
     "flipper": ("Flipper Zero circuits", flipper_board, ["GND", "5V"], _size(_rect("Flipper Zero")), 4.2, "5 V from the hub board -> 3.3 V. One processor, three radios: Sub-GHz, NFC, 125 kHz."),
-    "coils": ("RFID coils", coil_board, [], (14.0, 10.0), 2.6, "The coils lie in the base plate's windows under their ferrite."),
+    "coils": ("RFID coils", coil_board, ["GND"], (20.0, 12.0), 2.6, "The coils lie in the base plate's windows under their ferrite."),
 }
 # room each part takes on the board with the gap around it (mm), and its height
 ROOM = {"R": (1.8, 1.0, .4), "C": (1.8, 1.0, .55), "D": (3.2, 1.8, 1.0), "USB2517": (10, 10, .9), "PCA9535PW": (7, 8.4, 1.2), "TCA9534A": (7, 5.6, 1.2), "TPS25221": (3.4, 3.4, 1.45), "TLV803S": (3.4, 3.0, 1.1), "TPS2553": (3.4, 3.4, 1.45), "EMC2303-1": (4.8, 4.8, .9),
         "TLV1117LV33": (7.4, 7.0, 1.8), "AP2112K-3.3": (3.4, 3.4, 1.45), "XTAL": (3.8, 3.1, .8), "XTAL2": (3.8, 2.1, .9), "FSUSB42MUX": (5.4, 3.5, 1.1), "TPS62933": (2.4, 2.4, .6), "EG25-G": (30, 33, 2.4), "SIM": (13, 13.5, 1.5), "SRV05-4": (3.4, 3.4, 1.45),
         "USB2514B": (6.8, 6.8, .9), "FT230XS": (5.4, 6.6, 1.75), "RAK4630": (24, 16, 3.0), "PE42442": (4.6, 4.6, .9), "LC_FILTER": (3.8, 2.2, 1.0), "SAW": (3.5, 3.5, 1.3), "TSS2-53LNB": (2.5, 2.5, .9), "SKY16602": (2.7, 2.7, .8), "HMC849A": (4.6, 4.6, .9),
         "ADL5904": (3.6, 3.6, .8), "STM32WB55RG": (8.8, 8.8, 1.0), "CC1101": (4.6, 4.6, .9), "BALUN": (2.6, 1.8, 1.05), "ST25R3916B": (5.6, 5.6, 1.0), "74LVC8T245": (7, 8.4, 1.2), "TLV9002": (3.6, 5.4, 1.1), "BAT54S": (3.4, 3.0, 1.1), "2N7002K": (3.4, 3.0, 1.1), "BSS138": (3.4, 3.0, 1.1),
-        "MICROSD": (15.0, 15.5, 1.85), "COAX": (3.0, 3.0, 1.3), "FAN4": (7, 5, 1.55), "SWD": (6.5, 1.8, .1), "PADS4": (5, 3, .1), "PADS2": (3, 1.5, .1), "COILS": (0, 0, 0)}
+        "MICROSD": (15.0, 15.5, 1.85), "COAX": (3.0, 3.0, 1.3), "FAN4": (7, 5, 1.55), "SWD": (6.5, 1.8, .1), "PADS4": (6, 2.2, .1), "PADS6": (9, 2.2, .1), "PADS2": (2.7, 1.7, .1), "LXRW19V330": (1.9, 1.5, .6), "AO3400A": (3.4, 3.0, 1.1), "COILS": (0, 0, 0)}
 ROOM |= {k: (2.6, 2.6, 1.1) for k in ("74LVC1G08", "74LVC1G02", "74LVC1G32", "74LVC1G17", "74AHCT1G08")}
-VALUE_ROOM = {"10u 10V": (2.3, 1.5, .9), "22u 10V": (2.8, 2.0, 1.4), "100u 6.3V": (4.4, 3.4, 2.1), "4u7 2A 4x4x1.8": (4.6, 4.6, 1.8), "3u3 3A 4x4x2": (4.6, 4.6, 2.0), "470n 0.5A": (2.3, 1.5, 1.0), "10u 0.25A": (2.8, 2.0, 1.4)}
-FILL_MAX = 0.62        # parts with their gaps may cover this much of a board's side beside its module; the rest is for traces and vias
+VALUE_ROOM = {"10u 10V": (2.3, 1.5, .9), "22u 10V": (2.8, 2.0, 1.4), "100u 6.3V": (4.4, 3.4, 2.1), "4u7 2A 4x4x1.8": (4.6, 4.6, 1.8), "3u3 3A 4x4x2": (4.6, 4.6, 2.0), "470n 0.5A": (2.3, 1.5, 1.0), "10u 0.25A": (2.8, 2.0, 1.4), "BAT15-02EL": (1.8, 1.0, .4), "SMF24CA": (4.6, 2.3, 1.1), "1R5 0.5W": (2.8, 1.8, .6), "10R 0.75W": (4.2, 2.2, .7), "3R3 0.75W": (4.2, 2.2, .7), "6n8 C0G 250V": (2.8, 1.8, 1.4),
+              **{f"{v} C0G 100V": (2.4, 1.3, .9) for v in HV}}
+FILL_MAX = 0.75        # parts with their gaps may cover this much of one side beside a module, with parts on both faces; the rest is for traces and vias
 
 
 def room(p):
@@ -355,8 +380,17 @@ def rules(name, parts):
     for p in parts:
         by[p["kind"]].append(p)
     has = lambda kind, **nets: any(all(p["nets"].get(k[1:] if k[0] == "p" else k) == v for k, v in nets.items()) for p in by[kind])
-    ohm = lambda s: float(re.sub(r"[kRM]", ".", s)) * (1e3 if "k" in s else 1e6 if "M" in s else 1)
+    ohm = lambda s: float(re.sub(r"[kRM]", ".", s.split()[0])) * (1e3 if "k" in s else 1e6 if "M" in s else 1)
     r_between = lambda a, b: [ohm(p["value"]) for p in by["R"] if set(p["nets"].values()) == {a, b}]
+    farad = lambda s: (lambda v: float(re.sub("[pnu]", ".", v)) * {"p": 1e-12, "n": 1e-9, "u": 1e-6}[re.search("[pnu]", v)[0]])(s.split()[0])
+
+    def bank(coil, which, a, b, hertz, most, more=0.0, stray=(0.0, 0.0)):
+        """Do the bridges reach the resonance whatever the coil's and the capacitors' tolerances?"""
+        steps = [farad(p["value"]) for p in by["C"] if a in p["nets"].values() and any(set(q["nets"].values()) == {next(n for n in p["nets"].values() if n != a), b} for q in by["PADS2"])]
+        fixed = sum(farad(p["value"]) for p in by["C"] if set(p["nets"].values()) == {a, b})
+        off = K.tuned(coil, which, K.sums(fixed + more, steps), hertz, stray)
+        if off > most:
+            bad.append(f"{coil}, {which} coil: the bridges leave it up to {off:.1%} off its frequency, {most:.1%} is the limit")
     if name == "usb_hub":
         for n, wires in {"LTE": 2, "WIFI": 2, "PM3": 2, "FRONT": 1, "HDG": 1, "FLIPPER": 1, "LORA": 1, "BLE": 1}.items():
             w = {2: "BOTH_N"}.get(wires, "SHED_N" if n in ("FRONT", "HDG") else "SILENCE_N")
@@ -412,6 +446,26 @@ def rules(name, parts):
         v = 3.3 * r_between("VMID", "GND")[0] / (r_between("VMID", "GND")[0] + r_between("+3V3", "VMID")[0])
         if not 1.15 <= v <= 1.25:
             bad.append(f"the 125 kHz receiver rests at {v:.2f} V, the comparator switches at 1.2 V")
+        caps = lambda a, b: sum(farad(p["value"]) for p in by["C"] if set(p["nets"].values()) == {a, b})
+        vary = lambda a, b: sum({p["nets"]["3"], p["nets"]["4"]} == {a, b} for p in by["LXRW19V330"])
+        low, usual, high = (v * 1e-6 for v in K.IN_PLACE["Flipper Zero", "HF"])
+        for coil, tol in ((low * .99 + 15e-9, .98), (low * .99 + 15e-9, 1.02), (usual + 15e-9, 1.0), (high * 1.01 + 15e-9, .98), (high * 1.01 + 15e-9, 1.02)):
+            off, volts = K.matched(coil, r_between("TUNE_A", "HF_A")[0], caps("EMC1", "TUNE_A"), caps("TUNE_A", "GND"), caps("EMC1", "GND"), vary("EMC1", "TUNE_A"), vary("TUNE_A", "GND"), tol)
+            if off > .1:
+                bad.append(f"the NFC chip cannot tune a coil of {coil * 1e6:.3f} uH: {off:.0%} of the wave come back")
+            if volts > .8 * K.VARICAP[2]:
+                bad.append(f"{volts:.0f} V stand across the tuning capacitors, they take {K.VARICAP[2]:.0f} V")
+        for t in ("TUNE_S", "TUNE_P"):
+            a, g = r_between({"TUNE_S": "AAT_A", "TUNE_P": "AAT_B"}[t], t)[0], r_between(t, "GND")[0]
+            if 3.3 * g / (a + g) > 3.2:
+                bad.append(f"{t} can rise above the 3.2 V that the tuning capacitors take")
+        bank("Flipper Zero", "LF", "LF_DRV", "LF_A", 125e3, .015)
+    if name == "coils":
+        bank("Proxmark3", "LF", "LF_S", "LF_RAW", 125e3, .015)
+        bank("Proxmark3", "HF", "HF_RAW", "GND", 13.56e6, .02, sum(farad(p["value"]) for p in by["C"] if set(p["nets"].values()) == {"HF_PWR", "HF_RAW"}), (2e-12, 25e-12))
+        for p in by["C"]:
+            if int(p["value"].split()[-1][:-1]) < 100:
+                bad.append(f"{p['ref']}: up to 50 V stand across the Proxmark3's coils, {p['value']} is too weak")
     return bad
 
 

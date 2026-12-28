@@ -72,7 +72,7 @@ def main():
             row["opens_amplified"] = bool(row["jack"] + front_end(mhz)[0] > GD["trip_dbm"])
             if lvl > GD["trip_dbm"]:
                 row["after"] = lvl - GD["isolation_db"] - GD["loss_db"]
-                note += f"; for the first {(GD['trip_ns'] + GD['switch_ns']) / 1e3:.1f} us the limiter alone holds it to about {min(lvl, GD['leak_dbm']):+.0f} dBm"
+                note += f"; for the first {(GD['trip_ns'] + GD['switch_ns']) / 1e3:.1f} us limiter and diodes hold it to {min(lvl - GD['loss_db'], GD['hold_dbm']):+.0f} dBm at most"
                 text = f"{lvl:+.0f} dBm at the guard, which opens: {row['after']:+.0f} dBm at the HackRF"
             else:
                 row["after"] = lvl - GD["loss_db"]
@@ -97,14 +97,13 @@ def main():
         link(src, tx[src], "KrakenSDR", f_, kr, P["rx_max_dbm"]["KrakenSDR"], "the nearest array whip")
     link("Wi-Fi B", tx["Wi-Fi"], "BLE", 2442, k["Wi-Fi B>BLE@2442"], P["ble_max_dbm"], "at opposite sides of the cover")
     link("HackRF", tx["HackRF"], "BLE", 2442, k["HackRF>BLE@2442"], P["ble_max_dbm"], "")
-    r.add("INFO", "price of the front end", "with the amplifier bypassed the HackRF hears 5 to 7 dB less than on a plain cable", "", "that is the case whenever a neighbour may transmit; with the amplifier on it hears 6 to 8 dB more")
     r.value("levels", rows)
     hk_rows = [q for q in rows if q["victim"] == "HackRF" and not q["gsm"]]
     r.add("INFO", "with the amplifier on, neighbours that open the guard when they transmit", ", ".join(q["src"] for q in hk_rows if q["opens_amplified"]) or "none", "",
           "so the dock switches the amplifier on only while none of them may transmit; the radio silence switch makes sure of it")
     worst_amp = max(table(FE["gain"], f_) for f_ in FE["gain"]) - FE["limiter"]
     r.add("OK" if GD["trip_dbm"] - GD["loss_db"] <= P["rx_max_dbm"]["HackRF"] - 3 else "FAULT", "amplifier overdriven by an outside signal: level at the HackRF when the guard opens",
-          f"{GD['trip_dbm'] - GD['loss_db']:+.1f} dBm", f"{P['rx_max_dbm']['HackRF']:+.0f} dBm before damage", f"the guard sits behind the amplifier's {worst_amp:.0f} dB; for the first {(GD['trip_ns'] + GD['switch_ns']) / 1e3:.1f} us only the limiter protects")
+          f"{GD['trip_dbm'] - GD['loss_db']:+.1f} dBm", f"{P['rx_max_dbm']['HackRF']:+.0f} dBm before damage", f"the guard sits behind the amplifier's {worst_amp:.0f} dB; for the first {(GD['trip_ns'] + GD['switch_ns']) / 1e3:.1f} us limiter and diodes hold it to {GD['hold_dbm']:+.0f} dBm at most")
     nf = {}
     for name, mhz, path in (("aircraft, 1090 MHz filter", 1090, "saw_1090"), ("868 MHz, high-pass", 868, "highpass"), ("2.4 GHz, straight", 2442, "straight"), ("5.0 GHz, straight", 5000, "straight")):
         off, on = front_end(mhz, False, path)[2], front_end(mhz, True, path)[2]
@@ -113,6 +112,9 @@ def main():
         r.add("OK" if on < plain - 3 else "RISK", f"HackRF noise figure at the antenna jack: {name}", f"{on:.1f} dB with the amplifier, {off:.1f} dB bypassed", "3 dB better than the bare HackRF",
               f"bare HackRF {plain:.1f} dB; {10 ** ((plain - on) / 20):.1f} times the free-space range")
     r.value("hackrf_nf", nf)
+    less, more = [q["bypass"] - q["plain"] for q in nf.values()], [q["plain"] - q["amplified"] for q in nf.values()]
+    r.add("INFO", "price of the front end", f"with the amplifier bypassed the HackRF hears {min(less):.0f} to {max(less):.0f} dB less than on a plain cable", "",
+          f"that is the case whenever a neighbour may transmit; 6 dB of it are the pads that protect it. With the amplifier on it hears {min(more):.0f} to {max(more):.0f} dB more")
 
     # GNSS: antenna, then the amplifier with its filters, then half a metre of thin coax and the modem
     loss = coax(PIG["GNSS"], 1575)

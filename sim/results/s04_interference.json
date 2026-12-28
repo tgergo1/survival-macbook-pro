@@ -5,35 +5,35 @@
   {
    "verdict": "OK",
    "what": "Flipper Sub-GHz transmitting into HackRF, 434 MHz",
-   "result": "-5 dBm at the guard, which opens: -56 dBm at the HackRF",
+   "result": "-5 dBm at the guard, which opens: -62 dBm at the HackRF",
    "limit": "-5 dBm before damage",
-   "note": "two whips 13 cm apart, both up; for the first 0.2 us the limiter alone holds it to about -5 dBm"
+   "note": "two whips 13 cm apart, both up; for the first 0.2 us limiter and diodes hold it to -12 dBm at most"
   },
   {
    "verdict": "OK",
    "what": "LoRa transmitting into HackRF, 866 MHz",
-   "result": "-20 dBm at the guard, -21 dBm at the HackRF",
+   "result": "-20 dBm at the guard, -27 dBm at the HackRF",
    "limit": "-5 dBm before damage",
    "note": "stick-on antenna to whip"
   },
   {
    "verdict": "OK",
    "what": "Wi-Fi B transmitting into HackRF, 2442 MHz",
-   "result": "-36 dBm at the guard, -37 dBm at the HackRF",
+   "result": "-36 dBm at the guard, -43 dBm at the HackRF",
    "limit": "-5 dBm before damage",
    "note": "stick-on antenna to whip"
   },
   {
    "verdict": "OK",
    "what": "LTE transmitting into HackRF, 836 MHz",
-   "result": "-28 dBm at the guard, -30 dBm at the HackRF",
+   "result": "-28 dBm at the guard, -36 dBm at the HackRF",
    "limit": "-5 dBm before damage",
    "note": "stick-on antenna to whip"
   },
   {
    "verdict": "OK",
    "what": "LTE transmitting into HackRF, 836 MHz",
-   "result": "-18 dBm at the guard, -20 dBm at the HackRF",
+   "result": "-18 dBm at the guard, -26 dBm at the HackRF",
    "limit": "-5 dBm before damage",
    "note": "2G fallback, 33 dBm, which the dock locks out"
   },
@@ -81,13 +81,6 @@
   },
   {
    "verdict": "INFO",
-   "what": "price of the front end",
-   "result": "with the amplifier bypassed the HackRF hears 5 to 7 dB less than on a plain cable",
-   "limit": "",
-   "note": "that is the case whenever a neighbour may transmit; with the amplifier on it hears 6 to 8 dB more"
-  },
-  {
-   "verdict": "INFO",
    "what": "with the amplifier on, neighbours that open the guard when they transmit",
    "result": "Flipper Sub-GHz, LoRa, LTE",
    "limit": "",
@@ -96,37 +89,44 @@
   {
    "verdict": "OK",
    "what": "amplifier overdriven by an outside signal: level at the HackRF when the guard opens",
-   "result": "-8.2 dBm",
+   "result": "-14.2 dBm",
    "limit": "-5 dBm before damage",
-   "note": "the guard sits behind the amplifier's 22 dB; for the first 0.2 us only the limiter protects"
+   "note": "the guard sits behind the amplifier's 22 dB; for the first 0.2 us limiter and diodes hold it to -4 dBm at most"
   },
   {
    "verdict": "OK",
    "what": "HackRF noise figure at the antenna jack: aircraft, 1090 MHz filter",
-   "result": "8.3 dB with the amplifier, 20.9 dB bypassed",
+   "result": "9.3 dB with the amplifier, 26.9 dB bypassed",
    "limit": "3 dB better than the bare HackRF",
-   "note": "bare HackRF 14.3 dB; 2.0 times the free-space range"
+   "note": "bare HackRF 14.3 dB; 1.8 times the free-space range"
   },
   {
    "verdict": "OK",
    "what": "HackRF noise figure at the antenna jack: 868 MHz, high-pass",
-   "result": "6.2 dB with the amplifier, 18.7 dB bypassed",
+   "result": "7.2 dB with the amplifier, 24.7 dB bypassed",
    "limit": "3 dB better than the bare HackRF",
-   "note": "bare HackRF 13.9 dB; 2.4 times the free-space range"
+   "note": "bare HackRF 13.9 dB; 2.2 times the free-space range"
   },
   {
    "verdict": "OK",
    "what": "HackRF noise figure at the antenna jack: 2.4 GHz, straight",
-   "result": "8.2 dB with the amplifier, 21.2 dB bypassed",
+   "result": "9.5 dB with the amplifier, 27.2 dB bypassed",
    "limit": "3 dB better than the bare HackRF",
-   "note": "bare HackRF 16.2 dB; 2.5 times the free-space range"
+   "note": "bare HackRF 16.2 dB; 2.2 times the free-space range"
   },
   {
    "verdict": "OK",
    "what": "HackRF noise figure at the antenna jack: 5.0 GHz, straight",
-   "result": "11.8 dB with the amplifier, 24.9 dB bypassed",
+   "result": "14.1 dB with the amplifier, 30.9 dB bypassed",
    "limit": "3 dB better than the bare HackRF",
-   "note": "bare HackRF 18.8 dB; 2.2 times the free-space range"
+   "note": "bare HackRF 18.8 dB; 1.7 times the free-space range"
+  },
+  {
+   "verdict": "INFO",
+   "what": "price of the front end",
+   "result": "with the amplifier bypassed the HackRF hears 11 to 13 dB less than on a plain cable",
+   "limit": "",
+   "note": "that is the case whenever a neighbour may transmit; 6 dB of it are the pads that protect it. With the amplifier on it hears 5 to 7 dB more"
   },
   {
    "verdict": "RISK",
@@ -203,7 +203,7 @@
     "gsm": false,
     "jack": -0.3883635925796103,
     "opens_amplified": true,
-    "after": -56.09136577193502
+    "after": -62.09136577193502
    },
    {
     "src": "LoRa",
@@ -214,7 +214,7 @@
     "gsm": false,
     "jack": -15.159370693533582,
     "opens_amplified": true,
-    "after": -21.484568954692065
+    "after": -27.484568954692065
    },
    {
     "src": "Wi-Fi B",
@@ -225,7 +225,7 @@
     "gsm": false,
     "jack": -28.179884144909714,
     "opens_amplified": false,
-    "after": -36.9913257904002
+    "after": -42.9913257904002
    },
    {
     "src": "LTE",
@@ -236,7 +236,7 @@
     "gsm": false,
     "jack": -23.345389850237837,
     "opens_amplified": true,
-    "after": -29.63278819633208
+    "after": -35.63278819633208
    },
    {
     "src": "LTE",
@@ -247,7 +247,7 @@
     "gsm": true,
     "jack": -13.345389850237837,
     "opens_amplified": true,
-    "after": -19.63278819633208
+    "after": -25.63278819633208
    },
    {
     "src": "LTE",
@@ -292,53 +292,53 @@
   ],
   "hackrf_nf": {
    "aircraft, 1090 MHz filter": {
-    "plain": 14.32826,
-    "bypass": 20.909593333333333,
-    "amplified": 8.295225822750028
+    "plain": 14.33099,
+    "bypass": 26.912323333333337,
+    "amplified": 9.312633458918214
    },
    "868 MHz, high-pass": {
-    "plain": 13.90156,
-    "bypass": 18.701559999999997,
-    "amplified": 6.241402563999801
+    "plain": 13.90394,
+    "bypass": 24.70394,
+    "amplified": 7.210754653891868
    },
    "2.4 GHz, straight": {
-    "plain": 16.196512328275684,
-    "bypass": 21.198558482121832,
-    "amplified": 8.154848150430439
+    "plain": 16.20077475929255,
+    "bypass": 27.2028209131387,
+    "amplified": 9.509439553627608
    },
    "5.0 GHz, straight": {
-    "plain": 18.76626118422758,
-    "bypass": 24.90472272268912,
-    "amplified": 11.814138029118535
+    "plain": 18.772631447678435,
+    "bypass": 30.911092986139973,
+    "amplified": 14.074413914298109
    }
   },
   "gnss_cn0": 35.47800334076141,
   "isolation_needed_db": {
-   "1": 20.90224274533543,
-   "2": 10.93998356626156,
-   "3": 1.1416561323544272,
-   "4": -7.084394487998594,
-   "5": -14.06992781283276,
-   "6": -20.84397475274929,
-   "7": -28.598891899349212,
-   "8": -39.5141559040988,
-   "9": -52.08176216067173,
-   "10": -42.124219225072125,
-   "11": -41.448608030132874,
-   "12": -40.73975460735565,
-   "13": -43.110832789250765,
-   "14": -44.46893985812582,
-   "15": -47.25959501429159,
-   "16": -53.51333082034398,
-   "17": -51.20095477681846,
-   "18": -55.55909964966037,
-   "19": -56.58148819191001,
-   "20": -52.915853062866006,
-   "21": -59.09540500177593,
-   "22": -63.35454620875396,
-   "23": -59.06090912291941,
-   "24": -56.93712832917697,
-   "25": -59.30513806109758
+   "1": 20.784663684704,
+   "2": 10.837858635551271,
+   "3": 1.0645151072747012,
+   "4": -7.10210322559783,
+   "5": -14.009988177767923,
+   "6": -20.673878577547697,
+   "7": -28.04157557301926,
+   "8": -38.319037466939534,
+   "9": -55.84363281264382,
+   "10": -43.466070953713,
+   "11": -41.10198701823154,
+   "12": -41.47018094149618,
+   "13": -43.43617487256603,
+   "14": -45.94246195386148,
+   "15": -46.37453245256529,
+   "16": -49.48558787325089,
+   "17": -56.55575621860936,
+   "18": -56.36197538837223,
+   "19": -57.476451071394365,
+   "20": -57.978338672077484,
+   "21": -58.21443796306622,
+   "22": -57.43850023082146,
+   "23": -59.1647400918726,
+   "24": -63.309330085822666,
+   "25": -58.0614583495061
   }
  }
 }
