@@ -39,7 +39,7 @@ RF_WIDE = ("front_end",)
 # Footprints where the symbol has none, or the part on the shopping list comes in another package. "boards:" is boards.pretty (footprints.py).
 D.BOARD_FOOT |= {("C", "100u 6.3V"): "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B", "COAX": "boards:IPEX_MHF4_20449-001E", "PADS4": "boards:Pads_4_wires", "PADS2": "boards:Pads_bridge", "SWD": "boards:SWD_5pads", "FAN4": "Connector_Molex:Molex_Pico-EZmate_78171-0004_1x04-1MP_P1.20mm_Vertical",
                  "EG25-G": "boards:Quectel_EG25-G", "RAK4630": "boards:RAK4630", "SIM": "boards:SIM_nano_ShouHan_7P_H1.37", "MICROSD": "boards:microSD_HYC_TF-01A", "BALUN": "boards:TDK_HHM1591A2", "SKY16602": "boards:Skyworks_SKY16602-632LF",
-                 "TSS2-53LNB": "Package_DFN_QFN:DFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.6mm", "SAW": "Filter:Filter_SAW-6_3.8x3.8mm", "LC_FILTER": "Filter:Filter_Mini-Circuits_FV1206",
+                 "TSS2-53LNB": "boards:MiniCircuits_MC3007", "SAW": "Filter:Filter_SAW-6_3.8x3.8mm", "LC_FILTER": "Filter:Filter_Mini-Circuits_FV1206",
                  "DF40-100-1": "Connector_Hirose_DF40:Hirose_DF40C-100DS-0.4V_2x50_P0.4mm", "DF40-100-2": "boards:Hirose_DF40C-100DS_101-200", ("XTAL", "32 MHz"): "Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm",
                  ("L", "3u3 3A 4x4x2"): "Inductor_SMD:L_Sunlord_SWPA4020S", ("L", "4u7 2A 4x4x1.8"): "Inductor_SMD:L_Sunlord_SWPA4018S", ("L", "47n"): "Inductor_SMD:L_0402_1005Metric", ("L", "56n"): "Inductor_SMD:L_0402_1005Metric",
                  ("L", "470n 0.5A"): "Inductor_SMD:L_0603_1608Metric", ("L", "10u 0.25A"): "Inductor_SMD:L_0805_2012Metric", ("D", "BAT15-02EL"): "Diode_SMD:D_SOD-882", ("D", "SMF24CA"): "Diode_SMD:D_SOD-123F", "PADS6": "boards:Pads_6_wires", ("R", "1R5 0.5W"): "Resistor_SMD:R_0805_2012Metric",
@@ -55,7 +55,7 @@ for n_ in sorted({ffc_ways(r[2], r[0]) for r in FFC_ROUTES}):
 sym("COAX", [("1", "RF", P)], [("2", "GND", P)], "", "I-PEX MHF4 or Hirose U.FL jack")
 sym("PADS4", [("1", "LF_A", P), ("2", "LF_B", P)], [("3", "HF_A", P), ("4", "HF_B", P)], "", "bare pads for the four coil wires")
 sym("PADS6", [("1", "LF_GND", P), ("2", "LF_RAW", P), ("3", "LF_PWR", P)], [("4", "HF_PWR", P), ("5", "HF_RAW", P), ("6", "HF_GND", P)], "", "wires to the six antenna pads of the Proxmark3 RDV4")
-sym("LXRW19V330", [("2", "Vt", I), ("1", "GND", P)], [("3", "PORT1", P), ("4", "PORT2", P), ("5", "NC", NC)], "boards:Murata_LXRW19V", "Murata data sheet LXRW19V330-050, section 4")
+sym("LXRW19V330", [("2", "Vt", I), ("1", "GND", P)], [("3", "PORT1", P), ("4", "PORT2", P), ("5", "NC", NC)], "boards:Murata_LXRW19V", "Murata data sheet LXRW19V330-050, section 4-2")
 sym("AO3400A", [("1", "G", I)], [("3", "D", P), ("2", "S", P)], "Package_TO_SOT_SMD:SOT-23", "AOS data sheet")
 sym("PADS2", [("1", "A", P)], [("2", "B", P)], "", "two bare pads, bridged by hand")
 sym("FAN4", [("1", "5V", P), ("2", "GND", P)], [("3", "PWM", P), ("4", "TACH", P)], "", "Molex Pico-EZmate 78171-0004, order as in scripts/sled_config.py LEADS")
@@ -65,7 +65,7 @@ sym("USB2517", [("59", "USBUP_DP", B), ("58", "USBUP_DM", B), ("44", "VBUS_DET",
     [*[(n, f"DN{k}_{s}", B) for k, (m, q) in enumerate((("1", "2"), ("3", "4"), ("6", "7"), ("8", "9"), ("11", "12"), ("53", "54"), ("55", "56")), 1) for n, s in ((q, "DP"), (m, "DM"))],
      *[(p, "PRTPWR", O) for p in ("29", "26", "22", "20", "30", "39", "36")], *[(p, "OCS_N", I) for p in ("28", "27", "21", "23", "35", "38", "37")],
      *[(p, "LED", B) for p in ("14", "15", "16", "17", "18", "31", "32", "33", "34", "47", "48", "49", "50", "51")]],
-    "Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP7.15x7.15mm", "Microchip USB2517 data sheet, pin table")
+    "boards:Microchip_USB2517_QFN-64", "Microchip USB2517 data sheet, pin table")
 sym("PCA9535PW", [("22", "SCL", I), ("23", "SDA", B), ("1", "~{INT}", OC), ("21", "A0", I), ("2", "A1", I), ("3", "A2", I), ("24", "VCC", PI), ("12", "GND", PI)],
     [(str(4 + k), f"P0{k}", B) for k in range(8)] + [(str(13 + k), f"P1{k}", B) for k in range(8)], "Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm", "NXP PCA9535 data sheet")
 sym("TCA9534A", [("14", "SCL", I), ("15", "SDA", B), ("13", "~{INT}", OC), ("1", "A0", I), ("2", "A1", I), ("3", "A2", I), ("16", "VCC", PI), ("8", "GND", PI)],

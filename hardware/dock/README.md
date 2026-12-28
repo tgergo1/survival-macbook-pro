@@ -65,7 +65,7 @@ They rest on data sheets and on estimated stray inductances. Nothing was compare
 
 ## Open before ordering
 
-1. An engineer's answers to the [seven questions](../review_pack/questions.py) that are left.
+1. An engineer's answers to the [six questions](../review_pack/questions.py) that are left.
 2. The PD controllers' settings have to be loaded with TI's tool and tried once, best with TI's evaluation board and the real Mac: does the Mac stay USB host on the port that charges it?
 3. Three drawings to compare ([`LAYOUT.md`](LAYOUT.md)).
 

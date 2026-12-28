@@ -43,7 +43,7 @@ Voltage lost in the copper at full load, at 80 C (`check_copper.py`):
 | 48 V to both converters | 5 A | 20 mV, 0.1 W |
 | Mac's supply across the board | 5 A | 118 mV, 0.6 W |
 | Out to the Mac's socket | 5 A | 5 mV |
-| 5.1 V to the four load switches | 8 A | 47 mV, 0.25 W |
+| 5.1 V to the four load switches | 8 A | 47 mV, 0.24 W |
 | Load switch to the hub's cable | 4.5 A | 13 mV |
 | 5 V from the Mac's data port, through both barriers, to the converters | 2.9 A | 32 mV |
 
@@ -59,7 +59,7 @@ The dock's own serial line runs at 12 Mbit/s, where 9 mm do not matter.
 ## What an engineer should look at first
 
 - **Hot loops of the converters** (U15, U17) and the wiring of their shunts.
-- **Footprints.** All were compared with makers' numbers or KiCad's library. One number is open: at the USB4500 sockets, the distance from the contact row to the front tabs. Ours is 5.35 mm; compare it with GCT's drawing.
+- **Footprints.** All were compared with makers' numbers, KiCad's library or LCSC's (`hardware/compare_library.py`). At the USB4500 sockets every contact now lies on its pad for 0.4 mm. GCT's own drawing could not be opened from here; ours follows a library drawn from it, so compare it before ordering.
 
 All open questions for all boards, riskiest first, are in `hardware/review_pack/questions.py`; `build.py` beside it makes one PDF for the engineer from them and all drawings.
 

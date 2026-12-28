@@ -62,7 +62,7 @@ def copper(name):
             rows.append(dict(net=net, bad=True))
             continue
         drop, loss, dense, via, _ = r
-        bad = drop > DROP or dense > WIDTH or via > VIA
+        bad = bool(drop > DROP or dense > WIDTH or via > VIA)
         rows.append(dict(net=net, what=what, amps=round(amps, 2), drop_mv=round(drop * 1000, 1), loss_mw=round(loss * 1000), a_per_mm=round(dense, 1), via_a=round(via, 2), bad=bad))
         print(f"{'FAIL' if bad else '    '} {name:10}{net:12}{what:66}{amps:5.2f} A {drop * 1000:6.1f} mV {loss * 1000:5.0f} mW  at most {dense:4.1f} A/mm, {via:4.2f} A in a via")
     return rows

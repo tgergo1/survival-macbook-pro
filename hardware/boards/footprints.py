@@ -2,8 +2,7 @@
 
     python hardware/boards/footprints.py
 
-Where each comes from, and how sure it is, stands beside it and in LAYOUT.md. One is provisional: the middle pad of the TSS2-53LNB+ is
-KiCad's for a 2 x 2 mm DFN, because the maker's drawing (PL-760) could not be read here. Compare it before ordering.
+Where each comes from, and how sure it is, stands beside it and in LAYOUT.md.
 """
 import re
 import sys
@@ -51,7 +50,7 @@ def eg25():
 
 
 def rak4630():
-    """RAKwireless RAK4630, 23 x 15 mm. From one open file only: pashamray/rak4630_interface (MIT)."""
+    """RAKwireless RAK4630, 23 x 15 mm. The same as the footprint drawing in the maker's data sheet: pads 0.9 x 1.3 mm, 0.52 mm of each outside the module."""
     b = rows(1, 13, 8.2, -7.37, -1.2, 0, .9, 1.3) + rows(14, 15, -11.37, -5.41, 0, 1.2, 1.3, .9) + rows(16, 22, -11.37, -1.81, 0, 1.2, 1.3, .9)
     b += rows(23, 35, -8.7, 7.37, 1.2, 0, .9, 1.3) + rows(36, 37, 11.37, 5.45, 0, -1.2, 1.3, .9) + rows(38, 44, 11.37, 1.85, 0, -1.2, 1.3, .9)
     b += [box(-11.5, -7.5, 11.5, 7.5, "F.Fab", .1), line([(9.0, -8.3), (9.6, -8.3)], "F.SilkS")]
@@ -94,11 +93,31 @@ def sky16602():
 
 
 def lxrw():
-    """Murata LXRW19V, 1.3 x 0.9 mm, tuning capacitor. Its data sheet gives six sizes without saying in words where each belongs: 0.20, 0.25, 0.28, 0.50, 0.26, 0.30. They
-    fit the body in one way only: 0.20 + 0.26 + 0.28 + 0.26 + 0.20 along it and 0.25 + 0.30 + 0.25 across it, each with 0.05 to the edge. So four corner pads of
-    0.20 x 0.25 and one of 0.28 x 0.50 in the middle (contact 5, not used). That 1 to 4 run round the corners counter-clockwise is the custom, and still to be compared."""
-    b = [pad(n, x, y, .24, .28, "rect") for n, x, y in (("1", -.52, .285), ("2", .52, .285), ("3", .52, -.285), ("4", -.52, -.285))] + [pad("5", 0, 0, .28, .5, "rect")]
-    write("Murata_LXRW19V", "Murata LXRW19V variable capacitor, 1.3 x 0.9 x 0.6 mm", b + [box(-.65, -.45, .65, .45, "F.Fab", .1), line([(-.8, .6), (-.8, .2)], "F.SilkS")], (-.8, -.6, .8, .6))
+    """Murata LXRW19V330-050, 1.3 x 0.9 mm, tuning capacitor: pin places and reference land pattern of its data sheet (July 2018, pages 3 and 9), pads 0.05 mm longer outwards.
+    Seen from above, 1 and 2 share one short side, 3 and 4 the other: 1 bottom right, 2 above it, 3 top left, 4 below it. LCSC's library has the same order."""
+    b = [pad(n, x, y, .3, .22, "rect") for n, x, y in (("1", .55, .25), ("2", .55, -.25), ("3", -.55, -.25), ("4", -.55, .25))] + [pad("5", 0, 0, .28, .7, "rect")]
+    write("Murata_LXRW19V", "Murata LXRW19V variable capacitor, 1.3 x 0.9 x 0.6 mm", b + [box(-.65, -.45, .65, .45, "F.Fab", .1), line([(.85, .6), (.85, .2)], "F.SilkS")], (-.85, -.6, .85, .6))
+
+
+def tss2():
+    """Mini-Circuits TSS2-53LNB+, case MC3007: the maker's suggested layout. Middle pad 1.00 x 1.60, leads 0.25 mm from it. Its leads are 0.30 long there and 0.50 here, for a
+    solder fillet outside. The middle pad's cut corner is left out: the case has no metal there, and the gap to pin 1 is the same. Pin 1 top left, turned as KiCad's DFN-8."""
+    b = [pad(str(n), x, y, .5, .25, "rect") for n, x, y in [(k + 1, -1.0, .5 * k - .75) for k in range(4)] + [(k + 5, 1.0, .75 - .5 * k) for k in range(4)]]
+    b += ['  (pad "9" smd rect (at 0 0) (size 1 1.6) (property pad_prop_heatsink) (layers "F.Cu" "F.Mask") (zone_connect 2))', pad("", 0, 0, .8, 1.3, "rect", layers='"F.Paste"')]
+    write("MiniCircuits_MC3007", "Mini-Circuits case MC3007 (TSS2-53LNB+), 2 x 2 x 0.9 mm", b + [box(-1, -1, 1, 1, "F.Fab", .1), line([(-1.4, -.95), (-1.4, -1.2), (-1.0, -1.2)], "F.SilkS")], (-1.5, -1.25, 1.5, 1.25))
+
+
+def usb2517():
+    """Microchip USB2517I-JZX, 64-QFN 9 x 9 mm. LCSC's library gives it a middle pad of 4.8 mm, KiCad's Microchip footprint one of 7.15 mm, and the maker's drawing could not be
+    opened. So the copper is 7.15 mm wide and the window in the solder mask and the paste 4.7 mm: that solders either one and lifts neither."""
+    name, new = "QFN-64-1EP_9x9mm_P0.5mm_EP{0}x{0}mm", "Microchip_USB2517_QFN-64"
+    big, small = ((F.KICAD / f"Package_DFN_QFN.pretty/{name.format(v)}.kicad_mod").read_text() for v in (7.15, 4.7))
+    one = r'\t\(pad "{}".*?\n\t\)\n'
+    big = re.sub(one.format(""), "", big, flags=re.S).replace(f'"{name.format(7.15)}"', f'"{new}"')
+    middle = re.search(one.format("65"), big, re.S)[0]
+    extra = [re.search(one.format("65"), small, re.S)[0], *re.findall(one.format(""), small, re.S)]
+    big = big.replace(middle, middle.replace('"F.Cu" "F.Mask"', '"F.Cu"') + "".join(extra))
+    (OUT / f"{new}.kicad_mod").write_text(re.sub(r"\(model.*?\n\t\)\n", "", big, flags=re.S))
 
 
 def pads():
@@ -113,7 +132,7 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     if len(sys.argv) > 1:
         F.KICAD = Path(sys.argv[1])
-    eg25(), rak4630(), mhf4(), sim(), tf01a(), balun(), sky16602(), lxrw(), pads(), F.swd()
+    eg25(), rak4630(), mhf4(), sim(), tf01a(), balun(), sky16602(), lxrw(), tss2(), usb2517(), pads(), F.swd()
     copy("Connector_Hirose_DF40", "Hirose_DF40C-100DS-0.4V_2x50_P0.4mm", "Hirose_DF40C-100DS_101-200", renumber=100)
     for n_ in (6, 8, 10, 16, 22, 34):
         F.fh34srj(n_)

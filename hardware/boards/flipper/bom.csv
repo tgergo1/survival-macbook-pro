@@ -36,7 +36,7 @@ L2 L3,2,470n 0.5A,L,
 FL3,1,LFCN-1000+,LC_FILTER,Mini-Circuits case FV1206
 FL1,1,LFCN-320+,LC_FILTER,Mini-Circuits case FV1206
 FL2,1,LFCN-490+,LC_FILTER,Mini-Circuits case FV1206
-U6 U7 U8 U9 U10 U11,6,LXRW19V330-050,LXRW19V330,"Murata data sheet LXRW19V330-050, section 4"
+U6 U7 U8 U9 U10 U11,6,LXRW19V330-050,LXRW19V330,"Murata data sheet LXRW19V330-050, section 4-2"
 J4,1,TF-01A,MICROSD,SD card contact names; shell of TF-01A
 U14 U15,2,bridge: closed,PADS2,"two bare pads, bridged by hand"
 U13,1,bridge: open,PADS2,"two bare pads, bridged by hand"

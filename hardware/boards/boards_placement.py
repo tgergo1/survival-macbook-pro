@@ -63,6 +63,7 @@ class FrontEnd(Board, name="front_end"):
     CROWDED = ("U1", "U2", "U5", "U9")
     KEEP_TRACKS = [("lid", "ANT", [(281.7, 57.6, 284.9, 63.2)]), ("lid", "GND", [(290.5, 63.4, 300.5, 66.9)]), ("lid", "TAP", [(283.2, 69.0, 305.2, 69.7)]), ("pocket", "GND", [(289.6, 67.9, 307, 69)])]          # nothing that comes from the amplifier passes the antenna's plug, nothing that goes to it passes the second limiter, and the line without a filter does not come round behind it
     FEED = [("GND", 307.2, 66.5), ("GND", 307.8, 66.5)]       # the limiter's way to ground must be short
+    COOLED = 0.95                                            # so must the amplifier's: six vias under its middle pad of 1.0 x 1.6 mm, before any track
 
 
 class Modem(Board, name="modem"):
@@ -99,6 +100,7 @@ class Hub(Board, name="usb_hub"):
     NO = {"lid": [(175, 119.9, 288, 121.5), (176.4, 114, 181.6, 123.6), (239.1, 130.4, 244, 134), (271.9, 130.4, 276.8, 134), (286, 115, 288, 119.5), (211.2, 119.4, 218.9, 125.6)], "pocket": [(203.5, 116, 209.7, 125), (209, 114, 262, 117.6), (218, 128.4, 256, 132.3)]}      # the pocket ones keep lanes free for USB
     AREAS = {"lid": [("5V", [(182.8, 118.7, 188.3, 121.4)]), ("5V_LTE", [(213.1, 128.85, 218.0, 129.65), (216.6, 128.85, 218.0, 133.2), (215.1, 131.5, 218.0, 133.2)]), ("5V", [(211.0, 132.2, 214.1, 133.3)])], "mid": [("5V", [(176, 115, 287, 133)])], "deep": [("+3V3", [(176, 115, 287, 133)])]}
     PLANES, CROWDED = ("+3V3", "5V"), ("U1", "U4", "U2")
+    KEEP = [("lid", "5V_LTE", [(213.1, 128.9, 217.5, 129.6), (216.6, 128.9, 217.5, 133.2)])]          # the modem's 1.7 A: no track and no via of another net cuts into it
 
 
 class Flipper(Board, name="flipper"):

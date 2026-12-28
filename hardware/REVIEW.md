@@ -50,8 +50,8 @@ The first document for an engineer listed 13 risks. This is what was done about 
 | 5 | Converters not simulated | Loop, load steps and ringing worked out over all inputs, loads and tolerances; new coils, polymer capacitors, snubbers and gate resistors |
 | 6 | 5 V planned for 8 A, asked for 9 A | 11.8 A from 20 V up; its lowest current limit lies above the sum of all fuses |
 | 7 | USB PD controllers never tried | [Every setting is written down](dock/pd_settings.md); their memories are write protected |
-| 8 | Footprints from single libraries | Compared with makers' numbers; three drawings left |
-| 9 | HackRF front end might oscillate | Laid out again; the loop through the board stays below -20 dB, gain included |
+| 8 | Footprints from single libraries | All compared with a second library or the makers' drawings (`compare_library.py`); the NFC varactors' pads were in the wrong order and are corrected |
+| 9 | HackRF front end might oscillate | Laid out again; the loop through the board stays below -19 dB, gain included |
 | 10 | HackRF open to +6 dBm for 0.2 us | A second limiter stage holds it at about -6 dBm |
 | 11 | Tracks in the dock's ground layer | Eight layers, three of them unbroken ground |
 | 12 | Heat | Converters instead of linear regulators on dock and hub, a temperature switch without software, parts for -25 to 85 C and more, [conformal coating](coating.md), firmware rules for frost |

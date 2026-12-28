@@ -177,19 +177,24 @@ def fields(vias, pads):
                             x, y = c[0] + 0.3 + (c[2] - c[0] - 0.6) * i / nx, c[1] + 0.3 + (c[3] - c[1] - 0.6) * j / ny
                             if vias.fits(net, x, y, gap=0.37 if pitch < 0.9 else 0.15):      # a track still passes between a close row and a pad
                                 vias.add(net, x, y)
+    for x, y in (q for _, rows, _ in cooling(pads, getattr(P, "COOLED", 1.4)) for q in rows):
+        if vias.fits("GND", x, y, 0.225, in_pad=True):
+            vias.add("GND", x, y, 0.225, 0.2)
+
+
+def cooling(pads, least=0.95):
+    """Every chip's middle pad on ground, at least so wide: (pad, places in even rows, any other places from the middle outwards)."""
     for p in pads:
         s = next(iter(p.shapes.values()), None)
         if not s or p.net != "GND" or p.hole or p.ref[0] != "U":
             continue
         w, h = (max(q[k] for q in s) - min(q[k] for q in s) for k in (0, 1))
-        if min(w, h) < 1.4 or sum(1 for q in pads if q.ref == p.ref and q.hole):
+        if min(w, h) < least or sum(1 for q in pads if q.ref == p.ref and q.hole):
             continue
-        nx, ny = int((w - 0.5) / 0.9), int((h - 0.5) / 0.9)
-        for i in range(nx + 1):
-            for j in range(ny + 1):
-                x, y = p.x + (i - nx / 2) * 0.9, p.y + (j - ny / 2) * 0.9
-                if vias.fits("GND", x, y, 0.225, in_pad=True):
-                    vias.add("GND", x, y, 0.225, 0.2)
+        step, edge = (0.9, 0.5) if min(w, h) >= 1.4 else (0.551, 0.44)
+        (nx, a), (ny, b) = ((int((k - edge) / step), int((k - 0.44) / 0.2)) for k in (w, h))
+        rest = sorted(((i / 10, j / 10) for i in range(-a, a + 1) for j in range(-b, b + 1)), key=lambda q: (math.hypot(*q), q))
+        yield p, [(p.x + (i - nx / 2) * step, p.y + (j - ny / 2) * step) for i in range(nx + 1) for j in range(ny + 1)], [(p.x + i, p.y + j) for i, j in rest]
 
 
 def moats(tracks, pads):
@@ -267,20 +272,29 @@ def even(tracks, vias, pads, edge, log=print):
     return out
 
 
-def stitch(vias, tracks):
-    """Ground vias wherever there is room: closely round the two converters, whose current comes back through them, further apart elsewhere."""
+def stitch(vias, tracks, pads):
+    """Ground vias wherever there is room: under the chips, closely round the two converters, whose current comes back through them, further apart elsewhere."""
     foreign = [r for _, net, rects in pours() if net not in THROUGH for r in rects] + [r for rects in getattr(P, "EMPTY", {}).values() for r in rects]
     before = len(vias.all)
+    room = lambda x, y: not any(a - 0.4 < x < c + 0.4 and b - 0.4 < y < d + 0.4 for a, b, c, d in foreign)
+    close = lambda x, y: [q for q in tracks if min(q[2][0], q[3][0]) - 1 < x < max(q[2][0], q[3][0]) + 1 and min(q[2][1], q[3][1]) - 1 < y < max(q[2][1], q[3][1]) + 1]
+    for p, rows, rest in cooling(pads):                    # under a chip whose even rows found no room, because of parts on the other face: anywhere else under it
+        shape = next(iter(p.shapes.values()))
+        there = sum(q[0].startswith("GND") and dist(shape, q[1], q[2]) < 0 for q in vias.all)
+        for want, anywhere in ((len(rows), False), (4, True)):                  # four of them may also pierce a supply's area; check_copper.py looks at what is left of it
+            for x, y in rows + rest:
+                if there < want and (anywhere or room(x, y)) and vias.fits("GND", x, y, 0.225, in_pad=True, tracks=close(x, y)):
+                    vias.add("GND", x, y, 0.225, 0.2)
+                    there += 1
     for (x0, y0, x1, y1), pitch in STITCH:
         for j in range(int((y1 - y0) / pitch) + 1):
             for i in range(int((x1 - x0) / pitch) + 1):
                 x, y = x0 + i * pitch, y0 + j * pitch
-                if any(a - 0.4 < x < c + 0.4 and b - 0.4 < y < d + 0.4 for a, b, c, d in foreign):
+                if not room(x, y):
                     continue
                 if any(abs(x - q[1]) < 0.75 * pitch and abs(y - q[2]) < 0.75 * pitch for q in vias.all if q[0].startswith("GND")):
                     continue
-                near = [q for q in tracks if min(q[2][0], q[3][0]) - 1 < x < max(q[2][0], q[3][0]) + 1 and min(q[2][1], q[3][1]) - 1 < y < max(q[2][1], q[3][1]) + 1]
-                if vias.fits("GND", x, y, 0.225, tracks=near):
+                if vias.fits("GND", x, y, 0.225, tracks=close(x, y)):
                     vias.add("GND", x, y, 0.225, 0.2)
     return len(vias.all) - before
 

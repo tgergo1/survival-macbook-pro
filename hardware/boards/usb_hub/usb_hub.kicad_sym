@@ -139,7 +139,7 @@
 (symbol "USB2517" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)
 (property "Reference" "U" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
 (property "Value" "USB2517" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
-(property "Footprint" "Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP7.15x7.15mm" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Footprint" "boards:Microchip_USB2517_QFN-64" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Datasheet" "" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Description" "Microchip USB2517 data sheet, pin table" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (symbol "USB2517_0_1" (rectangle (start -20.32 2.54) (end 20.32 -106.68) (stroke (width 0.254) (type default)) (fill (type background))))

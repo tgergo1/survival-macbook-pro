@@ -31,20 +31,15 @@ QUESTIONS = [
      "<b>U44 moves the HackRF to the hub on the data port</b>, where the Mac is the host in any case. The KrakenSDR then has to run on the Linux computer, as it normally does.",
      "The sled works either way. We just do not know which way macOS goes.",
      "Have you seen this with macOS? It can be tried with TI's evaluation board TPS26750EVM before anything is ordered."),
-    ("B", "Footprints not yet compared with a maker's drawing", "HackRF front end U3; dock J1 to J3; LoRa U1; Flipper Zero NFC varactors",
-     "All others agree with the makers' numbers or with KiCad's library. Left are: <b>TSS2-53LNB+</b> (U3): pads agree with the data sheet, the middle pad is ours (0.8 x 1.6 mm, Mini-Circuits' pattern PL-760). "
-     "<b>USB4500-03</b> (J1 to J3): agrees with GCT's drawing except for the distance from the contact row to the front tabs, ours is 5.35 mm. <b>RAK4630</b> (LoRa U1): from one library. <b>LXRW19V</b> (Flipper Zero): order of the pads.",
-     "We could not open these drawings from where we work.",
-     "Please compare these four with the drawings. Ours are in the folders dock.pretty and boards.pretty."),
 
     ("C", "HackRF front end: what to measure", "HackRF front end, sheet 1 and layout",
-     "22 dB amplifier, two limiter stages, detector and switches on 42 x 15 mm. The way back from the amplifier now runs far from its input: by our estimate the loop through the board stays below <b>-31 dB at 1 GHz and -20 dB at 5 to 6 GHz, the amplifier's gain included</b>. So the gain moves by 0.9 dB at most and the board "
+     "22 dB amplifier, two limiter stages, detector and switches on 42 x 15 mm. The way back from the amplifier now runs far from its input: by our estimate the loop through the board stays below <b>-31 dB at 1 GHz, -20 dB at 5 GHz and -19 dB at 6 GHz, the amplifier's gain included</b>. So the gain moves by 1.0 dB at most and the board "
      "cannot make it oscillate. In the first 0.16 µs, before the last switch opens, diodes and pads hold the HackRF at about -6 dBm, -3.6 dBm at worst; it stands -5 dBm for ever.",
      "The amplifier needs a 47 nH coil at its input, which costs reception below 80 MHz (1.4 dB at 100 MHz, 9 dB at 60 MHz). The Airspy covers those bands.",
      "Would you add a shield can? We would measure gain, stability with an open input, and the guard's trip level (-10 dBm, at worst -7 dBm)."),
     ("C", "RFID coils: trimming on the first boards", "RFID coils; Flipper Zero, sheets 3 and 4",
      "The coils were worked out in place, with their ferrite and the aluminium round them: Flipper Zero 0.76 to 0.81 µH at 13.56 MHz and 45 to 49 µH at 125 kHz; Proxmark3 1.39 to 1.48 µH and 146 to 156 µH. "
-     "The Flipper Zero's NFC chip tunes itself over that range with two varactors. All other resonances have solder bridges that add or remove capacitors.",
+     "The Flipper Zero's NFC chip tunes itself over that range with six varactors, driven by its two control pins. All other resonances have solder bridges that add or remove capacitors.",
      "The field model was tested against two exact answers, not against a coil. How the Proxmark3 RDV4's antenna pads are wired is read from photos: measure its stock antenna with an ohmmeter first.",
      "Is the range of the bridges wide enough in your experience?"),
 ]
@@ -57,13 +52,15 @@ SETTLED = [
     ("5. Converters not simulated", "Loop, load steps and ringing are worked out (converters.py, ringing.py). New coils of 2.2 and 4.7 µH, polymer capacitors, snubbers, gate resistors.", "own calculation after TI's equations, ngspice. See question 3"),
     ("6. 5 V planned for 8 A, asked for 9 A", "The converter gives 11.8 A from a supply of 20 V up. Its lowest current limit, 15.4 A, lies above the sum of all fuses, so a fuse opens first. If the 5 V sag, or rise above 5.9 V, the big loads go off by wire.", "calculated with all tolerances"),
     ("7. PD controllers never tried", "Every setting is written down (usb_pd_settings.md), and the memories are write protected. The straps give the three chips their own addresses and a start from a flat sled.", "TI's manual SLVUCR7 and data sheet"),
-    ("8. Footprints from single libraries", "MOSFETs, surge diodes, USB-C sockets and microSD socket agree with the makers' numbers.", "drawings and KiCad's library. Four left, see question 5"),
-    ("9. HackRF front end might oscillate", "Laid out again: the line behind the amplifier is kept away from its input, with ground between.", "coupling of every piece of line with every other, added up as if all in step (crosstalk.py). See question 6"),
+    ("8. Footprints from single libraries", "Every part number that LCSC's library knows, 94 of them, was compared pad by pad with that second library (compare_library.py), and the open ones with the makers' drawings. <b>One real fault came out:</b> the pads of the six varactors that tune the Flipper Zero's NFC (LXRW19V) were numbered in the wrong order. "
+     "Also changed: the TSS2-53LNB+ has the maker's middle pad and six ground vias, the USB4500-03's contacts lie on their pads for 0.4 mm, and the USB2517's middle pad suits both sizes that the libraries give.",
+     "drawings of Murata, Mini-Circuits and RAKwireless. GCT's own drawing of the USB4500-03 could not be opened: ours follows a library drawn from it. Compare it before you order"),
+    ("9. HackRF front end might oscillate", "Laid out again: the line behind the amplifier is kept away from its input, with ground between.", "coupling of every piece of line with every other, added up as if all in step (crosstalk.py). See question 5"),
     ("10. HackRF open to +6 dBm for 0.2 µs", "Two pairs of Schottky diodes with 3 dB pads behind the limiter.", "ngspice (limiter.py)"),
     ("11. Ground layer cut by tracks", "The dock has eight layers now. Three of them are unbroken ground; no track runs through any of them.", "KiCad's rules, and the copper worked out as a mesh"),
     ("12. Heat", "3.3 V now comes from switching converters on dock and hub. A temperature switch beside the converters sheds the big loads at 100 °C without software. In a room of 35 °C the plate reaches 57 °C and the hottest part 72 °C; with a dead front blower or at 3000 m, 78 °C at most. Every part stands -25 to 85 °C or more.", "3-D heat model of the whole sled"),
     ("12. Cold and damp", "Below 0 °C only the boards that stand it start; the rest join when the plate is warm (25 min from -10 °C). Seven boards get a conformal coating.", "heat model; IPC-2221B distances (conformal_coating.md)"),
-    ("13. Coils matched by guess", "Worked out with ferrite and aluminium, new capacitors, bridges to trim.", "own 3-D field model (coil_tuning.py). See question 7"),
+    ("13. Coils matched by guess", "Worked out with ferrite and aluminium, new capacitors, bridges to trim.", "own 3-D field model (coil_tuning.py). See question 6"),
     ("Small cables behind a 5 A fuse", "Every output of the USB hub has its own limit: TPS2553 with 33 kΩ (0.72 to 0.87 A) for cables of 1 A, 60.4 kΩ (0.39 to 0.50 A) for the heading jack, TPS25221 with 24 kΩ (2.1 to 2.4 A) for the modem.", "limit formulas of the data sheets"),
     ("Thin reserve when the charger is pulled", "128 µF on the 48 V rail. From 20 V they last 0.55 ms; 0.40 ms are asked for, shedding takes 0.20 ms.", "calculated; measure on the first board"),
     ("No reset chip on the hubs", "TLV803S on the USB hub and the modem carrier. The dock's microcontroller does it there.", "as Microchip advises"),

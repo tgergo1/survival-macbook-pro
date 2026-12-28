@@ -1,10 +1,23 @@
 ** Drc report for flipper.kicad_pcb **
-** Created on 2026-12-28T14:21:10+0000 **
+** Created on 2026-12-28T18:55:18+0000 **
 ** Report includes: Errors, Warnings, Exclusions **
 
-** Found 1 DRC violations **
-[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0206 mm) (F.Cu)
+** Found 4 DRC violations **
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0806 mm) (B.Cu)
     Rule: board setup constraints; warning
+    @(160.5000 mm, 111.5000 mm): Via [GND] on F.Cu - B.Cu
+    @(165.8882 mm, 100.0511 mm): Zone 'GND pocket' [GND] on B.Cu, priority 0
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0806 mm) (B.Cu)
+    Rule: board setup constraints; warning
+    @(149.5000 mm, 105.0000 mm): Via [GND] on F.Cu - B.Cu
+    @(165.8882 mm, 100.0511 mm): Zone 'GND pocket' [GND] on B.Cu, priority 0
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0560 mm) (F.Cu)
+    Rule: board setup constraints; warning
+    @(158.7000 mm, 125.5000 mm): Via [GND] on F.Cu - B.Cu
+    @(165.8882 mm, 100.0511 mm): Zone 'GND lid' [GND] on F.Cu, priority 0
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0806 mm) (F.Cu)
+    Rule: board setup constraints; warning
+    @(133.5000 mm, 102.5000 mm): Via [GND] on F.Cu - B.Cu
     @(165.8882 mm, 100.0511 mm): Zone 'GND lid' [GND] on F.Cu, priority 0
 
 ** Found 0 unconnected pads **

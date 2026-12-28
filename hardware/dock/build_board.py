@@ -400,7 +400,7 @@ def route(board, log=print, solve=True):
     vias.all = once
     log(f"{len(tracks)} tracks, {len(vias.all)} vias, not solved: {bad}")
     RT.even(tracks, vias, pads, outline(), log)
-    log(f"{RT.stitch(vias, tracks)} more ground vias")
+    log(f"{RT.stitch(vias, tracks, pads)} more ground vias")
     for net, layer, a, b, width in tracks:
         q = pcbnew.PCB_TRACK(board)
         q.SetStart(pt(*a)), q.SetEnd(pt(*b)), q.SetWidth(nm(width)), q.SetLayer(LAYERS[layer]), q.SetNet(board.FindNet(RT.plain(net)))

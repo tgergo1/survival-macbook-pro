@@ -101,7 +101,7 @@
 (property "Value" "LXRW19V330" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
 (property "Footprint" "boards:Murata_LXRW19V" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (property "Datasheet" "" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
-(property "Description" "Murata data sheet LXRW19V330-050, section 4" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
+(property "Description" "Murata data sheet LXRW19V330-050, section 4-2" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (hide yes)))
 (symbol "LXRW19V330_0_1" (rectangle (start -15.24 2.54) (end 15.24 -7.62) (stroke (width 0.254) (type default)) (fill (type background))))
 (symbol "LXRW19V330_1_1" (pin input line (at -17.78 -0 0) (length 2.54) (name "Vt" (effects (font (size 1.0 1.0)))) (number "2" (effects (font (size 1.0 1.0))))) (pin passive line (at -17.78 -2.54 0) (length 2.54) (name "GND" (effects (font (size 1.0 1.0)))) (number "1" (effects (font (size 1.0 1.0))))) (pin passive line (at 17.78 -0 180) (length 2.54) (name "PORT1" (effects (font (size 1.0 1.0)))) (number "3" (effects (font (size 1.0 1.0))))) (pin passive line (at 17.78 -2.54 180) (length 2.54) (name "PORT2" (effects (font (size 1.0 1.0)))) (number "4" (effects (font (size 1.0 1.0))))) (pin no_connect line (at 17.78 -5.08 180) (length 2.54) (name "NC" (effects (font (size 1.0 1.0)))) (number "5" (effects (font (size 1.0 1.0)))))))
 (symbol "MICROSD" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)

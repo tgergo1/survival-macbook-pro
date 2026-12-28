@@ -42,11 +42,13 @@ def write(name, descr, body, court, attr="smd"):
 
 def usb_c():
     """GCT USB4500-03: mid-mount, 16 contacts, for a 1.6 mm board. y points out of the socket: its front stands at +2.1, the board's edge at +1.6,
-    the cut-out reaches from there to -4.6 (9.24 wide). The four shell tabs stand in slots 4 mm apart, 5.62 from the middle."""
+    the cut-out reaches from there to -4.5 (9.24 wide). The four shell tabs stand in slots 4 mm apart, 5.62 from the middle.
+    The contacts end at -5.1. LCSC's library, drawn from GCT's sheet, has their pads from -4.6 to -5.7, right at the cut-out. A board house needs 0.2 mm of bare board there, so
+    ours run from -4.7 to -5.9, and the cut-out ends 0.1 mm behind the socket instead of 0.2: every contact then lies on its pad for 0.4 mm."""
     xs = {"A1": -3.35, "B12": -3.05, "A4": -2.55, "B9": -2.25, "B8": -1.75, "A5": -1.25, "B7": -.75, "A6": -.25, "A7": .25, "B6": .75, "A8": 1.25, "B5": 1.75, "B4": 2.25, "A9": 2.55, "B1": 3.05, "A12": 3.35}
-    body = [pad(n, x, -5.35, 0.3, 1.1, "rect") for n, x in xs.items()]
+    body = [pad(n, x, -5.3, 0.3, 1.2, "rect") for n, x in xs.items()]
     body += [pad("SH", sx * 5.62, y, 1.0, h, "oval", (0.6, h - 0.4)) for sx in (-1, 1) for y, h in ((-4.0, 1.8), (0.0, 2.2))]
-    body += [box(-4.47, -4.4, 4.47, 2.1, "F.Fab", 0.1), line([(-6.4, 1.6), (-4.62, 1.6), (-4.62, -4.6), (4.62, -4.6), (4.62, 1.6), (6.4, 1.6)], "Dwgs.User", 0.1)]
+    body += [box(-4.47, -4.4, 4.47, 2.1, "F.Fab", 0.1), line([(-6.4, 1.6), (-4.62, 1.6), (-4.62, -4.5), (4.62, -4.5), (4.62, 1.6), (6.4, 1.6)], "Dwgs.User", 0.1)]
     write("USB_C_GCT_USB4500-03", "GCT USB4500-03 USB-C socket, 16 contacts, mid-mount, 48 V 5 A. Needs the board cut-out drawn on Dwgs.User", body, (-6.4, -6.15, 6.4, 2.2))
 
 

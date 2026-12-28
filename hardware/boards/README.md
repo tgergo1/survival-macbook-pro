@@ -24,7 +24,7 @@ Part numbers and shop links are in the [shopping list](../../docs/shopping_list.
 - **USB hub board:** it needs about 1.2 W itself, which was in no power budget. It is now. On the Mac's battery the dock therefore also switches the Wi-Fi module off.
   Eight load switches instead of seven, a USB switch for the Wi-Fi module that was missing, and a switching converter (TPS62933) for the 3.3 V, because a linear regulator would have turned up to 0.8 W into heat. The Airspy's filter coil is the simulated 4.7 uH, not 10 uH.
 - **Flipper Zero circuits:** the processor is the 1 MB STM32WB55RG. The 512 KB version that stood here is too small for the Flipper Zero's firmware.
-- **Flipper Zero's NFC tunes itself:** two varactors (LXRW19V) at the chip's own control pins follow the coil from 0.75 to 0.83 uH.
+- **Flipper Zero's NFC tunes itself:** six varactors (LXRW19V), driven by the chip's own two control pins, follow the coil from 0.75 to 0.83 uH.
 - **RFID coils:** the 125 kHz windings are enamelled wire (0.2 mm, two layers of 18 turns) in an opening of the 0.6 mm board. Printed turns would have five to ten times the resistance.
 - **Firmware:** the front end's port expander got its levels after its directions, so the amplifier and the transmit path would have come on for a moment. The order is now right.
 
@@ -40,7 +40,7 @@ These checks find wiring slips. They do not show that the circuits work.
 |---|---|---|
 | `coil_tuning.py` | What do ferrite and aluminium do to the coils? | The ferrite raises them by half, see [LAYOUT.md](LAYOUT.md). Capacitors and bridges are chosen for that range |
 | `limiter.py` | What reaches the HackRF before its guard has opened? | About -6 dBm, -3.6 dBm at worst; it stands -5 dBm for ever |
-| `crosstalk.py` | Can the front end's amplifier hear itself? | At most -31 dB round the loop at 1 GHz, -20 dB at 5 to 6 GHz: its gain moves by 0.9 dB at most |
+| `crosstalk.py` | Can the front end's amplifier hear itself? | At most -31 dB round the loop at 1 GHz, -20 dB at 5 GHz, -19 dB at 6 GHz: its gain moves by 1.0 dB at most |
 
 They rest on data sheets and estimates. Nothing was compared with a measurement.
 
@@ -51,13 +51,13 @@ They rest on data sheets and estimates. Nothing was compared with a measurement.
 2. **Flipper Zero firmware.** The circuits need their own build: no display, buttons, battery or sound, other pins for 125 kHz emulation (PB2, PC3), Bluetooth not connected. The balun is specified from 350 MHz, so 315 MHz will lose more than 433 or 868 MHz.
    While it reads a card it takes about 1.3 W, against 0.3 W in the power budget; the hub's 5 V line has the reserve.
 3. **HackRF transmit and filters.** The dock's firmware does not raise HACKRF_TX_EN, choose the transmit path or choose a filter yet. The front end stays on "receive, straight through". Until that is written the HackRF cannot transmit through the sled.
-4. **Look up in the makers' drawings:** the middle pad of the TSS2-53LNB+ amplifier, the RAK4630's pads, and the order of the LXRW19V's pads.
-5. **Radio paths** are laid out for 50 ohm by calculation: order the layer stacks named in [LAYOUT.md](LAYOUT.md). The guard's trip level must be set with a signal generator.
+4. **Radio paths** are laid out for 50 ohm by calculation: order the layer stacks named in [LAYOUT.md](LAYOUT.md). The guard's trip level must be set with a signal generator.
 
 ## Rebuild
 
 ```bash
 python3 hardware/boards/build_boards.py
+python3 hardware/compare_library.py          # our footprints against LCSC's library, needs the internet
 cd hardware/boards/usb_hub          # and the others
 kicad-cli sch erc --severity-all -o erc.txt usb_hub.kicad_sch
 kicad-cli sch export pdf -o usb_hub.pdf usb_hub.kicad_sch

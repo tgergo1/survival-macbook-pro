@@ -1,8 +1,12 @@
 ** Drc report for usb_hub.kicad_pcb **
-** Created on 2026-12-28T14:20:50+0000 **
+** Created on 2026-12-28T19:08:11+0000 **
 ** Report includes: Errors, Warnings, Exclusions **
 
-** Found 0 DRC violations **
+** Found 1 DRC violations **
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0806 mm) (B.Cu)
+    Rule: board setup constraints; warning
+    @(147.0000 mm, 108.0000 mm): Via [GND] on F.Cu - B.Cu
+    @(211.8882 mm, 100.0511 mm): Zone 'GND pocket' [GND] on B.Cu, priority 0
 
 ** Found 0 unconnected pads **
 
