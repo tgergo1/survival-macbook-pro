@@ -82,6 +82,24 @@
         "priority": 3
       },
       {
+        "name": "RF lid",
+        "track_width": 0.15,
+        "clearance": 0.15,
+        "via_diameter": 0.4,
+        "via_drill": 0.2,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "diff_pair_width": 0.15,
+        "diff_pair_gap": 0.15,
+        "diff_pair_via_gap": 0.25,
+        "bus_width": 12,
+        "wire_width": 6,
+        "line_style": 0,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 4
+      },
+      {
         "name": "Switch",
         "track_width": 0.4,
         "clearance": 0.14,
@@ -97,7 +115,7 @@
         "line_style": 0,
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 4
+        "priority": 5
       },
       {
         "name": "Coil",
@@ -115,7 +133,7 @@
         "line_style": 0,
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 5
+        "priority": 6
       },
       {
         "name": "Slow USB",
@@ -133,7 +151,7 @@
         "line_style": 0,
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 6
+        "priority": 7
       },
       {
         "name": "USB",
@@ -151,7 +169,7 @@
         "line_style": 0,
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 7
+        "priority": 8
       }
     ],
     "meta": {
@@ -274,10 +292,6 @@
       },
       {
         "netclass": "RF",
-        "pattern": "PAD_?"
-      },
-      {
-        "netclass": "RF",
         "pattern": "HMC_RX"
       },
       {
@@ -307,6 +321,14 @@
       {
         "netclass": "RF",
         "pattern": "F868_*"
+      },
+      {
+        "netclass": "RF lid",
+        "pattern": "PAD_?"
+      },
+      {
+        "netclass": "RF lid",
+        "pattern": "TAP"
       },
       {
         "netclass": "Switch",

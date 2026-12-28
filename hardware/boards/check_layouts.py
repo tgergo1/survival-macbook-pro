@@ -15,6 +15,7 @@ import pcbnew
 import build_layouts as BL
 import check_copper as CC
 import check_nets as CN
+import crosstalk
 
 DROP = 0.10                                 # V, most that a rail may lose on one of these boards
 VIA, WIDTH = 1.8, 9.0                       # A in one via at the peak (6 mW in it; the dock has 2.1 A), A per mm of copper
@@ -79,6 +80,11 @@ def main(names):
                 k, n = rules(q, folder / f"drc_{q.stem}.txt")
                 print(f"{'FAIL' if k or n else 'ok  '} {q.stem}: {len(k)} faults, {n} open connections")
                 bad += bool(k or n)
+        if name == "front_end":
+            most, _ = crosstalk.loop(pcbnew.LoadBoard(str(folder / "front_end.kicad_pcb")))
+            most = max(db for _, db in most)
+            print(f"{'FAIL' if most > crosstalk.LIMIT else 'ok  '} front_end: what leaks from behind the amplifier to before it comes back at {most:.0f} dB at most, limit {crosstalk.LIMIT:.0f} dB")
+            bad += most > crosstalk.LIMIT
         rows = copper(name)
         bad += bool(wrong or loose) + CN.compare(name, folder, BL.PLACES[name].ELSEWHERE) + sum(r["bad"] for r in rows)
         if rows:

@@ -93,6 +93,14 @@ def sky16602():
     write("Skyworks_SKY16602-632LF", "Skyworks SKY16602-632LF limiter, 2.3 x 2.3 mm; pad 4 must stay apart from ground", b, (-1.4, -1.5, 1.4, 1.5))
 
 
+def lxrw():
+    """Murata LXRW19V, 1.3 x 0.9 mm, tuning capacitor. Its data sheet gives six sizes without saying in words where each belongs: 0.20, 0.25, 0.28, 0.50, 0.26, 0.30. They
+    fit the body in one way only: 0.20 + 0.26 + 0.28 + 0.26 + 0.20 along it and 0.25 + 0.30 + 0.25 across it, each with 0.05 to the edge. So four corner pads of
+    0.20 x 0.25 and one of 0.28 x 0.50 in the middle (contact 5, not used). That 1 to 4 run round the corners counter-clockwise is the custom, and still to be compared."""
+    b = [pad(n, x, y, .24, .28, "rect") for n, x, y in (("1", -.52, .285), ("2", .52, .285), ("3", .52, -.285), ("4", -.52, -.285))] + [pad("5", 0, 0, .28, .5, "rect")]
+    write("Murata_LXRW19V", "Murata LXRW19V variable capacitor, 1.3 x 0.9 x 0.6 mm", b + [box(-.65, -.45, .65, .45, "F.Fab", .1), line([(-.8, .6), (-.8, .2)], "F.SilkS")], (-.8, -.6, .8, .6))
+
+
 def pads():
     b = [pad(str(k + 1), 0, 1.5 * k - 2.25, 1.6, 1.0, layers=BARE) for k in range(4)]
     write("Pads_4_wires", "Four bare pads for enamelled wires, 1.5 mm apart", b, (-1.0, -2.95, 1.0, 2.95), "smd exclude_from_pos_files")
@@ -105,7 +113,7 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     if len(sys.argv) > 1:
         F.KICAD = Path(sys.argv[1])
-    eg25(), rak4630(), mhf4(), sim(), tf01a(), balun(), sky16602(), pads(), F.swd()
+    eg25(), rak4630(), mhf4(), sim(), tf01a(), balun(), sky16602(), lxrw(), pads(), F.swd()
     copy("Connector_Hirose_DF40", "Hirose_DF40C-100DS-0.4V_2x50_P0.4mm", "Hirose_DF40C-100DS_101-200", renumber=100)
     for n_ in (6, 8, 10, 16, 22, 34):
         F.fh34srj(n_)

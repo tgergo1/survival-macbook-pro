@@ -28,6 +28,7 @@ POUR_COST = {"lid": 5, "pocket": 6, "mid": 0, "deep": 5}      # how much dearer 
 STITCH = (((28, 24, 128, 38), 0.8), ((1, 1.5, 131, 57.5), 1.7))        # rectangles and how close the ground vias stand in them: closely round the two converters
 PAIRS = None                                # how much dearer it is for a pair to part, and to go where only one of them fits (None: the router's own figures)
 PAIR_VIA = 1.6                              # price of a via in a pair, mm of track
+LID_ONLY = ()                               # net classes that may only run on the lid face
 OUTSIDE = ()                                # net classes that may only run on the two faces, over ground
 THROUGH = {"+3V3"}                          # areas that ground vias may pierce
 
@@ -412,7 +413,7 @@ def problem(pads, vias, edge):
     nx, ny = (round((math.ceil(max(q[k] for q in edge)) - o) / STEP) + 1 for k, o in ((0, x0), (1, y0)))
     head = [f"grid {x0} {y0} {nx} {ny} {STEP}", f"layers {len(ROUTED)}"]
     head += [f"pairs {PAIRS[0]} {PAIRS[1]}"] if PAIRS else []
-    head += [f"class {k} {w} {c} {1 if v > 0.4 else 2 if c > 0.12 else 0}" + (f" {LID | POCKET}" if name in OUTSIDE else "") for k, (name, (w, c, v, _, _)) in enumerate(SCH.CLASSES.items())]
+    head += [f"class {k} {w} {c} {1 if v > 0.4 else 2 if c > 0.12 else 0}" + (f" {LID}" if name in LID_ONLY else f" {LID | POCKET}" if name in OUTSIDE else "") for k, (name, (w, c, v, _, _)) in enumerate(SCH.CLASSES.items())]
     return "\n".join(head + out) + "\n", names
 
 

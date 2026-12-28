@@ -86,6 +86,14 @@ def tdson():
     (OUT / "Infineon_TDSON-8.kicad_mod").write_text(re.sub(r"\(model.*?\n\t\)\n", "", t.replace('"TDSON-8-1"', '"Infineon_TDSON-8"'), flags=re.S))
 
 
+def powerpak():
+    """KiCad's PowerPAK SO-8 footprint with the pads named S, G and D like the symbol (Vishay SI7469DP)."""
+    t = (KICAD / "Package_SO.pretty/PowerPAK_SO-8_Single.kicad_mod").read_text()
+    for a, b in (("1", "S"), ("2", "S"), ("3", "S"), ("4", "G"), ("5", "D")):
+        t = t.replace(f'(pad "{a}"', f'(pad "{b}"')
+    (OUT / "Vishay_PowerPAK_SO-8.kicad_mod").write_text(re.sub(r"\(model.*?\n\t\)\n", "", t.replace('"PowerPAK_SO-8_Single"', '"Vishay_PowerPAK_SO-8"'), flags=re.S))
+
+
 def veb():
     """TI VEB0006A, 1.6 x 1.6 mm (TVS5200): three ground contacts on one side, three inputs on the other, 0.5 mm apart, the rows 1.5 mm apart."""
     body = [pad(str(k + 1), -.75, .5 * (k - 1), .5, .25, "rect") for k in range(3)] + [pad(str(6 - k), .75, .5 * (k - 1), .5, .25, "rect") for k in range(3)] + [box(-.8, -.8, .8, .8, "F.Fab", 0.1)]
@@ -108,7 +116,7 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     if len(sys.argv) > 1:
         KICAD = Path(sys.argv[1])
-    usb_c(), rpw(), q3a(), tdson(), veb(), pcm12(), swd()
+    usb_c(), rpw(), q3a(), tdson(), powerpak(), veb(), pcm12(), swd()
     for n_ in (14, 20, 22, 34):
         fh34srj(n_)
     print(*sorted(q.stem for q in OUT.glob("*")), sep="\n")

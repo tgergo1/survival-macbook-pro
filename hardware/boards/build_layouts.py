@@ -28,7 +28,7 @@ CORNER = 1.5
 BB.BODY |= {"SIM_nano": (13.72, 13.72, 1.37), "microSD_HYC": (14.8, 14.5, 1.85), "3528-21": (3.5, 2.8, 2.1), "RAK4630": (23, 15, 3.0), "EG25-G": (32, 29, 2.4), "QFN-64": (9, 9, 0.9), "QFN-68": (8, 8, 1.0), "QFN-32": (5, 5, 1.0), "QFN-20": (4, 4, 0.9), "QFN-24": (4, 4, 0.9),
             "LFCSP-16-1EP_3x3": (3, 3, 0.8), "LFCSP-16-1EP_4x4": (4, 4, 0.9), "DFN-8-1EP_2x2": (2, 2, 0.9), "SKY16602": (2.3, 2.3, 0.8), "VQFN-12": (4, 4, 0.9), "TSSOP-24": (4.4, 7.8, 1.2), "TSSOP-16": (4.4, 5.0, 1.2), "SOT-223": (6.5, 3.5, 1.8),
             "SOT-583": (1.6, 2.1, 0.6), "VSSOP-8": (3, 3, 1.1), "SOT-23-6": (1.6, 2.9, 1.45), "SWPA4020": (4, 4, 2.0), "SWPA4018": (4, 4, 1.8), "L_0402": (1.0, 0.5, 0.55), "L_0603": (1.6, 0.8, 0.9), "L_0805": (2.0, 1.25, 1.25),
-            "SAW-6": (3.8, 3.8, 1.3), "FV1206": (3.2, 1.6, 1.0), "HHM1591": (2.0, 1.25, 0.7), "SMD_2016": (2.0, 1.6, 0.6), "SMD_3215": (3.2, 1.5, 0.9), "D_SOD-323": (1.7, 1.25, 1.0)}
+            "SAW-6": (3.8, 3.8, 1.3), "FV1206": (3.2, 1.6, 1.0), "HHM1591": (2.0, 1.25, 0.7), "SMD_2016": (2.0, 1.6, 0.6), "SMD_3215": (3.2, 1.5, 0.9), "D_SOD-323": (1.7, 1.25, 1.0), "D_SOD-882": (1.0, 0.6, 0.4), "D_SOD-123F": (2.7, 1.7, 1.1), "LXRW19V": (1.3, 0.9, 0.6)}
 DRAWN = ("Hirose", "IPEX", "SWD", "Pads", "Molex", "MountingHole")          # the 3D model draws these itself, or they are bare copper
 
 
@@ -81,6 +81,7 @@ def use(name):
     RT.P = BB.P = p
     RT.CLASS, RT.PLANES, RT.THROUGH = list(SCH.CLASSES), ("GND", *p.PLANES), set(p.PLANES)
     RT.POUR_COST = dict(lid=5, pocket=6, mid=3, deep=3) | p.POUR_COST
+    RT.LID_ONLY = p.LID_ONLY
     RT.OUTSIDE, RT.PAIRS, RT.PAIR_VIA = p.OUTSIDE, (4, 4), 4.0
     RT.STITCH = (((x0 + .5, y0 + .5, x1, y1), p.STITCH),) if p.STITCH else ()
     RT.rim, RT.in_rim = rim, in_rim

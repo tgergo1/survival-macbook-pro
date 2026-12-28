@@ -28,7 +28,8 @@ CLASSES = {
     "Default": (0.12, 0.12, 0.4, 0.2, []),
     "Rail": (0.3, 0.14, 0.5, 0.25, ["5V", "5V_*", "VBAT", "AIRSPY_RAW"]),
     "Supply": (0.2, 0.12, 0.4, 0.2, ["+3V3", "*_1V8", "*_1V8PLL", "LNA_VDD", "NFC_DR", "NFC_AM", "NFC_A", "NFC_D", "NFC_AG", "SMPS_LX", "SMPS_FB", "GNSS_BIAS"]),
-    "RF": (0.15, 0.15, 0.4, 0.2, ["ANT", "ANT_*", "RF_LORA", "SAW_*", "HPF_*", "STRAIGHT", "TX_LINE", "RX_SEL", "LNA_IN", "LNA_OUT", "LIM_IN", "GUARDED", "PAD_?", "HMC_RX", "HMC_TX", "HMC_C", "RADIO", "SUB_*", "F315_*", "F433_*", "F868_*"]),
+    "RF": (0.15, 0.15, 0.4, 0.2, ["ANT", "ANT_*", "RF_LORA", "SAW_*", "HPF_*", "STRAIGHT", "TX_LINE", "RX_SEL", "LNA_IN", "LNA_OUT", "LIM_IN", "GUARDED", "HMC_RX", "HMC_TX", "HMC_C", "RADIO", "SUB_*", "F315_*", "F433_*", "F868_*"]),
+    "RF lid": (0.15, 0.15, 0.4, 0.2, ["PAD_?", "TAP"]),          # the amplified signal's way back: two ground layers lie between it and what comes before the amplifier
     "Switch": (0.4, 0.14, 0.5, 0.25, ["BUCK_SW", "V3_SW"]),
     "Coil": (0.3, 0.15, 0.5, 0.25, ["RFO1", "RFO2", "EMC1", "EMC2", "TUNE_A", "TUNE_B", "HF_*", "LF_A", "LF_B", "LF_DRV", "LF_RAW", "LF_PWR", "LF_S"]),
     "Slow USB": (0.15, 0.12, 0.4, 0.2, ["USB_BLE_?", "USB_FLIPPER_?", "USB_LORA_?", "USB_PM3_?", "USB_SER_?"]),        # 12 Mbit/s: no need to run as a pair
@@ -349,7 +350,7 @@ ALL = {
     "linux": ("Linux carrier", linux_board, ["GND", "5V"], _size(LINUX["rect"]), LINUX["stack"] - .3, "5 V from the dock feeds the module, which makes its own 3.3 V. All three USB lines go to the dock."),
     "front_end": ("HackRF front end", front_board, ["GND", "5V", "LNA_VDD"], _size(_rect("HackRF front end")), 4.2, "Receive: antenna -> filter -> amplifier -> limiter -> guard -> HackRF. Transmit: past all of them, only if the dock asks and radio silence is off."),
     "flipper": ("Flipper Zero circuits", flipper_board, ["GND", "5V"], _size(_rect("Flipper Zero")), 4.2, "5 V from the hub board -> 3.3 V. One processor, three radios: Sub-GHz, NFC, 125 kHz."),
-    "coils": ("RFID coils", coil_board, ["GND"], (20.0, 12.0), 2.6, "The coils lie in the base plate's windows under their ferrite."),
+    "coils": ("RFID coils", coil_board, ["GND"], (18.0, 12.5), 2.6, "The coils lie in the base plate's windows under their ferrite."),
 }
 # room each part takes on the board with the gap around it (mm), and its height
 ROOM = {"R": (1.8, 1.0, .4), "C": (1.8, 1.0, .55), "D": (3.2, 1.8, 1.0), "USB2517": (10, 10, .9), "PCA9535PW": (7, 8.4, 1.2), "TCA9534A": (7, 5.6, 1.2), "TPS25221": (3.4, 3.4, 1.45), "TLV803S": (3.4, 3.0, 1.1), "TPS2553": (3.4, 3.4, 1.45), "EMC2303-1": (4.8, 4.8, .9),
@@ -498,7 +499,7 @@ def load(name):
     D.SHEETS[:], D.FLAGS[:] = sheets(), flags
     D.VMAX.clear(), D.VMAX.update({"5V": 5.5, "VBAT": 3.9, "+3V3": 3.4} | {f"5V_{q}": 5.5 for q in ("LTE", "FRONT", "WIFI", "AIRSPY", "PM3", "FLIPPER", "LORA", "BLE", "HDG")})
     D.RATING.update(RATING)
-    D.CLASSES = {n: (0.28, *c[1:]) if n == "RF" and name in RF_WIDE else c for n, c in CLASSES.items()}
+    D.CLASSES = {n: (0.28, *c[1:]) if n in ("RF", "RF lid") and name in RF_WIDE else c for n, c in CLASSES.items()}
     return D.all_parts()
 
 

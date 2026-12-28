@@ -18,6 +18,7 @@ class Board:
     ELSEWHERE = ()                                          # parts of the diagram that are not on this board
     TWIN = ()                                               # vias that get a second one beside them: (net, x, y)
     SOLVE = {}                                              # other values for the router, where the usual ones found no way
+    LID_ONLY = ("RF lid",)                                  # net classes that only run on the lid face
     OUTSIDE = ("RF", "USB", "Coil")                         # net classes that only run on the two faces, with a ground plane next to them
 
     def __init_subclass__(cls, name):
@@ -50,12 +51,17 @@ class FrontEnd(Board, name="front_end"):
     FIXED = {"J1": ("lid", 293.5, 60.2, {"MP": W}), "J2": ("lid", 283, 62.5, {"1": S}), "J3": ("lid", 272.5, 60.3, {"1": W}),
              "U1": ("pocket", 286.95, 61.35, {"5": W}), "FL1": ("pocket", 292.4, 61.2, {"2": W}), "FL2": ("pocket", 292.6, 66.2, {"1": W}), "U2": ("pocket", 298.25, 61.55, {"14": W}),
              "U3": ("pocket", 302.4, 66.05, {"2": W}), "U4": ("pocket", 307.5, 65.15, {"1": W, "2": E}), "C11": ("pocket", 305.02, 65.8, {"1": W}), "U9": ("pocket", 276.4, 60.6, {"3": W}), "U5": ("pocket", 279.05, 66.35, {"1": E}),
-             "U10": ("lid", 277.6, 59.95, {"4": N}), "C1": ("pocket", 283.3, 58.3, {"2": E}), "U17": ("lid", 307.6, 61.2, {"5": W}), "U11": ("lid", 302.0, 67.7, {"4": E}), "C22": ("pocket", 272.2, 61.2, {"1": W})}
-    NEAR = {"C2": ("U1", "16"), "C4": ("U1", "16"), "C3": ("U2", "16"), "C5": ("U2", "16"), "C7": ("U3", "8"), "C8": ("U3", "8"), "C9": ("L2", "1"), "C10": ("L2", "1"), "C23": ("U9", "1"), "C17": ("U5", "5"), "C18": ("U5", "14"),
-            "C24": ("U10", "16"), "C25": ("U6", "5"), "C26": ("U12", "5"), "C27": ("U11", "5"), "C28": ("U17", "1"), "C29": ("U17", "5"), "R1": ("U2", "5"), "L1": ("U3", "2"), "C20": ("U9", "12"), "C21": ("U9", "9"), "C12": ("U5", "1"), "R3": (282.6, 67.0)}
-    NO = {"lid": [(268.5, 64.1, 310.5, 65.7), (294.4, 69.6, 310.5, 70.5), (297.8, 56.8, 304.2, 62.8), (297.9, 62, 299.6, 70.5), (303, 56.7, 310.5, 58.3), (268.5, 59.5, 272, 61.1), (282.2, 55.5, 284.9, 61), (306.9, 66.1, 308.1, 66.9)]}
+             "U10": ("lid", 277.6, 59.95, {"4": N}), "C1": ("pocket", 283.3, 58.3, {"2": E}), "U17": ("lid", 307.6, 61.2, {"5": W}), "U11": ("pocket", 304.6, 61.2, {"4": N}), "C22": ("pocket", 272.2, 61.2, {"1": W}),
+             # the second limiter stands right behind the first, in one row, so that the long way back already carries 6 dB less
+             "R3": ("lid", 306.7, 69.1, {"1": E}), "D1": ("lid", 308.35, 67.4, {"2": N}), "D2": ("lid", 307.0, 67.4, {"1": N}), "R15": ("lid", 305.37, 67.8, {"1": E}), "R16": ("lid", 303.88, 66.9, {"1": N}), "R17": ("lid", 302.39, 67.8, {"1": E}),
+             "D3": ("lid", 300.77, 67.4, {"2": N}), "D4": ("lid", 299.47, 67.4, {"1": N}), "R18": ("lid", 297.85, 67.8, {"1": E}), "R19": ("lid", 296.35, 66.9, {"1": N}), "R20": ("lid", 294.85, 67.8, {"1": E}),
+             "C20": ("lid", 281.0, 60.3, {"2": S}), "C12": ("lid", 282.2, 67.0, {"2": W}), "C6": ("pocket", 300.2, 65.3, {"1": S}), "C9": ("lid", 303.8, 63.5, {"1": W}), "C10": ("pocket", 308.4, 58.5, {"1": N}), "C28": ("pocket", 302.0, 58.3, {"1": E}), "L1": ("pocket", 299.3, 67.0, {"1": E})}
+    NEAR = {"C2": ("U1", "16"), "C4": ("U1", "16"), "C3": ("U2", "16"), "C5": ("U2", "16"), "C7": ("U3", "8"), "C8": ("U3", "8"), "C23": ("U9", "1"), "C17": ("U5", "5"), "C18": ("U5", "14"),
+            "C24": ("U10", "16"), "C25": ("U6", "5"), "C26": ("U12", "5"), "C27": ("U11", "5"), "C29": ("U17", "5"), "R1": ("U2", "5"), "L1": ("U3", "2"), "C21": ("U9", "9")}
+    NO = {"lid": [(268.5, 64.1, 310.5, 65.7), (294.4, 69.6, 310.5, 70.5), (297.8, 56.8, 304.2, 62.8), (297.9, 62, 299.6, 70.5), (303, 56.7, 310.5, 58.3), (268.5, 59.5, 272, 61.1), (282.2, 55.5, 284.9, 61), (306.9, 66.1, 308.1, 66.9), (283, 68.75, 305.2, 70.5)], "pocket": [(289.4, 57.2, 300.5, 58.7)]}
     AREAS = {"mid": [("+3V3", [(270.2, 57.2, 308.8, 68.8)])]}
     CROWDED = ("U1", "U2", "U5", "U9")
+    KEEP_TRACKS = [("lid", "ANT", [(281.7, 57.6, 284.9, 63.2)]), ("lid", "GND", [(290.5, 63.4, 300.5, 66.9)]), ("lid", "TAP", [(283.2, 69.0, 305.2, 69.7)]), ("pocket", "GND", [(289.6, 67.9, 307, 69)])]          # nothing that comes from the amplifier passes the antenna's plug, nothing that goes to it passes the second limiter, and the line without a filter does not come round behind it
     FEED = [("GND", 307.2, 66.5), ("GND", 307.8, 66.5)]       # the limiter's way to ground must be short
 
 
@@ -111,6 +117,9 @@ class Flipper(Board, name="flipper"):
 
 class Tab(Board, name="coils"):
     """The Proxmark3's tuning capacitors on a tab of their own. The two printed coils are drawn by build_coils.py."""
-    RECT, LAYERS, THICK, RIM, SIDES, STITCH, PLANES = (0, 0, 14, 10), 2, 0.8, 0, ("lid",), 0, ()
+    RECT, LAYERS, THICK, RIM, SIDES, STITCH, PLANES = (0, 0, 18, 12.5), 2, 0.8, 0, ("lid",), 2.0, ()
     ELSEWHERE = ("AE1", "AE2", "J2")
-    FIXED = {"J1": ("lid", 1.6, 5, {"1": S}), **{f"C{k}": ("lid", 4.6 + 1.42 * ((k - 1) // 2), 3.4 if k % 2 else 6.6, {"1": S}) for k in range(1, 15)}}
+    FIXED = {"J1": ("lid", 1.4, 6.2, {"1": S}), "J3": ("lid", 16.5, 6.2, {"1": S}), "R1": ("lid", 12.3, 3.1, {"1": S}), "C1": ("lid", 3.55, 2.6, {"1": S}), "C2": ("lid", 5.35, 1.95, {"1": S}), "C3": ("lid", 5.35, 4.95, {"1": S}),
+             **{f"C{4 + k}": ("lid", 7.0 + 1.65 * k, 1.95, {"1": S}) for k in range(3)}, **{f"U{1 + k}": ("lid", 7.0 + 1.65 * k, 4.8, {"1": S}) for k in range(3)},
+             "R2": ("lid", 3.7, 8.9, {"1": N}), "C7": ("lid", 13.9, 8.2, {"1": N}), "C8": ("lid", 12.3, 8.2, {"1": S}),
+             **{f"C{9 + k}": ("lid", 5.65 + 1.65 * k, 7.95, {"1": S}) for k in range(4)}, **{f"U{4 + k}": ("lid", 5.65 + 1.65 * k, 10.75, {"1": S}) for k in range(4)}}

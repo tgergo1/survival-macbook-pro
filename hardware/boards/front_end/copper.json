@@ -3,10 +3,10 @@
   "net": "5V",
   "what": "flex to amplifier coil and regulator",
   "amps": 0.25,
-  "drop_mv": 7.1,
-  "loss_mw": 1,
+  "drop_mv": 10.1,
+  "loss_mw": 2,
   "a_per_mm": 1.1,
-  "via_a": 0.0,
+  "via_a": 0.25,
   "bad": false
  },
  {
