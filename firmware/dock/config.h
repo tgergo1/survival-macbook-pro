@@ -3,7 +3,6 @@
 #include <stdint.h>
 #define N_BOARDS 14
 #define PIN_5V_MON GPIOA, 1
-#define PIN_C5_PG GPIOB, 0
 #define PIN_CHG_ON GPIOB, 12
 #define PIN_CM_PG GPIOB, 1
 #define PIN_GATE_FLT_N GPIOA, 15
@@ -27,9 +26,12 @@
 #define PIN_PD_IRQ_N GPIOA, 8
 #define PIN_PD_SCL GPIOB, 8
 #define PIN_PD_SDA GPIOB, 9
+#define PIN_POWER_OK GPIOB, 0
+#define PIN_ROM_LOCK GPIOA, 11
 #define PIN_SHED_ARM GPIOB, 2
 #define PIN_SHED_REF GPIOA, 4
 #define PIN_SILENCE_N GPIOC, 7
+#define PIN_USB_HACKRF_SEL GPIOD, 3
 #define PIN_USB_HUB_RUN GPIOD, 2
 #define PIN_USB_KRAKEN_OFF GPIOB, 7
 #define PIN_USB_KRAKEN_SEL GPIOB, 6

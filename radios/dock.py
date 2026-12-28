@@ -20,7 +20,7 @@ import time
 # the order of the bits in the dock's firmware (firmware/dock/gen_config.py)
 BOARDS = ("KRAKENSDR", "LINUX_COMPUTER", "LTE", "DOCK_BOARD", "HACKRF", "HACKRF_FRONT_END", "WI_FI_ADAPTER", "AIRSPY_HF_DISCOVERY", "FANS", "PROXMARK3_RDV4",
           "TRUE_HEADING_UNIT", "FLIPPER_ZERO", "LORA_NODE", "BLE_SNIFFER")
-FIELDS = "charger_w offer_mv offer_ma on want hot trim plate_c100 fan_pm tx_ok amplifier silent port1_w port2_w i2c_errors".split()
+FIELDS = "charger_w offer_mv offer_ma on want hot trim plate_c100 fan_pm tx_ok amplifier silent port1_w port2_w i2c_errors trips gate_fault hackrf_usb".split()
 HEX = {"on", "want", "hot", "tx_ok"}
 SILENT_FOR = 3.0                                    # s without a word from the dock before nothing may transmit
 

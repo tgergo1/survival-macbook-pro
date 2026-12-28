@@ -1,6 +1,6 @@
 """The dock's firmware against the Python logic it was ported from, and against the program that talks to it.
 
-    make -C firmware/dock && python -m emulator.test_firmware        (about 90 s)
+    make -C firmware/dock && python -m emulator.test_firmware        (about 2 min)
 
 logic.c is compiled for this computer and stepped beside scripts/dock_logic.py through random days. Every switch, offer, fan
 speed and transmit permission must agree at every tick."""
@@ -146,8 +146,8 @@ class Talks(unittest.TestCase):
     """The real firmware on the emulated board, the real program for the Mac on the other end of the line."""
 
     def setUp(self):
-        from .circuit import LINUX, Board
-        self.linux, self.b = LINUX, Board()
+        from .circuit import HACKRF, KRAKEN, LINUX, Board
+        self.linux, self.hackrf, self.kraken, self.b = LINUX, HACKRF, KRAKEN, Board()
         self.k = Keeper(Wire(self.b))
         self.b.plug(240)
         self.run_for(8)
@@ -184,6 +184,91 @@ class Talks(unittest.TestCase):
         self.k.off = set()
         self.run_for(10)
         self.assertIn(self.linux, self.b.powered)
+
+
+class Protects(Talks):
+    """Faults of parts and a Mac that says no, on the emulated board with the real firmware."""
+    test_checksums_with_letters = test_linux_goes_off_after_its_shutdown_time = None
+
+    def field(self, name):
+        self.run_for(1.2)
+        return self.k.state[name]
+
+    def test_voltage_follows_the_contract(self):
+        self.assertEqual(self.b.pd["MCC"].pdo[0], 28)
+        self.assertAlmostEqual(self.b.v["VMACC"], 28, delta=.6)
+        self.assertLess(max(self.b.mac_max.values()), 1.05)
+
+    def test_stuck_firmware_cannot_overvolt_the_mac(self):
+        self.b.plug(0)
+        self.run_for(3)
+        self.b.mcu.pwm = lambda: .999                       # the converter gives its 28 V whatever the program wants
+        contracts = set()
+        for watts in (65, 100, 140, 240):
+            self.b.plug(watts)
+            self.run_for(6, lambda: contracts.add(self.b.pd["MCC"].pdo))
+            contracts.add(self.b.pd["MCC"].pdo)
+            self.b.plug(0)
+            self.run_for(2)
+        self.assertGreater(len({q[0] for q in contracts if q}), 1, "the test saw one voltage only")
+        self.assertGreater(self.b.mac_max["VMACC"], 1.05, "the test did not reach the limit")
+        self.assertLess(self.b.mac_max["VMACC"], 1.2)
+
+    def test_one_broken_mosfet_of_each_gate(self):
+        for tag in ("GB", "GD"):
+            for k in "12":
+                with self.subTest(broken=tag + k):
+                    self.b.plug(0)
+                    self.run_for(2)
+                    self.b.broken = {tag + k}
+                    self.b.mac_max = dict.fromkeys(self.b.mac_max, 0.0)
+                    self.b.plug(240)
+                    self.run_for(6)
+                    self.assertLess(max(self.b.mac_max.values()), 1.2)
+                    if k == "2":                            # the broken barrier is noticed, and the charger kept out until it is pulled
+                        self.assertEqual(self.field("gate_fault"), 1)
+                        self.assertLess(self.b.v["VSYS"], 6)
+        self.b.broken = {"GB1", "GB2"}                      # both at once: the test itself must notice
+        self.b.plug(0)
+        self.run_for(1)
+        self.b.plug(240)
+        self.run_for(1)
+        self.assertGreater(max(self.b.mac_max.values()), 3)
+
+    def test_asks_until_the_mac_is_usb_host(self):
+        self.assertFalse(self.b.pd["MCC"].host)             # the model says no twice, as Macs do (setUp ran for 8 s)
+        self.assertEqual(self.field("hackrf_usb"), 1)
+        self.b.refusals = 10**6
+        self.b.plug(0)
+        self.run_for(2)
+        self.b.plug(240)
+        self.run_for(12)
+        self.assertTrue(self.b.pd["MCC"].host)
+        self.assertEqual(self.field("hackrf_usb"), 2)
+        self.assertEqual((self.b.usb_side(self.hackrf), self.b.usb_side(self.kraken)), ("mac", "linux"))
+
+    def test_least_load_after_a_dip(self):
+        both = {self.hackrf, self.kraken}
+        self.assertLessEqual(both, self.b.powered)
+        for wait in (10, 20):
+            self.b.five_bad = True                          # far shorter than a tick of the firmware
+            self.b.settle()
+            self.b.five_bad = False
+            self.b.settle()
+            self.run_for(.1)
+            self.assertFalse(both & self.b.powered)
+            t = self.run_for(60, lambda: both <= self.b.powered)
+            self.assertGreater(t, wait - .5)
+            self.assertLess(t, wait + 8)
+        self.assertEqual(self.field("trips"), 2)
+        self.b.too_hot = True
+        self.b.settle()
+        self.run_for(1)
+        self.assertFalse(both & self.b.powered)
+        self.assertEqual(self.b.mac_w, 0)
+
+    def test_settings_of_the_pd_controllers_stay_locked(self):
+        self.assertIsNone(self.b.mcu.drive("A", 11))        # let go: the pull-up keeps the three memories write protected
 
 
 if __name__ == "__main__":

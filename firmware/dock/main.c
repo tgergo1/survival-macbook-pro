@@ -5,7 +5,10 @@
  * decide; set the load switches, the Mac's supply, the blowers and the fast shut-off; talk to the Mac over a serial line.
  *
  * Things that must happen in this order when a charger is pulled (hardware/dock/README.md): the Mac's supply and the big loads
- * are asked off first, and only then is the fast shut-off disarmed, or they would come back on without a charger. */
+ * are asked off first, and only then is the fast shut-off disarmed, or they would come back on without a charger.
+ *
+ * What protects the Mac does not depend on this program: the PD controller's own outputs set the highest voltage its port can
+ * reach, and a second barrier keeps a charger's voltage out of both ports (sheet 9). */
 #include <string.h>
 #include "logic.h"
 #include "stm32g0b1.h"
@@ -14,6 +17,13 @@
 #define MIN_CHARGER_W 27                 /* a weaker source than this is no help beside the Mac's two ports */
 #define LINUX_OFF_TICKS 6000             /* 30 s for the Linux computer to shut down when the user switches it off */
 #define GRANT_TICKS 2000                 /* transmit permissions lapse 10 s after the Mac last asked */
+#define RAISE_TICKS 10                   /* 50 ms from a higher contract to the higher voltage: the port's own limit has moved up by then */
+#define TRIP_TICKS 2000                  /* 10 s with the least load after the 5 V were bad or the board too hot, twice as long each time it happens again */
+#define TRIP_MOST 6                      /* ... but at most 2^6 times 10 s */
+#define QUIET_TICKS 120000               /* 10 min without a trip and the count starts again */
+#define FAULT_TICKS 200                  /* a gate that reports a fault for 1 s keeps the charger out until it is pulled */
+#define ROLE_TICKS 200                   /* the Mac is asked once a second to be the USB host */
+#define AWAY_TICKS 1000                  /* 5 s without a USB host on the charging port, and the HackRF moves to the hub on the data port */
 #define SET_ONE(port, n) ((port)->BSRR = 1u << (n))
 #define SET_(port, n, v) ((port)->BSRR = 1u << ((n) + ((v) ? 0 : 16)))
 #define SET(pin, v) SET_(pin, v)
@@ -31,7 +41,8 @@ static uint32_t errors, now;                /* failed bus transfers; ticks since
 static set_t want = (1u << N_BOARDS) - 1, tx_requests;
 static bool exposed = true, to_linux = true;
 static uint32_t asked_at, linux_off_at;
-static bool linux_stopping;
+static bool linux_stopping, hackrf_on_hub;
+static uint32_t trips;                      /* how often the 5 V were bad or the board too hot */
 
 /* ------------------------------------------------------------------ I2C */
 static bool wait_isr(I2C_t *b, uint32_t flag) {
@@ -78,8 +89,8 @@ static bool put2(uint8_t addr, uint8_t reg, uint8_t v) { return i2c_write(I2C2, 
 
 /* ------------------------------------------------------------------ USB PD controllers: TI's host interface (SLVUCR7).
  * Every register is read and written with its byte count in front. */
-enum { PD_CMD1 = 0x08, PD_TX_SOURCE_CAPS = 0x32, PD_ACTIVE_PDO = 0x34, PD_POWER_STATUS = 0x3F };
-typedef struct { bool there, sink; contract_t pdo; } port_t;
+enum { PD_CMD1 = 0x08, PD_STATUS = 0x1A, PD_TX_SOURCE_CAPS = 0x32, PD_ACTIVE_PDO = 0x34, PD_POWER_STATUS = 0x3F };
+typedef struct { bool there, sink, host; contract_t pdo; } port_t;       /* host: we are the USB host there, so the Mac is not */
 
 static port_t pd_port(uint8_t addr) {
     uint8_t s[3], q[7];
@@ -87,6 +98,7 @@ static port_t pd_port(uint8_t addr) {
     if (!i2c_read(I2C1, addr, PD_POWER_STATUS, s, 3) || s[0] < 2 || !(s[1] & 1)) return p;
     p.there = true;
     p.sink = s[1] >> 1 & 1;
+    if (i2c_read(I2C1, addr, PD_STATUS, q, 6) && q[0] >= 1) p.host = q[1] >> 6 & 1;
     uint8_t current = s[1] >> 2 & 3;                     /* 0 USB default, 1 1.5 A, 2 3 A, 3 a PD contract */
     if (current != 3) {
         p.pdo = (contract_t){5000, current == 2 ? 3000 : current == 1 ? 1500 : 500};
@@ -225,6 +237,13 @@ static void serial(void) {
 }
 
 /* ------------------------------------------------------------------ start */
+#define WATCH_(port, n) (EXTI->EXTICR1 = ((uint32_t)(port) >> 10 & 7) << 8 * (n), EXTI->FTSR1 = EXTI->IMR1 = 1u << (n))        /* pins 0 to 3 */
+#define WATCH(pin) WATCH_(pin)
+#define FELL_(port, n) (EXTI->FPR1 >> (n) & 1u)
+#define FELL(pin) FELL_(pin)
+#define SEEN_(port, n) (EXTI->FPR1 = 1u << (n))
+#define SEEN(pin) SEEN_(pin)
+
 static bool same_or_less(contract_t a, contract_t b) { return a.mv && (uint32_t)a.mv * a.ma <= (uint32_t)b.mv * b.ma; }
 
 static void setup(void) {
@@ -232,16 +251,18 @@ static void setup(void) {
     RCC->APBENR1 = RCC_APBENR1_I2C1EN | RCC_APBENR1_I2C2EN | RCC_APBENR1_TIM3EN | RCC_APBENR1_TIM6EN | RCC_APBENR1_DAC1EN;
     RCC->APBENR2 = RCC_APBENR2_ADCEN | RCC_APBENR2_USART1EN;
     /* levels first, then direction, so nothing blinks. The two gates that are "on by itself" stay on */
-    SET(PIN_CHG_ON, 1), SET(PIN_MACD_ON, 1), SET(PIN_LINUX_OFF_N, 1), SET(PIN_USB_KRAKEN_OFF, 1);
-    MODE(PIN_KRAKEN_REQ, 1), MODE(PIN_HACKRF_REQ, 1), MODE(PIN_LINUX_REQ, 1), MODE(PIN_USB_KRAKEN_SEL, 1), MODE(PIN_USB_KRAKEN_OFF, 1);
+    SET(PIN_CHG_ON, 1), SET(PIN_MACD_ON, 1), SET(PIN_LINUX_OFF_N, 1), SET(PIN_USB_KRAKEN_OFF, 1), SET(PIN_ROM_LOCK, 1);
+    MODE(PIN_KRAKEN_REQ, 1), MODE(PIN_HACKRF_REQ, 1), MODE(PIN_LINUX_REQ, 1), MODE(PIN_USB_KRAKEN_SEL, 1), MODE(PIN_USB_KRAKEN_OFF, 1), MODE(PIN_USB_HACKRF_SEL, 1);
     MODE(PIN_CHG_ON, 1), MODE(PIN_MACD_ON, 1), MODE(PIN_MACC_BACK_ON, 1), MODE(PIN_MACC_SRC_REQ, 1), MODE(PIN_MAC_CONV_REQ, 1);
     MODE(PIN_SHED_ARM, 1), MODE(PIN_HACKRF_TX_REQ, 1), OD(PIN_LINUX_OFF_N), MODE(PIN_LINUX_OFF_N, 1), MODE(PIN_USB_HUB_RUN, 1);
-    MODE(PIN_SILENCE_N, 0), MODE(PIN_PD_IRQ_N, 0), MODE(PIN_GATE_FLT_N, 0), MODE(PIN_C5_PG, 0), MODE(PIN_CM_PG, 0);
+    OD(PIN_ROM_LOCK), MODE(PIN_ROM_LOCK, 1);             /* let go: the PD controllers' settings are write protected, and nothing here ever changes that */
+    MODE(PIN_SILENCE_N, 0), MODE(PIN_PD_IRQ_N, 0), MODE(PIN_GATE_FLT_N, 0), MODE(PIN_POWER_OK, 0), MODE(PIN_CM_PG, 0);
     OD(PIN_PD_SCL), OD(PIN_PD_SDA), OD(PIN_HUB_SCL), OD(PIN_HUB_SDA);
     AF(PIN_PD_SCL, 6), AF(PIN_PD_SDA, 6), AF(PIN_HUB_SCL, 6), AF(PIN_HUB_SDA, 6), AF(PIN_MAC_VSET, 1), AF(PIN_HOST_TX, 1), AF(PIN_HOST_RX, 1);
     MODE(PIN_PD_SCL, 2), MODE(PIN_PD_SDA, 2), MODE(PIN_HUB_SCL, 2), MODE(PIN_HUB_SDA, 2), MODE(PIN_MAC_VSET, 2), MODE(PIN_HOST_TX, 2), MODE(PIN_HOST_RX, 2);
     I2C1->TIMINGR = I2C2->TIMINGR = 1u << I2C_TIMINGR_SCLDEL_Pos | 15u << I2C_TIMINGR_SCLH_Pos | 21u << I2C_TIMINGR_SCLL_Pos;      /* about 400 kHz from 16 MHz */
     I2C1->CR1 = I2C2->CR1 = I2C_CR1_PE;
+    WATCH(PIN_POWER_OK);                                 /* its falls are remembered, however short: a tick would miss them. No interrupt is taken */
     ADC->CFGR2 = 1u << ADC_CFGR2_CKMODE_Pos;             /* 8 MHz */
     ADC->CR = ADC_CR_ADVREGEN;
     for (volatile uint32_t n = 0; n < 200; n++) {}
@@ -291,8 +312,54 @@ static void hub(bool all) {
     }
 }
 
+/* The least load for a while after the 5 V were bad, or the board too hot. The circuit has cut the Mac's supply, the KrakenSDR and the HackRF
+ * by itself; without this they would all come back at once, and fall again. */
+static bool tripped(void) {
+    static uint32_t since, length;
+    static uint8_t count;
+    bool low = !GET(PIN_POWER_OK), fell = FELL(PIN_POWER_OK);
+    if (fell) SEEN(PIN_POWER_OK);
+    if (now < 200) return false;                         /* the converter is still starting */
+    if (length && now - since < length && !low) return true;
+    if (fell || low) {
+        if (!length || now - since >= length) length = TRIP_TICKS << (count < TRIP_MOST ? count++ : TRIP_MOST), trips++;
+        since = now;
+        return true;
+    }
+    if (length && now - since > QUIET_TICKS) count = 0;
+    return false;
+}
+
+/* A gate that reports a fault for a second, with a charger there: a barrier between 48 V and the Mac may be broken. The other one still holds.
+ * The charger stays out until it is pulled; the sled goes on from the Mac's own 5 V. */
+static bool locked_out(int32_t vchg) {
+    static uint32_t bad;
+    static bool out;
+    if (vchg < 3000) out = false, bad = 0;
+    else if (GET(PIN_GATE_FLT_N)) bad = 0;
+    else if (++bad >= FAULT_TICKS) out = true;
+    return out;
+}
+
+/* The Mac is asked to be the USB host at the charging port, again and again, as some only agree after a few times. While it is not, the HackRF is
+ * moved to the hub on the data port, if the KrakenSDR leaves the place there free. */
+static void hosts(const port_t *mcc, const port_t *mcd) {
+    static uint32_t away, back;
+    if (now % ROLE_TICKS == 0) {
+        if (mcc->there && mcc->host) pd_command(PD_MCC, "SWUF");
+        else if (mcd->there && mcd->host) pd_command(PD_MCD, "SWUF");
+    }
+    if (mcc->there && !mcc->host) away = 0, back++;
+    else back = 0, away++;
+    bool kraken_here = dock.on >> B_KRAKENSDR & 1 && !(to_linux && dock.on >> B_LINUX_COMPUTER & 1);
+    if (kraken_here || back > AWAY_TICKS) hackrf_on_hub = false;
+    else if (away > AWAY_TICKS && mcd->there && !mcd->host) hackrf_on_hub = true;
+    SET(PIN_USB_HACKRF_SEL, hackrf_on_hub);
+}
+
 int main(void) {
-    uint32_t good_at = 0, last_on = 0;
+    uint32_t good_at = 0, last_on = 0, raise_at = 0;
+    uint32_t mac_mv = 5000;
     int32_t shed_mv = 0;
     contract_t sent = {0, 0};
     setup();
@@ -308,9 +375,12 @@ int main(void) {
         port_t chg = pd_port(PD_CHG), mcc = pd_port(PD_MCC), mcd = pd_port(PD_MCD);
         int32_t w = chg.there && chg.sink ? (int32_t)chg.pdo.mv * chg.pdo.ma / 1000000 : 0;
         if (vchg < chg.pdo.mv - chg.pdo.mv * SHED_DROP_PM / 1000 || w < MIN_CHARGER_W) w = 0;
+        bool trip = tripped(), out = locked_out(vchg);
+        SET(PIN_CHG_ON, !out);
+        if (trip || out) w = 0;
         if (tx_requests && now - asked_at > GRANT_TICKS) tx_requests = 0;
         if (linux_stopping && (int32_t)(now - linux_off_at) >= 0) linux_stopping = false;
-        input_t in = {.charger_w = w, .want = want | (linux_stopping ? 1u << B_LINUX_COMPUTER : 0), .tx_requests = tx_requests, .hackrf_exposed = exposed,
+        input_t in = {.charger_w = w, .want = (want | (linux_stopping ? 1u << B_LINUX_COMPUTER : 0)) & (trip ? (set_t)~(1u << B_KRAKENSDR | 1u << B_HACKRF) : (set_t)~0u), .tx_requests = tx_requests, .hackrf_exposed = exposed,
                       .plate_cc = front > rear ? front : rear, .silent = !GET(PIN_SILENCE_N)};
         const port_t *mac[2] = {&mcd, &mcc};
         for (uint8_t i = 0; i < 2; i++)
@@ -325,10 +395,10 @@ int main(void) {
         dock_step(&dock, &in);
         /* ---- act: the Mac's supply */
         bool feed = dock.offer.mv != 0;
-        if (feed && !(mcc.there && mcc.sink)) {
-            uint32_t mv = mcc.there && !mcc.sink && mcc.pdo.mv ? mcc.pdo.mv : 5000;
-            TIM3->CCR1 = (mv * 100u + 14000u) / 28000u;
-        } else if (!feed) TIM3->CCR1 = 18;
+        uint32_t mv = feed && mcc.there && !mcc.sink && mcc.pdo.mv ? mcc.pdo.mv : 5000;
+        if (mv <= mac_mv) mac_mv = mv, raise_at = now + RAISE_TICKS;                     /* down at once, up only after the port's own limit */
+        else if ((int32_t)(now - raise_at) >= 0) mac_mv = mv;
+        TIM3->CCR1 = (mac_mv * 100u + 14000u) / 28000u;
         if (feed) SET(PIN_MACC_BACK_ON, 0);               /* the way back shuts before the way out opens; the circuit sees to it too */
         SET(PIN_MAC_CONV_REQ, feed), SET(PIN_MACC_SRC_REQ, feed && !(mcc.there && mcc.sink));
         SET(PIN_MACC_BACK_ON, !feed);
@@ -339,6 +409,7 @@ int main(void) {
         SET(PIN_KRAKEN_REQ, dock.on >> B_KRAKENSDR & 1), SET(PIN_HACKRF_REQ, dock.on >> B_HACKRF & 1), SET(PIN_LINUX_REQ, dock.on >> B_LINUX_COMPUTER & 1);
         SET(PIN_LINUX_OFF_N, !linux_stopping), SET(PIN_USB_HUB_RUN, v5 > 4900);
         SET(PIN_USB_KRAKEN_SEL, to_linux && dock.on >> B_LINUX_COMPUTER & 1), SET(PIN_USB_KRAKEN_OFF, !(dock.on >> B_KRAKENSDR & 1));
+        hosts(&mcc, &mcd);
         hub(now % 20 == 0 || dock.on != last_on);
         last_on = dock.on;
         /* ---- act: the fast shut-off. Armed only once the charger's voltage has been right for 100 ms, disarmed last */
@@ -354,6 +425,7 @@ int main(void) {
             put('$'), say('D');
             field(w), field(dock.offer.mv), field(dock.offer.ma), field_hex(dock.on), field_hex(want), field_hex(dock.hot), field(dock.trim), field(in.plate_cc), field(dock.fan_pm);
             field_hex(dock.tx_ok), field(dock.amplifier), field(in.silent), field(in.port_uw[0] / 1000000), field(in.port_uw[1] / 1000000), field((int32_t)errors);
+            field((int32_t)trips), field(!GET(PIN_GATE_FLT_N) || out), field(hackrf_on_hub ? 2 : mcc.there && !mcc.host);        /* the HackRF's USB: 0 no host, 1 direct, 2 by the hub */
             uint8_t k = sum_;
             put('*'), put("0123456789abcdef"[k >> 4]), put("0123456789abcdef"[k & 15]), put('\n');
         }

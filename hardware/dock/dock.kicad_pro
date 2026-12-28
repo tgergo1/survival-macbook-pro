@@ -169,6 +169,10 @@
         "pattern": "5V_HUB"
       },
       {
+        "netclass": "Rail",
+        "pattern": "V3_SW"
+      },
+      {
         "netclass": "Gate",
         "pattern": "GC_*"
       },
@@ -243,6 +247,14 @@
       {
         "netclass": "Switch",
         "pattern": "CM_HB?"
+      },
+      {
+        "netclass": "Switch",
+        "pattern": "C5_BT?"
+      },
+      {
+        "netclass": "Switch",
+        "pattern": "CM_BT?"
       },
       {
         "netclass": "Switch",

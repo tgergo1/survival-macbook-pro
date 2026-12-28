@@ -196,6 +196,7 @@ class Mcu:
         self.adc_flags = 0
         self.tx, self.rx, self.tx_free, self.rx_next, self.overrun = [], [], 0, 0, False
         self.tick_at, self.uif = None, False
+        self.fell, self.was = 0, {}                            # EXTI: falls seen, level of each watched pin
         self.dog, self.dog_len = None, None
 
     def restart(self, why):
@@ -265,6 +266,8 @@ class Mcu:
         if name == "TIM6" and r == "SR":
             self._timers()
             return int(self.uif)
+        if name == "EXTI" and r == "FPR1":
+            return self.fell
         if name == "ADC":
             if r == "ISR":
                 f = self.adc_flags
@@ -339,6 +342,13 @@ class Mcu:
                 self.overrun = self.overrun and not v & B["USART_ICR_ORECF"]
             else:
                 self.reg[key] = v
+        elif name == "EXTI":
+            if r == "FPR1":
+                self.fell &= ~v
+            else:
+                self.reg[key] = v
+                self.was = {}
+                self.watch()
         elif name == "TIM6":
             self.reg[key] = v
             if r == "SR":
@@ -400,6 +410,17 @@ class Mcu:
             return None
         v = self.reg.get((f"GPIO{p}", "ODR"), 0) >> n & 1
         return None if v and self.reg.get((f"GPIO{p}", "OTYPER"), 0) >> n & 1 else v
+
+    def watch(self):
+        """The board calls this when levels have changed: EXTI remembers every fall of a pin it was told to watch."""
+        for n in range(16):
+            if self.reg.get(("EXTI", "FTSR1"), 0) >> n & 1:
+                if n > 3:
+                    raise Unknown("EXTI: only pins 0 to 3 are modelled")
+                v = self._level("ABCD"[self.reg.get(("EXTI", "EXTICR1"), 0) >> 8 * n & 7], n)
+                if self.was.get(n) and not v:
+                    self.fell |= 1 << n
+                self.was[n] = v
 
     def dac(self):
         return self.reg.get(("DAC", "DHR12R1"), 0) / 4095 * 3.3 if self.powered and self.reg.get(("DAC", "CR"), 0) & 1 else None
