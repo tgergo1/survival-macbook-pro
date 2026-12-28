@@ -60,11 +60,20 @@ _NOTB = "Thunderbolt controller Intel JHL7440 and two USB controllers: no shop s
 DOCK = {
     "24LC512": ("Microchip 24LC512T-I/SN", "C52088", 20228), "74LVC1G00": ("SN74LVC1G00DCKR", "C8185", 80228), "74LVC1G08": ("SN74LVC1G08DCKR", "C7832", 65551),
     "AP2112K-3.3": ("AP2112K-3.3TRG1", "C51118", 49168), "FSUSB42MUX": ("FSUSB42MUX", "C11355", 40040), "FT230XS": ("FT230XS-R", "C69082", 2168), "LM5177": ("TI LM5177DCPR", "C7425536", 2443),
-    "LMV331": ("LMV331IDBVR", "C34731", 111416), "LTC4364CDE": ("LTC4364IDE-2#TRPBF", "https://www.mouser.com/c/?q=584-C4364IDE-2TRPBF", 6137), "STM32G0B1CBT": ("STM32G0B1CBT6", "C2847904", 2033),
+    "LMV331": ("LMV331IDBVR", "C34731", 111416), "LTC4364IDE": ("LTC4364IDE-2#TRPBF", "https://www.mouser.com/c/?q=584-C4364IDE-2TRPBF", 6137), "STM32G0B1CBT": ("STM32G0B1CBT6", "C2847904", 2033),
     "TPD4S480": ("TI TPD4S480RUKR", "C43131250", 2153), "TPS25947": ("TI TPS259470ARPWR", "C3662799", 14220), "TPS26750": ("TI TPS26750SRSMR", "https://www.mouser.com/c/?q=595-TPS26750SRSMR", 619, "TPS65987DDJ on the data port (not recommended for new designs)"),
-    "USB2514B-AEZC": ("Microchip USB2514B-AEZC-TR", "C16251", 7920, _NOTB), "24 MHz": ("YXC X322524MOB4SI", "C70590", 138705, "X322524MSB4SI: made for 20 pF, the 18 pF capacitors beside it give about 12"), "NMOS 60V 8mohm": ("TI CSD18543Q3A", "C840100", 1007),
+    "USB2514BI-AEZG": ("Microchip USB2514BI-AEZG", TP.format("USB2514BI-AEZG"), 17054, _NOTB + "; USB2514B-AEZC, made for 0 to 70 degC only"), "24 MHz": ("YXC X322524MOB4SI", "C70590", 138705, "X322524MSB4SI: made for 20 pF, the 18 pF capacitors beside it give about 12"), "NMOS 60V 8mohm": ("TI CSD18543Q3A", "C840100", 1007),
     "NMOS 100V 3mohm": ("Infineon ISC035N10NM5LF2ATMA1", "https://www.mouser.com/c/?q=726-ISC035N10NM5LF2A", 7134, "TI CSD18543Q3A at the charger's input: not made to carry current while the charger steps from 5 to 48 V"),
     "TVS5200": ("TI TVS5200VEBR", TP.format("TVS5200VEBR"), 1228), "8m 1W small": ("Yageo PE1206FRF470R008L", "C326567", 7685),
+    "NMOS 80V 7mohm": ("Infineon BSZ070N08LS5ATMA1", "C534678", "in stock", "TI CSD18543Q3A, 60 V: the ringing at the converters came within 4 V of that"), "PMOS 80V 25mohm": ("Vishay SI7469DP-T1-GE3", "C467910"),
+    "TVS3300": ("TI TVS3300YZFR", TP.format("TVS3300YZFR"), 9199, "TVS5200 at the Mac's two sockets: it lets 58 V through"), "TMP390": ("TI TMP390A2DRLR", "C5219772"), "2N7002KDW": ("2N7002KDW", "C83502"), "BC846B": ("BC846B", "C87062"), "74LVC1G11": ("SN74LVC1G11DCKR", "C529281"),
+    "2u2 29A 8mohm": ("Vishay IHLP5050CEER2R2M01", TP.format("IHLP5050CEER2R2M01"), 3680), "330u 6.3V": ("KEMET T520D337M006ATE015", "C116744"), "2m5 3W": ("2.5 mohm shunt", "C2904234"), "330p 100V": ("Murata GCM1885C2A331JA16D", "C126579"),
+    "3R3 0.75W": ("Vishay CRCW12063R30FKEAHP", "C844038"), "0R68": ("Uniroyal 0603WAF680LT5E", "C27862", 19909), "4R7": ("Yageo RC0402FR-074R7L", "C137962", 176082), "1R": ("RC-02U1R0JT", "C258118", 34476), "150p 50V": ("Murata GRM1555C1H151JA01D", "C76951", 206369),
+    "4n7 50V": ("TCC0603X7R472K500CT", "C376837", 187598), "BZT52C4V7S": ("BZT52C4V7S", "C22611", 56385),
+    **{v: (f"Uniroyal 0402WGF{c}TCE", l, n) for v, c, l, n in (("120k", "1203", "C25750", 546802), ("12k7", "1272", "C25853", 223654), ("14k", "1402", "C54831", 169039), ("162k", "1623", "C54068", 85488), ("300k", "3003", "C25774", 1651735), ("31k6", "3162", "C11463", 630703),
+                                                             ("34k", "3402", "C48939", 17927), ("39k", "3902", "C25783", 365968), ("3k74", "3741", "C15172", 131793), ("5k62", "5621", "C25909", 17494), ("8k2", "8201", "C25924", 475087))},
+    "TPS62933": ("TI TPS62933DRLR", "C3200405", 9911), "4u7 2A 4x4x1.8": ("Sunlord SWPA4018S4R7MT", "C60117", 12889),
+    "2k43": ("FRC0402F2431TS", "C5126216", 18752),
     "10k NTC": ("Murata NCP15XH103J03RC", "C96633", 17244), "amber": ("BL-HJC37A-AV-TRB", "C5123495", 4528), "radio silence": ("C&K PCM12SMTR", "C221841", 4801, "C&K OS102011MA1QN1, too high for the pocket"),
     "4u7 24A 15mohm": ("Vishay IHLP5050CEER4R7M01", TP.format("IHLP5050CEER4R7M01"), 1231), "6u8 18A 22mohm": ("Vishay IHLP5050CEER6R8M01", "https://www.mouser.com/c/?q=70-IHLP5050CEER6R8M1", 4565),
     "22u 63V": ("KEMET T521X226M063ATE075", "C4984061", 479, "one 68 uF 63 V electrolytic: every one on sale is 8 to 10 mm tall, the pocket is 4.3 mm deep"),
@@ -110,18 +119,20 @@ dock_rows()
 # ------------------------------------------------------------------ our seven other boards: (kind or value) as hardware/boards/*/bom.csv have them. What they share with the dock is in DOCK
 BOARDS = {"usb_hub": "USB hub", "modem": "modem", "lora": "LoRa", "linux": "Linux carrier", "front_end": "HackRF front end", "flipper": "Flipper Zero", "coils": "RFID coils"}
 CHIPS = {      # what it is, part number, link, stock, price, what it replaced
-    "USB2517-JZX": ("seven-port USB 2.0 hub", "USB2517-JZX", "C1521556", 1669, 4.13), "EMC2303-1": ("controller of the three blowers", "EMC2303-1-KP-TR", "C621414", 104, 3.47),
+    "USB2517I-JZX": ("seven-port USB 2.0 hub", "USB2517I-JZX", TP.format("USB2517I-JZX"), 16562, 6.71, "USB2517-JZX, made for 0 to 70 degC only"), "EMC2303-1": ("controller of the three blowers", "EMC2303-1-KP-TR", "C621414", 104, 3.47),
     "PCA9535PW": ("port expander, 16 lines", "PCA9535PW,118", "C255606", 5674, 1.22), "TCA9534A": ("port expander, 8 lines", "TCA9534APWR", "C206010", 5544, 1.37),
     "TPS2553": ("load switch with a current limit", "TPS2553DBVR", "C55266", 26138, 0.54, "TPS22918, which has no current limit"), "TPS25221": ("the modem's load switch, limits at 2.3 A", "TPS25221DBVR", "C470965", 1595, 0.60, "TPS22918, which has no current limit"),
     "TLV803S": ("reset chip of a USB hub", "TLV803SDBZR", "C132016", 18518, 0.19, "a resistor and a capacitor, which Microchip advises against"),
     "TLV1117LV33": ("3.3 V regulator, 1 A", "TLV1117LV33DCYR", "C15578", 12927, 0.39, "AP2112K-3.3 on the USB hub board: it would run too hot at the hub's 0.4 A"), "AP2112K-3.3": ("3.3 V regulator", "AP2112K-3.3TRG1", "C51118", 49168, 0.17),
-    "FSUSB42MUX": ("USB switch of the Wi-Fi module", "FSUSB42MUX", "C11355", 40040, ASK), "EG25-G": ("LTE and GNSS module", "Quectel EG25GGB-256-SGNS", "C8750274", 225, 59.82), "USB2514B-AEZC": ("four-port USB 2.0 hub", "USB2514B-AEZC-TR", "C16251", 7920, 1.82),
+    "FSUSB42MUX": ("USB switch of the Wi-Fi module", "FSUSB42MUX", "C11355", 40040, ASK), "EG25-G": ("LTE and GNSS module", "Quectel EG25GGB-256-SGNS", "C8750274", 225, 59.82), "USB2514BI-AEZG": ("four-port USB 2.0 hub", "USB2514BI-AEZG", TP.format("USB2514BI-AEZG"), 17054, 3.19, "USB2514B-AEZC, made for 0 to 70 degC only"),
     "FT230XS": ("USB to serial bridge", "FT230XS-R", "C69082", 2168, 8.23), "TPS62933": ("3.8 V converter", "TPS62933DRLR", "C3200405", 9911, 0.47), "NANO SIM 7P H1.37": ("nano SIM socket", "SHOU HAN NANO SIM 7P H1.37", "C7529384", 67020, 0.15),
     "SRV05-4": ("protection of the SIM lines", "SRV05-4", "C558418", 253650, 0.02), "RAK4630": ("LoRa module", "RAK4630-9-SM-I", "C33033533", 178, 18.95),
     "STM32WB55RGV6": ("processor", "STM32WB55RGV6", "C401505", 313, 13.34, "STM32WB55REV6: 512 KB is too small for the Flipper Zero's open firmware"), "CC1101": ("Sub-GHz radio", "CC1101RGPR", "C29953", 12420, 1.94),
     "ST25R3916B": ("NFC chip", "ST25R3916B-AQWT", "C5267436", 2401, 4.67), "HHM1591A2": ("balun, 350 to 950 MHz", "TDK HHM1591A2", "C695165", 1293, 0.18), "LFCN-320+": ("low-pass filter for 315 MHz", "Mini-Circuits LFCN-320+", "C879842", 375, 3.75),
     "LFCN-490+": ("low-pass filter for 433 MHz", "Mini-Circuits LFCN-490+", "C3008205", 292, 3.35), "LFCN-1000+": ("low-pass filter for 868 and 915 MHz", "Mini-Circuits LFCN-1000+", "C879868", 1332, 2.11),
     "74LVC8T245": ("driver of the 125 kHz coil", "SN74LVC8T245PWR", "C27643", 24036, 0.34), "TLV9002": ("double amplifier of the 125 kHz receiver", "TLV9002IDGKR", "C398361", 10037, 0.25, "LMV331 comparator in the 125 kHz receiver: the processor has one inside"),
+    "AO3400A": ("puts the capacitors across the 125 kHz coil for emulation", "AO3400A", "C20917", 1175887, 0.09), "LXRW19V330-050": ("tuning capacitor set by the NFC chip", "Murata LXRW19V330-050", "C3273438", 2947, 0.36, "fixed capacitors, trimmed by hand"),
+    "BAT15-02EL": ("limiter diode in front of the HackRF", "Infineon BAT1502ELE6327XTMA1", TP.format("BAT1502ELE6327XTMA1"), 92364, 0.47), "SMF24CA": ("holds the 125 kHz coil's voltage near a strong reader", "SMF24CA", "C123811", 29497, 0.03),
     "TF-01A": ("microSD socket", "TF-01A", "C91145", 69143, 0.19), "2N7002K": ("MOSFET, 60 V", "2N7002K", "C3008053", 549002, 0.01), "BSS138": ("cuts the front end off the I2C bus while it is off", "BSS138-7-F", "C40912", 365643, 0.04), "BAT54S": ("double Schottky diode", "Nexperia BAT54S,215", "C47546", 333181, 0.03), "1N4148WS": ("diode", "1N4148WS", "C2128", 3328937, 0.01),
     "PE42442": ("four-way radio switch", "pSemi PE42442A-Z", "C470913", 314, 4.96), "TA1090EC": ("1090 MHz filter", "Tai-Saw TA1090EC", "C20415295", 80, 2.17), "HFCN-440+": ("high-pass filter", "Mini-Circuits HFCN-440+", "C879886", 215, 3.69),
     "HMC849A": ("guard switch", "HMC849ALP4CETR", "C579577", 74, 10.20), "TSS2-53LNB+": ("22 dB amplifier with bypass", "Mini-Circuits TSS2-53LNB+", "https://www.mouser.com/c/?q=139-TSS2-53LNB+", 791, 6.10),
@@ -137,11 +148,16 @@ SMALL = {      # part number, link, stock
     "32.768 kHz": ("Seiko SC-32S, 7 pF", "C97604", 92481), **{f"{v} 50V": (f"Yageo CC0402JRNPO9BN{c}", l, n) for v, c, l, n in (("10p", 100, "C106199", 3957153), ("15p", 150, "C106997", 993431), ("22p", 220, "C106203", 1007505), ("33p", 330, "C107005", 6109532),
                                                                                                                          ("100p", 101, "C106200", 4265911), ("270p", 271, "C107003", 131984), ("390p", 391, "C282239", 53269))},
     "10n 50V": ("Samsung CL05B103KB5NNNC", "C15195", 4058818), "10n C0G 50V": ("Murata GRM1555C1H103JE01D", "C22400107", 71022), "4n7 C0G 50V": ("Murata GRM1555C1H472JE01D", "C1518204", 173559), "2n2 C0G 50V": ("Murata GRM1555C1H222GA01D", "C2987940", 100695),
+    "160p 1% 50V": ("Murata GRT1555C1H161FA02D", "C3878107", 1228), "24p 1% 50V": ("Yageo CC0402FRNPO9BN240", "C541435", 117845), "220p 1% 50V": ("Yageo CC0402FRNPO9BN221", "C326765", 614439), "1n C0G 50V": ("Murata GRM1555C1H102JA01D", "C76947"),
+    "6n8 C0G 250V": ("TDK CGA4J3C0G2E682JT0Y0N", "C5213809", 1717), "1n5 C0G 100V": ("Murata GRM1885C2A152JA01D", "C710906", 1427), "820p C0G 100V": ("TCC0603COG821J101CT", "C5375814", 3945), "390p C0G 100V": ("Yageo CC0603JRNPO0BN391", "C576808", 3534),
+    "39p C0G 100V": ("Murata GRM1885C2A390JA01D", "C913637", 5794), "27p C0G 100V": ("Yageo CC0603FRNPO0BN270", "C576772", 34139), "18p C0G 100V": ("Yageo CC0603JRNPO0BN180", "C576804", 8226), "10p C0G 100V": ("Murata GCM1885C2A100JA16D", "C126575", 46895),
+    "4p7 C0G 100V": ("Yageo CC0603BRNPO0BN4R7", "C527034", 5033), "2p2 C0G 100V": ("Murata GCM1885C2A2R2BA16D", "C1864703", 4132), "1R5 0.5W": ("Yageo SR0805FR-471R5L", "C5759287", 8402), "10R 0.75W": ("Vishay CRCW120610R0FKEAHP", "C511457", 346055),
+    "8R66": ("Yageo RC0402FR-078R66L", "C477802", 5296), "143": ("Uniroyal 0402WGF1430TCE", "C270643", 1489),
     "2u2 10V": ("Yageo CC0402KRX5R6BB225", "C326606", 191393), "4R02": ("Yageo RC0402FR-074R02L", "C327249", 10014), "150": ("UNI-ROYAL 0402WGF1500TCE", "C25082", 453318),
     **{v: (f"Uniroyal 0402WGF{c}TCE", l, n) for v, c, l, n in (("0", "0000", "C17168", 14721417), ("15k", "1502", "C25756", 1669230), ("17k4", "1742", "C26957", 91230), ("200", "2000", "C25087", 1701061), ("22", "220J", "C25092", 6276031), ("3k92", "3921", "C25892", 10194),
                                                              ("49R9", "499J", "C25120", 1594806), ("4k7", "4701", "C25900", 11796650), ("56k", "5602", "C25796", 535553))},
 }
-NO_PART = {"FH34SRJ", "COAX", "FAN4", "SWD", "PADS2", "PADS4", "COILS"}         # counted with the connectors below, or bare copper
+NO_PART = {"FH34SRJ", "COAX", "FAN4", "SWD", "PADS2", "PADS4", "PADS6", "COILS"}         # counted with the connectors below, or bare copper
 
 
 def board_rows():
@@ -244,7 +260,7 @@ part(7, 1, "Silicone 0.5 mm, 1 x 1 m: strips under the Mac's feet", "RS 020-5472
 part(7, 1, "Felt 1.2 mm, self-adhesive, 22 x 22 cm: six pads between cover and lid", "Oh Sew Crafty adhesive felt sheet 1.2 mm", "https://ohsewcrafty.co.uk/home/52536-adhesive-felt-sheets-22cm-x-22cm-polyester-fabric-12mm-thick.html", "in stock", "GBP 0.65", "Cover pad")
 part(7, 4, "Bumper foot 19.1 x 4.1 mm (one pack of 40): under the sled", "3M SJ-5744", "https://www.newark.com/3m/sj-5744-black/feet-adhesive-4-1-mm-19-1mm/dp/95B2997", "in stock", ASK, "Sled foot", True, "4.0 mm feet of no named make")
 part(7, 4, "Bumper foot 7.9 x 2.2 mm (one card of 80): on the cover", "3M SJ5302", "https://www.newark.com/3m/sj5302bi/standoff-dome-adhesive-7-9-mm/dp/76AJ0448", "in stock", "$10.34", "Cover foot", True)
-part(7, 1, "Ferrite sheet 0.3 mm, three layers: behind the two RFID coils", "Wurth 354003", "https://www.trustedparts.com/en/part/wurth-elektronik/354003", 742, "$33.34", "Ferrite", False, "one 1.0 mm sheet: not found")
+part(7, 1, "Ferrite sheet 0.3 mm, three layers: behind the two RFID coils", "Wurth 364003", "https://www.trustedparts.com/en/part/wurth-elektronik/364003", 211, "$32.68", "Ferrite", False, "Wurth 354003: made for wireless charging, it turns a good part of the 13.56 MHz field into heat")
 part(7, 1, "Foam core 10 mm, 75 kg/m3: antenna cover", "Easycell 75, 10 mm", "https://www.easycomposites.co.uk/easycell75-closed-cell-pvc-foam", "in stock", "GBP 5.75", "Cover core", False, "10.6 mm foam: not a stock thickness")
 part(7, 1, "Glass cloth 200 g: joints of the cover's tray", "Easy Composites 200 g 2/2 twill", "https://www.easycomposites.co.uk/200g-22-twill-woven-glass-cloth", "in stock")
 part(7, 1, "Foam tape 19 mm x 3 m x 1.1 mm: boards without holes, blowers", "3M VHB 4941", RS.format("foam-tapes/1848206"), "in stock", "GBP 12.88")

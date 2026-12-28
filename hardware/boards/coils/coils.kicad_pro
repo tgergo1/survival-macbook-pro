@@ -313,6 +313,10 @@
         "pattern": "BUCK_SW"
       },
       {
+        "netclass": "Switch",
+        "pattern": "V3_SW"
+      },
+      {
         "netclass": "Coil",
         "pattern": "RFO1"
       },

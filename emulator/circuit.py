@@ -47,8 +47,8 @@ class Netlist:
         self.switch = {q["nets"]["5"]: None for q in ()}
         # load switches and gates by the net that enables them
         self.load_switch = {q["nets"]["6"]: q["nets"]["1"] for q in parts if q["kind"] == "TPS25947"}              # output -> enable
-        self.power_gate = {q["nets"]["1"]: q["nets"]["7"] for q in parts if q["kind"] == "LTC4364CDE"}             # output -> enable
-        self.gate_of = {(tag := q["nets"]["6"].split("_")[0]): q["nets"]["7"] for q in parts if q["kind"] == "LTC4364CDE"}
+        self.power_gate = {q["nets"]["1"]: q["nets"]["7"] for q in parts if q["kind"] == "LTC4364IDE"}             # output -> enable
+        self.gate_of = {(tag := q["nets"]["6"].split("_")[0]): q["nets"]["7"] for q in parts if q["kind"] == "LTC4364IDE"}
         self.pull_down = [(q["nets"]["1"], q["nets"]["3"]) for q in parts if q["kind"] == "2N7002K"]      # (gate, drain), source on ground
         # Mac converter: output from its feedback divider and the voltage on DTRK
         top = next(r for y, r, _ in self.res["CM_FB"] if y != "GND")

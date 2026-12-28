@@ -29,7 +29,7 @@ CLASSES = {
     "Rail": (0.3, 0.14, 0.5, 0.25, ["5V", "5V_*", "VBAT", "AIRSPY_RAW"]),
     "Supply": (0.2, 0.12, 0.4, 0.2, ["+3V3", "*_1V8", "*_1V8PLL", "LNA_VDD", "NFC_DR", "NFC_AM", "NFC_A", "NFC_D", "NFC_AG", "SMPS_LX", "SMPS_FB", "GNSS_BIAS"]),
     "RF": (0.15, 0.15, 0.4, 0.2, ["ANT", "ANT_*", "RF_LORA", "SAW_*", "HPF_*", "STRAIGHT", "TX_LINE", "RX_SEL", "LNA_IN", "LNA_OUT", "LIM_IN", "GUARDED", "PAD_?", "HMC_RX", "HMC_TX", "HMC_C", "RADIO", "SUB_*", "F315_*", "F433_*", "F868_*"]),
-    "Switch": (0.4, 0.14, 0.5, 0.25, ["BUCK_SW"]),
+    "Switch": (0.4, 0.14, 0.5, 0.25, ["BUCK_SW", "V3_SW"]),
     "Coil": (0.3, 0.15, 0.5, 0.25, ["RFO1", "RFO2", "EMC1", "EMC2", "TUNE_A", "TUNE_B", "HF_*", "LF_A", "LF_B", "LF_DRV", "LF_RAW", "LF_PWR", "LF_S"]),
     "Slow USB": (0.15, 0.12, 0.4, 0.2, ["USB_BLE_?", "USB_FLIPPER_?", "USB_LORA_?", "USB_PM3_?", "USB_SER_?"]),        # 12 Mbit/s: no need to run as a pair
     "USB": (0.15, 0.12, 0.4, 0.2, ["USB_*_P", "USB_*_N"]),
@@ -179,12 +179,12 @@ def hub_board():
     usb = {f"DN{k}_{s}": f"USB_{n}_{q}" for n, k in ports for s, q in (("DP", "P"), ("DM", "N"))}
     hub = [u("USB2517", {"USBUP_DP": "USB_HUB_P", "USBUP_DM": "USB_HUB_N", "VBUS_DET": "HUB_VDET", "RESET_N": "HUB_RST_N", "XTAL1": "HUB_X1", "XTAL2": "HUB_X2", "RBIAS": "HUB_RBIAS", "TEST": "GND", "SCL/CFG_SEL0": "CFG0",
                          "HS_IND/CFG_SEL1": "CFG1", "CFG_SEL2": "+3V3", "SDA/NON_REM1": "NR1", "SUSP_IND/NON_REM0": "NR0", "VDD18": "HUB_1V8", "VDD18PLL": "HUB_1V8PLL", "VDD33CR": "+3V3", "VDD33": "+3V3", "VDD33PLL": "+3V3",
-                         "VDDA33": "+3V3", "VSS": "GND", **usb}, ("PRTPWR", "OCS_N", "LED"), "USB2517-JZX"),
+                         "VDDA33": "+3V3", "VSS": "GND", **usb}, ("PRTPWR", "OCS_N", "LED"), "USB2517I-JZX"),
            *xtal("24 MHz", "HUB_X1", "HUB_X2", "18p 50V", "Y1"), R_("1M", "HUB_X1", "HUB_X2"), R_("12k", "HUB_RBIAS", "GND", "1 %"), C_("1u 10V", "HUB_1V8"), C_("1u 10V", "HUB_1V8PLL"), R_("10k", "+3V3", "HUB_VDET"),
            R_("10k", "+3V3", "HUB_RST_N"), R_("100k", "CFG0", "GND"), R_("100k", "+3V3", "CFG1"), R_("100k", "NR1", "GND"), R_("100k", "+3V3", "NR0"), *decouple(8), C_("4u7 10V", "+3V3")]
     mux = [u("FSUSB42MUX", {"D+": "USB_WIFI_P", "D-": "USB_WIFI_N", "HSD1+": "USB_WIFI_HUB_P", "HSD1-": "USB_WIFI_HUB_N", "HSD2+": "USB_WIFI_LX_P", "HSD2-": "USB_WIFI_LX_N", "SEL": "WIFI_SEL", "~{OE}": "GND", "VCC": "+3V3", "GND": "GND"}),
            R_("100k", "WIFI_SEL", "GND"), C_("100n 50V", "+3V3")]
-    supply = [u("TLV1117LV33", {"IN": "5V", "OUT": "+3V3", "GND": "GND"}), C_("10u 10V", "5V"), C_("22u 10V", "+3V3")]
+    supply = [u("TPS62933", {"VIN": "5V", "EN": "V3_EN", "SS": "V3_SS", "GND": "GND", "BST": "V3_BST", "SW": "V3_SW", "FB": "V3_FB"}, ("RT",)), C_("22u 10V", "5V"), C_("22u 10V", "+3V3")]
     req = ("LTE", "FRONT", "WIFI", "AIRSPY", "PM3", "HDG", "FLIPPER", "LORA", "BLE")          # bit order of firmware/dock/gen_config.py
     exp = [u("PCA9535PW", {"SCL": "I2C_SCL", "SDA": "I2C_SDA", "A0": "GND", "A1": "GND", "A2": "GND", "VCC": "+3V3", "GND": "GND", **{f"P{k // 8}{k % 8}": f"{n}_REQ" for k, n in enumerate(req)}, "P11": "WIFI_SEL"},
              ("~{INT}", "P12", "P13", "P14", "P15", "P16", "P17")), C_("100n 50V", "+3V3"), *[R_("100k", f"{n}_REQ", "GND") for n in req]]
@@ -202,13 +202,15 @@ def hub_board():
             *[ic("FAN4", {"5V": "5V", "GND": "GND", "PWM": f"PWM{k}", "TACH": f"TACH{k}"}, f"{n} blower", f"J{10 + k}") for k, n in ((1, "front"), (2, "rear"), (3, "right"))], *decouple(3, "5V", "10u 10V")]
     names = [("Airspy HF+", "5V_AIRSPY"), ("LTE modem", "5V_LTE"), ("Proxmark3", "5V_PM3"), ("LoRa", "5V_LORA"), ("Wi-Fi", "5V_WIFI"), ("Flipper Zero", "5V_FLIPPER"), ("BLE dongle", "5V_BLE"), ("front end", "5V_FRONT"), ("heading jack", "5V_HDG")]
     hub.append(u("TLV803S", {"VDD": "+3V3", "~{RESET}": "HUB_RST_N", "GND": "GND"}))
-    return [("1_hub.kicad_sch", "1  Seven-port USB 2.0 hub and 3.3 V", [("Hub: ports 1 to 7 = Airspy, LTE, Proxmark3, LoRa, Wi-Fi, Flipper Zero, BLE. Default settings, power switches are not the hub's", hub),
-                                                                       ("Wi-Fi's USB: to the Mac (SEL low) or to the Linux computer", mux), ("3.3 V", supply)]),
+    sheets = [("1_hub.kicad_sch", "1  Seven-port USB 2.0 hub and 3.3 V", [("Hub: ports 1 to 7 = Airspy, LTE, Proxmark3, LoRa, Wi-Fi, Flipper Zero, BLE. Default settings, power switches are not the hub's", hub),
+                                                                       ("Wi-Fi's USB: to the Mac (SEL low) or to the Linux computer", mux), ("3.3 V. A converter, because a linear regulator would turn 0.8 W into heat", supply)]),
             ("2_switches.kicad_sch", "2  Port expander, wired-in shut-off, load switches", [("Port expander at I2C address 0x20: the dock's wishes", exp),
                 ("SHED_N low: charger gone. SILENCE_N low: radio silence. Both act without software", gates), ("Load switches, each with a current limit that its cable's contacts stand: 0.8 A for two contacts, 2.3 A for the modem's six", sw), ("Heading jack: 0.44 A limit, for one contact", hdg),
                 ("Filter in the Airspy's 5 V", [L_("4u7 2A 4x4x1.8", "AIRSPY_RAW", "5V_AIRSPY"), C_("22u 10V", "5V_AIRSPY")])]),
             ("3_fans_flexes.kicad_sch", "3  Blowers and flex connectors", [("Blower controller at I2C address 0x2E", fans),
                 ("Flex connectors. Contacts as in docs/wiring_plan.md", [flex("J1", "Dock -> USB hub", 1), *[flex(f"J{k + 2}", f"Hub -> {n}", 0, v) for k, (n, v) in enumerate(names)]])])]
+    supply += [L_("4u7 2A 4x4x1.8", "V3_SW", "+3V3"), C_("100n 50V", "V3_BST", "V3_SW"), C_("10n 50V", "V3_SS"), C_("100n 50V", "5V", note="at VIN of the converter"), C_("22u 10V", "+3V3"), R_("100k", "5V", "V3_EN"), R_("31k6", "+3V3", "V3_FB"), R_("10k", "V3_FB", "GND")]
+    return sheets
 
 
 # ------------------------------------------------------------------ modem carrier
@@ -225,7 +227,7 @@ def modem_board():
     hub = [u("USB2514B", {"USBDP_UP": "USB_LTE_P", "USBDM_UP": "USB_LTE_N", "VBUS_DET": "VDET", "RESET_N": "RST_N", "XTALIN": "X1", "XTALOUT": "X2", "RBIAS": "RBIAS", "CRFILT": "CR", "PLLFILT": "PLL", "SCL/CFG_SEL0": "CFG0", "HS_IND/CFG_SEL1": "CFG1",
                            "SDA/NON_REM1": "NR1", "SUSP_IND/NON_REM0": "NR0", "TEST": "GND", "VDDA33": "+3V3", "VDD33": "+3V3", "VSS": "GND", "USBDP_DN1": "USB_MODEM_P", "USBDM_DN1": "USB_MODEM_N", "USBDP_DN2": "USB_SER_P", "USBDM_DN2": "USB_SER_N",
                            "USBDP_DN3": "OFF3_P", "USBDM_DN3": "OFF3_N", "USBDP_DN4": "OFF4_P", "USBDM_DN4": "OFF4_N"},
-             (*[f"PRTPWR{k}/BC_EN{k}" for k in (1, 2, 3, 4)], *[f"OCS_N{k}" for k in (1, 2, 3, 4)]), "USB2514B-AEZC"),
+             (*[f"PRTPWR{k}/BC_EN{k}" for k in (1, 2, 3, 4)], *[f"OCS_N{k}" for k in (1, 2, 3, 4)]), "USB2514BI-AEZG"),
            *xtal("24 MHz", "X1", "X2", "18p 50V", "Y1"), R_("1M", "X1", "X2"), R_("12k", "RBIAS", "GND", "1 %"), C_("1u 10V", "CR"), C_("1u 10V", "PLL"), R_("10k", "+3V3", "VDET"), R_("10k", "+3V3", "RST_N"),
            R_("100k", "CFG0", "GND"), R_("100k", "CFG1", "GND"), R_("10k", "+3V3", "NR0"), R_("100k", "NR1", "GND"), *[R_("10k", "+3V3", f"OFF{k}_{q}") for k in (3, 4) for q in "PN"], *decouple(6), C_("4u7 10V", "+3V3")]
     ser = [u("FT230XS", {"VCC": "5V", "VCCIO": "MODEM_1V8", "3V3OUT": "FT_3V3", "~{RESET}": "FT_3V3", "USBDP": "SER_FP", "USBDM": "SER_FN", "GND": "GND", "TXD": "MODEM_RX", "RXD": "MODEM_TX", "~{CTS}": "GND"}, ("~{RTS}", "CBUS0", "CBUS1", "CBUS2", "CBUS3")),
@@ -422,6 +424,11 @@ def rules(name, parts):
                 bad.append(f"the switch to {cable} may limit at {low:.2f} A, the board behind it takes {PEAK_A[n]:.2f} A")
         if r_between("+3V3", "FAN_ADDR") != [4700.0]:
             bad.append("the blower controller's address resistor is not 4.7 kohm (0x2E)")
+    for fb, v, low, high in (("V3_FB", "+3V3", 3.23, 3.42),):
+        if any(fb in p["nets"].values() for p in parts):
+            top, bot = r_between(v, fb)[0], r_between(fb, "GND")[0]
+            if not low <= .8 * (1 + top / bot) <= high:
+                bad.append(f"{v} becomes {.8 * (1 + top / bot):.2f} V")
     if name == "modem":
         top, low = r_between("VBAT", "BUCK_FB")[0], r_between("BUCK_FB", "GND")[0]
         if not 3.7 <= .8 * (1 + top / low) <= 3.9:

@@ -26,7 +26,7 @@ OVERVIEW = """Power:  charger (J1) -> gate GC -> VSYS.  Mac data port (J3) -> ga
 VSYS -> 5.2 V converter -> load switches -> the four flexes.  VSYS -> Mac converter -> gate GS -> J2.
 Data:  J3 -> USB 2.0 hub -> KrakenSDR, Linux computer, hub board, dock's serial line.  J2 -> HackRF alone.
 Nets with a boxed label run between sheets. A plain label stays on its sheet."""
-CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005", "10u 10V": "0603_1608", "22u 10V": "0805_2012", "2u2 100V": "1206_3216", "6n8 100V": "0603_1608"}       # capacitors of more than 0.1 uF; any other is 1210
+CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005", "10u 10V": "0603_1608", "22u 10V": "0805_2012", "2u2 100V": "1206_3216", "6n8 100V": "0603_1608", "4n7 50V": "0603_1608"}       # capacitors of more than 0.1 uF; any other is 1210
 
 
 # Footprints of the dock's parts where the symbol has none or the part on the shopping list comes in another package. "dock:" is dock.pretty.
@@ -34,7 +34,7 @@ CAP_SIZE = {"1u 10V": "0402_1005", "2u2 10V": "0402_1005", "4u7 10V": "0402_1005
 FOOT = {"USB_C": "dock:USB_C_GCT_USB4500-03", "NMOS": "dock:TI_Q3A_NexFET", "PMOS": "dock:Vishay_PowerPAK_SO-8", "TPS25947": "dock:TI_RPW0010A", "SW_SLIDE": "dock:CK_PCM12", "SWD": "dock:SWD_5pads",
         "L": "Inductor_SMD:L_Vishay_IHLP-5050", "24LC512": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "TPD4S480": "Package_DFN_QFN:Texas_RUK0020B_WQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm",
         "22u 63V": "Capacitor_Tantalum_SMD:CP_EIA-7343-43_Kemet-X", "NMOS 100V 3mohm": "dock:Infineon_TDSON-8", "8m 1W small": "Resistor_SMD:R_1206_3216Metric", "TVS5200": "dock:TI_VEB0006A",
-        "330u 6.3V": "Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D", "330p 100V": "Capacitor_SMD:C_0603_1608Metric", "3R3 0.75W": "Resistor_SMD:R_1206_3216Metric", "4u7 2A 4x4x1.8": "Inductor_SMD:L_Sunlord_SWPA4018S"}
+        "330u 6.3V": "Capacitor_Tantalum_SMD:CP_EIA-7343-31_Kemet-D", "330p 100V": "Capacitor_SMD:C_0603_1608Metric", "3R3 0.75W": "Resistor_SMD:R_1206_3216Metric", "0R68": "Resistor_SMD:R_0603_1608Metric", "4u7 2A 4x4x1.8": "Inductor_SMD:L_Sunlord_SWPA4018S"}
 BOARD_FOOT = {}
 
 
@@ -78,7 +78,7 @@ sym("TPD4S480", [("20", "VBUS", PI), ("17", "EPR_BLK_G", O), ("19", "VBUS_LV", P
                  ("1", "C_SBU1", B), ("2", "C_SBU2", B), ("3", "VBIAS", P)],
     [("12", "CC1", B), ("11", "CC2", B), ("15", "SBU1", B), ("14", "SBU2", B), ("10", "VPWR", PI), ("16", "EPR_EN", I), ("9", "FLT", OC), ("8", "GND", PI),
      ("13", "GND", PI), ("18", "GND", PI), ("21", "PAD", PI)], "Package_DFN_QFN:WQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm", "TI SLVSH00, pin table")
-sym("LTC4364CDE", [("6", "VCC", PI), ("8", "UV", I), ("9", "OV", I), ("7", "~{SHDN}", I), ("13", "TMR", P), ("14", "FB", I), ("10", "GND", PI), ("15", "PAD", PI)],
+sym("LTC4364IDE", [("6", "VCC", PI), ("8", "UV", I), ("9", "OV", I), ("7", "~{SHDN}", I), ("13", "TMR", P), ("14", "FB", I), ("10", "GND", PI), ("15", "PAD", PI)],
     [("5", "HGATE", O), ("4", "SOURCE", I), ("3", "DGATE", O), ("2", "SENSE", I), ("1", "OUT", I), ("11", "~{FLT}", OC), ("12", "ENOUT", OC)],
     "Package_DFN_QFN:DFN-14-1EP_3x4mm_P0.5mm_EP1.7x3.3mm", "KiCad library / Analog Devices LTC4364")
 sym("LM5177", [("3", "VIN", PI), ("1", "BIAS", PI), ("4", "EN/UVLO", I), ("12", "MODE", I), ("11", "SYNC", I), ("10", "DTRK", I), ("13", "CFG", P), ("14", "SLOPE", P), ("15", "RT", P),
@@ -184,7 +184,7 @@ def gate(vin, vout, tag, shdn, uv, ov, sense, note, clamp=False, linear=False, b
     second MOSFET is not the only thing between VSYS and the Mac: barrier() puts another one behind it, at the net ..._MID."""
     top, low = clamp if isinstance(clamp, tuple) else (ov, "10k")
     drain = f"{tag}_MID" if back else f"{tag}_SNS"
-    parts_ = [ic("LTC4364CDE", {"VCC": f"{tag}_VCC", "UV": f"{tag}_UV", "OV": f"{tag}_OV", "~{SHDN}": shdn, "TMR": f"{tag}_TMR", "FB": f"{tag}_FB" if clamp else "GND", "GND": "GND", "PAD": "GND", "HGATE": f"{tag}_HG",
+    parts_ = [ic("LTC4364IDE", {"VCC": f"{tag}_VCC", "UV": f"{tag}_UV", "OV": f"{tag}_OV", "~{SHDN}": shdn, "TMR": f"{tag}_TMR", "FB": f"{tag}_FB" if clamp else "GND", "GND": "GND", "PAD": "GND", "HGATE": f"{tag}_HG",
                                 "SOURCE": f"{tag}_SRC", "DGATE": f"{tag}_DG", "SENSE": f"{tag}_SNS", "OUT": vout, "~{FLT}": "GATE_FLT_N"}),
               Q_(vin, f"{tag}_HG", f"{tag}_SRC", **(dict(value="NMOS 100V 3mohm", note="100 V, for linear use") if linear else {})), Q_(drain, f"{tag}_DG", f"{tag}_SRC"), part("RS", sense, {"1": f"{tag}_SNS", "2": vout}),
               R_("100", vin, f"{tag}_VCC"), C_("100n 100V", f"{tag}_VCC"), C_("10n 50V", f"{tag}_TMR"), C_("6n8 100V", f"{tag}_HG"), R_(uv, vin, f"{tag}_UV"), R_("10k", f"{tag}_UV", "GND"),
@@ -317,7 +317,7 @@ SHEETS.append(("8_usb_hub.kicad_sch", "8  USB 2.0 hub on the Mac's data port", [
         ic("USB2514B", {"USBDP_UP": "USB_UP_P", "USBDM_UP": "USB_UP_N", "VBUS_DET": "HUB_VDET", "RESET_N": "USB_HUB_RUN", "XTALIN": "HUB_X1", "XTALOUT": "HUB_X2", "RBIAS": "HUB_RBIAS", "CRFILT": "HUB_CR", "PLLFILT": "HUB_PLL",
                         "SCL/CFG_SEL0": "HUB_CFG0", "HS_IND/CFG_SEL1": "HUB_CFG1", "SDA/NON_REM1": "HUB_NR1", "SUSP_IND/NON_REM0": "HUB_NR0", "TEST": "GND", "VDDA33": "+3V3", "VDD33": "+3V3", "VSS": "GND",
                         "USBDP_DN1": "USB_KRAKEN_MAC_P", "USBDM_DN1": "USB_KRAKEN_MAC_N", "USBDP_DN2": "USB_LINUX_P", "USBDM_DN2": "USB_LINUX_N", "USBDP_DN3": "USB_HUB_P", "USBDM_DN3": "USB_HUB_N",
-                        "USBDP_DN4": "USB_DOCK_P", "USBDM_DN4": "USB_DOCK_N"}, "USB2514B-AEZC"),
+                        "USBDP_DN4": "USB_DOCK_P", "USBDM_DN4": "USB_DOCK_N"}, "USB2514BI-AEZG"),
         ic("XTAL", {"XIN": "HUB_X1", "XOUT": "HUB_X2", "GND": "GND"}, "24 MHz", "Y1"),
         C_("18p 50V", "HUB_X1"), C_("18p 50V", "HUB_X2"), R_("1M", "HUB_X1", "HUB_X2"), R_("12k", "HUB_RBIAS", "GND", "1 %"), C_("1u 10V", "HUB_CR"), C_("1u 10V", "HUB_PLL"),
         R_("100k", "VMACD", "HUB_VDET"), R_("100k", "HUB_VDET", "GND"), R_("100k", "USB_HUB_RUN", "GND"), R_("100k", "HUB_CFG0", "GND"), R_("100k", "HUB_CFG1", "GND"), R_("10k", "+3V3", "HUB_NR0"), R_("10k", "+3V3", "HUB_NR1"),
@@ -440,7 +440,7 @@ FLAGS = ["GND", "VCHG", "VSYS", "VMACC", "VMACD", "VMAC", "+5V2", *[f"{t}_VCC" f
 # ------------------------------------------------------------------ checks on the list itself
 # highest voltage each rail can reach, with 5 % on top of the contract; the rest of the nets are 5.5 V or below, or float with a MOSFET
 VMAX = {"VCHG": 50.4, "VSYS": 50.4, "VMAC": 29.4, "VMACC": 29.4, "CM_OUT": 29.4, "VMACD": 5.5, "+5V2": 5.5, "+3V3": 3.6}
-RATING = {"LTC4364CDE": 80, "LM5177": 60, "TPD4S480": 51, "TPS26750": 24, "TPS25947": 23, "NMOS": 80, "PMOS": 80, "AP2112K-3.3": 6, "TPS62933": 30, "BC846B": 65, "2N7002KDW": 60, "TVS3300": 33, "TMP390": 5.5, "74LVC1G11": 5.5, "STM32G0B1CBT": 3.6, "FSUSB42MUX": 5.5,
+RATING = {"LTC4364IDE": 80, "LM5177": 60, "TPD4S480": 51, "TPS26750": 24, "TPS25947": 23, "NMOS": 80, "PMOS": 80, "AP2112K-3.3": 6, "TPS62933": 30, "BC846B": 65, "2N7002KDW": 60, "TVS3300": 33, "TMP390": 5.5, "74LVC1G11": 5.5, "STM32G0B1CBT": 3.6, "FSUSB42MUX": 5.5,
           "LMV331": 5.5, "TVS5200": 52, "2N7002K": 60, "FT230XS": 5.5, "74LVC1G08": 5.5, "74LVC1G00": 5.5, "24LC512": 5.5, "USB2514B": 3.6}
 
 
@@ -496,7 +496,7 @@ def review():
     for p in by["TPD4S480"]:
         if not 1 <= farad(p["nets"]["20"]) <= 10:
             bad.append(f"{p['nets']['20']} needs 1 to 10 uF at the port")
-    for p in by["LTC4364CDE"]:
+    for p in by["LTC4364IDE"]:
         n = p["nets"]
         if not any(n["5"] in c["nets"].values() for c in by["C"]):
             bad.append(f"{p['ref']}: no capacitor on HGATE")
@@ -537,7 +537,7 @@ def review():
 
 def clamp_volts(by, high):
     """Voltage at which the charging port's gate holds the port while the nets in "high" are high, worked out from the MOSFETs and resistors at FB."""
-    fb = next(p["nets"]["14"] for p in by["LTC4364CDE"] if p["nets"]["1"] == "VMACC")
+    fb = next(p["nets"]["14"] for p in by["LTC4364IDE"] if p["nets"]["1"] == "VMACC")
     ohm = lambda s: float(re.sub(r"[kRM]", ".", s)) * (1e3 if "k" in s else 1e6 if "M" in s else 1)
     fets = [(p["nets"]["2"], p["nets"]["6"], p["nets"]["1"]) for p in by["2N7002KDW"]] + [(p["nets"]["5"], p["nets"]["3"], p["nets"]["4"]) for p in by["2N7002KDW"]]
     level = {"+3V3": True, "GND": False, **{net: net in high for net, _ in STEPS.values()}}
@@ -564,7 +564,7 @@ def clamp_volts(by, high):
 
 def mac_guard(by, r_to):
     """What stands between the Mac and a wrong voltage: the clamp for each contract, and two barriers in each way from VSYS to a port."""
-    if not by["LTC4364CDE"]:
+    if not by["LTC4364IDE"]:
         return []
     bad = []
     for volts, high in ((5, ()), (9, ("MCC_9V",)), (15, ("MCC_15V",)), (20, ("MCC_20V",)), (28, ("MCC_EPR_EN",)), (20, ("MCC_EPR_EN", "MCC_20V")), (15, ("MCC_EPR_EN", "MCC_15V"))):
@@ -573,8 +573,8 @@ def mac_guard(by, r_to):
             bad.append(f"the clamp of the charging port, {v:.1f} V, would cut into a contract of {volts} V")
         if v > (31.5 if "MCC_EPR_EN" in high else volts * 1.2):
             bad.append(f"the charging port could rise to {v:.1f} V while the Mac asked for {volts} V")
-    controllers = {pin for p in by["LTC4364CDE"] for pin in (p["nets"]["3"], p["nets"]["5"])}
-    for p in by["LTC4364CDE"]:
+    controllers = {pin for p in by["LTC4364IDE"] for pin in (p["nets"]["3"], p["nets"]["5"])}
+    for p in by["LTC4364IDE"]:
         n = p["nets"]
         if n["1"] != "VSYS" or n["4"] == "GC_SRC":
             continue

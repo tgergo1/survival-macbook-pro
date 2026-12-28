@@ -33,5 +33,5 @@ J2,1,NANO SIM 7P H1.37,SIM,ISO 7816 contact names
 U3,1,SRV05-4,SRV05-4,KiCad library
 U6,1,TLV803S,TLV803S,"TI TLV803S data sheet, DBZ package"
 U1,1,TPS62933,TPS62933,KiCad library / TI TPS62933
-U4,1,USB2514B-AEZC,USB2514B,KiCad library / Microchip USB2514B
+U4,1,USB2514BI-AEZG,USB2514B,KiCad library / Microchip USB2514B
 Y1,1,24 MHz,XTAL,"24 MHz, 3.2 x 2.5 mm, four pads"
