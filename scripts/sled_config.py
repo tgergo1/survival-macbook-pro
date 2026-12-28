@@ -368,6 +368,7 @@ LANES.update({               # the other bulkheads sit in front of the Kraken gr
 })
 
 INNER_LINKS = [("HackRF radio", "Guard radio", 60.3, 4.5)]     # board-to-board pigtails: from, to, lane, corner radius
+INNER_SIDESTEP = (-0.7, 15.0)                                 # mm: their y-run steps this far aside over this length, clear of the hub's wide flex
 
 # ------------------------------------------------------------------ antenna cover
 # Every antenna lives in one flat cover, so nothing has to be carried or plugged in. Closed, it lies on the Mac's closed lid and
@@ -734,6 +735,7 @@ BRIDGE = dict(
 # not upset the 90 ohm data pair. One contact of a 0.5 mm-pitch FPC connector carries
 # 0.5 A at most, so each run has as many 5 V contacts as its load needs (check 13),
 # the same number of ground contacts, a guard, and three contacts (D-, D+, ground) for each data pair.
+# The dock's fuse for each cable opens before its contacts are overloaded (check 13).
 # Runs along x sit on the upper layer and runs along y on the lower one, so crossings
 # never stack. At each end the flex drops into a 1 mm-high back-flip FPC connector.
 FFC = dict(t=0.15, pitch=0.5, conn=(2.5, 4.0, 1.0), drop=4.0,       # conn: extra width, depth, height
@@ -749,7 +751,7 @@ FFC_ROUTES = [   # name, plan polyline (upstream ... downstream connector), 5 V 
     ("Dock -> KrakenSDR", [(21, 25.5), (21, 128), (41, 128)], 8, ["KrakenSDR (5 tuners, onboard hub)"], None),
     ("Dock -> HackRF", [(48, 25.5), (48, 157), (284, 157)], 4, ["HackRF (RX)"], None),
     ("Dock -> Linux", [(35, 25.5), (35, 67)], 4, ["Linux computer (CM5, clock capped)"], None),
-    ("Dock -> USB hub", [(65, 25.5), (65, 106.1), (191.2, 106.1), (191.2, 117.9)], 8, _HUB, None),
+    ("Dock -> USB hub", [(65, 25.5), (65, 105.1), (191.3, 105.1), (191.3, 117.9)], 11, _HUB, None),
     ("Hub -> Airspy HF+", [(202.5, 128), (202.5, 98.7), (228.3, 98.7)], 2, ["Airspy HF+ Discovery"], "Dock -> USB hub"),
     ("Hub -> LTE modem", [(212, 128), (212, 75), (90, 75)], 6, ["LTE + GNSS modem (est., LTE active)"], "Dock -> USB hub"),
     ("Hub -> Proxmark3", [(221.5, 128), (221.5, 48)], 2, ["Proxmark3 RDV4"], "Dock -> USB hub"),
@@ -760,18 +762,22 @@ FFC_ROUTES = [   # name, plan polyline (upstream ... downstream connector), 5 V 
     ("Hub -> front end", [(258.5, 126), (258.5, 60.2), (293.5, 60.2)], 2, ["HackRF front end (amplifier, filters)"], "Dock -> USB hub"),
     ("Hub -> heading jack", [(284.5, 117.2), (335, 117.2), (335, 102)], 1, ["True-heading unit (on the array)"], "Dock -> USB hub"),
 ]
+# The most a cable has to carry for longer than a millisecond, A, where that is more than the watts of POWER_W at 5 V: the hub's cable with every
+# board and blower behind it at its peak at once and the modem in LTE (hardware/boards/check_layouts.py adds them up), the Linux computer flat out.
+FFC_PEAK_A = {"Dock -> USB hub": 4.45, "Dock -> Linux": 1.6}
 FFC_EXTRA = {                # name: (USB pairs, control wires); one pair and none if not listed. What each wire carries: wiring.py
     "Dock -> Linux": (3, 3), "Dock -> USB hub": (2, 6), "Dock -> HackRF": (1, 1), "Hub -> front end": (1, 1),
 }
 # Contact counts of Hirose's FH34SRJ series that shops had in stock in December 2026 (0.5 mm pitch, 1.0 mm high, 3.8 mm deep, contacts on both sides).
 # The flex is 0.3 mm thick at its ends, with a stiffener.
-FPC_SIZES = (6, 8, 10, 14, 16, 20, 22, 30)
+FPC_SIZES = (6, 8, 10, 14, 16, 20, 22, 30, 34)
+FFC_PACKED = ("Dock -> USB hub",)       # no ground contact to spare: the last one of the supply's return is also the guard beside the first data pair
 
 
 def ffc_signals(n5v, name=None):
     """Contacts a cable needs."""
     pairs, wires = FFC_EXTRA.get(name, (1, 0))
-    return 2 * n5v + 1 + 3 * pairs + wires
+    return 2 * n5v + (name not in FFC_PACKED) + 3 * pairs + wires
 
 
 def ffc_ways(n5v, name=None):
@@ -805,7 +811,7 @@ LEAD_CONN = (7.0, 5.0, 1.55)                                   # Pico-EZmate, 4 
 LEADS = [
     dict(name="Front blower", od=0.7, n=4, conn=(178.7, 126.7, "Y"), signals=("5V_FAN", "GND", "PWM1", "TACH1"),      # up beside the blower, then two by two over the hub's edge and the coax lane
          pts=[((174.3, 100.0, 3.4), (0, 0, 0.75)), ((177.4, 100.0, 3.4), (0, 0, 0.75)), ((177.4, 107.5, 3.4), (0, 0, 0.75)),
-              ((180.1, 112.6, 9.97), PAIRS), ((180.1, 121.7, 9.97), PAIRS), ((178.1, 123.3, 9.2), [(0, 0, 0), (1.2, 0, 0), (-1.2, 0, 0), (2.4, 0, 0)])]),
+              ((180.0, 112.6, 9.97), PAIRS), ((180.0, 121.7, 9.97), PAIRS), ((178.1, 123.3, 9.2), [(0, 0, 0), (1.2, 0, 0), (-1.2, 0, 0), (2.4, 0, 0)])]),
     dict(name="Right blower", od=0.7, n=4, conn=(274.45, 130.3, "X"), signals=("5V_FAN", "GND", "PWM3", "TACH3"),
          pts=[((272.5, 130.5, 9.2), (1.2, 0, 0)), ((272.5, 134.7, 9.2), (1.2, 0, 0)), ((272.5, 136.1, 3.0), (1.2, 0, 0.75)), ((297.8, 136.1, 3.0), (0, 0, 0.75)),
               ((297.8, 182.95, 3.0), (0, 0, 0.75))]),

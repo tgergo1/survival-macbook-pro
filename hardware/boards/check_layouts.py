@@ -24,7 +24,7 @@ OUT = {"U14": ("5V_LTE", "J3", "1 2 3 4 5 6", MODEM), "U15": ("5V_FRONT", "J9", 
 TAKES = [(u, "1", a) for u, (_, _, _, a) in OUT.items()] + [("U17", "1", AIRSPY), ("U3", "3", HUB), *[(f"J{11 + k}", "1", a) for k, a in enumerate(FANS)]]
 TOTAL = sum(a for *_, a in TAKES)
 RAILS = {          # board: [(net, what, A, from, to with its share)]
-    "usb_hub": [("5V", "dock's flex to all switches, blowers, 3.3 V, everything at once", TOTAL, [("J1", "23 24 25 26 27 28 29 30", 1)], [(u, p, a / TOTAL) for u, p, a in TAKES]),
+    "usb_hub": [("5V", "dock's flex to all switches, blowers, 3.3 V, everything at once", TOTAL, [("J1", "24 25 26 27 28 29 30 31 32 33 34", 1)], [(u, p, a / TOTAL) for u, p, a in TAKES]),
                 *[(net, f"switch to {j}", a, [(u, "6" if u == "U22" else "5 6", 1)], [(j, pins, 1)]) for u, (net, j, pins, a) in OUT.items()],
                 ("AIRSPY_RAW", "switch to coil", AIRSPY, [("U17", "5 6", 1)], [("L1", "1", 1)]), ("5V_AIRSPY", "coil to J2", AIRSPY, [("L1", "2", 1)], [("J2", "1 2", 1)]),
                 ("+3V3", "regulator to the USB hub", HUB, [("U3", "2", 1)], [("U1", "5 10 13 24 46 52 57 64", 1)])],

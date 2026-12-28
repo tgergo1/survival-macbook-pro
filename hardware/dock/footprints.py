@@ -95,6 +95,6 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         KICAD = Path(sys.argv[1])
     usb_c(), rpw(), q3a(), pcm12(), swd()
-    for n_ in (14, 20, 22, 30):
+    for n_ in (14, 20, 22, 34):
         fh34srj(n_)
     print(*sorted(q.stem for q in OUT.glob("*")), sep="\n")

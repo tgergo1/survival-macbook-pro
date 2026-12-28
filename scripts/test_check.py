@@ -178,7 +178,7 @@ FAULTS = [   # name, what to break, text the check must print
     ("Mac stud 0.9 mm off", move("Stud screw (front left)", dx=0.9), "FAIL"),
     ("jaw liner 0.2 mm too far out", move("Jaw FL foam liner", dx=-0.2), "Jaw FL foam liner"),
     ("USB cable for the HackRF missing", delete("FFC (Dock -> HackRF)"), "Dock -> HackRF"),
-    ("USB cable turns too close to its plug", config("(191.2, 106.1), (191.2, 117.9)", "(191.2, 109), (191.2, 116.5)"), "too short to reach the connector"),
+    ("USB cable turns too close to its plug", config("(191.3, 105.1), (191.3, 117.9)", "(191.3, 109), (191.3, 116.5)"), "too short to reach the connector"),
     ("USB cable for the hub torn in two", tear("FFC (Dock -> USB hub)"), "separate pieces"),
     ("one 5 V contact for the KrakenSDR", config('"Dock -> KrakenSDR", ', None), "A per 5 V contact"),
     ("stick-on antennas side by side", move("Antenna element (Wi-Fi B)", dy=-52), "from its neighbour"),

@@ -2,8 +2,8 @@
 
     python hardware/boards/footprints.py
 
-Where each comes from, and how sure it is, stands beside it and in LAYOUT.md. Two are provisional (SKY16602, TSS2-53LNB+): their makers' drawings
-could not be read here, so take the pads from the drawing before ordering.
+Where each comes from, and how sure it is, stands beside it and in LAYOUT.md. One is provisional: the middle pad of the TSS2-53LNB+ is
+KiCad's for a 2 x 2 mm DFN, because the maker's drawing (PL-760) could not be read here. Compare it before ordering.
 """
 import re
 import sys
@@ -87,9 +87,10 @@ def balun():
 
 
 def sky16602():
-    """Provisional: Skyworks SKY16602-632LF, 2.3 x 2.3 mm. The data sheet's numbers are known, the drawing they belong to is not."""
-    b = [pad("1", -1.0, 0, .6, .5, "rect"), pad("2", 1.0, 0, .6, .5, "rect"), pad("3", 0, 1.0, .5, .5, "rect"), pad("4", 0, 0, .75, .9, "rect"), box(-1.15, -1.15, 1.15, 1.15, "F.Fab", .1)]
-    write("SKY16602_provisional", "PROVISIONAL Skyworks SKY16602-632LF limiter, take the pads from the maker's drawing", b, (-1.5, -1.5, 1.5, 1.5))
+    """Skyworks SKY16602-632LF limiter: the land pattern of its data sheet (202945N, figure 12). Its numbers are 0.672, 1.350, 0.750 and 0.125 (pads 1, 2),
+    0.532, 0.363 and 0.500 (pad 3), 0.528, 0.368 and 0.896 (pad 4), each from the middle. The libraries of CERN (within 0.05 mm), SamacSys and natsfr/kicad-components show the same pads in the same places."""
+    b = [pad("1", -.672, -1.05, .25, .6, "rect"), pad("2", -.672, 1.05, .25, .6, "rect"), pad("3", -.532, 0, .726, 1.0, "rect"), pad("4", .528, 0, .736, 1.792, "rect"), box(-1.15, -1.15, 1.15, 1.15, "F.Fab", .1), line([(-1.3, -1.05), (-1.3, -1.35), (-1.05, -1.35)], "F.SilkS")]
+    write("Skyworks_SKY16602-632LF", "Skyworks SKY16602-632LF limiter, 2.3 x 2.3 mm; pad 4 must stay apart from ground", b, (-1.4, -1.5, 1.4, 1.5))
 
 
 def pads():
@@ -104,6 +105,6 @@ if __name__ == "__main__":
         F.KICAD = Path(sys.argv[1])
     eg25(), rak4630(), mhf4(), sim(), tf01a(), balun(), sky16602(), pads(), F.swd()
     copy("Connector_Hirose_DF40", "Hirose_DF40C-100DS-0.4V_2x50_P0.4mm", "Hirose_DF40C-100DS_101-200", renumber=100)
-    for n_ in (6, 8, 10, 16, 22, 30):
+    for n_ in (6, 8, 10, 16, 22, 34):
         F.fh34srj(n_)
     print(*sorted(q.stem for q in OUT.glob("*")), sep="\n")

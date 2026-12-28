@@ -151,6 +151,11 @@ def in_rim(x, y):
 
 def fields(vias, pads):
     """Rows of vias where a surface area lies over the inner area of the same net, and under the cooling pads of the chips."""
+    for q in P.FEED:
+        if vias.fits(*q):
+            vias.add(*q)
+        else:
+            print("no room for a via at", *q)
     inner = [q for q in pours() if q[0] in ("mid", "deep")]
     for layer, net, rects in pours():
         if layer in ("mid", "deep"):

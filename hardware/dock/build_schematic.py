@@ -16,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "scripts"))
-from sled_config import FFC_ROUTES, POWER, ffc_ways  # noqa: E402
+from sled_config import FFC, FFC_PEAK_A, FFC_ROUTES, POWER, POWER_W, ffc_ways  # noqa: E402
 from wiring import pinout  # noqa: E402
 
 NS = uuid.UUID("5d0c5a52-7b7e-4c0e-9a55-5e1ed0c40001")
@@ -229,10 +229,10 @@ def converter(tag, vout, inductor, cout, fb_top, fb_bot, en, dtrk, imon, bias, c
     return p
 
 
-def esw(vout, en, ilim, note):
-    """Load switch for one flex: 5 V in, current limit, soft start."""
+def esw(vout, en, ilim, note, timer=False):
+    """Load switch for one flex: 5 V in, current limit, soft start. timer: its capacitor (layout_capacitors) lets short peaks of up to twice the limit through."""
     t = vout
-    return (note, [ic("TPS25947", {"IN": "+5V2", "EN/UVLO": en, "OVLO": "GND", "ILM": f"{t}_ILM", "OUT": vout, "DVDT": f"{t}_SS", "GND": "GND"}),
+    return (note, [ic("TPS25947", {"IN": "+5V2", "EN/UVLO": en, "OVLO": "GND", "ILM": f"{t}_ILM", "OUT": vout, "DVDT": f"{t}_SS", "GND": "GND"} | ({"ITIMER": f"{t}_TMR"} if timer else {})),
                    R_(ilim, f"{t}_ILM", "GND"), C_("3n3 50V", f"{t}_SS"), C_("10u 10V", vout)])
 
 
@@ -292,7 +292,7 @@ SHEETS.append(("7_outputs.kicad_sch", "7  Load switches and the four flex connec
         ic("74LVC1G08", {"A": "KRAKEN_REQ", "B": "SHED_N", "4": "KRAKEN_ON", "VCC": "+3V3", "GND": "GND"}), ic("74LVC1G08", {"A": "HACKRF_REQ", "B": "SHED_N", "4": "HACKRF_ON", "VCC": "+3V3", "GND": "GND"}),
         R_("100k", "KRAKEN_REQ", "GND"), R_("100k", "HACKRF_REQ", "GND"), R_("100k", "LINUX_REQ", "GND"), R_("100k", "+5V2", "HUB_ON")]),
     esw("5V_KRAKEN", "KRAKEN_ON", "1k1", "KrakenSDR, 3.0 A limit"), esw("5V_HACKRF", "HACKRF_ON", "3k32", "HackRF, 1.0 A limit"),
-    esw("5V_LINUX", "LINUX_REQ", "1k65", "Linux computer, 2.0 A limit"), esw("5V_HUB", "HUB_ON", "953", "USB hub and everything behind it, 3.5 A limit, always on"),
+    esw("5V_LINUX", "LINUX_REQ", "1k82", "Linux computer, 1.8 A limit"), esw("5V_HUB", "HUB_ON", "665", "USB hub and everything behind it, 5.0 A limit, always on. The timer lets the modem's 0.6 ms bursts pass", timer=True),
     ("KrakenSDR's USB: to the Mac (SEL low) or to the Linux computer", [
         ic("FSUSB42MUX", {"D+": "USB_KRAKEN_P", "D-": "USB_KRAKEN_N", "HSD1+": "USB_KRAKEN_MAC_P", "HSD1-": "USB_KRAKEN_MAC_N", "HSD2+": "USB_KRAKEN_LX_P", "HSD2-": "USB_KRAKEN_LX_N", "SEL": "USB_KRAKEN_SEL", "~{OE}": "USB_KRAKEN_OFF",
                           "VCC": "+3V3", "GND": "GND"}), R_("100k", "USB_KRAKEN_SEL", "GND"), R_("100k", "USB_KRAKEN_OFF", "GND"), C_("100n 50V", "+3V3")]),
@@ -330,7 +330,7 @@ def layout_capacitors():
     at = lambda ref: next(ps for _, _, groups in SHEETS for _, ps in groups if any(p["ref"] == ref for p in ps))
     for ref, value, net, note in (("U27", "100n 50V", "+5V2", "at IN of U27"), ("U28", "100n 50V", "+5V2", "at IN of U28"), ("U29", "100n 50V", "+5V2", "at IN of U29"), ("U30", "100n 50V", "+5V2", "at IN of U30"),
                                   ("U22", "100n 50V", "+3V3", "at U22"), ("U23", "100n 50V", "+3V3", "at U23"), ("U24", "100n 50V", "+3V3", "at U24"), ("U25", "100n 50V", "+3V3", "at U25, U26"),
-                                  ("U15", "100n 100V", "VSYS", "at VIN of U15"), ("U17", "100n 100V", "VSYS", "at VIN of U17"), ("U15", "1u 10V", "+5V2", "at BIAS of U15"), ("U17", "1u 10V", "+5V2", "at BIAS of U17")):
+                                  ("U15", "100n 100V", "VSYS", "at VIN of U15"), ("U17", "100n 100V", "VSYS", "at VIN of U17"), ("U15", "1u 10V", "+5V2", "at BIAS of U15"), ("U17", "1u 10V", "+5V2", "at BIAS of U17"), ("U30", "3n3 50V", "5V_HUB_TMR", "timer of U30: 1.7 to 4.8 ms")):
         at(ref).append(C_(value, net, note=note))
 
 
@@ -384,6 +384,15 @@ def review():
     for p in by["TPS25947"]:
         if {"3", "4"} & set(p["nets"]):
             bad.append(f"{p['ref']}: AUXOFF and FLT are open-drain outputs of the TPS259470, FLT must not hang on the supply")
+    for name, _, n5, loads, _ in FFC_ROUTES if by["TPS25947"] else ():      # each cable's fuse: above what the cable has to carry, below what its contacts stand
+        vout = {"KrakenSDR": "5V_KRAKEN", "HackRF": "5V_HACKRF", "Linux": "5V_LINUX", "USB hub": "5V_HUB"}.get(name.split(" -> ")[1])
+        if vout:
+            amps, need = 3334 / r_to(f"{vout}_ILM")["GND"], FFC_PEAK_A.get(name, sum(POWER_W[k] for k in loads) / 5)
+            low, high = amps * 0.888, amps * 1.088                          # tolerance from the data sheet's table, 1.65 kohm and less
+            if high > n5 * FFC["contact_a"]:
+                bad.append(f"{name}: its fuse lets {high:.2f} A through, the {n5} contacts stand {n5 * FFC['contact_a']:.1f} A")
+            if low < need:
+                bad.append(f"{name}: its fuse may open at {low:.2f} A, the cable has to carry {need:.2f} A")
     for p in by["TPS26750"]:
         if p["nets"].get("13") != "GND":
             bad.append(f"{p['ref']}: the unused GPIO11 belongs on ground")

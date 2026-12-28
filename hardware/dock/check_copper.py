@@ -38,7 +38,8 @@ LOADS = {
     "CM_SW2": ("Mac converter: coil to output switch", 6.0, [("L2", "2", 1)], [("Q18", "S", 1)]),
     "C5_L": ("5 V converter: shunt to coil", 9.0, [("R44", "2", 1)], [("L1", "1", 1)]),
     "C5_SW2": ("5 V converter: coil to output switch", 9.0, [("L1", "2", 1)], [("Q14", "S", 1)]),
-    "+5V2": ("5 V converter to the four load switches", 8.0, [("Q14", "D", 1)], [("U27", "5", .3), ("U28", "5", .1), ("U29", "5", .2), ("U30", "5", .4)]),
+    "+5V2": ("5 V converter to the four load switches", 8.0, [("Q14", "D", 1)], [("U27", "5", .26), ("U28", "5", .06), ("U29", "5", .12), ("U30", "5", .56)]),
+    "5V_HUB": ("Load switch to the hub's cable", 4.45, [("U30", "6", 1)], [("J7", "1 2 3 4 5 6 7 8 9 10 11", 1)]),
 }
 
 

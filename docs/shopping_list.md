@@ -208,7 +208,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 7 | capacitor 22u 10V | [Samsung CL21A226MPQNNNE](https://www.lcsc.com/product-detail/C29277.html) | 342185 | see the page |
 | 3 | capacitor 22u 63V | [KEMET T521X226M063ATE075](https://www.lcsc.com/product-detail/C4984061.html) | 479 | see the page |
 | 3 | capacitor 2u2 100V | [Yageo CC1206KKX7R0BB225](https://www.lcsc.com/product-detail/C577211.html) | 1940122 | see the page |
-| 4 | capacitor 3n3 50V | [LCSC C107028 (0402 X7R)](https://www.lcsc.com/product-detail/C107028.html) | in stock | see the page |
+| 5 | capacitor 3n3 50V | [LCSC C107028 (0402 X7R)](https://www.lcsc.com/product-detail/C107028.html) | in stock | see the page |
 | 2 | capacitor 47n 50V | [LCSC C272875 (0402 X7R)](https://www.lcsc.com/product-detail/C272875.html) | in stock | see the page |
 | 2 | capacitor 47p 50V | [LCSC C60137 (0402 C0G)](https://www.lcsc.com/product-detail/C60137.html) | in stock | see the page |
 | 3 | capacitor 4u7 10V | [LCSC C1705 (0402 X5R)](https://www.lcsc.com/product-detail/C1705.html) | in stock | see the page |
@@ -233,7 +233,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | resistor 1M | [LCSC C26083 (0402, 1 %)](https://www.lcsc.com/product-detail/C26083.html) | in stock | see the page |
 | 1 | resistor 1k | [LCSC C2906899 (0402, 1 %)](https://www.lcsc.com/product-detail/C2906899.html) | in stock | see the page |
 | 1 | resistor 1k1 | [LCSC C25860 (0402, 1 %)](https://www.lcsc.com/product-detail/C25860.html) | in stock | see the page |
-| 1 | resistor 1k65 | [LCSC C5203995 (0402, 1 %)](https://www.lcsc.com/product-detail/C5203995.html) | in stock | see the page |
+| 1 | resistor 1k82 | [LCSC C185449 (0402, 1 %)](https://www.lcsc.com/product-detail/C185449.html) | in stock | see the page |
 | 2 | resistor 1k91 | [LCSC C2998115 (0402, 1 %)](https://www.lcsc.com/product-detail/C2998115.html) | in stock | see the page |
 | 1 | resistor 200k | [LCSC C25764 (0402, 1 %)](https://www.lcsc.com/product-detail/C25764.html) | in stock | see the page |
 | 1 | resistor 20k | [LCSC C25765 (0402, 1 %)](https://www.lcsc.com/product-detail/C25765.html) | in stock | see the page |
@@ -249,10 +249,10 @@ Nothing has been ordered, and no part has been held in hand.
 | 2 | resistor 430k | [LCSC C3013191 (0402, 1 %)](https://www.lcsc.com/product-detail/C3013191.html) | in stock | see the page |
 | 1 | resistor 47k5 | [LCSC C2930010 (0402, 1 %)](https://www.lcsc.com/product-detail/C2930010.html) | in stock | see the page |
 | 1 | resistor 60k4 | [LCSC C25911 (0402, 1 %)](https://www.lcsc.com/product-detail/C25911.html) | in stock | see the page |
+| 1 | resistor 665 | [LCSC C477780 (0402, 1 %)](https://www.lcsc.com/product-detail/C477780.html) | in stock | see the page |
 | 2 | resistor 78k7 | [LCSC C2998104 (0402, 1 %)](https://www.lcsc.com/product-detail/C2998104.html) | in stock | see the page |
 | 1 | resistor 82k | [LCSC C137932 (0402, 1 %)](https://www.lcsc.com/product-detail/C137932.html) | in stock | see the page |
 | 1 | resistor 88k7 | [LCSC C25922 (0402, 1 %)](https://www.lcsc.com/product-detail/C25922.html) | in stock | see the page |
-| 1 | resistor 953 | [LCSC C2076894 (0402, 1 %)](https://www.lcsc.com/product-detail/C2076894.html) | in stock | see the page |
 | 2 | shunt 17m 1W | [LCSC C201283 (17 mohm shunt)](https://www.lcsc.com/product-detail/C201283.html) | in stock | see the page |
 | 2 | shunt 3m 1W | [LCSC C49164933 (3 mohm shunt)](https://www.lcsc.com/product-detail/C49164933.html) | in stock | see the page |
 | 1 | shunt 5m 1W | [LCSC C7419996 (5 mohm shunt)](https://www.lcsc.com/product-detail/C7419996.html) | in stock | see the page |
@@ -278,7 +278,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 2 | Flat flex connector, 16 contacts | [Hirose FH34SRJ-16S-0.5SH(50)](https://www.lcsc.com/product-detail/C324725.html) | in stock | see the page |
 | 2 | Flat flex connector, 20 contacts | [Hirose FH34SRJ-20S-0.5SH(50)](https://www.lcsc.com/product-detail/C2802370.html) | in stock | see the page |
 | 2 | Flat flex connector, 22 contacts | [Hirose FH34SRJ-22S-0.5SH(50)](https://www.lcsc.com/product-detail/C2889325.html) | in stock | see the page |
-| 2 | Flat flex connector, 30 contacts | [Hirose FH34SRJ-30S-0.5SH(50)](https://www.lcsc.com/product-detail/C324727.html) | in stock | see the page |
+| 2 | Flat flex connector, 34 contacts | [Hirose FH34SRJ-34S-0.5SH(50)](https://www.lcsc.com/product-detail/C424660.html) | in stock | see the page |
 | 25 | Coax jack MHF4: 14 at the radios, 11 on the antenna board | [I-PEX 20449-001E-03](https://www.digikey.com/en/products/detail/i-pex/20449-001E-03/22109129) | 108689 | $0.74 |
 | 18 | Coax jack U.FL: 9 on the rail's board, 9 on the antenna board | [Hirose U.FL-R-SMT-1(10)](https://www.lcsc.com/product-detail/C88373.html) | 19319 | $0.22 |
 | 9 | SMA plug of the rail, one per jack | [Amphenol RF 132133](https://www.trustedparts.com/en/search/132133) | 482 | $9.51 |

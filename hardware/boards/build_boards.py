@@ -36,7 +36,7 @@ CLASSES = {
 RF_WIDE = ("front_end",)
 # Footprints where the symbol has none, or the part on the shopping list comes in another package. "boards:" is boards.pretty (footprints.py).
 D.BOARD_FOOT |= {("C", "100u 6.3V"): "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B", "COAX": "boards:IPEX_MHF4_20449-001E", "PADS4": "boards:Pads_4_wires", "PADS2": "boards:Pads_bridge", "SWD": "boards:SWD_5pads", "FAN4": "Connector_Molex:Molex_Pico-EZmate_78171-0004_1x04-1MP_P1.20mm_Vertical",
-                 "EG25-G": "boards:Quectel_EG25-G", "RAK4630": "boards:RAK4630", "SIM": "boards:SIM_nano_ShouHan_7P_H1.37", "MICROSD": "boards:microSD_HYC_TF-01A", "BALUN": "boards:TDK_HHM1591A2", "SKY16602": "boards:SKY16602_provisional",
+                 "EG25-G": "boards:Quectel_EG25-G", "RAK4630": "boards:RAK4630", "SIM": "boards:SIM_nano_ShouHan_7P_H1.37", "MICROSD": "boards:microSD_HYC_TF-01A", "BALUN": "boards:TDK_HHM1591A2", "SKY16602": "boards:Skyworks_SKY16602-632LF",
                  "TSS2-53LNB": "Package_DFN_QFN:DFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.6mm", "SAW": "Filter:Filter_SAW-6_3.8x3.8mm", "LC_FILTER": "Filter:Filter_Mini-Circuits_FV1206",
                  "DF40-100-1": "Connector_Hirose_DF40:Hirose_DF40C-100DS-0.4V_2x50_P0.4mm", "DF40-100-2": "boards:Hirose_DF40C-100DS_101-200", ("XTAL", "32 MHz"): "Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm",
                  ("L", "3u3 3A 4x4x2"): "Inductor_SMD:L_Sunlord_SWPA4020S", ("L", "4u7 2A 4x4x1.8"): "Inductor_SMD:L_Sunlord_SWPA4018S", ("L", "47n"): "Inductor_SMD:L_0402_1005Metric", ("L", "56n"): "Inductor_SMD:L_0402_1005Metric",

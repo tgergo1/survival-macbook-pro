@@ -4,7 +4,7 @@
  "Flipper Zero Sub-GHz": 82.7,
  "GNSS": 1007.8,
  "HackRF": 69.2,
- "HackRF radio": 227.8,
+ "HackRF radio": 228.5,
  "Kraken CH0": 348.1,
  "Kraken CH1": 348.1,
  "Kraken CH2": 348.1,
@@ -59,7 +59,7 @@
  },
  "leads": {
   "Flipper Zero coil": 13.6,
-  "Front blower": 31.8,
+  "Front blower": 31.7,
   "Proxmark3 coil": 13.5,
   "Rear blower": 144.7,
   "Right blower": 82.7

@@ -72,9 +72,9 @@ DOCK = {
     "220p 50V": ("0402 C0G", "C107025"), "47p 50V": ("0402 C0G", "C60137"), "1n 50V": ("0402 X7R", "C76947"), "1n8 50V": ("0402 X7R", "C107024"), "47n 50V": ("0402 X7R", "C272875"), "3n3 50V": ("0402 X7R", "C107028"),
     "4u7 10V": ("0402 X5R", "C1705"), "10u 10V": ("0603 X5R", "C19702"), "22u 10V": ("Samsung CL21A226MPQNNNE", "C29277", 342185), "1u 10V": ("0402 X5R", "C14445"),
     "3m 1W": ("3 mohm shunt", "C49164933"), "5m 1W": ("5 mohm shunt", "C7419996"), "8m 1W": ("8 mohm shunt", "C7420012"), "17m 1W": ("17 mohm shunt", "C201283"),
-    **{v: ("0402, 1 %", c) for v, c in {"10": "C138066", "100": "C106233", "100k": "C25741", "10k": "C25744", "12k": "C25752", "200k": "C25764", "1M": "C26083", "13k3": "C274352", "1k": "C2906899", "1k1": "C25860", "1k65": "C5203995",
+    **{v: ("0402, 1 %", c) for v, c in {"10": "C138066", "100": "C106233", "100k": "C25741", "10k": "C25744", "12k": "C25752", "200k": "C25764", "1M": "C26083", "13k3": "C274352", "1k": "C2906899", "1k1": "C25860", "1k82": "C185449",
                                         "1k91": "C2998115", "20k": "C25765", "232k": "C3013159", "24k": "C25769", "27": "C25100", "270k": "C2909341", "2k2": "C114762", "37k4": "C185422", "3k3": "C2909345", "3k32": "C60075",
-                                        "41k2": "C26978", "60k4": "C25911", "88k7": "C25922", "430k": "C3013191", "47k5": "C2930010", "78k7": "C2998104", "82k": "C137932", "953": "C2076894"}.items()},
+                                        "41k2": "C26978", "60k4": "C25911", "88k7": "C25922", "430k": "C3013191", "47k5": "C2930010", "78k7": "C2998104", "82k": "C137932", "665": "C477780"}.items()},
 }
 NOT_HERE = {"FH34SRJ", "USB_C", "SWD"}       # counted with the connectors below; SWD is a row of bare pads
 _dock_missing = []
@@ -174,7 +174,7 @@ board_rows()
 part(3, 3, "USB-C socket of the dock board, 16 contacts", "GCT USB4500-03-1-A", TP.format("USB4500-03-1-A"), 80871, "$0.72", "USB-C receptacle", True, "24-contact sockets for Thunderbolt")
 part(3, 4, "USB-C plug of the bridge", "JAE DX07P024MJ1R1500", LCSC.format("C134112"), 1749, "$1.45", "Bridge plug", True)
 _n = Counter(ffc_ways(n5, name) for name, _, n5, *_ in FFC_ROUTES)
-_FPC = {6: "C224194", 8: "C88372", 10: "C324723", 14: "C324724", 16: "C324725", 20: "C2802370", 22: "C2889325", 30: "C324727"}
+_FPC = {6: "C224194", 8: "C88372", 10: "C324723", 14: "C324724", 16: "C324725", 20: "C2802370", 22: "C2889325", 30: "C324727", 34: "C424660"}
 for ways in sorted(_n):
     part(3, 2 * _n[ways], f"Flat flex connector, {ways} contacts", f"Hirose FH34SRJ-{ways}S-0.5SH(50)", LCSC.format(_FPC.get(ways, "")) if ways in _FPC else "", "in stock", ASK, "FFC connector")
 part(3, 25, "Coax jack MHF4: 14 at the radios, 11 on the antenna board", "I-PEX 20449-001E-03", "https://www.digikey.com/en/products/detail/i-pex/20449-001E-03/22109129", 108689, "$0.74", "MHF4 receptacle")

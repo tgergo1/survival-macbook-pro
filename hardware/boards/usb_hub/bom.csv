@@ -13,7 +13,7 @@ J12,1,rear blower,FAN4,"Molex Pico-EZmate 78171-0004, order as in scripts/sled_c
 J13,1,right blower,FAN4,"Molex Pico-EZmate 78171-0004, order as in scripts/sled_config.py LEADS"
 J9,1,to front end,FH34SRJ-10S,Hirose FH34SRJ
 J3,1,to LTE modem,FH34SRJ-16S,Hirose FH34SRJ
-J1,1,from Dock,FH34SRJ-30S,Hirose FH34SRJ
+J1,1,from Dock,FH34SRJ-34S,Hirose FH34SRJ
 J10,1,to heading jack,FH34SRJ-6S,Hirose FH34SRJ
 J2,1,to Airspy HF+,FH34SRJ-8S,Hirose FH34SRJ
 J8,1,to BLE dongle,FH34SRJ-8S,Hirose FH34SRJ

@@ -27,7 +27,7 @@ measured or confirmed on real parts first is listed under [Before you order](#be
 | F01 | Dock -> KrakenSDR | Dock board, FH34SRJ-20S-0.5SH(50) | FH34SRJ-20S-0.5SH(50) on a glued tab on the KrakenSDR board | 122.5 | 124.5 | 1 L-corner, not folded | 20 contacts, 10.5 mm wide, 2.20 A |
 | F02 | Dock -> HackRF | Dock board, FH34SRJ-14S-0.5SH(50) | FH34SRJ-14S-0.5SH(50) on a glued tab on the HackRF board | 367.5 | 369.5 | 1 L-corner, not folded | 14 contacts, 7.5 mm wide, 0.50 A |
 | F03 | Dock -> Linux | Dock board, FH34SRJ-22S-0.5SH(50) | FH34SRJ-22S-0.5SH(50) on the Linux board | 41.5 | 43.5 | 0 L-corners, not folded | 22 contacts, 11.5 mm wide, 1.00 A |
-| F04 | Dock -> USB hub | Dock board, FH34SRJ-30S-0.5SH(50) | FH34SRJ-30S-0.5SH(50) on the USB hub board | 218.6 | 220.6 | 2 L-corners, not folded | 30 contacts, 15.5 mm wide, 2.59 A |
+| F04 | Dock -> USB hub | Dock board, FH34SRJ-34S-0.5SH(50) | FH34SRJ-34S-0.5SH(50) on the USB hub board | 218.7 | 220.7 | 2 L-corners, not folded | 34 contacts, 17.5 mm wide, 2.59 A |
 | F05 | Hub -> Airspy HF+ | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the Airspy HF+ board | 55.1 | 57.1 | 1 L-corner, not folded | 8 contacts, 4.5 mm wide, 0.20 A |
 | F06 | Hub -> LTE modem | Hub board, FH34SRJ-16S-0.5SH(50) | FH34SRJ-16S-0.5SH(50) on the LTE modem board | 175.0 | 177.0 | 1 L-corner, not folded | 16 contacts, 8.5 mm wide, 0.80 A |
 | F07 | Hub -> Proxmark3 | Hub board, FH34SRJ-8S-0.5SH(50) | FH34SRJ-8S-0.5SH(50) on a glued tab on the Proxmark3 board | 80.0 | 82.0 | 0 L-corners, not folded | 8 contacts, 4.5 mm wide, 0.16 A |
@@ -135,25 +135,24 @@ Route (centre line): (35, 25.5) → (35, 67). Width 11.5 mm. 480 Mbit/s pairs: 9
 
 ### F04 Dock -> USB hub
 
-Route (centre line): (65, 25.5) → (65, 106.1) → (191.2, 106.1) → (191.2, 117.9). Width 15.5 mm. 480 Mbit/s pairs: 90 ohm, 0.10 mm traces.
+Route (centre line): (65, 25.5) → (65, 105.1) → (191.3, 105.1) → (191.3, 117.9). Width 17.5 mm. 480 Mbit/s pairs: 90 ohm, 0.10 mm traces.
 
 | Contact at the start | Contact at the end | Signal |
 |---|---|---|
-| 1 to 8 | 30 to 23 | 5V |
-| 9 to 17 | 22 to 14 | GND |
-| 18 | 13 | USB_WIFI_LX_N |
-| 19 | 12 | USB_WIFI_LX_P |
-| 20 | 11 | GND |
-| 21 | 10 | USB_HUB_N |
-| 22 | 9 | USB_HUB_P |
-| 23 | 8 | GND |
-| 24 | 7 | I2C_SDA: dock microcontroller to the hub's load switches, blower controller and the HackRF front end |
-| 25 | 6 | I2C_SCL: clock of the same bus |
-| 26 | 5 | SILENCE_N: low: the radio silence switch is on; opens the load switches of everything that transmits, without software |
-| 27 | 4 | SHED_N: low: the charger is gone; opens the big loads' switches on the hub within 0.2 ms, without software |
-| 28 | 3 | HDG_TX: true-heading unit talks to the Linux computer (3.3 V serial, 115200) |
-| 29 | 2 | HDG_RX: the Linux computer sets up the heading unit |
-| 30 | 1 | GND |
+| 1 to 11 | 34 to 24 | 5V |
+| 12 to 22 | 23 to 13 | GND |
+| 23 | 12 | USB_WIFI_LX_N |
+| 24 | 11 | USB_WIFI_LX_P |
+| 25 | 10 | GND |
+| 26 | 9 | USB_HUB_N |
+| 27 | 8 | USB_HUB_P |
+| 28 | 7 | GND |
+| 29 | 6 | I2C_SDA: dock microcontroller to the hub's load switches, blower controller and the HackRF front end |
+| 30 | 5 | I2C_SCL: clock of the same bus |
+| 31 | 4 | SILENCE_N: low: the radio silence switch is on; opens the load switches of everything that transmits, without software |
+| 32 | 3 | SHED_N: low: the charger is gone; opens the big loads' switches on the hub within 0.2 ms, without software |
+| 33 | 2 | HDG_TX: true-heading unit talks to the Linux computer (3.3 V serial, 115200) |
+| 34 | 1 | HDG_RX: the Linux computer sets up the heading unit |
 
 ### F05 Hub -> Airspy HF+
 
