@@ -735,7 +735,7 @@ BRIDGE = dict(
 # not upset the 90 ohm data pair. One contact of a 0.5 mm-pitch FPC connector carries
 # 0.5 A at most, so each run has as many 5 V contacts as its load needs (check 13),
 # the same number of ground contacts, a guard, and three contacts (D-, D+, ground) for each data pair.
-# The dock's fuse for each cable opens before its contacts are overloaded (check 13).
+# The dock's fuse for each cable opens before its contacts are overloaded (review() in hardware/dock/build_schematic.py).
 # Runs along x sit on the upper layer and runs along y on the lower one, so crossings
 # never stack. At each end the flex drops into a 1 mm-high back-flip FPC connector.
 FFC = dict(t=0.15, pitch=0.5, conn=(2.5, 4.0, 1.0), drop=4.0,       # conn: extra width, depth, height

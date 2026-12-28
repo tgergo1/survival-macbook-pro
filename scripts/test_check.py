@@ -200,6 +200,8 @@ FAULTS = [   # name, what to break, text the check must print
     ("the Mac's 28 V can come back in", dock('ic("2N7002K", {"G": "MACC_SRC_ON"', 'ic("2N7002K", {"G": "MACC_SRC_REQ"'), "could come back into VSYS"),
     ("power gate without its HGATE capacitor", dock(', C_("6n8 100V", f"{tag}_HG")', ""), "no capacitor on HGATE"),
     ("USB-C ports without a capacitor", dock('C_("2u2 100V", vbus', 'C_("2n2 100V", vbus'), "needs 1 to 10 uF at the port"),
+    ("hub's fuse above what its cable stands", dock('"665", "USB hub', '"549", "USB hub'), "its fuse lets"),
+    ("hub's fuse below everything at once", dock('"665", "USB hub', '"953", "USB hub'), "its fuse may open at"),
     ("slope resistor of another inductor", dock('"60k4")', '"88k7")'), "slope resistor does not suit"),
     ("Mac's voltage set with too slow a signal", circuit("TIM3->ARR = 99;", "TIM3->ARR = 279;", file="firmware/dock/main.c"), "drives DTRK at 57 kHz"),
     ("Linux computer fed through a signal pin", circuit('R_("10k", "+3V3", "LINUX_OFF_N")', 'R_("10k", "5V", "LINUX_OFF_N")'), "while it is off"),

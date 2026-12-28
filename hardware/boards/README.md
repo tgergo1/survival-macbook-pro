@@ -41,7 +41,7 @@ These checks find wiring slips. They do not show that the circuits work.
 2. **Flipper Zero firmware.** The circuits need their own build: no display, buttons, battery or sound, other pins for 125 kHz emulation (PB2, PC3), Bluetooth not connected. The balun is specified from 350 MHz, so 315 MHz will lose more than 433 or 868 MHz.
    While it reads a card it takes about 1.3 W, against 0.3 W in the power budget; the hub's 5 V line has the reserve.
 3. **HackRF transmit and filters.** The dock's firmware does not raise HACKRF_TX_EN, choose the transmit path or choose a filter yet. The front end stays on "receive, straight through". Until that is written the HackRF cannot transmit through the sled.
-4. **Look up in the makers' drawings:** the pads of the SKY16602 limiter (provisional) and the middle pad of the TSS2-53LNB+ amplifier.
+4. **Look up in the makers' drawings:** the middle pad of the TSS2-53LNB+ amplifier. The SKY16602 limiter's pads are settled by its data sheet.
 5. **Radio paths** are laid out for 50 ohm by calculation: the factory must confirm its layer stack. The guard's trip level must be set with a signal generator.
 6. **The hub's supply current** is an estimate (0.2 A). At its maximum of about 0.4 A the 3.3 V regulator turns 0.8 W into heat.
 

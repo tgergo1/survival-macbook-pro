@@ -8,7 +8,7 @@ Left: the face under the lid. Right: the face in the pocket, mirrored as you see
 
 | Board | Size (mm) | Layers | Parts | Pins compared with the diagram |
 |---|---|---|---|---|
-| USB hub (`usb_hub`) | 113 x 20 x 1.6 | 6 | 122 | 520 |
+| USB hub (`usb_hub`) | 113 x 20 x 1.6 | 6 | 122 | 524 |
 | Modem carrier (`modem`) | 50 x 44 x 1.6 | 6 | 78 | 300 |
 | LoRa carrier (`lora`) | 35 x 30 x 1.6 | 4 | 15 | 59 |
 | Linux carrier (`linux`) | 44 x 59 x 1.0 | 4 | 20 | 260 |
@@ -37,8 +37,8 @@ Finest detail: tracks and gaps 0.12 mm, vias 0.4 mm with a 0.2 mm hole.
 | Check | Result |
 |---|---|
 | KiCad's design rules (`drc.txt` in each folder) | 0 errors, nothing unconnected. 3 warnings for thin joints in the ground filling, between areas that have vias of their own |
-| Boards against circuit diagrams | 1948 pins, 0 differences |
-| 3D model of the sled | all checks pass with 409 parts in their real places; 18 cable ends meet their connector; 102 of 102 faults put in on purpose are caught |
+| Boards against circuit diagrams | 1952 pins, 0 differences |
+| 3D model of the sled | all checks pass with 409 parts in their real places; 18 cable ends meet their connector; 104 of 104 faults put in on purpose are caught |
 
 The model's check 24 is new: it compares outline, screws and connectors of every layout with the sled, and stops on a missing part or on two parts in one place.
 
@@ -46,13 +46,15 @@ Voltage lost in the supply copper at peak current, at 80 C, with 17 um of copper
 
 | Path | Current | Lost |
 |---|---|---|
-| Hub: 5 V from the dock to everything at once | 5.4 A | 34 mV |
+| Hub: 5 V from the dock to everything at once | 5.4 A | 33 mV |
 | Hub: switch to the modem's connector | 1.7 A | 7 mV |
 | Modem: 5 V to the converter, converter to the module | 1.7 A, 2 A | 8 mV, 12 mV |
 | Linux: 5 V to the computer | 2 A | 10 mV |
 | Every other path | up to 0.6 A | below 8 mV |
 
-**Hub flex.** The sled plans with 2.6 A on the hub's cable. If the software let everything draw its peak at once, 5.4 A would run over eight contacts made for 0.5 A each. The dock must keep that from happening.
+**Hub flex.** The sled plans with 2.6 A on the hub's cable, but everything at its peak at once draws 4.5 A, and 5.4 A for 0.6 ms while the modem calls over 2G. The cable now has eleven 5 V contacts (5.5 A) instead of eight, and the dock's fuse opens before they are overloaded.
+
+Behind that fuse the hub's own load switches have no current limit, and most of their cables have two contacts (1 A). An engineer should decide whether they need one.
 
 **Printed coils**, calculated in open air (ferrite and aluminium will change them, so measure in place):
 
@@ -63,7 +65,7 @@ Voltage lost in the supply copper at peak current, at 80 C, with 17 um of copper
 
 ## What an engineer should look at first
 
-- **Provisional footprints.** The pads of the SKY16602 limiter are a guess, because its drawing could not be read. The TSS2-53LNB+ amplifier's middle pad needs a look too. The RAK4630 and the microSD socket come from a single library each. Compare all with the makers' drawings.
+- **Footprints.** The SKY16602 limiter now has the pads of figure 12 in Skyworks' data sheet 202945N, which three public libraries confirm; the first guess would not have worked. The TSS2-53LNB+ amplifier's middle pad still needs a look. The RAK4630 and the microSD socket come from a single library each. Compare all with the makers' drawings.
 - **50 ohm lines.** Widths are calculated for 0.1 mm between the outer and the ground layer (0.15 mm wide) and 0.21 mm on the front end (0.34 mm wide). The board factory has to confirm its layer stack.
 - **HackRF front end.** The line from the amplifier back to the guard is 37 mm long with four vias, because the board is only 15 mm high. Nobody has simulated crosstalk or ringing.
 - **Modem.** The GNSS line is 41 mm long and changes sides twice. The USB pair to the hub chip and several signals run under the module on its own face: compare with Quectel's keep-out rules.

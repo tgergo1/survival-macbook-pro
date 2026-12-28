@@ -4,7 +4,7 @@ A ~12 mm machined-aluminium sled that sits under a 16" MacBook Pro and holds a f
 
 ![In use: the antenna cover open behind the screen, its seven whips up](renders/render_antennas.png)
 
-> **Status: concept model.** Nothing here has been built or measured on a bench. Board geometry is real where open-hardware files exist; everything else is modelled from published dimensions or is a sized placeholder (see [Geometry sources](#geometry-sources)). `scripts/check_model.py` checks the geometry (collisions, buried or loose parts, screws, the Mac's fit, every gap and height at its worst-case tolerance, the antenna cover's half turn) and does first-order sums for antenna size, USB power, cooling and the charger budget. `scripts/test_check.py` breaks the model in 79 ways and confirms the check notices each one. None of this proves the electronics work: see [What is calculated, what is estimated](#what-is-calculated-what-is-estimated) and the [simulations](sim/README.md), which check the electronics, radio, software and heat on paper and list what is still open.
+> **Status: concept model.** Nothing here has been built or measured on a bench. Board geometry is real where open-hardware files exist; everything else is modelled from published dimensions or is a sized placeholder (see [Geometry sources](#geometry-sources)). `scripts/check_model.py` checks the geometry (collisions, buried or loose parts, screws, the Mac's fit, every gap and height at its worst-case tolerance, the antenna cover's half turn) and does first-order sums for antenna size, USB power, cooling and the charger budget. `scripts/test_check.py` breaks the model in 104 ways and confirms the check notices each one. None of this proves the electronics work: see [What is calculated, what is estimated](#what-is-calculated-what-is-estimated) and the [simulations](sim/README.md), which check the electronics, radio, software and heat on paper and list what is still open.
 
 **Which Mac.** Drawn for the regular early-2026 16" MacBook Pro (355.7 × 248.1 × 16.8 mm, [Apple](https://support.apple.com/en-us/126319)). The one-cable bridge needs a 16" model from [November 2023 or later](https://support.apple.com/102378), because older ones only take 140 W over MagSafe. The OLED touchscreen model has a different body (355.5 × 244.2 × 16.0 mm, [Apple](https://support.apple.com/en-us/148302)) and does not fit.
 
@@ -350,7 +350,7 @@ scripts/geom.py                Mesh helpers (boxes, lathe, prisms, booleans, fil
 scripts/check_model.py         Design-rule check: collisions, buried and loose parts, screws, Mac fit and insertion,
                                tolerances, keep-outs, heat pipes, cooling, USB and charger power,
                                Kraken phase matching, the bought antennas' sizes and distances, the antenna cover's half turn
-scripts/test_check.py          Breaks the model and the circuits in 89 ways and confirms the check catches each one
+scripts/test_check.py          Breaks the model and the circuits in 104 ways and confirms the check catches each one
 timeline/                      One searchable log and one map for all the radios (software, runs on macOS or Linux)
 radios/                        Small programs between the radios and the timeline
 firmware/dock/                 The dock's firmware (STM32G0B1)
@@ -359,6 +359,8 @@ sim/                           Simulations of the whole sled, with results
 scripts/wiring.py              Every cable's ends, lengths and pinout; writes docs/wiring_plan.md and hardware/*.csv
 scripts/bom.py                 The shopping list: a shop link for every part; writes docs/shopping_list.md
 hardware/                      Shopping list, antenna list, cable list, pinouts and the circuit diagrams of all eight boards (KiCad)
+hardware/draw_layouts.py       Layout PDFs and pictures of all boards (KiCad 9)
+hardware/review_pack/          One PDF for the engineer who reviews the boards: ranked questions, diagrams, layouts
 scripts/power_plan.py          One-cable power sharing and load shedding per charger size
 scripts/dock_logic.py          Reference control logic for the dock's microcontroller
 scripts/heading_bridge.py      True heading from the array's UM982 into the KrakenSDR's software (test_heading_bridge.py)
