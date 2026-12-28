@@ -1,8 +1,11 @@
 ** Drc report for flipper.kicad_pcb **
-** Created on 2026-12-28T10:34:42+0000 **
+** Created on 2026-12-28T12:58:54+0000 **
 ** Report includes: Errors, Warnings, Exclusions **
 
-** Found 0 DRC violations **
+** Found 1 DRC violations **
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0206 mm) (F.Cu)
+    Rule: board setup constraints; warning
+    @(165.8882 mm, 100.0511 mm): Zone 'GND lid' [GND] on F.Cu, priority 0
 
 ** Found 0 unconnected pads **
 

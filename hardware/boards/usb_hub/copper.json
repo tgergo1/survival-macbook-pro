@@ -3,8 +3,8 @@
   "net": "5V",
   "what": "dock's flex to all switches, blowers, 3.3 V, everything at once",
   "amps": 5.3,
-  "drop_mv": 32.0,
-  "loss_mw": 118,
+  "drop_mv": 31.7,
+  "loss_mw": 117,
   "a_per_mm": 7.6,
   "via_a": 1.7,
   "bad": false
@@ -113,10 +113,10 @@
   "net": "+3V3",
   "what": "regulator to the USB hub",
   "amps": 0.4,
-  "drop_mv": 2.3,
+  "drop_mv": 3.6,
   "loss_mw": 1,
-  "a_per_mm": 1.7,
-  "via_a": 0.29,
+  "a_per_mm": 2.4,
+  "via_a": 0.4,
   "bad": false
  }
 ]

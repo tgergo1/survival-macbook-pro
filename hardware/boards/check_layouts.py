@@ -29,13 +29,13 @@ RAILS = {          # board: [(net, what, A, from, to with its share)]
     "usb_hub": [("5V", "dock's flex to all switches, blowers, 3.3 V, everything at once", TOTAL, [("J1", "24 25 26 27 28 29 30 31 32 33 34", 1)], [(u, p, a / TOTAL) for u, p, a in TAKES]),
                 *[(net, f"switch to {j}", a, [(u, "6", 1)], [(j, pins, 1)]) for u, (net, j, pins, a) in OUT.items()],
                 ("AIRSPY_RAW", "switch to coil", AIRSPY, [("U17", "6", 1)], [("L1", "1", 1)]), ("5V_AIRSPY", "coil to J2", AIRSPY, [("L1", "2", 1)], [("J2", "1 2", 1)]),
-                ("+3V3", "regulator to the USB hub", HUB, [("U3", "2", 1)], [("U1", "5 10 13 24 46 52 57 64", 1)])],
+                ("+3V3", "regulator to the USB hub", HUB, [("L2", "2", 1)], [("U1", "5 10 13 24 46 52 57 64", 1)])],
     "modem": [("5V", "flex to converter", MODEM, [("J1", "11 12 13 14 15 16", 1)], [("U1", "3", 1)]), ("BUCK_SW", "converter to coil", 2.0, [("U1", "5", 1)], [("L1", "1", 1)]),
               ("VBAT", "coil to modem", 2.0, [("L1", "2", 1)], [("U2", "57 58", .7), ("U2", "59 60", .3)])],
     "lora": [("5V", "flex to regulator", LORA, [("J1", "7 8", 1)], [("U2", "1", 1)]), ("+3V3", "regulator to module", LORA, [("U2", "5", 1)], [("U1", "20", 1)])],
     "linux": [("5V", "flex to computer", 2.0, [("J1", "19 20 21 22", 1)], [("J2", "77 79 81 83 85 87", 1)])],
     "front_end": [("5V", "flex to amplifier coil and regulator", FRONT, [("J1", "9 10", 1)], [("L2", "1", .6), ("U17", "1", .4)]), ("+3V3", "regulator to the last switch", 0.1, [("U17", "5", 1)], [("U10", "16", 1)])],
-    "flipper": [("5V", "flex to regulator", FLIPPER, [("J1", "7 8", 1)], [("U8", "3", 1)]), ("+3V3", "regulator to processor and card reader", FLIPPER, [("U8", "2", 1)], [("U1", "14", .3), ("U5", "8", .7)])],
+    "flipper": [("5V", "flex to regulator", FLIPPER, [("J1", "7 8", 1)], [("U17", "3", 1)]), ("+3V3", "regulator to processor and card reader", FLIPPER, [("U17", "2", 1)], [("U1", "14", .3), ("U5", "8", .7)])],
     "coils": [],
 }
 HARMLESS = {"connection_width"}             # thin joints between ground islands that have vias of their own
