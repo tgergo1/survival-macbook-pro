@@ -195,9 +195,9 @@ KRAKEN_UFL_Y = 213.0
 DOCK_LAYOUT = json.loads((Path(__file__).resolve().parents[1] / "hardware/dock/places.json").read_text())
 DOCK_AT = {r: (x, y, w, d, h) for r, _, x, y, w, d, h in DOCK_LAYOUT["parts"]}
 DOCK_REFS = {face: [r[0] for r in DOCK_LAYOUT["parts"] if r[1] == face] for face in ("pocket", "lid")}
-# Bulk capacitors on the dock's 48 V rail: three KEMET T521X226M063ATE075 (22 uF, 63 V polymer tantalum, 7.3 x 4.3 mm). They are up to 4.3 mm
+# Bulk capacitors on the dock: three on the 48 V rail and two at the Mac converter's output, KEMET T521X226M063ATE075 (22 uF, 63 V polymer tantalum, 7.3 x 4.3 mm). They are up to 4.3 mm
 # high, as much as the whole pocket, so the base plate has a shallow recess under each: (x0, y0, x1, y1, depth).
-BULK_RELIEF = [(x - 4.4, y - 2.9, x + 4.4, y + 2.9, 0.6) for x, y, *_ in (DOCK_AT[r] for r in ("C14", "C96", "C97"))]
+BULK_RELIEF = [(x - 4.4, y - 2.9, x + 4.4, y + 2.9, 0.6) for x, y, *_ in (DOCK_AT[r] for r in ("C14", "C96", "C97", "C147", "C148"))]
 # The board's left end is wider and reaches into a recess milled in the left wall: the shell tabs of the USB sockets need board where the wall
 # stands. The front one takes the tongue with the radio silence switch and is open at the top, so the board goes in left end first and is then let down.
 DOCK_WALL = dict(left=(0.4, 15.4, 58.1, 6.2, 9.0),           # x where the thin skin ends, y0, y1, z0, z1

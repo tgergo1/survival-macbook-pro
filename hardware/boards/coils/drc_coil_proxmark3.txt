@@ -1,5 +1,5 @@
 ** Drc report for coil_proxmark3.kicad_pcb **
-** Created on 2026-12-28T12:41:48+0000 **
+** Created on 2026-12-28T14:21:14+0000 **
 ** Report includes: Errors, Warnings, Exclusions **
 
 ** Found 0 DRC violations **

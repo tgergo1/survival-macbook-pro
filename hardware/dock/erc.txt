@@ -1,4 +1,4 @@
-ERC report (2026-12-28T10:34:47+0000, Encoding UTF8)
+ERC report (2026-12-28T14:20:37+0000, Encoding UTF8)
 Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /
@@ -41,18 +41,6 @@ Report includes: Errors, Warnings, Exclusions
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
     ; warning
     @(137.16 mm, 68.58 mm): Symbol U6 Pin 23 [GPIO5/USB_N, Bidirectional, Line]
-    @(20.32 mm, 386.08 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
-[pin_to_pin]: Pins of type Bidirectional and Power output are connected
-    ; warning
-    @(182.88 mm, 58.42 mm): Symbol U6 Pin 7 [GPIO2, Bidirectional, Line]
-    @(20.32 mm, 386.08 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
-[pin_to_pin]: Pins of type Bidirectional and Power output are connected
-    ; warning
-    @(182.88 mm, 60.96 mm): Symbol U6 Pin 18 [GPIO3, Bidirectional, Line]
-    @(20.32 mm, 386.08 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
-[pin_to_pin]: Pins of type Bidirectional and Power output are connected
-    ; warning
-    @(182.88 mm, 63.50 mm): Symbol U6 Pin 31 [GPIO6, Bidirectional, Line]
     @(20.32 mm, 386.08 mm): Symbol #FLG0105 Pin 1 [pwr, Power output, Line]
 [pin_to_pin]: Pins of type Bidirectional and Power output are connected
     ; warning
@@ -103,4 +91,6 @@ Report includes: Errors, Warnings, Exclusions
 
 ***** Sheet /8  USB 2.0 hub on the Mac's data port/
 
- ** ERC messages: 21  Errors 0  Warnings 21
+***** Sheet /9  What protects the Mac without software: voltage steps and second barriers/
+
+ ** ERC messages: 18  Errors 0  Warnings 18

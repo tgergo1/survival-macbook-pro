@@ -344,7 +344,7 @@ _rect = lambda start: next(b["rect"] for b in PLAN if b["name"].startswith(start
 _size = lambda r: (r[2] - r[0], r[3] - r[1])
 # folder: (title, sheets, rails without a driver, plan size in mm, height left for parts in mm, how the power flows)
 ALL = {
-    "usb_hub": ("USB hub board", hub_board, ["GND", "5V"], _size(_rect("USB 2.0 hub")), 4.2, "5 V from the dock -> eight load switches and one current limiter -> the boards. The dock commands them over I2C; SHED_N and SILENCE_N open them by wire."),
+    "usb_hub": ("USB hub board", hub_board, ["GND", "5V", "+3V3"], _size(_rect("USB 2.0 hub")), 4.2, "5 V from the dock -> eight load switches and one current limiter -> the boards. The dock commands them over I2C; SHED_N and SILENCE_N open them by wire."),
     "modem": ("Modem carrier", modem_board, ["GND", "5V", "VBAT"], _size(_rect("LTE + GNSS")), 4.2, "5 V from the hub board -> 3.8 V converter -> modem; 3.3 V for the USB hub and the GNSS antenna."),
     "lora": ("LoRa carrier", lora_board, ["GND", "5V"], _size(_rect("LoRa node")), 4.2, "5 V from the hub board -> 3.3 V -> module."),
     "linux": ("Linux carrier", linux_board, ["GND", "5V"], _size(LINUX["rect"]), LINUX["stack"] - .3, "5 V from the dock feeds the module, which makes its own 3.3 V. All three USB lines go to the dock."),

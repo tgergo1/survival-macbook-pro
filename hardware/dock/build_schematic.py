@@ -435,7 +435,7 @@ if PROJECT == "dock":
     layout_capacitors()
     protections()
 
-FLAGS = ["GND", "VCHG", "VSYS", "VMACC", "VMACD", "VMAC", "+5V2", *[f"{t}_VCC" for t in ("GC", "GS", "GB", "GD")]]     # rails that no "power output" pin drives
+FLAGS = ["GND", "VCHG", "VSYS", "VMACC", "VMACD", "VMAC", "+5V2", "+3V3", *[f"{t}_VCC" for t in ("GC", "GS", "GB", "GD")]]     # rails that no "power output" pin drives
 
 # ------------------------------------------------------------------ checks on the list itself
 # highest voltage each rail can reach, with 5 % on top of the contract; the rest of the nets are 5.5 V or below, or float with a MOSFET
