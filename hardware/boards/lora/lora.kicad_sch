@@ -1,4 +1,4 @@
-(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "a48ca981-aef1-5235-9ab7-685dee2ed810") (paper "A3") (title_block (title "LoRa carrier") (rev "draft 1") (company "Survival MacBook Pro") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))
+(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "a48ca981-aef1-5235-9ab7-685dee2ed810") (paper "A3") (title_block (title "LoRa carrier") (rev "draft 2") (company "Survival MacBook Pro") (comment 1 "Read against the data sheets by Claude, not by an engineer. Not built."))
 (lib_symbols)
 (text "LoRa carrier: overview" (exclude_from_sim no) (at 15.24 12.7 0) (effects (font (size 4 4)) (justify left top)) (uuid "abee5027-f9a7-57eb-b9e0-ed402bfa4a47"))
 (text "5 V from the hub board -> 3.3 V -> module.\nNets with a boxed label run between sheets. A plain label stays on its sheet." (exclude_from_sim no) (at 15.24 22.86 0) (effects (font (size 2.2 2.2)) (justify left top)) (uuid "642dd167-5011-5913-9bbe-8b5ea8e21515"))

@@ -1,6 +1,6 @@
-# Dock board: circuit diagram, first draft
+# Dock board: circuit diagram, second draft
 
-**Not reviewed, not simulated as drawn, not built. Do not order boards from it.** It exists to settle what connects to what, to choose real
+**Compared with the data sheets ([what was wrong](../REVIEW.md)), but not checked by an engineer, not simulated as drawn, not built. Do not order boards from it.** It exists to settle what connects to what, to choose real
 parts for the power path, and to give an engineer something concrete to correct.
 
 - [`dock.pdf`](dock.pdf): all sheets, to read without KiCad
@@ -13,7 +13,7 @@ parts for the power path, and to give an engineer something concrete to correct.
 | 1 | Charger input, up to 48 V 5 A | pin by pin |
 | 2 | Mac's charging port: 28 V 5 A out, 5 V 3 A back, the HackRF's USB | pin by pin |
 | 3 | Mac's data port: USB 2.0, 5 V 3 A in | pin by pin |
-| 4 | 5.2 V converter for the sled | pin by pin |
+| 4 | 5.1 V converter for the sled | pin by pin |
 | 5 | Converter for the Mac, 5 to 28 V | pin by pin |
 | 6 | Microcontroller, fast shut-off, radio silence | pin by pin |
 | 7 | Load switches, KrakenSDR USB switch, flex connectors | pin by pin |
@@ -37,7 +37,7 @@ parts for the power path, and to give an engineer something concrete to correct.
 ## What was checked
 
 `build_schematic.py` stops on a net with one end, a repeated part number, a part on a higher voltage than its rating, or a feedback divider or
-current limit that differs from the plan. KiCad 9.0.8's rule check gives **0 errors and 18 warnings** ([`erc.txt`](erc.txt)). All 18 are of one
+current limit that differs from the plan, and on the faults the [review](../REVIEW.md) found. KiCad 9.0.8's rule check gives **0 errors and 21 warnings** ([`erc.txt`](erc.txt)). All 21 are of one
 kind: a two-way pin tied to a supply. They are the PD controllers' unused pins, tied to ground as the data sheet asks.
 
 These checks find wiring slips. They do not show that the circuit works.

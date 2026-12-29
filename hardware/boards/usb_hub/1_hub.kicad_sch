@@ -1,4 +1,4 @@
-(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "56d1c4d3-6897-59b0-8846-323a7919c236") (paper "A3") (title_block (title "1  Seven-port USB 2.0 hub and 3.3 V") (rev "draft 1") (company "Survival MacBook Pro: uSB hub board") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))
+(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "56d1c4d3-6897-59b0-8846-323a7919c236") (paper "A3") (title_block (title "1  Seven-port USB 2.0 hub and 3.3 V") (rev "draft 2") (company "Survival MacBook Pro: uSB hub board") (comment 1 "Read against the data sheets by Claude, not by an engineer. Not built."))
 (lib_symbols (symbol "usb_hub:C" (pin_names (offset 1.016) (hide yes)) (pin_numbers (hide yes)) (exclude_from_sim no) (in_bom yes) (on_board yes)
 (property "Reference" "C" (at 0 3.81 0) (effects (font (size 1.27 1.27))))
 (property "Value" "C" (at 0 3.81 0) (effects (font (size 1.27 1.27))))

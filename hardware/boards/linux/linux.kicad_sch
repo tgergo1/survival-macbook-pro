@@ -1,4 +1,4 @@
-(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "c1fbdbd7-8aef-5007-b481-1eb17d9f187c") (paper "A3") (title_block (title "Linux carrier") (rev "draft 1") (company "Survival MacBook Pro") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))
+(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "c1fbdbd7-8aef-5007-b481-1eb17d9f187c") (paper "A3") (title_block (title "Linux carrier") (rev "draft 2") (company "Survival MacBook Pro") (comment 1 "Read against the data sheets by Claude, not by an engineer. Not built."))
 (lib_symbols)
 (text "Linux carrier: overview" (exclude_from_sim no) (at 15.24 12.7 0) (effects (font (size 4 4)) (justify left top)) (uuid "475f29ab-db7c-55c7-96fc-6c192f1bfca0"))
 (text "5 V from the dock feeds the module, which makes its own 3.3 V. All three USB lines go to the dock.\nNets with a boxed label run between sheets. A plain label stays on its sheet." (exclude_from_sim no) (at 15.24 22.86 0) (effects (font (size 2.2 2.2)) (justify left top)) (uuid "491d5671-d87d-5be0-a1fc-f055380005f6"))

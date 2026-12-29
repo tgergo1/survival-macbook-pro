@@ -1,4 +1,4 @@
-(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "8915bedd-3d51-5614-b5cb-d0ff3ac5f5da") (paper "A3") (title_block (title "Flipper Zero circuits") (rev "draft 1") (company "Survival MacBook Pro") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))
+(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "8915bedd-3d51-5614-b5cb-d0ff3ac5f5da") (paper "A3") (title_block (title "Flipper Zero circuits") (rev "draft 2") (company "Survival MacBook Pro") (comment 1 "Read against the data sheets by Claude, not by an engineer. Not built."))
 (lib_symbols)
 (text "Flipper Zero circuits: overview" (exclude_from_sim no) (at 15.24 12.7 0) (effects (font (size 4 4)) (justify left top)) (uuid "b90f803a-e6fe-5192-a846-87b7cbfe91e2"))
 (text "5 V from the hub board -> 3.3 V. One processor, three radios: Sub-GHz, NFC, 125 kHz.\nNets with a boxed label run between sheets. A plain label stays on its sheet." (exclude_from_sim no) (at 15.24 22.86 0) (effects (font (size 2.2 2.2)) (justify left top)) (uuid "090ff1bb-1a31-56ae-9321-00211ff44f01"))

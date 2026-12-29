@@ -55,6 +55,7 @@ Checks
      seven small boards (hardware/boards) agree with the cables, the firmware and the size of their boards.
  20. The bridge plugs into two different Mac ports, and only one of them can charge the Mac; the KrakenSDR and the Linux computer run on the battery.
 """
+import importlib.util
 import itertools
 import json
 import math
@@ -846,6 +847,11 @@ for p_ in bom.problems() + bom.uncovered([o.name for o in bpy.data.objects if o.
     fail(p_)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hardware/boards"))
 import build_boards  # noqa: E402
+_spec = importlib.util.spec_from_file_location("dock_circuit", ROOT / "hardware/dock/build_schematic.py")      # its own copy: build_boards turns the shared one into its boards
+_dock = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_dock)
+for p_ in _dock.check():
+    fail(f"dock circuit: {p_}")
 for name_ in build_boards.ALL:
     for p_ in build_boards.check(name_)[0] + build_boards.stale(name_):
         fail(f"circuit of the {name_} board: {p_}")

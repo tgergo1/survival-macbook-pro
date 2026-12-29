@@ -62,18 +62,19 @@ DOCK = {
     "AP2112K-3.3": ("AP2112K-3.3TRG1", "C51118", 49168), "FSUSB42MUX": ("FSUSB42MUX", "C11355", 40040), "FT230XS": ("FT230XS-R", "C69082", 2168), "LM5177": ("TI LM5177DCPR", "C7425536", 2443),
     "LMV331": ("LMV331IDBVR", "C34731", 111416), "LTC4364CDE": ("LTC4364IDE-2#TRPBF", "https://www.mouser.com/c/?q=584-C4364IDE-2TRPBF", 6137), "STM32G0B1CBT": ("STM32G0B1CBT6", "C2847904", 2033),
     "TPD4S480": ("TI TPD4S480RUKR", "C43131250", 2153), "TPS25947": ("TI TPS259470ARPWR", "C3662799", 14220), "TPS26750": ("TI TPS26750SRSMR", "https://www.mouser.com/c/?q=595-TPS26750SRSMR", 619, "TPS65987DDJ on the data port (not recommended for new designs)"),
-    "USB2514B-AEZC": ("Microchip USB2514B-AEZC-TR", "C16251", 7920, _NOTB), "24 MHz": ("YXC X322524MSB4SI", "C15643", 121535), "NMOS 60V 8mohm": ("TI CSD18543Q3A", "C840100", 1007),
+    "USB2514B-AEZC": ("Microchip USB2514B-AEZC-TR", "C16251", 7920, _NOTB), "24 MHz": ("YXC X322524MOB4SI", "C70590", 138705, "X322524MSB4SI: made for 20 pF, the 18 pF capacitors beside it give about 12"), "NMOS 60V 8mohm": ("TI CSD18543Q3A", "C840100", 1007),
     "10k NTC": ("Murata NCP15XH103J03RC", "C96633", 17244), "amber": ("BL-HJC37A-AV-TRB", "C5123495", 4528), "radio silence": ("C&K OS102011MA1QN1", "C226259", 3980),
     "4u7 24A 15mohm": ("Vishay IHLP5050CEER4R7M01", TP.format("IHLP5050CEER4R7M01"), 1231), "6u8 18A 22mohm": ("Vishay IHLP5050CEER6R8M01", "https://www.mouser.com/c/?q=70-IHLP5050CEER6R8M1", 4565),
     "22u 63V": ("KEMET T521X226M063ATE075", "C4984061", 479, "one 68 uF 63 V electrolytic: every one on sale is 8 to 10 mm tall, the pocket is 4.3 mm deep"),
-    "10u 100V": ("Murata GRM32EC72A106KE05L", "C576517"), "10u 50V": ("Murata GCM32EC71H106KA03L", "C126612"), "100u 10V": ("Samsung CL32A107MPVNNNE", "C23742", 7612), "100n 100V": ("Murata GRM155R62A104KE14D", "C162178"),
+    "10u 100V": ("Murata GRM32EC72A106KE05L", "C576517"), "10u 50V": ("Murata GCM32EC71H106KA03L", "C126612"), "100u 10V": ("Samsung CL32A107MPVNNNE", "C23742", 7612), "2u2 100V": ("Yageo CC1206KKX7R0BB225", "C577211", 1940122), "6n8 100V": ("Yageo CC0603KRX7R0BB682", "C576854", 13213), "10n 50V": ("Samsung CL05B103KB5NNNC", "C15195", 4058818),
+    "BZT52C15S": ("Diodes Inc. BZT52C15S-7-F", "C260889", 4686), "2N7002K": ("2N7002K", "C3008053", 549002), "100n 100V": ("Murata GRM155R62A104KE14D", "C162178"),
     "100n 50V": ("Samsung CL05B104KB54PNC", "C307331", 20100000), "18n 50V": ("Yageo CC0402KRX7R9BB183", "C576740"), "18p 50V": ("Yageo CC0402JRNPO9BN180", "C106202"), "180p 50V": ("Yageo CC0402JRNPO9BN181", "C106999", 295995),
     "220p 50V": ("0402 C0G", "C107025"), "47p 50V": ("0402 C0G", "C60137"), "1n 50V": ("0402 X7R", "C76947"), "1n8 50V": ("0402 X7R", "C107024"), "47n 50V": ("0402 X7R", "C272875"), "3n3 50V": ("0402 X7R", "C107028"),
     "4u7 10V": ("0402 X5R", "C1705"), "10u 10V": ("0603 X5R", "C19702"), "22u 10V": ("Samsung CL21A226MPQNNNE", "C29277", 342185), "1u 10V": ("0402 X5R", "C14445"),
     "3m 1W": ("3 mohm shunt", "C49164933"), "5m 1W": ("5 mohm shunt", "C7419996"), "8m 1W": ("8 mohm shunt", "C7420012"), "17m 1W": ("17 mohm shunt", "C201283"),
     **{v: ("0402, 1 %", c) for v, c in {"10": "C138066", "100": "C106233", "100k": "C25741", "10k": "C25744", "12k": "C25752", "200k": "C25764", "1M": "C26083", "13k3": "C274352", "1k": "C2906899", "1k1": "C25860", "1k65": "C5203995",
                                         "1k91": "C2998115", "20k": "C25765", "232k": "C3013159", "24k": "C25769", "27": "C25100", "270k": "C2909341", "2k2": "C114762", "37k4": "C185422", "3k3": "C2909345", "3k32": "C60075",
-                                        "42k2": "C852782", "430k": "C3013191", "47k5": "C2930010", "69k8": "C5126210", "78k7": "C2998104", "82k": "C137932", "953": "C2076894"}.items()},
+                                        "41k2": "C26978", "60k4": "C25911", "88k7": "C25922", "430k": "C3013191", "47k5": "C2930010", "78k7": "C2998104", "82k": "C137932", "953": "C2076894"}.items()},
 }
 NOT_HERE = {"FH34SRJ", "USB_C", "SWD"}       # counted with the connectors below; SWD is a row of bare pads
 _dock_missing = []
@@ -118,7 +119,7 @@ CHIPS = {      # what it is, part number, link, stock, price, what it replaced
     "ST25R3916B": ("NFC chip", "ST25R3916B-AQWT", "C5267436", 2401, 4.67), "HHM1591A2": ("balun, 350 to 950 MHz", "TDK HHM1591A2", "C695165", 1293, 0.18), "LFCN-320+": ("low-pass filter for 315 MHz", "Mini-Circuits LFCN-320+", "C879842", 375, 3.75),
     "LFCN-490+": ("low-pass filter for 433 MHz", "Mini-Circuits LFCN-490+", "C3008205", 292, 3.35), "LFCN-1000+": ("low-pass filter for 868 and 915 MHz", "Mini-Circuits LFCN-1000+", "C879868", 1332, 2.11),
     "74LVC8T245": ("driver of the 125 kHz coil", "SN74LVC8T245PWR", "C27643", 24036, 0.34), "TLV9002": ("double amplifier of the 125 kHz receiver", "TLV9002IDGKR", "C398361", 10037, 0.25, "LMV331 comparator in the 125 kHz receiver: the processor has one inside"),
-    "TF-01A": ("microSD socket", "TF-01A", "C91145", 69143, 0.19), "2N7002K": ("MOSFET, 60 V", "2N7002K", "C3008053", 549002, 0.01), "BAT54S": ("double Schottky diode", "Nexperia BAT54S,215", "C47546", 333181, 0.03), "1N4148WS": ("diode", "1N4148WS", "C2128", 3328937, 0.01),
+    "TF-01A": ("microSD socket", "TF-01A", "C91145", 69143, 0.19), "2N7002K": ("MOSFET, 60 V", "2N7002K", "C3008053", 549002, 0.01), "BSS138": ("cuts the front end off the I2C bus while it is off", "BSS138-7-F", "C40912", 365643, 0.04), "BAT54S": ("double Schottky diode", "Nexperia BAT54S,215", "C47546", 333181, 0.03), "1N4148WS": ("diode", "1N4148WS", "C2128", 3328937, 0.01),
     "PE42442": ("four-way radio switch", "pSemi PE42442A-Z", "C470913", 314, 4.96), "TA1090EC": ("1090 MHz filter", "Tai-Saw TA1090EC", "C20415295", 80, 2.17), "HFCN-440+": ("high-pass filter", "Mini-Circuits HFCN-440+", "C879886", 215, 3.69),
     "HMC849A": ("guard switch", "HMC849ALP4CETR", "C579577", 74, 10.20), "TSS2-53LNB+": ("22 dB amplifier with bypass", "Mini-Circuits TSS2-53LNB+", "https://www.mouser.com/c/?q=139-TSS2-53LNB+", 791, 6.10),
     "SKY16602-632LF": ("limiter", "Skyworks SKY16602-632LF", "https://www.mouser.com/c/?q=873-SKY16602-632LF", 157, 33), "ADL5904": ("detector", "ADL5904ACPZN-R7", TP.format("ADL5904ACPZN-R7"), 25049, 8.49),
@@ -128,7 +129,7 @@ CHIPS = {      # what it is, part number, link, stock, price, what it replaced
 }
 SMALL = {      # part number, link, stock
     "4u7 2A 4x4x1.8": ("Sunlord SWPA4018S4R7MT", "C60117", 12889, "SWPA4018S100MT, 10 uH, in the Airspy's 5 V: the simulation was made with 4.7 uH"), "3u3 3A 4x4x2": ("Sunlord SWPA4020S3R3MT", "C83424", 3486), "470n 0.5A": ("Murata LQW18CNR47J00D", "C341701", 14398),
-    "47n": ("Murata LQW15AN47NG00D", "C22334", 229250), "56n": ("Murata LQW15AN56NG00D", "C167482", 97189), "26 MHz": ("YXC X322526MMB4SI", "C15192", 44475), "27.12 MHz": ("YXC X32252712MOB4SI", "C113669", 60562), "32 MHz": ("YXC X201632MKB4SI", "C718072", 67781),
+    "47n": ("Murata LQW15AN47NG00D", "C22334", 229250), "56n": ("Murata LQW15AN56NG00D", "C167482", 97189), "10u 0.25A": ("Murata LQM21DN100M70L", "C6980427", 5310), "26 MHz": ("YXC X322526MMB4SI", "C15192", 44475), "27.12 MHz": ("YXC X32252712MOB4SI", "C113669", 60562), "32 MHz": ("YXC X201632MKB4SI", "C718072", 67781),
     "32.768 kHz": ("Seiko SC-32S, 7 pF", "C97604", 92481), **{f"{v} 50V": (f"Yageo CC0402JRNPO9BN{c}", l, n) for v, c, l, n in (("10p", 100, "C106199", 3957153), ("15p", 150, "C106997", 993431), ("22p", 220, "C106203", 1007505), ("33p", 330, "C107005", 6109532),
                                                                                                                          ("100p", 101, "C106200", 4265911), ("270p", 271, "C107003", 131984), ("390p", 391, "C282239", 53269))},
     "10n 50V": ("Samsung CL05B103KB5NNNC", "C15195", 4058818), "10n C0G 50V": ("Murata GRM1555C1H103JE01D", "C22400107", 71022), "4n7 C0G 50V": ("Murata GRM1555C1H472JE01D", "C1518204", 173559), "2n2 C0G 50V": ("Murata GRM1555C1H222GA01D", "C2987940", 100695),

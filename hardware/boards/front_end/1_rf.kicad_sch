@@ -1,4 +1,4 @@
-(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "9a78f8ab-707d-52e3-80b2-6552994cf0d3") (paper "A3") (title_block (title "1  Signal path") (rev "draft 1") (company "Survival MacBook Pro: hackRF front end") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))
+(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "9a78f8ab-707d-52e3-80b2-6552994cf0d3") (paper "A3") (title_block (title "1  Signal path") (rev "draft 2") (company "Survival MacBook Pro: hackRF front end") (comment 1 "Read against the data sheets by Claude, not by an engineer. Not built."))
 (lib_symbols (symbol "front_end:C" (pin_names (offset 1.016) (hide yes)) (pin_numbers (hide yes)) (exclude_from_sim no) (in_bom yes) (on_board yes)
 (property "Reference" "C" (at 0 3.81 0) (effects (font (size 1.27 1.27))))
 (property "Value" "C" (at 0 3.81 0) (effects (font (size 1.27 1.27))))

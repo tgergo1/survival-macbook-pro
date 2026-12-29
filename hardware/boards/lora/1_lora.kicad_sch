@@ -1,4 +1,4 @@
-(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "4593b103-451d-56da-b39d-1b74d78dbbce") (paper "A3") (title_block (title "1  LoRa node") (rev "draft 1") (company "Survival MacBook Pro: loRa carrier") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))
+(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "4593b103-451d-56da-b39d-1b74d78dbbce") (paper "A3") (title_block (title "1  LoRa node") (rev "draft 2") (company "Survival MacBook Pro: loRa carrier") (comment 1 "Read against the data sheets by Claude, not by an engineer. Not built."))
 (lib_symbols (symbol "lora:AP2112K-3.3" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)
 (property "Reference" "U" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
 (property "Value" "AP2112K-3.3" (at 0 5.08 0) (effects (font (size 1.27 1.27))))

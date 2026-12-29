@@ -1,4 +1,4 @@
-(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "fa440f38-120e-51a5-b18e-1a4ac569d0bb") (paper "A2") (title_block (title "2  Port expander, wired-in shut-off, load switches") (rev "draft 1") (company "Survival MacBook Pro: uSB hub board") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))
+(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "fa440f38-120e-51a5-b18e-1a4ac569d0bb") (paper "A2") (title_block (title "2  Port expander, wired-in shut-off, load switches") (rev "draft 2") (company "Survival MacBook Pro: uSB hub board") (comment 1 "Read against the data sheets by Claude, not by an engineer. Not built."))
 (lib_symbols (symbol "usb_hub:74LVC1G08" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)
 (property "Reference" "U" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
 (property "Value" "74LVC1G08" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
