@@ -160,7 +160,9 @@ def main():
             continue
         drop, loss, dense, via, n = r
         rows.append(dict(net=net.strip(), what=what, amps=amps, drop_mv=round(drop * 1000, 1), loss_mw=round(loss * 1000), a_per_mm=round(dense, 1), via_a=round(via, 2), vias=n))
-        print(f"{net:7} {what:48} {amps:4.1f} A  {drop * 1000:6.1f} mV {loss * 1000:6.0f} mW   at most {dense:5.1f} A/mm, {via:4.2f} A in one via")
+        over = [w for w, x, most in (("voltage lost", drop, 0.15), ("a neck in the copper", dense, 25), ("one via", via, 2.2)) if x > most]
+        bad += bool(over)
+        print(f"{'FAIL ' + ', '.join(over) + ': ' if over else ''}{net:7} {what:48} {amps:4.1f} A  {drop * 1000:6.1f} mV {loss * 1000:6.0f} mW   at most {dense:5.1f} A/mm, {via:4.2f} A in one via")
     (HERE / "copper.json").write_text(json.dumps(rows, indent=1) + "\n")
     return bad
 

@@ -49,6 +49,7 @@ class I2C:
 
     def __init__(self, mcu, name):
         self.m, self.name, self.bus = mcu, name, {}
+        self.stuck = 0                                         # a fault to try: a chip holds the data line low until it has seen so many clocks
         self.reset()
 
     def reset(self):
@@ -73,6 +74,8 @@ class I2C:
         addr, read = self.cr2 >> 1 & 0x7F, bool(self.cr2 & B["I2C_CR2_RD_WRN"])
         self.left, self.read_ = self.cr2 >> B["I2C_CR2_NBYTES_Pos"] & 255, read
         dev = self.bus.get(addr)
+        if self.stuck:                                         # the line is not free: no start condition, and no error either
+            return
         self.open = True
 
         def addressed():
@@ -252,7 +255,7 @@ class Mcu:
 
     def clocked(self, name):
         bus = {"I2C1": ("APBENR1", "RCC_APBENR1_I2C1EN"), "I2C2": ("APBENR1", "RCC_APBENR1_I2C2EN"), "TIM3": ("APBENR1", "RCC_APBENR1_TIM3EN"), "TIM6": ("APBENR1", "RCC_APBENR1_TIM6EN"),
-               "DAC": ("APBENR1", "RCC_APBENR1_DAC1EN"), "ADC": ("APBENR2", "RCC_APBENR2_ADCEN"), "USART1": ("APBENR2", "RCC_APBENR2_USART1EN"),
+               "DAC": ("APBENR1", "RCC_APBENR1_DAC1EN"), "ADC": ("APBENR2", "RCC_APBENR2_ADCEN"), "USART1": ("APBENR2", "RCC_APBENR2_USART1EN"), "SYSCFG": ("APBENR2", "RCC_APBENR2_SYSCFGEN"),
                **{f"GPIO{p}": ("IOPENR", f"RCC_IOPENR_GPIO{p}EN") for p in "ABCDF"}}.get(name)
         return bus is None or self.reg.get(("RCC", bus[0]), 0) & B[bus[1]]
 
@@ -304,9 +307,10 @@ class Mcu:
             self.i2c[name].write(r, v)
         elif kind == "GPIO":
             if r == "BSRR":
-                o = self.reg.get((name, "ODR"), 0)
+                o, before = self.reg.get((name, "ODR"), 0), {bus: self.drive(p, scl) for (p, _), (bus, scl) in self.LINES.items()}
                 new = (o & ~(v >> 16)) | (v & 0xFFFF)
                 self.reg[name, "ODR"] = new
+                self._clocks(before)
                 if new != o:
                     self.changed()
             else:
@@ -404,7 +408,19 @@ class Mcu:
     def _mode(self, p, n):
         return self.reg.get((f"GPIO{p}", "MODER"), 0xFFFFFFFF) >> 2 * n & 3
 
+    LINES = {("B", 9): ("I2C1", 8), ("B", 11): ("I2C2", 10)}        # data line: its bus, and the pin of the clock
+
+    def _clocks(self, before):
+        """Clocks that the program makes by hand on a bus whose data line is held low."""
+        for (p, _), (bus, scl) in self.LINES.items():
+            if self.i2c[bus].stuck and before[bus] == 0 and self.drive(p, scl) is None:
+                self.i2c[bus].stuck -= 1
+
     def _level(self, p, n):
+        if (p, n) in self.LINES and self.i2c[self.LINES[p, n][0]].stuck:
+            return False
+        if (p, n) in (("A", 8), ("B", 15), ("D", 0), ("D", 2)) and not self.reg.get(("SYSCFG", "CFGR1"), 0) & B[f"SYSCFG_CFGR1_UCPD{1 if p in 'AB' else 2}_STROBE"] and self.drive(p, n) is None:
+            return False                                       # 5.1 kohm to ground for an empty battery, until the program takes them off
         d = self.drive(p, n)
         return bool(d) if d is not None else self.volts(p, n) > 1.65
 

@@ -107,7 +107,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | USB to serial bridge (modem) | [FT230XS-R](https://www.lcsc.com/product-detail/C69082.html) | 2168 | $8.23 |
 | 2 | 3.8 V converter (USB hub 1, modem 1) | [TPS62933DRLR](https://www.lcsc.com/product-detail/C3200405.html) | 9911 | $0.47 |
 | 1 | Nano SIM socket (modem) | [SHOU HAN NANO SIM 7P H1.37](https://www.lcsc.com/product-detail/C7529384.html) | 67020 | $0.15 |
-| 1 | Protection of the SIM lines (modem) | [SRV05-4](https://www.lcsc.com/product-detail/C558418.html) | 253650 | $0.02 |
+| 2 | Protection of the SIM lines and of the heading jack (USB hub 1, modem 1) | [SRV05-4](https://www.lcsc.com/product-detail/C558418.html) | 253650 | $0.02 |
 | 1 | LoRa module (LoRa) | [RAK4630-9-SM-I](https://www.lcsc.com/product-detail/C33033533.html) | 178 | $18.95 |
 | 1 | Processor (Flipper Zero) | [STM32WB55RGV6](https://www.lcsc.com/product-detail/C401505.html) | 313 | $13.34 |
 | 1 | Sub-GHz radio (Flipper Zero) | [CC1101RGPR](https://www.lcsc.com/product-detail/C29953.html) | 12420 | $1.94 |
@@ -146,7 +146,7 @@ Nothing has been ordered, and no part has been held in hand.
 
 | Qty | Part | Part number and link | Stock | Price |
 |---|---|---|---|---|
-| 77 | Capacitor 100n 50V (USB hub 18, modem 13, LoRa 4, Linux carrier 6, HackRF front end 14, Flipper Zero 22) | [Samsung CL05B104KB54PNC](https://www.lcsc.com/product-detail/C307331.html) | 20100000 | see the page |
+| 78 | Capacitor 100n 50V (USB hub 18, modem 14, LoRa 4, Linux carrier 6, HackRF front end 14, Flipper Zero 22) | [Samsung CL05B104KB54PNC](https://www.lcsc.com/product-detail/C307331.html) | 20100000 | see the page |
 | 12 | Capacitor 10n 50V (USB hub 1, modem 1, HackRF front end 2, Flipper Zero 8) | [Samsung CL05B103KB5NNNC](https://www.lcsc.com/product-detail/C15195.html) | 4058818 | see the page |
 | 27 | Capacitor 10u 10V (USB hub 12, modem 1, LoRa 2, Linux carrier 7, HackRF front end 2, Flipper Zero 3) | [Samsung CL10A106KP8NNNC](https://www.lcsc.com/product-detail/C19702.html) | in stock | see the page |
 | 6 | Capacitor 18p 50V (USB hub 2, modem 2, Flipper Zero 2) | [Yageo CC0402JRNPO9BN180](https://www.lcsc.com/product-detail/C106202.html) | in stock | see the page |
@@ -154,7 +154,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 9 | Capacitor 22u 10V (USB hub 4, modem 4, Flipper Zero 1) | [Samsung CL21A226MPQNNNE](https://www.lcsc.com/product-detail/C29277.html) | 342185 | see the page |
 | 7 | Capacitor 4u7 10V (USB hub 1, modem 2, LoRa 1, Flipper Zero 3) | [Samsung CL05A475KP5NRNC](https://www.lcsc.com/product-detail/C368809.html) | 1293500 | see the page |
 | 2 | Coil 4u7 2A 4x4x1.8 (USB hub) | [Sunlord SWPA4018S4R7MT](https://www.lcsc.com/product-detail/C60117.html) | 12889 | see the page |
-| 33 | Resistor 100k (USB hub 17, modem 4, HackRF front end 6, Flipper Zero 6) | [Uniroyal 0402WGF1003TCE](https://www.lcsc.com/product-detail/C25741.html) | in stock | see the page |
+| 35 | Resistor 100k (USB hub 17, modem 4, HackRF front end 7, Flipper Zero 7) | [Uniroyal 0402WGF1003TCE](https://www.lcsc.com/product-detail/C25741.html) | in stock | see the page |
 | 36 | Resistor 10k (USB hub 11, modem 9, LoRa 1, Linux carrier 1, HackRF front end 3, Flipper Zero 11) | [Uniroyal 0402WGF1002TCE](https://www.lcsc.com/product-detail/C25744.html) | in stock | see the page |
 | 2 | Resistor 12k (USB hub 1, modem 1) | [Uniroyal 0402WGF1202TCE](https://www.lcsc.com/product-detail/C25752.html) | in stock | see the page |
 | 2 | Resistor 1M (USB hub 1, modem 1) | [Uniroyal 0402WGF1004TCE](https://www.lcsc.com/product-detail/C26083.html) | in stock | see the page |
@@ -237,7 +237,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 2 | BC846B | [BC846B](https://www.lcsc.com/product-detail/C87062.html) | in stock | see the page |
 | 1 | BC857B | [Nexperia BC857B,215](https://www.lcsc.com/product-detail/C59205.html) | 85522 | see the page |
 | 15 | capacitor 100n 100V | [Murata GRM155R62A104KE14D](https://www.lcsc.com/product-detail/C162178.html) | in stock | see the page |
-| 32 | capacitor 100n 50V | [Samsung CL05B104KB54PNC](https://www.lcsc.com/product-detail/C307331.html) | 20100000 | see the page |
+| 35 | capacitor 100n 50V | [Samsung CL05B104KB54PNC](https://www.lcsc.com/product-detail/C307331.html) | 20100000 | see the page |
 | 6 | capacitor 100u 10V | [Samsung CL32A107MPVNNNE](https://www.lcsc.com/product-detail/C23742.html) | 7612 | see the page |
 | 5 | capacitor 10n 50V | [Samsung CL05B103KB5NNNC](https://www.lcsc.com/product-detail/C15195.html) | 4058818 | see the page |
 | 19 | capacitor 10u 100V | [Murata GRM32EC72A106KE05L](https://www.lcsc.com/product-detail/C576517.html) | in stock | see the page |
@@ -248,7 +248,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 2 | capacitor 18n 50V | [Yageo CC0402KRX7R9BB183](https://www.lcsc.com/product-detail/C576740.html) | in stock | see the page |
 | 2 | capacitor 18p 50V | [Yageo CC0402JRNPO9BN180](https://www.lcsc.com/product-detail/C106202.html) | in stock | see the page |
 | 3 | capacitor 1n 50V | [Murata GRM1555C1H102JA01D](https://www.lcsc.com/product-detail/C76947.html) | in stock | see the page |
-| 5 | capacitor 1u 10V | [Samsung CL05A105KP5NNNC](https://www.lcsc.com/product-detail/C14445.html) | in stock | see the page |
+| 8 | capacitor 1u 10V | [Samsung CL05A105KP5NNNC](https://www.lcsc.com/product-detail/C14445.html) | in stock | see the page |
 | 6 | capacitor 220p 50V | [Yageo CC0402FRNPO9BN221](https://www.lcsc.com/product-detail/C326765.html) | 614439 | see the page |
 | 10 | capacitor 22u 10V | [Samsung CL21A226MPQNNNE](https://www.lcsc.com/product-detail/C29277.html) | 342185 | see the page |
 | 5 | capacitor 22u 63V | [KEMET T521X226M063ATE075](https://www.lcsc.com/product-detail/C4984061.html) | 479 | see the page |
@@ -277,7 +277,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 2 | 10k NTC | [Murata NCP15XH103J03RC](https://www.lcsc.com/product-detail/C96633.html) | 17244 | see the page |
 | 2 | PMOS 80V 25mohm | [Vishay SI7469DP-T1-GE3](https://www.lcsc.com/product-detail/C467910.html) | in stock | see the page |
 | 1 | resistor 0R68 | [Uniroyal 0603WAF680LT5E](https://www.lcsc.com/product-detail/C27862.html) | 19909 | see the page |
-| 4 | resistor 10 | [Yageo RC0402FR-0710RL](https://www.lcsc.com/product-detail/C138066.html) | in stock | see the page |
+| 8 | resistor 10 | [Yageo RC0402FR-0710RL](https://www.lcsc.com/product-detail/C138066.html) | in stock | see the page |
 | 5 | resistor 100 | [Uniroyal 0402WGF1000TCE](https://www.lcsc.com/product-detail/C25076.html) | in stock | see the page |
 | 32 | resistor 100k | [Uniroyal 0402WGF1003TCE](https://www.lcsc.com/product-detail/C25741.html) | in stock | see the page |
 | 39 | resistor 10k | [Uniroyal 0402WGF1002TCE](https://www.lcsc.com/product-detail/C25744.html) | in stock | see the page |
@@ -289,7 +289,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | resistor 162k | [Uniroyal 0402WGF1623TCE](https://www.lcsc.com/product-detail/C54068.html) | 85488 | see the page |
 | 7 | resistor 1M | [Uniroyal 0402WGF1004TCE](https://www.lcsc.com/product-detail/C26083.html) | in stock | see the page |
 | 2 | resistor 1R | [RC-02U1R0JT](https://www.lcsc.com/product-detail/C258118.html) | 34476 | see the page |
-| 4 | resistor 1k | [Uniroyal 0402WGF1001TCE](https://www.lcsc.com/product-detail/C11702.html) | 6353000 | see the page |
+| 3 | resistor 1k | [Uniroyal 0402WGF1001TCE](https://www.lcsc.com/product-detail/C11702.html) | 6353000 | see the page |
 | 1 | resistor 1k1 | [Uniroyal 0402WGF1101TCE](https://www.lcsc.com/product-detail/C25860.html) | in stock | see the page |
 | 1 | resistor 1k82 | [Yageo RC0402FR-071K82L](https://www.lcsc.com/product-detail/C185449.html) | in stock | see the page |
 | 1 | resistor 200k | [Uniroyal 0402WGF2003TCE](https://www.lcsc.com/product-detail/C25764.html) | in stock | see the page |
@@ -311,6 +311,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | resistor 3k74 | [Uniroyal 0402WGF3741TCE](https://www.lcsc.com/product-detail/C15172.html) | 131793 | see the page |
 | 1 | resistor 41k2 | [Uniroyal 0402WGF4122TCE](https://www.lcsc.com/product-detail/C26978.html) | in stock | see the page |
 | 2 | resistor 430k | [Uniroyal 0402WGF4303TCE](https://www.lcsc.com/product-detail/C25786.html) | 15800 | see the page |
+| 1 | resistor 470 | [Uniroyal 0402WGF4700TCE](https://www.lcsc.com/product-detail/C25117.html) | in stock | see the page |
 | 4 | resistor 47k5 | [FOJAN FRC0402F4752TS](https://www.lcsc.com/product-detail/C2930010.html) | in stock | see the page |
 | 2 | resistor 4R7 | [Yageo RC0402FR-074R7L](https://www.lcsc.com/product-detail/C137962.html) | 176082 | see the page |
 | 1 | resistor 5k62 | [Uniroyal 0402WGF5621TCE](https://www.lcsc.com/product-detail/C25909.html) | 17494 | see the page |

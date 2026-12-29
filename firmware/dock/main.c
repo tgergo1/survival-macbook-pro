@@ -56,6 +56,32 @@ enum { WEAK_LINE = 1, WEAK_GB = 2, WEAK_GD = 4, WEAK_GS = 8, WEAK_HIGH = 16, WEA
 static uint8_t weak;
 
 /* ------------------------------------------------------------------ I2C */
+/* A chip that was answering when this one restarted, or that a disturbance threw out of step, can hold the data line low for ever: it still waits for the
+ * clocks of its byte. No transfer can start then, not even one that would reset it. Up to nine clocks by hand let it finish, and a stop condition ends it. */
+static void quarter(void) { for (volatile uint32_t n = 0; n < 5; n++) {} }          /* some 5 us */
+
+static void unstick(GPIO_t *port, uint32_t scl, uint32_t sda) {
+    if (GET_(port, sda)) return;                         /* the usual case */
+    SET_(port, scl, 1), SET_(port, sda, 1);              /* open drain: let go */
+    MODE_(port, scl, 1), MODE_(port, sda, 1);
+    for (uint32_t n = 0; n < 9 && !GET_(port, sda); n++) {
+        SET_(port, scl, 0), quarter();
+        SET_(port, scl, 1), quarter();
+    }
+    SET_(port, scl, 0), quarter();                       /* stop: the data line rises while the clock is high */
+    SET_(port, sda, 0), quarter();
+    SET_(port, scl, 1), quarter();
+    SET_(port, sda, 1), quarter();
+    MODE_(port, scl, 2), MODE_(port, sda, 2);
+}
+#define UNSTICK_(port, scl, port2, sda) unstick(port, scl, sda)
+#define UNSTICK(...) UNSTICK_(__VA_ARGS__)
+
+static void free_bus(I2C_t *b) {
+    if (b == I2C1) UNSTICK(PIN_PD_SCL, PIN_PD_SDA);
+    else UNSTICK(PIN_HUB_SCL, PIN_HUB_SDA);
+}
+
 static bool wait_isr(I2C_t *b, uint32_t flag) {
     for (uint32_t n = 0; n < 2000; n++) {
         uint32_t s = b->ISR;
@@ -65,6 +91,7 @@ static bool wait_isr(I2C_t *b, uint32_t flag) {
     b->ICR = I2C_ICR_NACKCF | I2C_ICR_STOPCF | I2C_ICR_BERRCF | I2C_ICR_ARLOCF;
     b->CR1 &= ~I2C_CR1_PE;                   /* lets go of the bus and clears its state */
     (void)b->CR1, (void)b->CR1, (void)b->CR1;
+    free_bus(b);
     b->CR1 |= I2C_CR1_PE;
     errors++;
     return false;
@@ -273,7 +300,10 @@ static void setup(bool linux_on) {
     RCC->IOPENR = 0x2F;                                  /* ports A to D and F */
     SET(PIN_LINUX_REQ, linux_on), MODE(PIN_LINUX_REQ, 1);          /* first of all: its supply hangs on a capacitor now */
     RCC->APBENR1 = RCC_APBENR1_I2C1EN | RCC_APBENR1_I2C2EN | RCC_APBENR1_TIM3EN | RCC_APBENR1_TIM6EN | RCC_APBENR1_DAC1EN;
-    RCC->APBENR2 = RCC_APBENR2_ADCEN | RCC_APBENR2_USART1EN;
+    RCC->APBENR2 = RCC_APBENR2_ADCEN | RCC_APBENR2_USART1EN | RCC_APBENR2_SYSCFGEN;
+    /* after a reset PA8, PB15, PD0 and PD2 can have 5.1 kohm to ground, meant for a USB-C port with an empty battery: against that the 10 kohm at
+     * the PD controllers' interrupt line would read as low */
+    SYSCFG->CFGR1 |= SYSCFG_CFGR1_UCPD1_STROBE | SYSCFG_CFGR1_UCPD2_STROBE;
     /* levels first, then direction, so nothing blinks. The two gates that are "on by itself" stay on */
     SET(PIN_CHG_REQ, 1), SET(PIN_MACD_ON, 1), SET(PIN_LINUX_OFF_N, 1), SET(PIN_USB_KRAKEN_OFF, 1), SET(PIN_ROM_LOCK, 1);
     MODE(PIN_KRAKEN_REQ, 1), MODE(PIN_HACKRF_REQ, 1), MODE(PIN_USB_KRAKEN_SEL, 1), MODE(PIN_USB_KRAKEN_OFF, 1), MODE(PIN_USB_HACKRF_SEL, 1);
@@ -286,6 +316,7 @@ static void setup(bool linux_on) {
     AF(PIN_PD_SCL, 6), AF(PIN_PD_SDA, 6), AF(PIN_HUB_SCL, 6), AF(PIN_HUB_SDA, 6), AF(PIN_MAC_VSET, 1), AF(PIN_HOST_TX, 1), AF(PIN_HOST_RX, 1);
     MODE(PIN_PD_SCL, 2), MODE(PIN_PD_SDA, 2), MODE(PIN_HUB_SCL, 2), MODE(PIN_HUB_SDA, 2), MODE(PIN_MAC_VSET, 2), MODE(PIN_HOST_TX, 2), MODE(PIN_HOST_RX, 2);
     I2C1->TIMINGR = I2C2->TIMINGR = 1u << I2C_TIMINGR_SCLDEL_Pos | 15u << I2C_TIMINGR_SCLH_Pos | 21u << I2C_TIMINGR_SCLL_Pos;      /* about 400 kHz from 16 MHz */
+    free_bus(I2C1), free_bus(I2C2);
     I2C1->CR1 = I2C2->CR1 = I2C_CR1_PE;
     WATCH(PIN_POWER_OK);                                 /* its falls are remembered, however short: a tick would miss them. No interrupt is taken */
     ADC->CFGR2 = 1u << ADC_CFGR2_CKMODE_Pos;             /* 8 MHz */

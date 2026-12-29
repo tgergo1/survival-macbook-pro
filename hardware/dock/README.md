@@ -29,7 +29,7 @@
 
 1. **Two barriers between the charger's 48 V and each port.** From the port inwards: the gate's own pair of MOSFETs, its shunt, then a P-channel MOSFET of another kind, held open by a
    single transistor only while the rail is low. It closes between 6.3 V (hot) and 9.5 V (cold) and needs neither a supply nor software. No chip has pins on both sides of it, so a chip that burns through joins nothing.
-   `single_faults.py` breaks every part in every way, and joins every two pins of every chip: 720 cases, none above 6 V at the Mac.
+   `single_faults.py` breaks every part in every way, and joins every two pins of every chip: 732 cases, none above 6 V at the Mac.
    **The dock tests both barriers itself.** A broken second one is seen at once, a broken first one before a charger is let in and once an hour. Either way the charger stays out.
 2. **The highest voltage follows the contract, in hardware:** 5.9, 10.2, 16.5, 21.8 or 30.4 V for 5, 9, 15, 20 and 28 V. The PD controller's own outputs choose the step. The microcontroller can only ask for less. It reads the step back: too high for the contract, and the Mac's supply goes off; too low, and the Mac gets 5 V.
 3. **The way back is shut by wire** while the way out is open.
@@ -52,7 +52,7 @@ the Linux computer was on takes the switch over first of all. When the microcont
 - **Bulk capacitor.** Every 68 uF 63 V electrolytic on sale is 8 to 10 mm tall in a pocket of 4.3 mm. Three 22 uF polymer
   tantalum capacitors replace it, and two more stand at the Mac's converter; the base plate has a shallow recess under each.
 - **The power gates.** The planned [TPS25947](https://www.ti.com/lit/pdf/slvsfc9) switches stand 23 V, but these lines carry 28 V and 48 V. Four LTC4364 controllers with MOSFET pairs replace them.
-- **Port protection.** Each port has a [TPD4S480](https://www.ti.com/lit/gpn/TPD4S480), because a loose plug can put 48 V on the control pins.
+- **Port protection.** Each port has a [TPD4S480](https://www.ti.com/lit/gpn/TPD4S480), because a loose plug can put 48 V on the control pins. On both Mac ports the USB data lines run through its two spare switches, which open above about 4.2 V.
 - **A line from the microcontroller to the Mac.** An FT230XS serial chip on the USB hub's fourth port. Programs ask for boards and for permission to transmit over it.
 - **Converters recalculated.** The 5 V converter gives 11.8 A from 20 V up (8 A from 15 V), with a 2.2 uH coil and a 2.5 mohm shunt; the Mac's has 4.7 uH and 3 mohm. Snubbers and gate resistors calm the edges.
   A TPS62933 converter makes the 3.3 V, so that no linear regulator heats the board.
@@ -68,8 +68,8 @@ kind: a two-way pin tied to a supply. They are the PD controllers' unused pins, 
 | `gate_step.py` | A charger stepping from 5 to 48 V: 35 W for 10 ms and 124 mJ at worst; the MOSFET stands 185 W when hot |
 | `converters.py` | Phase margin 46 to 70 degrees, gain margin 11 dB or more, crossover 5.6 to 20.5 kHz. The 5 V move by 3.3 % at most when a full load goes; the Mac's 20 and 28 V by 3.6 %, its 5 V by 7.7 % |
 | `ringing.py` | 58 V at most at MOSFETs that stand 80 V; less than 0.85 A of ringing left after 40 ns |
-| `hot_loops.py` | The loops in the finished copper: 0.96 to 1.43 nH, below the 1.55 nH that `ringing.py` starts from. Sense lines keep 4.4 mm from switched copper |
-| `single_faults.py` | 720 broken parts, none puts more than 6 V on the Mac or pushes more than 10 mA into it |
+| `hot_loops.py` | The loops in the finished copper: 0.98 to 1.39 nH, below the 1.55 nH that `ringing.py` starts from. Sense lines keep 4.5 mm from switched copper |
+| `single_faults.py` | 732 broken parts, none puts more than 6 V on the Mac or pushes more than 10 mA into it |
 
 They rest on data sheets and on calculated stray inductances. Nothing was compared with a measurement.
 

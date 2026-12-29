@@ -339,6 +339,27 @@ class Protects(Talks):
         self.assertFalse(both & self.b.powered)
         self.assertEqual(self.b.mac_w, 0)
 
+    def test_frees_a_bus_whose_data_line_is_held_low(self):
+        for bus in ("I2C1", "I2C2"):
+            for clocks in (1, 9):
+                self.b.mcu.i2c[bus].stuck = clocks         # in the middle of its work
+                self.run_for(.1)
+                self.assertEqual(self.b.mcu.i2c[bus].stuck, 0, f"{bus}: {clocks} clocks were missing and never came")
+        self.b.mcu.i2c["I2C1"].stuck = 9                   # and when the watchdog restarts the chip in the middle of a byte
+        self.b.mcu.hang = True
+        self.run_for(1)
+        self.assertEqual(self.b.mcu.i2c["I2C1"].stuck, 0)
+        errors = self.field("i2c_errors")
+        self.b.plug(0)
+        self.run_for(2)
+        self.b.plug(100)
+        self.run_for(6)
+        self.assertEqual(self.b.pd["MCC"].pdo[0], 20, "the dock does not talk to the PD controllers any more")
+        self.assertEqual(self.field("i2c_errors"), errors, "transfers still fail")
+
+    def test_pins_are_free_of_the_dead_battery_resistors(self):
+        self.assertTrue(self.b.mcu._level("A", 8), "the PD controllers' interrupt line reads low although nobody pulls it")
+
     def test_settings_of_the_pd_controllers_stay_locked(self):
         self.assertIsNone(self.b.mcu.drive("A", 11))        # let go: the pull-up keeps the three memories write protected
 

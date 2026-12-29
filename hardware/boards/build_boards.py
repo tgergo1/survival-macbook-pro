@@ -214,6 +214,8 @@ def hub_board():
                 ("Filter in the Airspy's 5 V", [L_("4u7 2A 4x4x1.8", "AIRSPY_RAW", "5V_AIRSPY"), C_("22u 10V", "5V_AIRSPY")])]),
             ("3_fans_flexes.kicad_sch", "3  Blowers and flex connectors", [("Blower controller at I2C address 0x2E", fans),
                 ("Flex connectors. Contacts as in docs/wiring_plan.md", [flex("J1", "Dock -> USB hub", 1), *[flex(f"J{k + 2}", f"Hub -> {n}", 0, v) for k, (n, v) in enumerate(names)]])])]
+    # last, so that all other parts keep their numbers: the jack is in the wall, its cable goes outdoors to the antenna array, and its plug joins neighbouring contacts as it slides in
+    hdg.append(u("SRV05-4", {"IO1": "HDG_TX", "IO2": "HDG_RX", "IO3": "5V_HDG", "VP": "5V", "VN": "GND"}, ("IO4",)))
     supply += [L_("4u7 2A 4x4x1.8", "V3_SW", "+3V3"), C_("100n 50V", "V3_BST", "V3_SW"), C_("10n 50V", "V3_SS"), C_("100n 50V", "5V", note="at VIN of the converter"), C_("22u 10V", "+3V3"), R_("100k", "5V", "V3_EN"), R_("31k6", "+3V3", "V3_FB"), R_("10k", "V3_FB", "GND")]
     return sheets
 
@@ -238,8 +240,10 @@ def modem_board():
     ser = [u("FT230XS", {"VCC": "5V", "VCCIO": "MODEM_1V8", "3V3OUT": "FT_3V3", "~{RESET}": "FT_3V3", "USBDP": "SER_FP", "USBDM": "SER_FN", "GND": "GND", "TXD": "MODEM_RX", "RXD": "MODEM_TX", "~{CTS}": "GND"}, ("~{RTS}", "CBUS0", "CBUS1", "CBUS2", "CBUS3")),
            R_("27", "USB_SER_P", "SER_FP"), R_("27", "USB_SER_N", "SER_FN"), C_("47p 50V", "SER_FP"), C_("47p 50V", "SER_FN"), C_("100n 50V", "FT_3V3"), C_("4u7 10V", "5V")]
     hub.append(u("TLV803S", {"VDD": "+3V3", "~{RESET}": "RST_N", "GND": "GND"}))
-    return [("1_modem.kicad_sch", "1  Modem, SIM, antennas, 3.8 V", [("3.8 V for the modem. Reference 0.8 V. 200 uF beside the modem carry its bursts", buck), ("Quectel EG25-G", modem), ("Nano SIM, protected against touch", sim), ("Antenna jacks; the GNSS patch gets 3.3 V over its coax", rf)]),
+    sheets = [("1_modem.kicad_sch", "1  Modem, SIM, antennas, 3.8 V", [("3.8 V for the modem. Reference 0.8 V. 200 uF beside the modem carry its bursts", buck), ("Quectel EG25-G", modem), ("Nano SIM, protected against touch", sim), ("Antenna jacks; the GNSS patch gets 3.3 V over its coax", rf)]),
             ("2_usb.kicad_sch", "2  USB hub, serial bridge, 3.3 V", [("Port 1: modem. Port 2: serial bridge, which macOS has a driver for. Ports 3 and 4 off: data pins pulled to 3.3 V", hub), ("Serial bridge at the modem's 1.8 V", ser), ("3.3 V", ldo()), ("Flex from the hub board", [flex("J1", "Hub -> LTE modem", 1)])])]
+    ser.append(C_("100n 50V", "MODEM_1V8", note="at VCCIO of the serial bridge"))          # last, so that all other parts keep their numbers
+    return sheets
 
 
 # ------------------------------------------------------------------ LoRa carrier
@@ -286,6 +290,7 @@ def front_board():
     # until the last switch has opened (0.16 us) two pairs of Schottky diodes hold what the limiter lets through; a pad of 3 dB behind each (limiter.py)
     pair = lambda n: [part("D", "BAT15-02EL", {"1": a, "2": b}) for a, b in (("GND", n), (n, "GND"))]
     hold = [*pair("GUARDED"), R_("8R66", "GUARDED", "PAD_A"), R_("143", "PAD_A", "GND"), R_("8R66", "PAD_A", "PAD_B"), *pair("PAD_B"), R_("8R66", "PAD_B", "PAD_C"), R_("143", "PAD_C", "GND"), R_("8R66", "PAD_C", "PAD_D")]
+    path.append(R_("100k", "ANT", "GND", "leads away what wind and dry air charge an antenna with: without it the first capacitor would break down"))
     sheets[0][2].insert(2, ("Holds the HackRF near its -5 dBm in the 0.16 us before the last switch opens", hold))          # last, so that all other parts keep their numbers
     return sheets
 
@@ -325,11 +330,13 @@ def flipper_board():
           u("TLV9002", {"IN1+": "VMID", "IN1-": "AN1", "OUT1": "AO1", "IN2+": "VMID", "IN2-": "AN2", "OUT2": "RFID_IN", "V+": v, "V-": "GND"}), R_("17k4", v, "VMID"), R_("10k", "VMID", "GND", "1.2 V, the comparator's own reference"), C_("1u 10V", "VMID"), C_("100n 50V", v)]
     emu = [u("AO3400A", {"G": "RFID_OE_N", "D": "LF_DRV", "S": "GND"}, (), None, "Q2"), part("D", "SMF24CA", {"1": "LF_A", "2": "LF_B"}, "D4", "two-way, holds a strong reader's field"), D_("LF_A", "MOD_D"), R_("100", "MOD_D", "MOD_R"), u("2N7002K", {"G": "RFID_MOD", "D": "MOD_R", "S": "GND"}, (), None, "Q1"), R_("100k", "RFID_MOD", "GND"), R_("100k", "LF_A", "RFID_CARRIER"), u("BAT54S", {"A": "GND", "K": v, "COM": "RFID_CARRIER"}, (), None, "D3")]
     pads = [ic("PADS4", {"LF_A": "LF_A", "LF_B": "LF_B", "HF_A": "HF_A", "HF_B": "HF_B"}, "coil board", "J3")]
-    return [("1_mcu.kicad_sch", "1  Processor, card, supply", [("STM32WB55RG with 1 MB, pins as in the Flipper Zero's open firmware where that has them", mcu), ("Memory card", sd), ("3.3 V. The small regulator of the other boards would reach 150 degrees while the NFC chip sends", ldo(kind="TLV1117LV33")), ("Flex from the hub board", [flex("J1", "Hub -> Flipper Zero", 1)])]),
+    sheets = [("1_mcu.kicad_sch", "1  Processor, card, supply", [("STM32WB55RG with 1 MB, pins as in the Flipper Zero's open firmware where that has them", mcu), ("Memory card", sd), ("3.3 V. The small regulator of the other boards would reach 150 degrees while the NFC chip sends", ldo(kind="TLV1117LV33")), ("Flex from the hub board", [flex("J1", "Hub -> Flipper Zero", 1)])]),
             ("2_subghz.kicad_sch", "2  Sub-GHz radio", [("CC1101 and balun. The balun's DC pin only sees a capacitor, so both radio pins rest at the same voltage", sub), ("Band filters. RF_SW_1 RF_SW_0 = 01: 315 MHz, 10: 433 MHz, 11: 868 and 915 MHz, 00: off", filt)]),
             ("3_nfc.kicad_sch", "3  NFC, 13.56 MHz", [("ST25R3916B at 3.3 V", nfc), ("Filter and matching: 24 ohm for a coil of 0.75 to 0.83 uH. The chip turns the two tuning voltages (AAT_A, AAT_B) until it fits; the dividers keep them below 3.2 V", match)]),
             ("4_lf.kicad_sch", "4  125 kHz reader and emulation", [("Driver: eight outputs share the coil's current; RFID_OE_N high lets go of it for emulation. Close or open the bridges for the most voltage at LF_A", drive), ("Receiver: envelope, two stages of ten times, 0.3 to 34 kHz; the processor's own comparator follows", rx),
                 ("Emulation: Q2 puts the capacitors across the coil, so that it resonates with the reader. RFID_MOD loads it, RFID_CARRIER hears the reader's clock", emu), ("Coil wires", pads)])]
+    filt.append(R_("100k", "SUB_ANT", "GND", "leads the antenna's static charge away"))          # last, so that all other parts keep their numbers
+    return sheets
 
 
 # ------------------------------------------------------------------ coils
@@ -399,7 +406,12 @@ def rules(name, parts):
         off = K.tuned(coil, which, K.sums(fixed + more, steps), hertz, stray)
         if off > most:
             bad.append(f"{coil}, {which} coil: the bridges leave it up to {off:.1%} off its frequency, {most:.1%} is the limit")
+    for board, net in (("front_end", "ANT"), ("flipper", "SUB_ANT")):
+        if name == board and not any(1e4 <= q <= 1e6 for q in r_between(net, "GND")):
+            bad.append(f"{net}: nothing leads an antenna's static charge away")
     if name == "usb_hub":
+        if not any({"HDG_TX", "HDG_RX", "5V_HDG"} <= set(p["nets"].values()) for p in by["SRV05-4"]):
+            bad.append("the heading jack's contacts lead outdoors without protection")
         for n, wires in {"LTE": 2, "WIFI": 2, "PM3": 2, "FRONT": 1, "HDG": 1, "FLIPPER": 1, "LORA": 1, "BLE": 1}.items():
             w = {2: "BOTH_N"}.get(wires, "SHED_N" if n in ("FRONT", "HDG") else "SILENCE_N")
             if not has("74LVC1G08", p1=f"{n}_REQ", p2=w, p4=f"{n}_ON"):

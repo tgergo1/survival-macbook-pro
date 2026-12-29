@@ -40,7 +40,7 @@ These checks find wiring slips. They do not show that the circuits work.
 |---|---|---|
 | `coil_tuning.py` | What do ferrite and aluminium do to the coils? | The ferrite raises them by half, see [LAYOUT.md](LAYOUT.md). Capacitors and bridges are chosen for that range and at least 12 % below and 19 % above it |
 | `limiter.py` | What reaches the HackRF before its guard has opened? | About -6 dBm, -3.6 dBm at worst; it stands -5 dBm for ever |
-| `crosstalk.py` | Can the front end's amplifier hear itself? | At most -30 dB round the loop at 1 GHz, -19 dB at 5 and 6 GHz: its gain moves by 1.0 dB at most |
+| `crosstalk.py` | Can the front end's amplifier hear itself? | At most -30 dB round the loop at 1 GHz, -18 dB at 6 GHz: its gain moves by 1.1 dB at most |
 
 They rest on data sheets and estimates. Nothing was compared with a measurement.
 

@@ -45,7 +45,7 @@ J3,1,coil board,PADS4,bare pads for the four coil wires
 U3 U4,2,PE42442,PE42442,"pSemi PE42442 data sheet, pin and truth tables"
 R29,1,0,R,
 R39,1,100,R,
-R12 R31 R34 R36 R40 R41,6,100k,R,
+R12 R42 R31 R34 R36 R40 R41,7,100k,R,
 R2 R7 R9 R14 R17 R19 R30 R32 R33 R35 R38,11,10k,R,
 R37,1,17k4,R,
 R15 R16,2,1R5 0.5W,R,

@@ -17,7 +17,7 @@ RISKS = [
      "and behind it an 80 V P-channel MOSFET that a single transistor holds open only while VSYS is low. It closes between 6.3 V (hot) and 9.5 V (cold) and needs no supply and no software. "
      "The gate's controller has no pin beyond the second barrier, so <b>a chip that burns through cannot join the two sides either</b>. No 48 V copper comes nearer than 0.22 mm to copper that leads to the Mac. "
      "Both barriers are tested by the dock itself: a broken one is found before the other is ever needed, is reported, and keeps the charger out.",
-     "Every part was broken in every way in a circuit simulation, and every chip short-circuited between any two pins: 720 cases, none puts more than 6 V on a port or pushes more than 10 mA into the Mac (single_faults.py). Not tried on real parts.",
+     "Every part was broken in every way in a circuit simulation, and every chip short-circuited between any two pins: 732 cases, none puts more than 6 V on a port or pushes more than 10 mA into the Mac (single_faults.py). Not tried on real parts.",
      ("barriers",)),
     ("A", "The Mac never gets more voltage than it asked for", "Dock, sheets 2, 5 and 9: gate U8, steps U36 to U38; PD controller U6; converter U17",
      "The gate to the Mac's charging port limits the port to <b>5.9, 10.2, 16.5, 21.8 or 30.4 V</b>, for contracts of 5, 9, 15, 20 and 28 V. The PD controller's own outputs choose the step, not the microcontroller, which can only ask for less. "
@@ -32,8 +32,8 @@ RISKS = [
 
     ("B", "Both LM5177 converters run steadily and quietly", "Dock, sheets 4 and 5: U15, L1 (5.12 V, 11.8 A) and U17, L2 (5 to 28 V, 5 A), 400 kHz",
      "Worked out over all input voltages, loads and part tolerances: phase margin <b>46 to 70°</b>, gain margin 11 dB or more, crossover 5.6 to 20.5 kHz. "
-     "<b>The hot loops were taken from the finished layout:</b> 1.43 and 0.96 nH at the 5 V converter, 1.28 nH twice at the Mac's; the ringing was simulated with 1.55 and with 3.1 nH. It reaches 58 V at the 80 V MOSFETs and is gone after 40 ns. "
-     "The sense lines run as pairs and keep 4.4 mm from switched copper, or have a ground layer between.",
+     "<b>The hot loops were taken from the finished layout:</b> 1.39 and 0.98 nH at the 5 V converter, 1.29 and 1.28 nH at the Mac's; the ringing was simulated with 1.55 and with 3.1 nH. It reaches 58 V at the 80 V MOSFETs and is gone after 40 ns. "
+     "The sense lines run as pairs and keep 4.5 mm from switched copper, or have a ground layer between.",
      "Own calculation after TI's equations, ngspice, and the copper as a mesh (converters.py, ringing.py, hot_loops.py). Snubbers and gate resistors are in place and can be changed without a new board. Radiated noise was not worked out.",
      ("loop", "ringing", "noise")),
     ("B", "The Mac may or may not stay USB host while it is being charged", "Dock, sheets 2, 6 and 7: U6 (TPS26750), U44 (FSUSB42)",
@@ -48,7 +48,7 @@ RISKS = [
 
     ("C", "HackRF front end: shielded and unable to oscillate", "HackRF front end, sheet 1 and layout",
      "22 dB amplifier, two limiter stages, detector and switches on 42 x 15 mm. <b>The pocket is the shield can:</b> the board lies with a bare gold rim on bare aluminium all round, and two spring contacts to the top plate press it down and ground its other face. "
-     "The loop from the amplifier's output through the board to its input stays below <b>-30 dB at 1 GHz and -19 dB up to 6 GHz, the amplifier's gain included</b>, so the gain moves by 1.0 dB at most and the board cannot make it oscillate. "
+     "The loop from the amplifier's output through the board to its input stays below <b>-30 dB at 1 GHz and -18 dB up to 6 GHz, the amplifier's gain included</b>, so the gain moves by 1.1 dB at most and the board cannot make it oscillate. "
      "In the first 0.16 µs, before the last switch opens, diodes and pads hold the HackRF at about -6 dBm, -3.6 dBm at worst; it stands -5 dBm for ever.",
      "The coupling of every line with every other, added up as if all came in step (crosstalk.py); ngspice (limiter.py). The amplifier's 47 nH coil costs reception below 80 MHz (1.4 dB at 100 MHz, 9 dB at 60 MHz); the Airspy covers those bands.",
      ("contact", "stable", "guard")),
@@ -69,6 +69,7 @@ CHECKS = [
         ("barriers", "Both barriers of both ports", "1 kΩ from VBUS to ground on J2 and on J3, 48 V on the rail. Measure both ports. Repeat with one MOSFET bridged from drain to source: Q8, Q11, Q20, Q21.", "below 6 V on both ports, every time", "<b>no laptop on this board</b> until the reason is found"),
         ("latch", "5 V out of control", "Feed the 5 V rail itself, limited to 0.5 A, and raise it slowly from 5.2 V.", "the charger's gate and the converter go off between 6.3 and 6.8 V and stay off for a second or more", "change R157 (39 kΩ)"),
         ("steps", "Highest voltage at the Mac's port", "A USB PD tester stands in for the Mac. At each contract, lift the net VMAC 3 V above it with the bench supply, limited to 0.5 A.", "the port stops at 5.9, 10.2, 16.5, 21.8 and 30.4 V, each within 4 %", "change the step's resistor: R116, R119, R122 or R114"),
+        ("weak", "5 V for the Mac", "Let the dock offer the Mac's port 5 V and draw 3 A there, board at room temperature and then cooled with freezing spray. Measure across Q5: at 5 V the gate chip can drive it only weakly.", "0.25 V at most, and Q5 does not get too hot to touch", "offer 5 V with 1.5 A only (offer_to_mac in main.c and the settings of U6)"),
         ("loop", "Converters, slow", "Jump from a tenth of the load to all of it and back; with a loop analyser if there is one. 5 V at 9 A, Mac's port at 20 and 28 V.", "5 V move by less than 5 %, the Mac's by less than 6 %, back without swinging; phase margin 40° or more", "R50, or R62, one step smaller"),
         ("ringing", "Converters, fast", "Oscilloscope with a ground spring at both switched nodes of both converters, 48 V in, full load.", "peaks below 64 V", "R126 and R128 from 4.7 to 10 Ω, then C141 and C143 from 330 to 680 pF"),
         ("pull", "Charger pulled", "Pull a 20 V charger at full load.", "big loads off within 0.25 ms, 5 V never below 4.75 V", "raise the threshold in the firmware (SHED_DROP_PM)"),
@@ -76,6 +77,7 @@ CHECKS = [
     ]),
     ("With a laptop, an old one first", "Only after every step above has passed.", [
         ("host", "Who is USB host while charging", "Connect the Mac and a charger, then ask for the HackRF (hackrf_info).", "it answers within 10 s; the status line's hackrf_usb says 1 (direct) or 2 (through the hub)", "both are fine; nothing to change"),
+        ("usb", "USB through the port protection", "Copy a large file from a USB stick on the hub for ten minutes, then with a scope the eye pattern at J2 and J3 if there is one.", "480 Mbit/s all the time, no errors in the Mac's log", "bridge the switches of U5 or U11 (SBU pins) with two wires to compare"),
         ("hour", "An hour of normal use", "Watch the dock's status line.", "offer_mv follows the contract, gate_fault stays 0", "gate_fault names the part: WEAK_... in main.c"),
         ("noise", "Noise the radios hear", "Airspy with its antenna, 0.5 to 30 MHz; then the HackRF at 50 to 500 MHz. Converters loaded and off.", "the noise floor rises by 3 dB at most", "R127 and R129 from 1 to 2.2 Ω, then a ferrite core on that radio's cable"),
     ]),
@@ -89,6 +91,10 @@ CHECKS = [
 ]
 
 SETTLED = [
+    ("USB data contacts beside 48 V", "The data lines of J2 and J3 run through spare switches of U5 and U11 (TPD4S480), which open above about 4.2 V. The heading jack has an SRV05-4, both antenna jacks without one a resistor of 100 kΩ for static charge.", "TI's data sheet names this use; the eye pattern was not simulated"),
+    ("Small capacitors at the right pins", "Those of the gates, the port protection, the PD controllers' memories and the front end's guard were up to 32 mm from their pins. They now stand within 5 mm, except at the memory U3 (7 mm) and at U8 (10 and 14 mm, behind resistors).", "measured in the layout (check_close.py)"),
+    ("MOSFETs that limit current", "10 Ω at the gate of each keeps it from oscillating.", "engineering practice, not simulated"),
+    ("I2C bus held low", "The firmware gives up to nine clocks by hand and a stop, at its start and after a failed transfer.", "the real firmware in the emulator, with one and with nine clocks missing"),
     ("Charger's input parts", "Q2 and the MOSFET to the Mac (Q5) are made for linear use. Worst case while a charger steps up: 35 W for 10 ms, 124 mJ; hot, the part stands 185 W. TVS5200 at the charger (below 60 V, all MOSFETs behind it stand 80 or 100 V), TVS3300 at both Mac ports (below 40 V).", "calculated from data sheets; every other choice stops the rule check"),
     ("5 V planned for 8 A, asked for 9 A", "The converter gives 11.8 A from a supply of 20 V up. Its lowest current limit, 15.4 A, lies above the sum of all fuses, so a fuse opens first. If the 5 V sag, or rise above 5.9 V, the big loads go off by wire.", "calculated with all tolerances"),
     ("PD controllers' memories", "They are write protected; the firmware never releases them. The straps give the three chips their own addresses and a start from a flat sled.", "TI's manual SLVUCR7 and data sheet"),
@@ -103,5 +109,5 @@ SETTLED = [
     ("Thin reserve when the charger is pulled", "128 µF on the 48 V rail. From 20 V they last 0.55 ms; 0.40 ms are asked for, shedding takes 0.20 ms.", "calculated"),
     ("No reset chip on the hubs", "TLV803S on the USB hub and the modem carrier. The dock's microcontroller does it there.", "as Microchip advises"),
     ("50 Ω and 90 Ω lines", "50 Ω lines are 48.4 and 48.9 Ω, USB pairs 84 to 88 Ω, on the JLCPCB stacks named under <i>Making the boards</i>.", "2-D field solver of our own, tested against a formula to 1 %"),
-    ("USB pairs of unequal length", "At 480 Mbit/s the two lines of a pair differ by 2.8 mm at most on the small boards and by 1 mm on the dock, except the KrakenSDR's: 4.1 mm on the way to its socket, 2.4 mm towards the Linux computer. 4.1 mm are 28 ps, 1.3 % of a bit; USB 2.0 allows a cable alone 100 ps.", "measured in the layout"),
+    ("USB pairs of unequal length", "At 480 Mbit/s the two lines of a pair differ by 2.8 mm at most on the small boards and by 0.3 mm on the dock, except the HackRF's to the charging port (2.3 mm) and the KrakenSDR's to the Mac (2.4 mm). 2.8 mm are 19 ps, 0.9 % of a bit; USB 2.0 allows a cable alone 100 ps.", "measured in the layout"),
 ]
