@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 FPS, W, H, FULL = 24, 1920, 804, 1080
 FONT = "/usr/share/fonts/opentype/inter/InterDisplay-%s.otf"
 CUT = [("sma", 0, 4), ("edge", 4, 4), ("open", 8, 4), ("screen", 12, 4), ("explode", 16, 6), ("kraken", 22, 2), ("hackrf", 24, 2), ("airspy", 26, 2),
-       ("flipper", 28, 2), ("linux", 30, 2), ("wiring", 32, 4), ("cooling", 36, 4), ("blade", 40, 4), ("silence", 44, 4), ("assemble", 48, 4), ("map", 52, 4), ("hero", 56, 8)]
+       ("flipper", 28, 2), ("linux", 30, 2), ("wiring", 32, 4), ("cooling", 36, 4), ("cover", 40, 4), ("silence", 44, 4), ("assemble", 48, 4), ("map", 52, 4), ("hero", 56, 8)]
 END = 71
 EXPOSE = {"wiring": .86}          # bright shots, held back a little
 # start, end, x, y of the first line's middle, anchor, [(text, size, weight, letter spacing, colour)]
@@ -37,9 +37,9 @@ TITLES = [
     (26.1, 27.95, L, B - 74, "l", two("Airspy HF+\nProxmark3", "Shortwave listening and RFID")),
     (28.1, 29.95, L, B - 74, "l", two("Flipper Zero circuits,\nWi-Fi, LoRa, BLE", "From remote controls to mesh networks", 56)),
     (30.1, 31.95, L, B - 74, "l", two("LTE and GNSS.\nA Linux computer.", "For the software macOS cannot run")),
-    (32.3, 35.8, L, B, "l", two("33 cables", "Every one planned from end to end")),
+    (32.3, 35.8, L, B, "l", two("42 cables", "Every one planned from end to end")),
     (36.3, 39.8, L, B, "l", two("Six heat pipes. Three blowers.", "The heat leaves at the front, the rear and the right")),
-    (40.4, 43.8, L, 120, "l", two("Five antennas\nin one blade", "It folds flat when you travel")),
+    (40.4, 43.8, L, 120, "l", two("Fourteen antennas\nin one cover", "Every one is a product you can buy")),
     (45.2, 47.8, L, B, "l", two("Radio silence", "One switch cuts every transmitter in the sled")),
     (50.1, 51.9, W - L, B, "r", two("One cable", "Powers the sled and charges the Mac")),
     (52.4, 55.8, L, 120, "l", two("One map", "Everything the radios hear, on one timeline")),
@@ -141,9 +141,6 @@ def film(t, shots):
     for name, start, length in CUT:
         if start * FPS <= k < (start + length) * FPS:
             img = shots[name].frame(k - start * FPS)
-            if name == "hero":                                                     # push in from the right: keeps the end of the charger cable out of frame
-                z = 1 + .055 * (k / FPS - start) / length
-                img = cv2.warpAffine(img, np.float32([[z, 0, 0], [0, z, -H * (z - 1) * .55]]), (W, H), flags=cv2.INTER_CUBIC)
             if name in EXPOSE:
                 img = cv2.convertScaleAbs(img, alpha=EXPOSE[name])
             img = grade(img)
