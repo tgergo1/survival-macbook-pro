@@ -107,6 +107,22 @@ class TestSharedModem(unittest.TestCase):
         self.b.run.send_signal(signal.SIGTERM)
         self.assertTrue(until(lambda: not m.radio, 3), "after the program was stopped")
 
+    def test_silent_when_stopped_during_a_slow_command(self):
+        m, busy = self.b.modem, threading.Event()
+        answer = m.answer
+
+        def slow(c, t):
+            a = answer(c, t)
+            if c == "AT+CFUN=1":                                                                # it transmits already, and says OK later. The manual allows 15 s
+                busy.set()
+                time.sleep(5)
+            return a
+        m.answer = slow
+        self.assertTrue(busy.wait(10))
+        self.b.run.send_signal(signal.SIGTERM)
+        self.b.run.wait(25)
+        self.assertTrue(until(lambda: not m.radio, 1), "the last AT+CFUN=4 was never sent")
+
 
 if __name__ == "__main__":
     unittest.main()

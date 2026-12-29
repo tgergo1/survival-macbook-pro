@@ -178,8 +178,8 @@ class SharedModem:
                     break
         return []
 
-    def finish(self, seconds=3):
-        """Waits until what was written has gone out and was answered."""
+    def finish(self, seconds=LONGEST + 5):
+        """Waits until what was written has gone out and was answered. A command that is still under way comes first."""
         t = time.monotonic()
         while (self.busy or self.host) and self.fd is not None and time.monotonic() - t < seconds:
             self.lines()
@@ -289,6 +289,8 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        for q in (signal.SIGTERM, signal.SIGINT):           # a second one must not cut this short
+            signal.signal(q, signal.SIG_IGN)
         if k.modem:
             k.modem.write(b"AT+CFUN=4\r")
             if isinstance(modem, SharedModem):

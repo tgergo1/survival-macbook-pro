@@ -199,6 +199,11 @@ def programs(dev, s, py=sys.executable):
     return out
 
 
+def grace(cmd):
+    """How long it may take to tidy up. The dock's program may have to wait 15 s for the modem before it can silence it."""
+    return 25 if "radios.dock" in cmd else 8
+
+
 class Keep:
     """One program that should run. Started again when it ends, after a pause that grows from 2 to 60 s."""
 
@@ -222,7 +227,7 @@ class Keep:
         """The program first, which ends what it started; then whatever is left of its group."""
         if self.p is None:
             return
-        for how, seconds in ((gentle(self.cmd), 8), (signal.SIGKILL, 5)):
+        for how, seconds in ((gentle(self.cmd), grace(self.cmd)), (signal.SIGKILL, 5)):
             if self.p.poll() is None:
                 self.p.send_signal(how)
             try:
@@ -253,7 +258,7 @@ def sweep():
             os.kill(n, how)
         except (ProcessLookupError, PermissionError):
             pass
-    end = time.monotonic() + 8
+    end = time.monotonic() + 25
     while any(command_of(n) for n in left) and time.monotonic() < end:
         time.sleep(.1)
     for n in left:
@@ -343,7 +348,7 @@ def start():
     for d in (RUN, LOG, AGENT.parent):
         d.mkdir(parents=True, exist_ok=True)
     AGENT.write_bytes(plistlib.dumps(dict(Label=LABEL, ProgramArguments=[sys.executable, str(Path(__file__).resolve()), "run"], RunAtLoad=True, KeepAlive=True, ThrottleInterval=10,
-                                          ProcessType="Interactive", ExitTimeOut=30, WorkingDirectory=str(REPO), StandardOutPath=str(LOG / "sled.log"), StandardErrorPath=str(LOG / "sled.log"))))
+                                          ProcessType="Interactive", ExitTimeOut=60, WorkingDirectory=str(REPO), StandardOutPath=str(LOG / "sled.log"), StandardErrorPath=str(LOG / "sled.log"))))
     dom = f"gui/{os.getuid()}"
     stop(False)
     r = launchctl("bootstrap", dom, str(AGENT))
@@ -354,7 +359,7 @@ def start():
 
 def stop(forget=True):
     launchctl("bootout", f"gui/{os.getuid()}/{LABEL}")
-    for _ in range(120):                                        # its programs end one after the other
+    for _ in range(260):                                        # its programs end one after the other
         if not running() and launchctl("print", f"gui/{os.getuid()}/{LABEL}").returncode:
             break
         time.sleep(.25)
