@@ -20,6 +20,7 @@ umask 077
 mkdir -p "$S"/{log,run,tools,src}
 
 step "programs from Homebrew"
+# --no-upgrade leaves programs that you have as they are. Homebrew may still renew libraries that they share with the new ones
 export HOMEBREW_NO_AUTO_UPDATE=${HOMEBREW_NO_AUTO_UPDATE:-} HOMEBREW_NO_ENV_HINTS=1
 brew bundle install --no-upgrade --file software/mac/Brewfile
 if [ "${1:-}" = --bench ]; then brew bundle install --no-upgrade --file software/mac/Brewfile.bench; fi
@@ -43,9 +44,12 @@ if [ "$(cat "$S/tools/multimon-ng.commit" 2>/dev/null)" != $commit ] || ! [ -x "
 fi
 
 step "Nordic's Bluetooth sniffer"
-# its plug-in for Wireshark; without it only Bluetooth is missing
-{ nrfutil install ble-sniffer || nrfutil upgrade ble-sniffer; } >/dev/null 2>&1 && nrfutil ble-sniffer bootstrap >"$S/log/nrfutil.log" 2>&1 ||
-    echo "not installed: see $S/log/nrfutil.log. Try later: nrfutil install ble-sniffer && nrfutil ble-sniffer bootstrap"
+# its plug-in goes where tshark looks for it. Nordic's tool by itself only knows the Wireshark app. Without it only Bluetooth is missing
+extcap=$(tshark -G folders 2>/dev/null | sed -n 's/^Personal Extcap path:[[:space:]]*//p')
+[ -n "$extcap" ] || extcap=$HOME/.local/lib/wireshark/extcap
+mkdir -p "$extcap"
+{ nrfutil install ble-sniffer || nrfutil upgrade ble-sniffer; } >/dev/null 2>&1 && nrfutil ble-sniffer bootstrap --extcap-dir "$extcap" >"$S/log/nrfutil.log" 2>&1 ||
+    echo "not installed: see $S/log/nrfutil.log. Run this again later"
 
 step "the sled command"
 [ -e "$S/sled.toml" ] || cp software/mac/sled.toml "$S/sled.toml"

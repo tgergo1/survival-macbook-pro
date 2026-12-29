@@ -416,7 +416,7 @@ def doctor():
         r = subprocess.run(["tshark", "-G", "folders"], capture_output=True, text=True).stdout
         folder = next((ln.split("\t")[-1] for ln in r.splitlines() if ln.startswith("Personal Extcap")), "")
         there = bool(folder) and any(Path(folder).glob("nrf*"))
-        say(there, "Bluetooth sniffer's plug-in", "" if there else "missing. nrfutil install ble-sniffer && nrfutil ble-sniffer bootstrap")
+        say(there, "Bluetooth sniffer's plug-in", "" if there else "missing. Run software/mac/install.sh again")
     if sys.platform == "darwin":
         r = subprocess.run([sys.executable, "-m", "radios.lid"], cwd=REPO, capture_output=True, text=True)
         say(r.returncode == 0 and r.stdout.strip().isdigit(), "lid angle", f"{r.stdout.strip()} degrees" if r.returncode == 0 else r.stderr.strip().splitlines()[-1])

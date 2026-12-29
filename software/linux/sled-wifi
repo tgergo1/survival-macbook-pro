@@ -3,7 +3,7 @@
 #     sled-wifi [seconds per channel]        run by the timeline on the Mac:  ssh sled-linux sudo sled-wifi
 set -u
 stay=${1:-0.25}                                         # an access point calls about ten times a second
-dev=$(iw dev | awk '$1 == "Interface" { print $2; exit }')
+dev=$(iw dev | awk '$1 == "Interface" { print $2 }' | sort | head -1)
 [ -n "$dev" ] || { echo "sled-wifi: no Wi-Fi card" >&2; exit 1; }
 # A new one takes over: after a broken connection the old one may not have noticed yet
 exec 9>>/run/sled-wifi.lock

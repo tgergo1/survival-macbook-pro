@@ -33,7 +33,7 @@ pip install numpy unicorn pyelftools meshtastic
 | HackRF, Airspy HF+, KrakenSDR | Models at the USB plug: their requests, registers, sample formats, noise and clipping |
 | `hackrf_transfer`, `airspyhf_rx`, librtlsdr, dump1090, rtl_433, multimon-ng | **Real programs**, unchanged. On this computer a stand-in for libusb hands them the emulated devices |
 | Linux computer | **Real Ubuntu** for ARM in QEMU. It is not a Raspberry Pi 5: same processor core, different surroundings, and several times slower |
-| KrakenSDR on Linux | **Real Linux USB**: five receivers on an emulated USB controller. The direction finder is a [stand-in](linux/doa.py) for krakensdr_doa with the same steps and output |
+| KrakenSDR on Linux | **Real Linux USB**: five receivers on an emulated USB controller. The direction finder is a [stand-in](linux/doa.py) for krakensdr_doa with the same steps and output, because the real one is too slow on an emulated processor. The real one is tested on emulated receivers by itself: [`software/linux/test_direction_finder.py`](../software/linux/test_direction_finder.py) |
 | Heading | Model of the UM982's messages into **real** `scripts/heading_bridge.py` and **real** gpsd |
 | Wi-Fi | Beacons over Linux's own simulated radios into **real** tcpdump. The driver of the sled's card (mt76) does not run, and the signal strength is not the world's |
 | LTE modem, LoRa node | Models of their serial ports. The LoRa side is read by the **real** Meshtastic library and `timeline/mesh_bridge.py` |
