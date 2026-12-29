@@ -206,15 +206,18 @@ PDO_PINS = {"MCC": {"GPIO2": "MCC_9V", "GPIO3": "MCC_15V", "GPIO6": "MCC_20V"}} 
 STRAPS = {"CHG": ("LDO", "1V5"), "MCC": ("1V5", "1V5"), "MCD": (("200k", "10k"), "LDO")}      # addresses 0x20, 0x21, 0x23
 
 
-def pd26750(tag, vbus, c1, c2):
-    """TPS26750 with its EPR companion. Nets of one port start with tag."""
+def pd26750(tag, vbus, c1, c2, usb=None):
+    """TPS26750 with its EPR companion. Nets of one port start with tag. usb: this port's data pair. It runs through the companion's two SBU switches, which open
+    above 4.2 V and take electrostatic shocks: data contacts stand between VBUS contacts, and the hub and the USB switch behind them stand 5 V at most.
+    TI's data sheet (SLVSH00) names this use."""
+    data = {"C_SBU1": f"{usb}_C_P", "SBU1": f"{usb}_P", "C_SBU2": f"{usb}_C_N", "SBU2": f"{usb}_N"} if usb else {}
     cfg, straps = [], []
     for k, q in enumerate(STRAPS[tag], 1):
         cfg.append(f"{tag}_CFG{k}" if isinstance(q, tuple) else f"{tag}_{q}")
         if isinstance(q, tuple):
             straps += [R_(q[0], f"{tag}_LDO", cfg[-1]), R_(q[1], cfg[-1], "GND")]
     return [ic("TPD4S480", {"VBUS": vbus, "EPR_BLK_G": f"{tag}_BLK", "VBUS_LV": f"{tag}_VLV", "C_CC1": c1, "C_CC2": c2, "RPD_G1": c1, "RPD_G2": c2, "VBIAS": f"{tag}_VBIAS",
-                            "CC1": f"{tag}_CC1", "CC2": f"{tag}_CC2", "VPWR": f"{tag}_LDO", "EPR_EN": f"{tag}_EPR_EN", "FLT": f"{tag}_OVP_N", "GND": "GND", "PAD": "GND"}),
+                            "CC1": f"{tag}_CC1", "CC2": f"{tag}_CC2", "VPWR": f"{tag}_LDO", "EPR_EN": f"{tag}_EPR_EN", "FLT": f"{tag}_OVP_N", "GND": "GND", "PAD": "GND"} | data),
             Q_(vbus, f"{tag}_BLK", f"{tag}_VLV"),
             ic("TPS26750", {"VBUS": f"{tag}_VLV", "PP5V": "+5V2", "VIN_3V3": "+3V3", "LDO_3V3": f"{tag}_LDO", "LDO_1V5": f"{tag}_1V5", "ADCIN1": cfg[0], "ADCIN2": cfg[1],
                             "CC1": f"{tag}_CC1", "CC2": f"{tag}_CC2", "VSYS": "GND", "I2Ct_SDA": "PD_SDA", "I2Ct_SCL": "PD_SCL", "I2Ct_IRQ": "PD_IRQ_N",
@@ -263,7 +266,7 @@ SHEETS.append(("1_charger.kicad_sch", "1  Charger input: USB-C PD 3.1, up to 48 
     ("VSYS bulk (128 uF after bias derating, carries the big loads for 0.25 ms)", [C_("6x 10u 100V", "VSYS"), C_("3x 22u 63V", "VSYS", note="polymer tantalum")]),
 ]))
 SHEETS.append(("2_mac_charge.kicad_sch", "2  Mac's charging port: up to 28 V 5 A out, 5 V 3 A back", [
-    ("Port and PD controller (source and sink)", [ic("USB_C", {"VBUS": "VMACC", "CC1": "MCC_C1", "CC2": "MCC_C2", "D+": "USB_MCC_P", "D-": "USB_MCC_N", "GND": "GND", "SHIELD": "GND"}, "power to the Mac, HackRF's USB", "J2"), *pd26750("MCC", "VMACC", "MCC_C1", "MCC_C2")]),
+    ("Port and PD controller (source and sink)", [ic("USB_C", {"VBUS": "VMACC", "CC1": "MCC_C1", "CC2": "MCC_C2", "D+": "USB_MCC_C_P", "D-": "USB_MCC_C_N", "GND": "GND", "SHIELD": "GND"}, "power to the Mac, HackRF's USB", "J2"), *pd26750("MCC", "VMACC", "MCC_C1", "MCC_C2", "USB_MCC")]),
     gate("VMAC", "VMACC", "GS", "MACC_SRC_ON", "24k", "232k", "8m 1W", "Gate: Mac converter to the port. Off until the dock switches it on; holds the port just above the voltage the Mac's contract says (sheet 9); 6.2 A limit", clamp=("47k5", "12k7"), linear=True),
     gate("VMACC", "VSYS", "GB", "GB_EN", "24k", "37k4", "17m 1W", "Gate: 5 V from the Mac to VSYS. Does not start above 5.9 V; 2.9 A limit", back=True),
     ("The way back is shut by wire while the way out is open: the power going out can never come back in", [
@@ -271,7 +274,7 @@ SHEETS.append(("2_mac_charge.kicad_sch", "2  Mac's charging port: up to 28 V 5 A
 ]))
 SHEETS.append(("3_mac_data.kicad_sch", "3  Mac's data port: USB 2.0, 5 V 3 A in, never charges the Mac", [
     ("Port and PD controller (sink, USB device)", [
-        ic("USB_C", {"VBUS": "VMACD", "CC1": "MCD_C1", "CC2": "MCD_C2", "D+": "USB_UP_P", "D-": "USB_UP_N", "GND": "GND", "SHIELD": "GND"}, "data to the Mac", "J3"), *pd26750("MCD", "VMACD", "MCD_C1", "MCD_C2")]),
+        ic("USB_C", {"VBUS": "VMACD", "CC1": "MCD_C1", "CC2": "MCD_C2", "D+": "USB_UP_C_P", "D-": "USB_UP_C_N", "GND": "GND", "SHIELD": "GND"}, "data to the Mac", "J3"), *pd26750("MCD", "VMACD", "MCD_C1", "MCD_C2", "USB_UP")]),
     gate("VMACD", "VSYS", "GD", "MACD_ON", "24k", "37k4", "17m 1W", "Gate: 5 V from the Mac to VSYS. On by itself, so the sled carries on when the charger is pulled; 2.9 A limit", back=True),
 ]))
 SHEETS.append(("4_converter_5v.kicad_sch", "4  5.12 V converter: feeds every board in the sled", [
@@ -401,7 +404,7 @@ def protections():
     # ---- third round: what single_faults.py and the last open questions asked for
     group("5 V too high (a burnt MOSFET or a broken feedback in U15): above 6.5 V the charger's gate and the converter go off for a second or two, whatever the microcontroller says. The surge diode holds the rail meanwhile", "U15").extend([
         ic("TL431", {"REF": "OV5_REF", "K": "OV5_K", "A": "GND"}), R_("39k", "+5V2", "OV5_REF", "opens above 6.5 V"), R_("24k", "OV5_REF", "GND"), C_("1n 50V", "OV5_REF"),
-        ic("BC857B", {"B": "OV5_B", "E": "+5V2", "C": "OV5"}), R_("1k", "+5V2", "OV5_B"), R_("1k", "OV5_B", "OV5_K"),
+        ic("BC857B", {"B": "OV5_B", "E": "+5V2", "C": "OV5"}), R_("470", "+5V2", "OV5_B", "a TL431 already draws some current below its threshold: up to 1 mA must not open the transistor"), R_("1k", "OV5_B", "OV5_K"),
         R_("100", "OV5", "OV5_HOLD"), C_("1u 10V", "OV5_HOLD"), R_("1M", "OV5_HOLD", "GND", "holds for a second or two"),
         ic("2N7002KDW", {"G1": "OV5", "D1": "CHG_ON", "S1": "GND", "G2": "OV5", "D2": "C5_EN", "S2": "GND"}), R_("10k", "CHG_REQ", "CHG_ON"),
         part("D", "SMBJ5.0A", {"1": "+5V2", "2": "GND"}, note="holds the 5 V rail below 12 V until the charger is off")])
@@ -412,6 +415,14 @@ def protections():
         R_("1M", net, see) for net, see in (("MCC_9V", "SEE_9V"), ("MCC_15V", "SEE_15V"), ("MCC_20V", "SEE_20V"), ("MCC_EPR_EN", "SEE_EPR")))
     # ---- fourth: a restart of the microcontroller must not cut the Linux computer's power in the middle of writing
     at("U29").extend([C_("100n 50V", "LINUX_HOLD", note="keeps the supply on for 10 ms while the microcontroller restarts"), R_("1k", "LINUX_REQ", "LINUX_HOLD", "so that the pin never charges it with more than 4 mA")])
+    # ---- fifth: the review of 29 December 2026
+    for chip, tag in (("U4", "GC"), ("U8", "GS"), ("U9", "GB"), ("U14", "GD")):
+        next(p for p in at(chip) if p["kind"] == "NMOS" and p["nets"]["G"] == f"{tag}_HG")["nets"]["G"] = f"{tag}_HGR"
+        at(chip).append(R_("10", f"{tag}_HG", f"{tag}_HGR", "at the MOSFET's gate: one that carries current with voltage across it, its gate held by a bare capacitor, may oscillate at some 10 MHz"))
+    for chip, tag in (("U1", "CHG"), ("U5", "MCC"), ("U11", "MCD")):
+        at(chip).append(C_("1u 10V", f"{tag}_LDO", note=f"at VPWR of {chip}"))
+    for chip, tag in (("U3", "CHG"), ("U7", "MCC"), ("U13", "MCD")):
+        at(chip).append(C_("100n 50V", f"{tag}_LDO", note=f"at the settings' memory {chip}"))
 
 
 def barrier(tag):
@@ -516,15 +527,24 @@ def review():
     for p in by["TPD4S480"]:
         if not 1 <= farad(p["nets"]["20"]) <= 10:
             bad.append(f"{p['nets']['20']} needs 1 to 10 uF at the port")
+    behind = {v for p in by["TPD4S480"] for k, v in p["nets"].items() if k in ("1", "2")}
+    for p in by["USB_C"]:
+        if {p["nets"].get(k) for k in ("A6", "B6", "A7", "B7")} - {None} - behind:
+            bad.append(f"{p['ref']}: the data contacts have no protection against VBUS and electrostatic shocks")
+    if by["TL431"] and .5 / r_to("OV5_B")["+5V2"] < 1e-3:                       # 0.5 V opens a hot BC857B, 1 mA is what a TL431 may draw below its threshold
+        bad.append("the 5 V latch could trip on the current a TL431 draws below its threshold")
     for p in by["LTC4364IDE"]:
         n = p["nets"]
+        gates = [k for k, v in r_to(n["5"]).items() if v == 10]
+        if not any(q["nets"]["G"] in gates for q in by["NMOS"]):
+            bad.append(f"{p['ref']}: no resistor at the gate of the MOSFET that limits the current")
         if not any(n["5"] in c["nets"].values() for c in by["C"]):
             bad.append(f"{p['ref']}: no capacitor on HGATE")
         if n["14"] != "GND" and n["1"] != "VMACC":
             low, top = r_to(n["14"])["GND"], r_to(n["14"])[n["1"]]
             if VMAX.get(n["1"], 5.5) * low / (low + top) > 1.25:
                 bad.append(f"{p['ref']}: the clamp is below the highest normal voltage, {VMAX.get(n['1'], 5.5)} V")
-        if n["6"] in ("GC_VCC", "GS_VCC") and not any(q["nets"]["G"] == n["5"] and q["value"] == "NMOS 100V 3mohm" for q in by["NMOS"]):
+        if n["6"] in ("GC_VCC", "GS_VCC") and not any(q["nets"]["G"] in gates and q["value"] == "NMOS 100V 3mohm" for q in by["NMOS"]):
             bad.append(f"{p['ref']}: this gate needs a MOSFET made for linear use: it carries current with voltage across it, while a charger steps up or while it holds the Mac's voltage down")
         if n["6"] == "GB_VCC" and not any(q["nets"] == {"1": "MACC_SRC_ON", "3": n["7"], "2": "GND"} for q in by["2N7002K"]):
             bad.append("the Mac's 28 V could come back into VSYS")

@@ -47,8 +47,8 @@ static int K, FATK;                                   // maps: one per class, on
 static vector<vector<int16_t>> fixedOwner;                // [map*NL+layer][cell]: -1 free, net, -2 nobody. Via maps use layer 0
 static vector<vector<uint8_t>> use_; static vector<vector<float>> hist, area; static vector<vector<int16_t>> areaOwner; static vector<uint8_t> viaBan; static vector<float> viaDear; static vector<int16_t> viaDearOwner;
 
-// Parts of one plane net (the first four of them: ground and the supplies) do not stand in each other's way. shared[owner]: how many parts of it hold a place.
-static vector<int> planeOf; static vector<vector<uint8_t>> shared[4]; static vector<uint8_t> nearVia[4], atVia[4];
+// Parts of one plane net (twelve at most: ground and the supplies, and what join.py finds in pieces) do not stand in each other's way. shared[owner]: how many parts of it hold a place.
+static vector<int> planeOf; static vector<vector<uint8_t>> shared[12]; static vector<uint8_t> nearVia[12], atVia[12];
 static map<int, vector<uint8_t>> planeGoal;           // owner: all places where a part of the plane net has arrived
 static inline int others(const Net& n, int id, int map, int c) { int p = planeOf[id]; (void)n; return use_[map][c] - (p >= 0 && shared[p][map][c] ? 1 : 0); }
 

@@ -3,7 +3,7 @@
   "net": "5V",
   "what": "dock's flex to all switches, blowers, 3.3 V, everything at once",
   "amps": 5.3,
-  "drop_mv": 31.7,
+  "drop_mv": 31.2,
   "loss_mw": 114,
   "a_per_mm": 7.6,
   "via_a": 1.7,

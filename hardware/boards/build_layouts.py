@@ -159,7 +159,12 @@ def main(name, what):
         board = pcbnew.LoadBoard(str(BB.PCB))
         pcbnew.ZONE_FILLER(board).Fill(board.Zones())
         BB.save(board)
-        return bool(bad)
+        if bad:
+            return True
+    if {"join", "rip"} & set(what):                        # copper that tracks have cut into pieces (hardware/dock/join.py)
+        import join
+        join.FINISH[:] = [twins, joints]
+        return not (any(join.rip() and join.join() for _ in range(3)) if "rip" in what else join.join())
     return False
 
 

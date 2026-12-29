@@ -383,10 +383,10 @@ def stub(t, tracks, vias, pads):
     net, layer, a, b, _ = t
     if math.dist(a, b) > .3:
         return False
-    if any(u is not t and u[1] == layer and u[0] == net and math.dist(u[2], u[3]) > .3 and max(RT.segment(u[2], u[3], *q) for q in (a, b)) < u[4] / 2 - .002 for u in tracks if abs(u[2][0] - a[0]) < 60):
+    if any(u is not t and u[1] == layer and u[0] == net and math.dist(u[2], u[3]) > .3 and max(RT.segment(u[2], u[3], *q) for q in (a, b)) < u[4] / 2 - .002 for u in tracks if min(u[2][0], u[3][0]) - 1 < a[0] < max(u[2][0], u[3][0]) + 1):
         return True
     def held(q):
-        return any(u is not t and u[1] == layer and RT.plain(u[0]) == RT.plain(net) and RT.segment(u[2], u[3], *q) < .02 for u in tracks if abs(u[2][0] - q[0]) < 60) \
+        return any(u is not t and u[1] == layer and RT.plain(u[0]) == RT.plain(net) and RT.segment(u[2], u[3], *q) < .02 for u in tracks if min(u[2][0], u[3][0]) - 1 < q[0] < max(u[2][0], u[3][0]) + 1) \
             or any(RT.plain(v[0]) == RT.plain(net) and math.dist(q, v[1:3]) < v[3] for v in vias.all) or any(p.net == RT.plain(net) and math.dist(q, (p.x, p.y)) < 2.5 for p in pads)
     return not (held(a) and held(b))
 

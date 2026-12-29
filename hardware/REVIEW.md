@@ -76,9 +76,32 @@ The same evening the last open points were settled in the design as well:
 
 `check_model.py` tests for these; `test_check.py` proves for each that the test fails when the fault is put back.
 
+## Changed on 29 December
+
+A fresh review of all eight boards from the data sheets and the finished copper, made by Claude, not by a human engineer. What it found and changed:
+
+| Found | Now |
+|---|---|
+| The **USB data contacts of both Mac ports** led straight to the hub and to a USB switch, which stand 5 V. In a USB-C plug they lie near contacts that carry up to 48 V | They run through the two spare switches of each port's TPD4S480, which open above about 4.2 V and take electrostatic shocks. TI's data sheet names this use |
+| The **heading jack** in the wall had no protection. Its cable goes outdoors, and its plug joins neighbouring contacts as it slides in | An SRV05-4 on its serial lines and its 5 V |
+| The **antenna jacks of the HackRF front end and of the Flipper's Sub-GHz radio** end at a small capacitor. Wind and dry air can charge an antenna until that breaks down | 100 kohm to ground at each, too much to hear |
+| **Capacitors far from the pins they serve**: 18 mm at the supply of the Mac's gate (U8), 6 to 12 mm at the other gates and at the port protection, 12 mm at the threshold of the front end's guard, 32 mm at the modem's serial chip, more than 20 mm at the PD controllers' memories | New places, and seven new capacitors. `dock/check_close.py` measures the ones that matter |
+| **No resistor at the gate** of the four MOSFETs that carry current with voltage across them. With only a capacitor there, such a MOSFET can oscillate at some 10 MHz | 10 ohm at each gate |
+| The **5 V latch** might have taken the charger off without a reason: a TL431 may draw up to 1 mA below its threshold, and 1 kohm turns that into enough to open the transistor | 470 ohm |
+| The firmware left the **dead-battery resistors** of the STM32G0 on. The PD controllers' interrupt line would always have read low | Switched off first of all |
+| The firmware could not free an **I2C bus** whose data line a chip holds low, which can happen when the microcontroller restarts in the middle of a byte. The dock would have been without PD controllers until all power was gone | Up to nine clocks by hand and a stop, at the start and after every failed transfer |
+| New tracks can cut a supply area so that a pin hangs on nothing | `dock/join.py` finds such pieces and joins them |
+
+Looked at and left as it is:
+
+- **Q5 and Q2 at 5 V.** With 5 V at its supply the LTC4364 may drive the gates with only about 5 to 6 V. These MOSFETs, chosen because they stand linear use, want more for their full conductance. By our estimate 3 A still pass
+  and cost 0.23 V at worst. No MOSFET for linear use with a lower threshold is known to us. It matters while the Mac gets 5 V, not at the charger: the firmware leaves chargers below 27 W alone. The check "5 V for the Mac" in `review_pack/points.py` measures it.
+- **LM5177 without help at BIAS.** They take their own supply from BIAS only above about 6.5 V, so at 48 V each turns about 0.55 W into heat, some 19 degrees above the board. By calculation the chip reaches 91 C; it stands 125 C at least.
+- **U8's own capacitors** stand 10 and 14 mm away. The 100 ohm in its supply and the 10 ohm at the gate make that harmless.
+
 ## Still open
 
-No design question. How each risk was dealt with, and 18 checks for the first boards with what passes and what to do if it does not: [`review_pack/points.py`](review_pack/points.py).
+No design question. How each risk was dealt with, and 20 checks for the first boards with what passes and what to do if it does not: [`review_pack/points.py`](review_pack/points.py).
 
 1. Nothing has run on real parts. The first dock board gets its barriers, limits and converters measured before a laptop is connected.
 2. **HackRF below about 80 MHz:** the front end's amplifier needs a 47 nH coil to ground at its input, also when bypassed. Calculated reception loss: 1.4 dB at 100 MHz, 9 dB at 60 MHz, 26 dB at 30 MHz. The Airspy covers those bands. Transmitting loses 2 dB at 60 MHz, because of the series capacitors.

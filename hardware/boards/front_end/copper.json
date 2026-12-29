@@ -13,7 +13,7 @@
   "net": "+3V3",
   "what": "regulator to the last switch",
   "amps": 0.1,
-  "drop_mv": 1.5,
+  "drop_mv": 1.6,
   "loss_mw": 0,
   "a_per_mm": 0.6,
   "via_a": 0.1,

@@ -502,6 +502,13 @@ typedef struct {
     volatile uint32_t IMR1;   /* 0x80 */
 } EXTI_t;
 
+/* Not from that crate, whose G0B1 part lacks it: address and bits of the STM32G071 in the same crate; both chips share the manual RM0444. */
+typedef struct {
+    volatile uint32_t CFGR1;   /* 0x00 */
+} SYSCFG_t;
+#define SYSCFG_CFGR1_UCPD1_STROBE (1u << 9)
+#define SYSCFG_CFGR1_UCPD2_STROBE (1u << 10)
+#define SYSCFG ((SYSCFG_t *)0x40010000)
 #define RCC ((RCC_t *)0x40021000)
 #define EXTI ((EXTI_t *)0x40021800)
 #define GPIOA ((GPIO_t *)0x50000000)
