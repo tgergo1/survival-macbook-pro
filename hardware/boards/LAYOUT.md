@@ -41,7 +41,7 @@ Finest detail: tracks and gaps 0.12 mm, vias 0.4 mm with a 0.2 mm hole. All but 
 | KiCad's design rules (`drc.txt` in each folder) | 0 errors, nothing unconnected. 8 warnings for thin joints in the ground filling, between areas that have vias of their own |
 | Boards against circuit diagrams | 2124 pins, 0 differences |
 | Footprints against LCSC's library, all eight boards ([`../compare_library.py`](../compare_library.py)) | 108 part numbers, 0 unexplained differences |
-| 3D model of the sled | all checks pass with every part in its real place; 18 cable ends meet their connector; 125 of 125 faults put in on purpose are caught |
+| 3D model of the sled | all checks pass with every part in its real place; 18 cable ends meet their connector; 130 of 130 faults put in on purpose are caught |
 
 The model's check 24 compares outline, screws and connectors of every layout with the sled, and stops on a missing part or on two parts in one place.
 
