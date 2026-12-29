@@ -16,15 +16,17 @@ coated ones. The pins have 0.20 mm. Copper under solder mask has 0.14 mm or more
 
 | Board | Bare |
 |---|---|
-| all | flat cable sockets, coax sockets, screw holes, the rim that meets the aluminium, pads for programming |
+| all | flat cable sockets, coax sockets, pads for programming. **The rim that lies on the aluminium (1.2 mm wide, on the face in the pocket) and the rings round the screw holes (both faces): bare gold.** Through them the pocket becomes the board's shield and ground. A coating there would cut that off |
 | Dock | the left edge with J1, J2, J3 (USB-C), SW1 (radio silence), J4 to J7 along the front, J8. Under heat putty the coating stays: it is thin against the putty's 0.5 mm |
 | USB hub, modem, LoRa and Linux carrier | the edges with their sockets; on the modem also J2 (SIM), on the Linux carrier J2 and J3 (Compute Module) |
 | Flipper Zero | J2, J4 (microSD), T1 and the filters FL1 to FL3 |
-| HackRF front end | the whole board. Its lines are 50 ohm by the air above them, and a coating of εr 3 would change them where nobody can measure it afterwards. It carries 5 V at most |
+| HackRF front end | the whole board, with its two spring contacts. Its lines are 50 ohm by the air above them, and a coating of εr 3 would change them where nobody can measure it afterwards. It carries 5 V at most |
 | RFID coils | both boards until the coils are tuned. Then coat them with the can: with dew on them the coils would drift |
 
 The bought boards (KrakenSDR, HackRF One, Airspy HF+ Discovery, Proxmark3 RDV4, Wi-Fi, Compute Module 5) are not made for dew
 and are left as they are. Raspberry Pi says of its module: do not expose it to water or moisture.
+
+The aluminium under the rims stays conductive too: the base plate gets a chromate conversion finish, never plain anodising. Check with an ohmmeter from each board's ground to the plate: below 0.05 ohm.
 
 ## How to use the sled in the cold and the damp
 

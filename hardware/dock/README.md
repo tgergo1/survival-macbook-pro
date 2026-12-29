@@ -1,6 +1,6 @@
 # Dock board: circuit diagram and board layout
 
-**Compared with the data sheets ([what was wrong](../REVIEW.md)) and simulated where the riskiest questions were, but not checked by an engineer and not built. Do not order boards from it before that.**
+**Compared with the data sheets ([what was wrong](../REVIEW.md)) and simulated where the largest risks were, but not checked by an engineer and not built. Do not order boards from it before that.**
 
 - [`dock.pdf`](dock.pdf): all sheets, to read without KiCad
 - [`dock_layout.pdf`](dock_layout.pdf): the eight copper layers and the parts on both faces. What fits and what does not: [`LAYOUT.md`](LAYOUT.md)
@@ -9,29 +9,34 @@
 - [`bom.csv`](bom.csv): parts list
 - `build_schematic.py`: writes the sheets and the parts list. Change this file, not the sheets
 - `build_board.py`: writes the board from `placement.py` (where the parts and copper areas are) and `routes.txt` (the tracks)
+- `single_faults.py`: what the Mac gets when any one part breaks
 - `gate_step.py`, `converters.py`, `ringing.py`: the charger stepping up, both converters' loops, and what their switches do in the first nanoseconds
+- `check_nets.py`, `check_copper.py`, `check_apart.py`, `hot_loops.py`: look at the finished board: same connections as the diagram, voltage lost in the copper, distance between 48 V and the Mac, the converters' loops
 
 | Sheet | Content |
 |---|---|
 | 1 | Charger input, up to 48 V 5 A |
 | 2 | Mac's charging port: 28 V 5 A out, 5 V 3 A back, the HackRF's USB |
 | 3 | Mac's data port: USB 2.0, 5 V 3 A in |
-| 4 | 5.12 V converter for the sled, 3.3 V converter |
+| 4 | 5.12 V converter for the sled and the latch that guards it, 3.3 V converter |
 | 5 | Converter for the Mac, 5 to 28 V |
 | 6 | Microcontroller, fast shut-off, radio silence, temperature switch |
 | 7 | Load switches, USB switches of the KrakenSDR and the HackRF, flex connectors |
 | 8 | USB 2.0 hub on the data port |
-| 9 | What protects the Mac without software: voltage steps and second barriers |
+| 9 | What protects the Mac without software: voltage steps, second barriers, and the wires by which the microcontroller watches both |
 
 ## What protects the Mac
 
-1. **Two barriers between the charger's 48 V and each port.** The first is the gate's own pair of MOSFETs. Behind it stands a P-channel MOSFET of another kind, held open by a
-   single transistor only while the rail is low. It closes between 6.3 V (hot) and 9.5 V (cold) and needs neither a supply nor software. If one part of either barrier fails short, the port stays at 5 V.
-   A broken second barrier is reported, and the firmware keeps the charger out until it is pulled.
-2. **The highest voltage follows the contract, in hardware:** 5.9, 10.2, 16.5, 21.8 or 30.4 V for 5, 9, 15, 20 and 28 V. The PD controller's own outputs choose the step. The microcontroller can only ask for less.
+1. **Two barriers between the charger's 48 V and each port.** From the port inwards: the gate's own pair of MOSFETs, its shunt, then a P-channel MOSFET of another kind, held open by a
+   single transistor only while the rail is low. It closes between 6.3 V (hot) and 9.5 V (cold) and needs neither a supply nor software. No chip has pins on both sides of it, so a chip that burns through joins nothing.
+   `single_faults.py` breaks every part in every way, and joins every two pins of every chip: 720 cases, none above 6 V at the Mac.
+   **The dock tests both barriers itself.** A broken second one is seen at once, a broken first one before a charger is let in and once an hour. Either way the charger stays out.
+2. **The highest voltage follows the contract, in hardware:** 5.9, 10.2, 16.5, 21.8 or 30.4 V for 5, 9, 15, 20 and 28 V. The PD controller's own outputs choose the step. The microcontroller can only ask for less. It reads the step back: too high for the contract, and the Mac's supply goes off; too low, and the Mac gets 5 V.
 3. **The way back is shut by wire** while the way out is open.
 4. **Surge diodes:** TVS5200 at the charger (below 60 V), TVS3300 at both Mac ports (below 40 V).
-5. **Shut-off without software:** SHED_N when the charger sags or is pulled, POWER_OK when the 5 V are bad or the board is hotter than 100 °C. Either one stops the Mac's supply, the KrakenSDR and the HackRF. The load switches open above 5.9 V.
+5. **A 5 V converter that has lost control** cannot feed 48 V to the radios: above 6.5 V a latch takes the charger and the converter off for a second or two. In the simulation the rail reaches 11.6 V for 49 us, and the load switches are open by then.
+6. **0.22 mm or more** between copper with 48 V and copper that leads to the Mac, on every layer.
+7. **Shut-off without software:** SHED_N when the charger sags or is pulled, POWER_OK when the 5 V are bad or the board is hotter than 100 °C. Either one stops the Mac's supply, the KrakenSDR and the HackRF. The load switches open above 5.9 V.
 
 `build_schematic.py` works out all of this from the diagram and stops when one of them is missing or set wrongly. The [emulator](../../emulator/README.md) runs the real
 firmware with each barrier broken in turn, and with a firmware that always asks for full voltage.
@@ -60,25 +65,29 @@ kind: a two-way pin tied to a supply. They are the PD controllers' unused pins, 
 | `gate_step.py` | A charger stepping from 5 to 48 V: 35 W for 10 ms and 124 mJ at worst; the MOSFET stands 185 W when hot |
 | `converters.py` | Phase margin 46 to 70 degrees, gain margin 11 dB or more, crossover 5.6 to 20.5 kHz. The 5 V move by 3.3 % at most when a full load goes; the Mac's 20 and 28 V by 3.6 %, its 5 V by 7.7 % |
 | `ringing.py` | 58 V at most at MOSFETs that stand 80 V; less than 0.85 A of ringing left after 40 ns |
+| `hot_loops.py` | The loops in the finished copper: 0.96 to 1.42 nH, below the 1.55 nH that `ringing.py` starts from. Sense lines keep 4.4 mm from switched copper |
+| `single_faults.py` | 720 broken parts, none puts more than 6 V on the Mac or pushes more than 10 mA into it |
 
-They rest on data sheets and on estimated stray inductances. Nothing was compared with a measurement.
+They rest on data sheets and on calculated stray inductances. Nothing was compared with a measurement.
 
 ## Open before ordering
 
-1. An engineer's answers to the [six questions](../review_pack/questions.py) that are left.
-2. The PD controllers' settings have to be loaded with TI's tool and tried once, best with TI's evaluation board and the real Mac: does the Mac stay USB host on the port that charges it?
-3. Three drawings to compare ([`LAYOUT.md`](LAYOUT.md)).
+1. An engineer's review. No design question is open: [how each risk was dealt with](../review_pack/points.py).
+2. The PD controllers' settings have to be loaded with TI's tool and tried once, best with TI's evaluation board.
+3. One USB-C socket has to be laid on the board: GCT draws it on 0.80 mm, ours is 1.6 mm.
 
-**On the first board, before a laptop is connected:** short Q8, then Q11, each with 48 V on the rail, and measure both Mac ports. Pull a 20 V charger: the capacitors should last 0.55 ms, the design asks for 0.40 ms.
-Measure both converters' loops and the ringing at their switches.
+**On the first board, before a laptop is connected,** ten checks with a number that passes and what to do if it does not: `CHECKS` in [`points.py`](../review_pack/points.py). The first one matters most: 48 V on the rail,
+both ports measured, then again with Q8, Q11, Q20 and Q21 bridged one at a time. Both ports must stay below 6 V.
 
 ## Rebuild
 
 ```bash
 python3 hardware/dock/build_schematic.py
-python3 hardware/dock/build_board.py place route      # needs KiCad's own Python, numpy and g++; about a minute
+python3 hardware/dock/single_faults.py                # needs ngspice, about a minute
+python3 hardware/dock/build_board.py place route      # needs KiCad's own Python, numpy and g++; about a minute while nothing has moved
 python3 hardware/dock/check_nets.py                   # KiCad's Python too
-python3 hardware/dock/check_copper.py                 # needs scipy too
+python3 hardware/dock/check_copper.py                 # needs scipy too, and so does hot_loops.py
+python3 hardware/dock/check_apart.py
 python3 hardware/dock/converters.py                   # numpy; ringing.py needs ngspice
 cd hardware/dock
 kicad-cli sch erc --severity-all -o erc.txt dock.kicad_sch

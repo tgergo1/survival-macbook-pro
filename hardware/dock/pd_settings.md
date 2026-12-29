@@ -30,8 +30,8 @@ Mac with the contract. It found a first version that put 20 V in the second plac
 ## What a wrong setting can do
 
 - **Empty memory:** the controller's outputs stay without a level, resistors pull them low, and the Mac's port cannot go above 5.9 V.
-- **Wrong events:** the port is limited to a wrong step. Too low means the Mac does not charge. Too high means one barrier less: the converter still follows the contract,
-  and the controller's own overvoltage limit still cuts the port off.
+- **Wrong events:** the port is limited to a wrong step. The microcontroller reads all four outputs back and compares them with the contract. A step too high for a second takes the Mac's supply away;
+  until then the converter still follows the contract, and the controller's own overvoltage limit stands behind it. A step too low gives the Mac 5 V. The dock's status line then says so (`gate_fault` 16 or 32).
 - **Overwritten later:** not possible by accident. ROM_LOCK holds all three memories write protected unless the microcontroller pulls it low, and the firmware never does.
 
 ## Getting the settings onto the board

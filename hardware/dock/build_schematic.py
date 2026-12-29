@@ -403,7 +403,7 @@ def protections():
         ic("BC857B", {"B": "OV5_B", "E": "+5V2", "C": "OV5"}), R_("1k", "+5V2", "OV5_B"), R_("1k", "OV5_B", "OV5_K"),
         R_("100", "OV5", "OV5_HOLD"), C_("1u 10V", "OV5_HOLD"), R_("1M", "OV5_HOLD", "GND", "holds for a second or two"),
         ic("2N7002KDW", {"G1": "OV5", "D1": "CHG_ON", "S1": "GND", "G2": "OV5", "D2": "C5_EN", "S2": "GND"}), R_("10k", "CHG_REQ", "CHG_ON"),
-        part("D", "SMBJ5.0A", {"1": "+5V2", "2": "GND"}, note="holds the 5 V rail below 9 V until the charger is off")])
+        part("D", "SMBJ5.0A", {"1": "+5V2", "2": "GND"}, note="holds the 5 V rail below 12 V until the charger is off")])
     group("The microcontroller looks between the two MOSFETs of each gate: with the gate off there must be no voltage. So a burnt MOSFET is found before the barrier behind it is ever needed", GUARD).extend([
         R_("270k", "GB_SRC", "GB_SEE"), R_("300k", "GB_SEE", "GND"), R_("270k", "GD_SRC", "GD_SEE"), R_("300k", "GD_SEE", "GND"),
         R_("270k", "GS_SRC", "GS_SEE"), R_("1M", "GS_SEE", "GND"), part("D", "BZT52C4V7S", {"1": "GS_SEE", "2": "GND"}, note="28 V stand on the other side")])

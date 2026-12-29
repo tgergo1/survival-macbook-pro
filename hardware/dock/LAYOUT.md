@@ -1,6 +1,6 @@
 # Dock board: does it fit?
 
-**Yes, all 395 parts fit and every net is routed, after changes to the sled and on eight layers.** No engineer has checked this layout and no board has been made. Do not order it yet.
+**Yes, all 419 parts fit and every net is routed, after changes to the sled and on eight layers.** No engineer has checked this layout and no board has been made. Do not order it yet.
 
 ![Both faces of the board](dock_layout.png)
 
@@ -21,7 +21,7 @@ Above: the face under the lid. Below: the face in the pocket, mirrored as you se
    **About 0.4 mm of wall is left there.** Ask the machine shop whether that holds. The board goes in left end first, tilted.
 2. **Radio silence switch.** The planned one is 4.7 mm high and the pocket 4.3 mm. It is now a C&K PCM12SMTR, on a tongue of the dock board, and the front wall is 0.9 mm there.
 3. **Two of the four screws** stood in the sockets' way and moved.
-4. **From six to eight layers.** The 69 parts that protect the Mac and calm the converters left no way for the tracks without cutting a ground layer. Now three layers are ground and nothing else.
+4. **From six to eight layers.** The 93 parts that protect the Mac and calm the converters left no way for the tracks without cutting a ground layer. Now three layers are ground and nothing else.
 5. **Two tall capacitors** at the Mac's converter stand 4.3 mm high. The base plate has a recess of 0.6 mm under each, clear of the heat pipes.
 
 ## What was checked
@@ -29,7 +29,9 @@ Above: the face under the lid. Below: the face in the pocket, mirrored as you se
 | Check | Result |
 |---|---|
 | KiCad's design rules ([`drc.txt`](drc.txt)) | 0 errors, nothing unconnected, 8 warnings for thin necks in the ground filling |
-| Board against circuit diagram (`check_nets.py`) | 1476 pins, 0 differences |
+| Board against circuit diagram (`check_nets.py`) | 1530 pins, 0 differences |
+| 48 V against copper that leads to the Mac (`check_apart.py`) | 0.22 mm at least, on every layer; 0.2 mm are asked for |
+| Converters' loops (`hot_loops.py`) | 1.42 and 0.96 nH at the 5 V converter, 1.28 nH twice at the Mac's. Sense lines 4.4 mm from switched copper, or a ground layer between |
 | 3D model of the sled | all checks pass with every part in its place |
 | Heat ([simulations](../../sim/README.md)) | hottest place on the board 72 C in a room of 35 C, 78 C with a dead front blower |
 
@@ -40,30 +42,37 @@ Voltage lost in the copper at full load, at 80 C (`check_copper.py`):
 | Path | Current | Lost |
 |---|---|---|
 | Charger socket to its gate | 5 A | 10 mV |
-| 48 V to both converters | 5 A | 20 mV, 0.1 W |
-| Mac's supply across the board | 5 A | 118 mV, 0.6 W |
+| 48 V to both converters | 5 A | 22 mV, 0.1 W |
+| Mac's supply across the board | 5 A | 121 mV, 0.6 W |
 | Out to the Mac's socket | 5 A | 5 mV |
 | 5.1 V to the four load switches | 8 A | 47 mV, 0.24 W |
-| Load switch to the hub's cable | 4.5 A | 13 mV |
-| 5 V from the Mac's data port, through both barriers, to the converters | 2.9 A | 32 mV |
+| Load switch to the hub's cable | 4.5 A | 16 mV |
+| Load switches to the KrakenSDR's, HackRF's and Linux computer's cables | 3, 1, 1.8 A | 14, 4, 7 mV |
+| 5 V from the Mac's data port, through both barriers, to the converters | 2.9 A | 34 mV |
 
-The hottest single via carries 2.1 A, on the 5 V rail.
+The hottest single via carries 2.1 A, on the 5 V rail. The narrowest place is 0.31 mm wide and 0.2 mm long, where the hub's 5 V leave their load switch (4.5 A, 14 A/mm).
 
-**USB pairs** are 88 ohm on the outer layers and 84 ohm inside ([`../impedance.py`](../impedance.py); 90 ohm within 15 % is asked). The two lines of each fast pair are equal to 0.9 mm.
-The dock's own serial line runs at 12 Mbit/s, where 9 mm do not matter.
+**USB pairs** are 88 ohm on the outer layers and 84 ohm inside ([`../impedance.py`](../impedance.py); 90 ohm within 15 % is asked). The two lines of each fast pair are equal to 1.3 mm, except the
+KrakenSDR's: 6.2 mm to its socket, 2.4 mm to the Linux computer. 6.2 mm are 42 ps, 2 % of a bit; USB 2.0 allows a cable alone 100 ps.
+The dock's own serial line runs at 12 Mbit/s, where 11 mm do not matter.
 
 **Fuse and cable of the USB hub.** The cable has eleven contacts for 5 V (5.5 A), and the fuse opens between 4.45 and 5.45 A. `build_schematic.py` stops when a cable and its fuse do not match.
 
-**Distances.** 48 V tracks keep 0.14 mm or more under solder mask, which IPC-2221B allows. Neighbouring pins of the converters and gates have 0.20 mm, which it allows only under a coating.
+**Distances.** The charger's voltage keeps 0.2 mm or more from everything on the board, under solder mask, except at the pins of the chips it feeds. IPC-2221B asks for 0.13 mm. Neighbouring pins of the converters and gates have 0.20 mm, which it allows only under a coating.
 
 ## What an engineer should look at first
 
-- **Hot loops of the converters** (U15, U17) and the wiring of their shunts.
-- **Footprints.** All were compared with makers' numbers, KiCad's library or LCSC's (`hardware/compare_library.py`). At the USB4500 sockets every contact now lies on its pad for 0.4 mm. GCT's own drawing could not be opened from here; ours follows a library drawn from it, so compare it before ordering.
+- **The two barriers** of each Mac port (sheet 9), and how the rail runs between them.
+- **USB4500 sockets.** Pads, holes and cut-out agree with [GCT's own drawing](https://www.mouser.com/datasheet/2/837/usb4500-2583670.pdf), and every contact lies on its pad for 0.4 mm. GCT draws a board of 0.80 mm, ours is 1.6 mm:
+  lay one socket on the board before all are ordered.
 
-All open questions for all boards, riskiest first, are in `hardware/review_pack/questions.py`; `build.py` beside it makes one PDF for the engineer from them and all drawings.
+How each risk was dealt with, and the checks for the first boards: [`../review_pack/points.py`](../review_pack/points.py). `build.py` beside it makes one PDF for the engineer from them and all drawings.
 
 ## Change something
 
-Places and copper areas are in `placement.py`, net classes in `build_schematic.py`. Then run `build_board.py place route`. It starts from the tracks in `routes.txt`, about a minute.
-From nothing it takes some minutes. Afterwards always run `check_nets.py` and `check_copper.py`: KiCad does not notice a supply area that a track has cut to a thin neck.
+Places and copper areas are in `placement.py`, net classes in `build_schematic.py`. Then run `build_board.py place route`. `routes.txt` begins with a fingerprint of the task it solves:
+while places and connections are the same, its tracks are taken as they are. Otherwise the router starts from them, which takes minutes, and from nothing much longer. If it ends with connections still waiting, start it again with another seed
+(last number of its command line); several can run side by side.
+
+Afterwards always run `check_nets.py`, `check_copper.py`, `check_apart.py` and `hot_loops.py`: KiCad does not notice a supply area that a track has cut to a thin neck. `KEEP`, `KEEP_TRACKS` and `CUT_OFF` in `placement.py` hold such places open.
+Then rebuild the 3D model before you trust `check_model.py`: it compares with the model, not with the layout.

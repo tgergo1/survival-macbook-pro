@@ -90,7 +90,7 @@ On the left is the HackRF Pro PCB from Great Scott Gadgets' KiCad design (the la
 |---|---|---|
 | MacBook Pro 16" | 16.8 mm | Apple's published 355.7 × 248.1 × 16.8 mm |
 | Mac feet + silicone pads | 1.9 + 0.5 mm | The Mac's own feet (measured 1.9 mm) over thin silicone pads leave a 2.6 mm air gap for its intake; the jaw flanges (1.2 mm) and the stud screws sit in this gap |
-| Top plate | 1.0 mm | Anodised aluminium, grounded, sealed (no openings) |
+| Top plate | 1.0 mm | Aluminium with a conductive finish (chromate conversion), grounded, sealed (no openings) |
 | Cable zone | 3.1 mm | MHF 4L connectors, two crossing layers of 1.13 mm micro-coax, and two layers of 0.15 mm USB flex bonded under the top plate |
 | Boards | 1.6 mm | Chips-down; PCB back at 8.4 mm |
 | Pocket zone | 4.3 mm | Shield cans and ICs inside milled pocket walls, on pedestals |
@@ -350,7 +350,7 @@ scripts/geom.py                Mesh helpers (boxes, lathe, prisms, booleans, fil
 scripts/check_model.py         Design-rule check: collisions, buried and loose parts, screws, Mac fit and insertion,
                                tolerances, keep-outs, heat pipes, cooling, USB and charger power,
                                Kraken phase matching, the bought antennas' sizes and distances, the antenna cover's half turn
-scripts/test_check.py          Breaks the model and the circuits in 115 ways and confirms the check catches each one
+scripts/test_check.py          Breaks the model and the circuits in 123 ways and confirms the check catches each one
 timeline/                      One searchable log and one map for all the radios (software, runs on macOS or Linux)
 radios/                        Small programs between the radios and the timeline
 firmware/dock/                 The dock's firmware (STM32G0B1)
@@ -360,7 +360,7 @@ scripts/wiring.py              Every cable's ends, lengths and pinout; writes do
 scripts/bom.py                 The shopping list: a shop link for every part; writes docs/shopping_list.md
 hardware/                      Shopping list, antenna list, cable list, pinouts and the circuit diagrams of all eight boards (KiCad)
 hardware/draw_layouts.py       Layout PDFs and pictures of all boards (KiCad 9)
-hardware/review_pack/          One PDF for the engineer who reviews the boards: ranked questions, diagrams, layouts
+hardware/review_pack/          One PDF for the engineer who reviews the boards: how each risk was dealt with, checks for the first boards, diagrams, layouts
 scripts/power_plan.py          One-cable power sharing and load shedding per charger size
 scripts/dock_logic.py          Reference control logic for the dock's microcontroller
 scripts/heading_bridge.py      True heading from the array's UM982 into the KrakenSDR's software (test_heading_bridge.py)
@@ -394,8 +394,8 @@ To edit it by hand, open `model/osint_sled.blend`. To change the design, edit `s
 
 - **The KrakenSDR's case does real work.** Its aluminium case is both a heatsink and a shield, and tuner temperature swings cause phase drift that ruins direction finding. The sled replaces it with a shielded pocket, a shared isothermal bar on its own heat pipe, and PWM-controlled blowers to hold the temperature steady. The pigtails are equal length by construction; the KrakenSDR's own calibration still has to run after warm-up.
 - **The Linux computer's power is a plan, not a measurement.** 5 W needs its clock capped, and running the KrakenSDR's software on it at that clock is untried (KrakenRF supports the Raspberry Pi 4 and 5).
-- **De-casing voids warranties**, and every radio's shielding now depends on its pocket wall and a good ground contact along the board edge (use the conductive gasket of the shopping list on the wall tops).
-- **The dock's circuit diagram and board layout are not reviewed** ([`hardware/dock/`](hardware/dock/README.md), KiCad 9). The power path, both converters (LM5177), the three PD controllers (TPS26750), the four power gates (LTC4364), the USB hub (USB2514B) and the microcontroller are drawn pin by pin. It was [compared with the data sheets](hardware/REVIEW.md), which found and fixed serious faults, and all 395 parts now have a place on eight layers and every track is routed ([what fits and what changed](hardware/dock/LAYOUT.md)). But no engineer has checked it and nothing was tried on a bench. **What stands between a 48 V charger and the Mac needs no software:** two barriers in each way back, and a voltage limit that follows the USB PD contract. The settings of the PD controllers are [written down](hardware/dock/pd_settings.md) but were never loaded into a chip.
+- **De-casing voids warranties**, and every radio's shielding now depends on its pocket wall and a good ground contact along the board edge: keep the wall tops and the boards' gold rims bare and clean.
+- **The dock's circuit diagram and board layout are not reviewed** ([`hardware/dock/`](hardware/dock/README.md), KiCad 9). The power path, both converters (LM5177), the three PD controllers (TPS26750), the four power gates (LTC4364), the USB hub (USB2514B) and the microcontroller are drawn pin by pin. It was [compared with the data sheets](hardware/REVIEW.md), which found and fixed serious faults, and all 419 parts have a place on eight layers and every track is routed ([what fits and what changed](hardware/dock/LAYOUT.md)). But no engineer has checked it and nothing was tried on a bench. **What stands between a 48 V charger and the Mac needs no software:** two barriers in each way back, a voltage limit that follows the USB PD contract, and a latch against a 5 V converter that has lost control. By simulation no single broken part puts more than 6 V on the Mac. The settings of the PD controllers are [written down](hardware/dock/pd_settings.md) but were never loaded into a chip.
 - **The seven other boards' diagrams and layouts are not reviewed either** ([`hardware/boards/`](hardware/boards/README.md)): USB hub, modem carrier, LoRa carrier, Linux carrier, HackRF front end, Flipper Zero circuits and RFID coils. They are complete down to the last resistor and pass the electrical rule check, and were [compared with the data sheets](hardware/REVIEW.md), and all seven are laid out: every part has a place and every connection is routed ([what fits and what changed](hardware/boards/LAYOUT.md)). But no engineer has checked them. The Flipper Zero circuits need their own build of its open firmware.
 - **The stud screws are custom parts.** They must copy a measured stock screw's thread and length exactly. A stud that is too long can damage the Mac. Do not use a longer stock-thread screw to "reach" the sled.
 - **Transmit.** Keep the radio silence switch on while the receivers are listening: it also holds the HackRF's hardware transmit lock. Transmitting without a licence, and acting on intercepted communications, is illegal in most jurisdictions.

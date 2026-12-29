@@ -42,7 +42,7 @@ pip install numpy unicorn pyelftools meshtastic
 
 ## What only hardware can show
 
-Whether the circuit works as drawn: the converters' stability and ringing are calculated beside the [diagram](../hardware/dock/README.md), their noise is not. Whether the PD controllers can be set up
+Whether the circuit works as drawn: the converters' stability and ringing, and what one broken part does, are calculated beside the [diagram](../hardware/dock/README.md), their noise is not. Whether the PD controllers can be set up
 [this way](../hardware/dock/pd_settings.md). Whether a Mac behaves like the model when the charger goes, and delivers 15 W from both ports. The USB hubs, and the role swap that keeps the Mac the USB host while the sled charges it.
 Whether a CM5 can keep up with krakensdr_doa. The macOS drivers. Reception with real antennas next to a real computer. Heat.
 
@@ -54,6 +54,9 @@ the firmware, then compares the log with what was really sent. Results are in th
 It also breaks things on the emulated dock, and the Mac must come through each time:
 
 - each of the four MOSFET barriers between 48 V and the Mac, one after the other (and two at once, to see that the test notices)
+- a first barrier that burnt through unseen: the firmware has to find it before it lets a charger in
+- a burnt MOSFET in the gate that feeds the Mac: the Mac must get nothing through it
+- a PD controller that sets a wrong voltage step
 - a firmware that always asks for full voltage, with chargers of 65 to 240 W
 - a Mac that never agrees to be the USB host
 - a dip of the 5 V far shorter than the firmware's tick, and a board that is too hot
