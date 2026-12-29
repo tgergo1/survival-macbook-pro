@@ -39,7 +39,7 @@ Once, before the sled is closed:
 2. Write **Raspberry Pi OS Lite (64-bit)** to that disk with Raspberry Pi Imager (`install.sh --bench` has it). Choose no customisation.
 3. Run `sled linux-card`. It puts in your key and switches on the network over the USB cable.
 4. Eject the disk, remove the bridge, and power it again. The first start takes some minutes.
-5. Run `sled linux`. It installs everything, about 15 minutes. The Linux computer needs no internet of its own, because its downloads go through the Mac. If the last lines say `RESTART NEEDED`, run `ssh -F ~/.sled/ssh_config sled-linux sudo reboot`.
+5. Run `sled linux`. It installs everything: some hundred megabytes of downloads, then compiling. The Linux computer needs no internet of its own, because its downloads go through the Mac. If the last lines say `RESTART NEEDED`, run `ssh -F ~/.sled/ssh_config sled-linux sudo reboot`.
 
 After a change in this repository run `sled linux` again. It keeps your settings, which are in `/etc/sled.conf` there.
 
@@ -56,7 +56,7 @@ After a change in this repository run `sled linux` again. It keeps your settings
 | KrakenSDR, Airspy HF+, Wi-Fi card | Nothing. The Linux computer loads the Wi-Fi card's firmware itself |
 | LTE modem | `sled stop`, `sled setup modem`. It switches its data connection to the kind that macOS has a driver for |
 | LoRa node (RAK4631) | Press reset twice and copy the [Meshtastic](https://github.com/meshtastic/firmware/releases) file `firmware-rak4631-….uf2` onto the disk that appears. Then `sled setup mesh EU_868`, with your region. It also sets the node to pass on nothing |
-| Bluetooth sniffer | The nRF52840 Dongle needs [Nordic's sniffer firmware](https://docs.nordicsemi.com/bundle/nrfutil_ble_sniffer_pdf/resource/nRF_Sniffer_BLE_UG.pdf); `nrfutil ble-sniffer bootstrap` fetches it |
+| Bluetooth sniffer | The nRF52840 Dongle needs [Nordic's sniffer firmware](https://academy.nordicsemi.com/courses/bluetooth-low-energy-fundamentals/lessons/lesson-6-bluetooth-le-sniffer/topic/nrf-sniffer-for-bluetooth-le/); the Mac installer has fetched it |
 | Proxmark3 | `pm3-flash-all`, so that it matches the program from `install.sh --bench` |
 | True-heading unit (UM982) | `sled setup heading`, after `sled linux`. If its first antenna does not point along the sled's right edge, set the difference as `OFFSET` in `/etc/sled.conf` |
 | Flipper Zero's radio board | Open. It needs its own build of the Flipper firmware, which does not exist yet |
