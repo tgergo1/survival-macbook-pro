@@ -1,0 +1,6 @@
+# For building and repairing, not for using the sled:  bash software/mac/install.sh --bench
+cask "raspberry-pi-imager"
+cask "qflipper"
+cask "gcc-arm-embedded"         # compiles the dock's firmware. Asks for your password
+tap "rfidresearchgroup/proxmark3"
+brew "rfidresearchgroup/proxmark3/proxmark3"    # built here from source, about ten minutes

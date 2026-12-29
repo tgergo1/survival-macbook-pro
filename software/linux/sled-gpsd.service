@@ -1,0 +1,8 @@
+[Unit]
+Description=gpsd for the direction finder: true heading and position, from sled-heading
+[Service]
+ExecStart=/usr/sbin/gpsd -N -n -S 2947 udp://127.0.0.1:2950
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=multi-user.target

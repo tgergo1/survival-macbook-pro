@@ -4,20 +4,27 @@
 
 The modem may only transmit in short windows, because its transmitter sits next to the HackRF: --share 12/60 asks for 12 s out
 of 60. In between the modem is in flight mode (AT+CFUN=4), where its GNSS receiver goes on. If the dock does not give permission,
-or stops answering, the modem stays in flight mode. The dock has no wire to the modem's transmitter, so this program is the lock;
+or stops answering, the modem stays in flight mode. On a Mac the modem has one command port only (its own USB has no driver
+there), and the timeline needs it too: --modem-for PATH makes a second port at PATH, which may ask for position and cells and nothing
+else. The dock has no wire to the modem's transmitter, so this program is the lock;
 the HackRF's own input guard is the protection behind it.
 
 State and wishes: http://127.0.0.1:8434 (GET: state as JSON; POST {"off": ["KRAKENSDR"], "silent_modem": true, "path": "1090",
 "wifi_transmits": true}). path: the filter in front of the HackRF, which radios/hackrf_share.py sets for each of its jobs. wifi_transmits: the
 Wi-Fi card is more than a listener. The HackRF's amplifier then stays off, because the card may send at any time."""
 import argparse
+import collections
 import http.server
 import json
 import os
+import pty
+import re
 import select
+import signal
 import termios
 import threading
 import time
+import tty
 
 # the order of the bits in the dock's firmware (firmware/dock/gen_config.py)
 BOARDS = ("KRAKENSDR", "LINUX_COMPUTER", "LTE", "DOCK_BOARD", "HACKRF", "HACKRF_FRONT_END", "WI_FI_ADAPTER", "AIRSPY_HF_DISCOVERY", "FANS", "PROXMARK3_RDV4",
@@ -101,6 +108,84 @@ class Line:
             self.close()
 
 
+class SharedModem:
+    """The modem's one port for two users: this program, and the timeline on a port made here at `path`. One command is under way at a
+    time and its answer goes to who asked. This program's commands go first. The guest gets ERROR for all that is not a question."""
+    GUEST = re.compile(r"AT(E0|\+QGPS[A-Z]*(=.*|\?)?|\+QENG=.*|\+CSQ)?$", re.I)
+    LAST = re.compile(r"(OK|ERROR|\+CM[ES] ERROR:.*)$")
+    LONGEST = 15.0                                      # s: what the manual allows AT+CFUN
+
+    def __init__(self, line, path):
+        self.line, self.path = line, path
+        self.host, self.guest = collections.deque(), collections.deque()
+        self.busy, self.since, self.rest = None, 0.0, b""
+        self.end, self.other = pty.openpty()            # `other` stays open here, so that the guest may come and go
+        tty.setraw(self.other)
+        os.set_blocking(self.end, False)
+        new = path + ".new"
+        if os.path.lexists(new):
+            os.unlink(new)
+        os.symlink(os.ttyname(self.other), new)
+        os.replace(new, path)
+        self.fresh = False
+
+    @property
+    def fd(self):
+        return self.line.fd
+
+    def write(self, b):
+        self.host.extend(q for q in b.split(b"\r") if q)
+
+    def tell(self, text):
+        try:
+            os.write(self.end, b"\r\n" + text.encode() + b"\r\n")
+        except BlockingIOError:                         # nobody reads there
+            termios.tcflush(self.other, termios.TCIFLUSH)
+
+    def lines(self):
+        now = time.monotonic()
+        for q in self.line.lines():
+            who, asked = self.busy or (None, "")
+            if q == asked:                              # an echo
+                continue
+            if who is None or who is self.guest:        # without a question: the modem's own reports, for the timeline
+                self.tell(q)
+            if who is not None and self.LAST.match(q):
+                self.busy = None
+        if self.line.fresh:
+            self.line.fresh, self.fresh, self.busy = False, True, None
+            self.host.clear()
+            self.guest.clear()
+            self.guest.extend((b"ATE0", b"AT+QGPS=1"))  # the timeline does not see that the modem was off, so its GNSS is started here
+        try:
+            *done, self.rest = (self.rest + os.read(self.end, 4096)).split(b"\r")
+            self.rest = self.rest[-1000:]
+            for q in done:
+                if self.fd is not None and self.GUEST.match(q.decode("ascii", "replace").strip()) and len(self.guest) < 20:
+                    self.guest.append(q.strip())
+                elif q.strip():
+                    self.tell("ERROR")
+        except (BlockingIOError, OSError):
+            pass
+        if self.busy and now - self.since > self.LONGEST:
+            self.busy = None
+        if self.busy is None and self.fd is not None:
+            for who in (self.host, self.guest):
+                if who:
+                    q = who.popleft()
+                    self.busy, self.since = (who, q.decode()), now
+                    self.line.write(q + b"\r")
+                    break
+        return []
+
+    def finish(self, seconds=3):
+        """Waits until what was written has gone out and was answered."""
+        t = time.monotonic()
+        while (self.busy or self.host) and self.fd is not None and time.monotonic() - t < seconds:
+            self.lines()
+            time.sleep(.02)
+
+
 class Keeper:
     """What to say to the dock and to the modem. step() is called about ten times a second."""
 
@@ -150,10 +235,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("port")
     p.add_argument("--modem")
+    p.add_argument("--modem-for", metavar="PATH", help="make a second port for the modem at PATH")
     p.add_argument("--share", default="12/60")
     p.add_argument("--http", type=int, default=8434)
     a = p.parse_args()
-    k = Keeper(Line(a.port, 9600), Line(a.modem, 115200) if a.modem else None, tuple(float(q) for q in a.share.split("/")))
+    modem = Line(a.modem, 115200) if a.modem else None
+    if modem and a.modem_for:
+        modem = SharedModem(modem, a.modem_for)
+    k = Keeper(Line(a.port, 9600), modem, tuple(float(q) for q in a.share.split("/")))
 
     class Web(http.server.BaseHTTPRequestHandler):
         def answer(self, code, what):
@@ -188,15 +277,22 @@ def main():
         def log_message(self, *q):
             pass
     threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", a.http), Web).serve_forever, daemon=True).start()
+
+    def stop(*q):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, stop)                 # stopped by the system: the modem goes to flight mode as after Ctrl-C
     try:
         while True:
             k.step(time.monotonic())
-            time.sleep(.1)
+            wait = [modem.fd, modem.end] if isinstance(modem, SharedModem) and modem.fd is not None else []
+            select.select(wait, [], [], .1)             # an answer is passed on at once: its arrival is what the timeline measures
     except KeyboardInterrupt:
         pass
     finally:
         if k.modem:
             k.modem.write(b"AT+CFUN=4\r")
+            if isinstance(modem, SharedModem):
+                modem.finish()
 
 
 if __name__ == "__main__":

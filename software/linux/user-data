@@ -1,0 +1,16 @@
+#cloud-config
+# First start of the sled's Linux computer. `sled linux-card` puts your key in and copies this onto the freshly written Raspberry Pi OS.
+hostname: sled-linux
+manage_etc_hosts: true
+ssh_pwauth: false
+enable_ssh: true
+users:
+  - name: sled
+    groups: [sudo, dialout, plugdev]
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys: ["%KEY%"]
+# the network over the USB cable to the Mac
+rpi:
+  enable_usb_gadget: true

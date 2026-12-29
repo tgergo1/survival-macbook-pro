@@ -1,0 +1,34 @@
+#!/bin/bash
+# The Wi-Fi networks around, as a capture (pcap) on standard output. The card only listens, and visits every channel it knows.
+#     sled-wifi [seconds per channel]        run by the timeline on the Mac:  ssh sled-linux sudo sled-wifi
+set -u
+stay=${1:-0.25}                                         # an access point calls about ten times a second
+dev=$(iw dev | awk '$1 == "Interface" { print $2; exit }')
+[ -n "$dev" ] || { echo "sled-wifi: no Wi-Fi card" >&2; exit 1; }
+# A new one takes over: after a broken connection the old one may not have noticed yet
+exec 9>>/run/sled-wifi.lock
+if ! flock -n 9; then
+    kill "$(cat /run/sled-wifi.pid)" 2>/dev/null
+    flock -w 5 9 || { echo "sled-wifi: already running" >&2; exit 1; }
+fi
+echo $$ > /run/sled-wifi.pid
+phy=phy$(cat "/sys/class/net/$dev/phy80211/index")
+ip link set "$dev" down && iw dev "$dev" set type monitor && ip link set "$dev" up || exit 1
+
+hop() {
+    local all f
+    all=$(iw phy "$phy" channels | awk '/ MHz / { f = $2; off = /disabled/; if (!off) print int(f) }')
+    while kill -0 $$ 2>/dev/null; do
+        for f in $all; do
+            iw dev "$dev" set freq "$f" 2>/dev/null && sleep "$stay"
+        done
+        sleep 0.05
+    done
+}
+hop 9>&- >/dev/null 2>&1 &
+hopper=$!
+trap 'kill $hopper $dump 2>/dev/null; ip link set "$dev" down' EXIT
+trap 'exit 0' TERM INT HUP
+tcpdump -i "$dev" -y IEEE802_11_RADIO -w - -U 'type mgt subtype beacon or type mgt subtype probe-resp' 2>/dev/null 9>&- &
+dump=$!
+wait $dump
