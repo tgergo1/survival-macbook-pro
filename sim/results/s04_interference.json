@@ -88,6 +88,20 @@
   },
   {
    "verdict": "OK",
+   "what": "Wi-Fi A transmits without permission while the HackRF's amplifier is on",
+   "result": "-20 dBm at the HackRF even if the guard does not act",
+   "limit": "-5 dBm before damage",
+   "note": "so the amplifier may run beside a Wi-Fi card that only listens. Until December 2026 the card's power alone kept it off"
+  },
+  {
+   "verdict": "OK",
+   "what": "Wi-Fi B transmits without permission while the HackRF's amplifier is on",
+   "result": "-22 dBm at the HackRF even if the guard does not act",
+   "limit": "-5 dBm before damage",
+   "note": "so the amplifier may run beside a Wi-Fi card that only listens. Until December 2026 the card's power alone kept it off"
+  },
+  {
+   "verdict": "OK",
    "what": "amplifier overdriven by an outside signal: level at the HackRF when the guard opens",
    "result": "-14.2 dBm",
    "limit": "-5 dBm before damage",

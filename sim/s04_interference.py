@@ -43,7 +43,12 @@ def front_end(mhz, amplifier=True, path="straight"):
     chain), dB. path: straight, highpass or saw_1090."""
     f = lambda db: 10 ** (db / 10)
     sw = table(FE["switch"], mhz)
-    before = coax(PIG["HackRF"], mhz) + 2 * sw + (0 if path == "straight" else FE[path])
+    way = 0 if path == "straight" else FE[path]
+    if path == "saw_1090" and not FE["saw_band"][0] <= mhz <= FE["saw_band"][1]:
+        way += FE["saw_stop"] if mhz <= 970 or 1150 <= mhz <= 1300 else 0          # elsewhere the data sheet promises nothing
+    if path == "highpass" and mhz < FE["highpass_from"]:
+        way += FE["highpass_stop"]
+    before = coax(PIG["HackRF"], mhz) + 2 * sw + way
     g = table(FE["gain"], mhz) if amplifier else -table(FE["bypass"], mhz)
     nf_a = table(FE["nf"], mhz) if amplifier else -g
     after = GD["loss_db"] + coax(PIG["HackRF radio"], mhz)
@@ -101,6 +106,11 @@ def main():
     hk_rows = [q for q in rows if q["victim"] == "HackRF" and not q["gsm"]]
     r.add("INFO", "with the amplifier on, neighbours that open the guard when they transmit", ", ".join(q["src"] for q in hk_rows if q["opens_amplified"]) or "none", "",
           "so the dock switches the amplifier on only while none of them may transmit; the radio silence switch makes sure of it")
+    for n in ("Wi-Fi A", "Wi-Fi B"):
+        jack = tx["Wi-Fi"] - coax(PIG[n], 2442) + k[f"{n}>HackRF@2442"]
+        at = jack + front_end(2442)[1]
+        r.add("OK" if at < hk - 3 else "RISK", f"{n} transmits without permission while the HackRF's amplifier is on", f"{at:+.0f} dBm at the HackRF even if the guard does not act", f"{hk:+.0f} dBm before damage",
+              "so the amplifier may run beside a Wi-Fi card that only listens. Until December 2026 the card's power alone kept it off")
     worst_amp = max(table(FE["gain"], f_) for f_ in FE["gain"]) - FE["limiter"]
     r.add("OK" if GD["trip_dbm"] - GD["loss_db"] <= P["rx_max_dbm"]["HackRF"] - 3 else "FAULT", "amplifier overdriven by an outside signal: level at the HackRF when the guard opens",
           f"{GD['trip_dbm'] - GD['loss_db']:+.1f} dBm", f"{P['rx_max_dbm']['HackRF']:+.0f} dBm before damage", f"the guard sits behind the amplifier's {worst_amp:.0f} dB; for the first {(GD['trip_ns'] + GD['switch_ns']) / 1e3:.1f} us limiter and diodes hold it to {GD['hold_dbm']:+.0f} dBm at most")

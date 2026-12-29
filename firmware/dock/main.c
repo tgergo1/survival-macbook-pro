@@ -47,7 +47,8 @@ static dock_t dock;
 static uint32_t errors, now;                /* failed bus transfers; ticks since start */
 static set_t want = (1u << N_BOARDS) - 1, tx_requests;
 static bool exposed = true, to_linux = true;
-static uint32_t asked_at, linux_off_at;
+static uint32_t asked_at, linux_off_at, path_at;
+static uint8_t path;                                     /* the HackRF's way: 0 straight, 1 the 1090 MHz filter, 2 the high-pass */
 static bool linux_stopping, hackrf_on_hub;
 static uint32_t trips;                      /* how often the 5 V were bad or the board too hot */
 /* What is no longer whole, as the Mac is told: a gate's own fault line, the first barrier of the charging and of the data port, the MOSFET that
@@ -239,7 +240,7 @@ static bool parse(const char **p, bool hex, uint32_t *v) {
     return n > 0 && n <= 8;
 }
 
-static void obey(void) {                                 /* $W,boards  $T,boards,exposed  $L,linux: numbers of boards in hex */
+static void obey(void) {                                 /* $W,boards  $T,boards,exposed  $L,linux  $P,path: numbers of boards in hex */
     uint8_t k = 0, n = 0;
     while (n < line_n && line[n] != '*') k ^= (uint8_t)line[n++];
     if (n + 2 != line_n - 1) return;
@@ -256,6 +257,7 @@ static void obey(void) {                                 /* $W,boards  $T,boards
     } else if (line[0] == 'T' && parse(&p, true, &a) && parse(&p, false, &b)) {
         tx_requests = (set_t)(a & M_TX_RISK), exposed = b != 0, asked_at = now;
     } else if (line[0] == 'L' && parse(&p, false, &a)) to_linux = a != 0;
+    else if (line[0] == 'P' && parse(&p, false, &a) && a < 3) path = (uint8_t)a, path_at = now;
 }
 
 static void serial(void) {
@@ -361,10 +363,11 @@ static void hub(bool all) {
         was = ok ? o : 0xFFFF;
     }
     if (all) {
+        static const uint8_t FRONT_PATH[3] = {0, 1 << 2, 1 << 1};       /* its pins F1 and F2. The transmit path, pin 3, is never asked for */
         static const uint8_t DRIVE[3] = {0x30, 0x40, 0x50};
         put2(HUB_FANS, 0x20, 0x20);                      /* watchdog: full speed if this program falls silent for 4 s */
         for (uint8_t i = 0; i < 3; i++) put2(HUB_FANS, DRIVE[i], (uint8_t)(dock.fan_pm * 255u / 1000u));
-        if (dock.on >> B_HACKRF_FRONT_END & 1) put2(HUB_FRONT_END, 0x01, dock.amplifier), put2(HUB_FRONT_END, 0x03, 0);      /* levels first: they wake up high */
+        if (dock.on >> B_HACKRF_FRONT_END & 1) put2(HUB_FRONT_END, 0x01, (uint8_t)(dock.amplifier | FRONT_PATH[path])), put2(HUB_FRONT_END, 0x03, 0);      /* levels first: they wake up high */
     }
 }
 
@@ -472,6 +475,7 @@ int main(void) {
         SET(PIN_CHG_REQ, !out);
         if (trip || out) w = 0;
         if (tx_requests && now - asked_at > GRANT_TICKS) tx_requests = 0;
+        if (path && now - path_at > GRANT_TICKS) path = 0;    /* nobody wants it any more: a filter would only make the HackRF deaf */
         if (linux_stopping && (int32_t)(now - linux_off_at) >= 0) linux_stopping = false;
         input_t in = {.charger_w = w, .want = (want | (linux_stopping ? 1u << B_LINUX_COMPUTER : 0)) & (wait ? (linux_on ? 1u << B_LINUX_COMPUTER : 0u) : trip ? (set_t)~(1u << B_KRAKENSDR | 1u << B_HACKRF) : (set_t)~0u), .tx_requests = tx_requests, .hackrf_exposed = exposed,
                       .plate_cc = front > rear ? front : rear, .silent = !GET(PIN_SILENCE_N)};
@@ -524,6 +528,7 @@ int main(void) {
             field(w), field(give.mv), field(give.ma), field_hex(dock.on), field_hex(want), field_hex(dock.hot), field(dock.trim), field(in.plate_cc), field(dock.fan_pm);
             field_hex(dock.tx_ok), field(dock.amplifier), field(in.silent), field(in.port_uw[0] / 1000000), field(in.port_uw[1] / 1000000), field((int32_t)errors);
             field((int32_t)trips), field(weak | !GET(PIN_GATE_FLT_N)), field(hackrf_on_hub ? 2 : mcc.there && !mcc.host);        /* the HackRF's USB: 0 no host, 1 direct, 2 by the hub */
+            field(path);
             uint8_t k = sum_;
             put('*'), put("0123456789abcdef"[k >> 4]), put("0123456789abcdef"[k & 15]), put('\n');
         }

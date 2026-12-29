@@ -289,6 +289,8 @@ LORA_STACK = dict(module=3.0, clear=0.3, plug_in=(3.0, 0.8, 0.6))
 GUARD = dict(trip_dbm=-7.0, trip_ns=12.0, switch_ns=150.0, isolation_db=50.0, leak_dbm=6.0, hold_dbm=-3.6, loss_db=7.2)
 # The rest of the front end. (MHz: dB) tables: PE42442 per pass, TSS2-53LNB+ gain, noise figure and bypass loss; the filter is a Tai-Saw TA1090EC SAW.
 FRONT_END = dict(switch={900: 1.0, 2100: 1.2, 6000: 2.1}, saw_1090=2.3, highpass=0.6, limiter=0.3,
+                 # outside its band: the SAW's data sheet promises 25 dB up to 970 MHz and from 1150 to 1300 MHz, nothing beyond; the high-pass starts at 440 MHz
+                 saw_band=(1075, 1105), saw_stop=25.0, highpass_from=440, highpass_stop=20.0,
                  gain={500: 22.6, 1000: 22.5, 2000: 21.7, 3000: 20.6, 5000: 18.6}, nf={500: 1.3, 1000: 1.1, 2000: 1.2, 3000: 1.3, 5000: 1.3},
                  bypass={500: 0.7, 1000: 0.7, 2000: 0.9, 3000: 1.0, 5000: 0.9})
 

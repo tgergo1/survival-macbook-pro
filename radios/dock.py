@@ -7,7 +7,9 @@ of 60. In between the modem is in flight mode (AT+CFUN=4), where its GNSS receiv
 or stops answering, the modem stays in flight mode. The dock has no wire to the modem's transmitter, so this program is the lock;
 the HackRF's own input guard is the protection behind it.
 
-State and wishes: http://127.0.0.1:8434 (GET: state as JSON; POST {"off": ["KRAKENSDR"], "silent_modem": true})."""
+State and wishes: http://127.0.0.1:8434 (GET: state as JSON; POST {"off": ["KRAKENSDR"], "silent_modem": true, "path": "1090",
+"wifi_transmits": true}). path: the filter in front of the HackRF, which radios/hackrf_share.py sets for each of its jobs. wifi_transmits: the
+Wi-Fi card is more than a listener. The HackRF's amplifier then stays off, because the card may send at any time."""
 import argparse
 import http.server
 import json
@@ -20,7 +22,8 @@ import time
 # the order of the bits in the dock's firmware (firmware/dock/gen_config.py)
 BOARDS = ("KRAKENSDR", "LINUX_COMPUTER", "LTE", "DOCK_BOARD", "HACKRF", "HACKRF_FRONT_END", "WI_FI_ADAPTER", "AIRSPY_HF_DISCOVERY", "FANS", "PROXMARK3_RDV4",
           "TRUE_HEADING_UNIT", "FLIPPER_ZERO", "LORA_NODE", "BLE_SNIFFER")
-FIELDS = "charger_w offer_mv offer_ma on want hot trim plate_c100 fan_pm tx_ok amplifier silent port1_w port2_w i2c_errors trips gate_fault hackrf_usb".split()
+FIELDS = "charger_w offer_mv offer_ma on want hot trim plate_c100 fan_pm tx_ok amplifier silent port1_w port2_w i2c_errors trips gate_fault hackrf_usb hackrf_path".split()
+PATHS = ("straight", "1090", "highpass")           # the ways through the HackRF's front end, as the firmware numbers them
 HEX = {"on", "want", "hot", "tx_ok"}
 SILENT_FOR = 3.0                                    # s without a word from the dock before nothing may transmit
 
@@ -104,7 +107,8 @@ class Keeper:
     def __init__(self, dock, modem=None, share=(12, 60)):
         self.dock, self.modem, self.share = dock, modem, share
         self.off, self.state, self.heard, self.said = set(), None, -1e9, -1e9
-        self.flying, self.radio, self.asked = None, None, -1e9      # radio: what the modem was last told
+        self.path, self.path_said, self.wifi_transmits = 0, None, False
+        self.radio, self.asked = None, -1e9               # radio: what the modem was last told
 
     def wish(self, now):
         return self.share[0] > 0 and now % self.share[1] < self.share[0]
@@ -118,7 +122,12 @@ class Keeper:
             self.said = now
             self.dock.write(seal(f"W,{mask(set(BOARDS) - self.off):x}"))
             self.dock.write(seal("L,1"))
-            self.dock.write(seal(f"T,{mask(['LTE']) if wish else 0:x},{int(not wish)}"))
+            may_send = mask(["LTE"] * wish + ["WI_FI_ADAPTER"] * self.wifi_transmits)
+            self.dock.write(seal(f"T,{may_send:x},{int(not may_send)}"))
+            self.path_said = None
+        if self.path != self.path_said:                     # a new way at once, and then once a second with the rest
+            self.path_said = self.path
+            self.dock.write(seal(f"P,{self.path}"))
         if self.modem:
             self.modem.lines()
             if self.modem.fresh:                    # it starts with its transmitter on: first of all, LTE only and flight mode
@@ -134,7 +143,7 @@ class Keeper:
         s = self.state
         if s is None or now - self.heard > SILENT_FOR:
             return dict(answers=False)
-        return dict(s, answers=True, on=names(s["on"]), want=names(s["want"]), hot=names(s["hot"]), tx_ok=names(s["tx_ok"]), off=sorted(self.off), modem_transmits=bool(self.radio))
+        return dict(s, answers=True, on=names(s["on"]), want=names(s["want"]), hot=names(s["hot"]), tx_ok=names(s["tx_ok"]), off=sorted(self.off), hackrf_path=PATHS[s["hackrf_path"]], modem_transmits=bool(self.radio))
 
 
 def main():
@@ -167,9 +176,11 @@ def main():
                 off = set(j.get("off", k.off))
                 if not off <= set(BOARDS):
                     raise ValueError("unknown board")
+                path = PATHS.index(j["path"]) if "path" in j else k.path
             except (ValueError, AttributeError, TypeError) as e:
                 return self.answer(400, {"error": str(e)})
-            k.off = off
+            k.off, k.path = off, path
+            k.wifi_transmits = bool(j.get("wifi_transmits", k.wifi_transmits))
             if j.get("silent_modem") is not None:
                 k.share = (0, 60) if j["silent_modem"] else tuple(float(q) for q in a.share.split("/"))
             self.answer(200, {})

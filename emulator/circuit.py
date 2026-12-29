@@ -2,14 +2,15 @@
 fast shut-off, temperatures and blowers.
 
 The dock is wired from hardware/dock/build_schematic.py: which pin drives which gate, every pull-up, every divider. Change
-the diagram and this board changes with it. The hub has no diagram yet; its chips are the ones firmware/dock/gen_config.py
-assumes. The three USB PD controllers answer on I2C like TI's (SLVUCR7); their behaviour towards a charger or a Mac is a model."""
+the diagram and this board changes with it. Everything beyond the dock's connectors is whole.py: the other boards' diagrams,
+joined through the cables. The three USB PD controllers answer on I2C like TI's (SLVUCR7); their behaviour towards a charger or a Mac is a model."""
 import math
 import random
 import re
 import sys
 
 from .mcu import FW, Mcu
+from .whole import Whole
 
 ROOT = FW.parents[1]
 sys.path[:0] = [str(q) for q in (ROOT / "scripts", ROOT / "hardware/dock", FW) if str(q) not in sys.path]
@@ -20,6 +21,8 @@ from sled_config import POWER as PW, POWER_W, THERMAL  # noqa: E402
 
 SHORT = {G.SHORT[n]: n for n in G.BOARDS}
 KRAKEN, HACKRF, LINUX, LTE, WIFI = (SHORT[q] for q in ("KRAKENSDR", "HACKRF", "LINUX_COMPUTER", "LTE", "WI_FI_ADAPTER"))
+CABLE = {SHORT[k]: v for k, v in dict(KRAKENSDR="KrakenSDR", HACKRF="HackRF", LINUX_COMPUTER="Linux", LTE="LTE modem", WI_FI_ADAPTER="Wi-Fi", AIRSPY_HF_DISCOVERY="Airspy HF+", PROXMARK3_RDV4="Proxmark3", TRUE_HEADING_UNIT="heading jack",
+                                      FLIPPER_ZERO="Flipper Zero", LORA_NODE="LoRa", BLE_SNIFFER="BLE dongle", HACKRF_FRONT_END="front end").items()}          # board -> its name in the cable list
 PDO_OF = {240: (48, 5), 140: (28, 5), 100: (20, 5), 65: (20, 3.25), 45: (20, 2.25), 15: (5, 3)}          # best contract of each charger
 UNIT = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "": 1.0}
 
@@ -205,9 +208,12 @@ class Board:
 
     TICK = 5e-3
 
-    def __init__(self, seed=1, heat=1.0):
+    def __init__(self, seed=1, heat=1.0, whole=None):
         self.rng = random.Random(seed)
         self.n = Netlist()
+        self.whole = whole or Whole()                          # the seven other boards and all cables
+        self.joined_key = self.joined_for = self.joined = self.seen = None
+        self.looks = {}
         self.t, self.heat = 0.0, heat                          # heat: how many times faster than life the plate warms
         self.on_power = lambda name, on: None
         self.on_net = lambda net, level: None
@@ -237,10 +243,10 @@ class Board:
         up = lambda: self.v["+3V3"] > 3
         self.pd = {"CHG": PD(up), "MCC": PD(up), "MCD": PD(up)}
         self.hub_on = False
-        hub = lambda: self.hub_on
-        self.expander = Expander(2, hub, self.settle)
-        self.fans = FanChip(hub, lambda: self.t)
-        self.front = Expander(1, lambda: SHORT["HACKRF_FRONT_END"] in self.powered, lambda: None)
+        answers = lambda which: lambda: G.HUB[which] in self.look()[1]
+        self.expander = Expander(2, answers("expander"), self.settle)
+        self.fans = FanChip(answers("fans"), lambda: self.t)
+        self.front = Expander(1, answers("front_end"), self.settle)
         self.mcu = Mcu(self.pin_volts, self.settle)
         self.mcu.i2c["I2C1"].bus = {G.PD[k]: q for k, q in self.pd.items()}
         self.mcu.i2c["I2C2"].bus = {G.HUB["expander"]: self.expander, G.HUB["fans"]: self.fans, G.HUB["front_end"]: self.front}
@@ -324,26 +330,45 @@ class Board:
             self.v[f"{tag}_SRC"] = max(self.v[port] if self.gate_en(tag) else 0.0, self.v["VSYS"] if stuck else 0.0)
         self.v["GS_SRC"] = self.v["VMAC"] if self.gate_en("GS") or "GS1" in self.broken else 0.0
 
+    def _joined(self):
+        """The other boards, hanging on the dock through their cables, as they stand now: volts of every node (whole.py works them out)."""
+        now = (self.driven, self.v["+5V2"], self.v["+3V3"], self.v["VMACD"], self.v["VMACC"], *self.expander.out, *self.expander.conf, *self.front.out, *self.front.conf)
+        if now == self.joined_for:
+            return self.joined
+        self.joined_for = now
+        five = self.v["+5V2"] > 4.4
+        rail = lambda net: self.v["+5V2"] if five and self.high(self.n.load_switch[net]) else 0.0
+        given = {("dock", net): rail(net) for net in ("5V_KRAKEN", "5V_HACKRF", "5V_LINUX", "5V_HUB")}
+        given |= {("dock", net): self.v[net] for net in ("+3V3", "+5V2", "VMACD", "VMACC")}
+        given |= {("dock", net): 3.3 if self.level(net) > 1.65 else 0.0 for net in ("SHED_N", "SILENCE_N", self.n.mux_sel, self.n.mux_off, self.n.hackrf_sel, "USB_HUB_RUN")}
+        pins = lambda e: tuple((e.out[k // 8] >> k % 8 & 1, not e.conf[k // 8] >> k % 8 & 1) for k in range(8 * e.n))
+        key = (tuple(given.values()), pins(self.expander), pins(self.front))
+        if key != self.joined_key:
+            self.joined_key = key
+            self.joined = self.whole.solve(given, {"usb_hub": key[1], "front_end": key[2]})
+            self.seen = None
+        return self.joined
+
+    def look(self):
+        """(USB tree, chips on the hub's I2C bus, way of the HackRF's antenna signal) now."""
+        v = self._joined()
+        if self.seen is None:
+            if self.joined_key not in self.looks:
+                self.looks[self.joined_key] = self.whole.usb_tree(v), self.whole.i2c(v), self.whole.radio(v)
+            self.seen = self.looks[self.joined_key]
+        return self.seen
+
     def _loads(self):
         five = self.v["+5V2"] > 4.4
-        on = set()
-        en = lambda net: five and self.high(self.n.load_switch[net])
-        if en("5V_KRAKEN"):
-            on.add(KRAKEN)
-        if en("5V_HACKRF"):
-            on.add(HACKRF)
-        if en("5V_LINUX"):
-            on.add(LINUX)
-        hub = en("5V_HUB")
+        v, on = self._joined(), set()
+        hub = self.whole.supply("USB hub", v) > 4.4
         if hub != self.hub_on:
             self.hub_on = hub
             self.expander.lost(), self.fans.lost()
-        if hub:
-            shed, quiet = not self.high("SHED_N"), not self.high("SILENCE_N")
-            for i, n in enumerate(G.HUB_SWITCHES):
-                by_wire = (shed and (n in PW["companions"] or n in PW["shed_order"][:5])) or (quiet and n in PW["silenced"])
-                if self.expander.pin(i) and not by_wire:
-                    on.add(n)
+            v = self._joined()
+        for n, name in CABLE.items():
+            if self.whole.supply(name, v) > 4.4:
+                on.add(n)
         if five:
             on.add("Dock board (controllers, USB 2.0 hub)")
         if hub:
@@ -360,21 +385,23 @@ class Board:
             self.on_power(n, True)
 
     def usb_side(self, name):
-        """Which computer a board's USB goes to: 'mac' or 'linux'."""
-        if name == KRAKEN:
-            return "linux" if self.high(self.n.mux_sel) else "mac"
-        if name == HACKRF:                                     # on its own at the charging port, or in the KrakenSDR's place on the hub at the data port
-            mcc, mcd = self.pd["MCC"], self.pd["MCD"]
-            if not self.high(self.n.hackrf_sel):
-                return "mac" if mcc.there and not mcc.host else None
-            return "mac" if mcd.there and not mcd.host and (self.high(self.n.mux_sel) or self.high(self.n.mux_off)) else None
-        if name == WIFI:
-            return "linux" if self.expander.pin(G.WIFI_SEL) else "mac"
-        return "mac"
+        """Which computer a board's USB goes to: 'mac', 'linux' or None. The way is the circuit's; whether the Mac is the host at a port is the port's."""
+        for host, _ in self.look()[0].get(CABLE[name], ()):
+            if host.startswith("Linux"):
+                return "linux"
+            pd = self.pd["MCC" if "charging" in host else "MCD"]
+            if pd.there and not pd.host:
+                return "mac"
+        return None
 
     @property
     def amplifier(self):
-        return SHORT["HACKRF_FRONT_END"] in self.powered and bool(self.front.pin(0))
+        return self.look()[2][1]
+
+    @property
+    def path(self):
+        """The HackRF's way: 'straight', '1090', 'highpass', 'transmit' or None."""
+        return self.look()[2][0]
 
     def _port_guard(self):
         """What the Mac's ports really get: no more than the clamp of the contract, and nothing from VSYS while one barrier of the two holds."""

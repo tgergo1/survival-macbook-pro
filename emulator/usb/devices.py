@@ -20,6 +20,7 @@ import numpy as np
 
 from ..world import KTB, Shared, World
 
+SIM = Path(__file__).resolve().parents[2] / "sim"
 DESCRIBE, CONTROL, IN, OUT = range(4)
 STALL, GONE = -9, -4                        # libusb's PIPE and NO_DEVICE
 NOISE = np.random.default_rng(99)
@@ -138,13 +139,26 @@ class HackRF(Radio):
     def __init__(self, world, state):
         super().__init__(world, state)
         self.lna, self.vga, self.amp, self.mode, self.sent_out = 16, 20, 0, 0, 0
+        self.ways = {}
+
+    def front(self):
+        """What the front end does at this frequency, with the way and the amplifier that the dock has set: sim/s04_interference.py's sum."""
+        s = self.state.read()
+        key = round(self.hz / 1e6), bool(s.get("amplifier")), s.get("path")
+        if key not in self.ways:
+            if str(SIM) not in sys.path:
+                sys.path.append(str(SIM))
+            from s04_interference import front_end
+            hear, way = front_end(key[0], key[1], {"1090": "saw_1090", "highpass": "highpass"}.get(key[2], "straight")), key[2]
+            self.ways[key] = hear if way in ("straight", "1090", "highpass") else (hear[0] - 50, hear[1] - 50, hear[2] + 50)      # switches open, or its power off
+        return self.ways[key]
 
     def nf(self):
         """At the antenna jack, from the simulation of the receive chain (sim/results/summary.md)."""
-        return 6.1 if self.state.read().get("amplifier") else 18.7
+        return self.front()[2]
 
     def full(self):
-        return 10 - self.lna - self.vga - 11 * self.amp - (18 if self.state.read().get("amplifier") else -4)
+        return 10 - self.lna - self.vga - 11 * self.amp - self.front()[1]
 
     def code(self, x):
         return np.clip(np.round(x.view(np.float32) * 127), -128, 127).astype(np.int8).tobytes()
