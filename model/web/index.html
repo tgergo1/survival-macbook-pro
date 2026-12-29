@@ -44,7 +44,7 @@ h3{font:600 16px/1.3 Inter,sans-serif;margin:14px 0 4px}h3:first-child{margin-to
 .marks{position:relative;height:22px;font-size:13px}.marks button{position:absolute;min-height:22px;width:26px;margin-left:-13px;padding:0;border:0;background:none;color:var(--blue)}.marks button::before{content:"";display:block;width:3px;height:14px;margin:auto;background:currentColor}
 [hidden]{display:none!important}
 footer{padding:8px 20px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
-@media(max-width:860px){body{grid-template:auto 46% minmax(0,1fr)/minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}header{padding:8px 16px}h1{font-size:20px}.now,.sect{padding-inline:16px}footer{display:none}}
+@media(max-width:860px){body{grid-template:auto 46% minmax(0,1fr)/minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}header{padding:8px 16px;gap:8px}h1{font-size:20px}header button,#lift button{padding-inline:12px}#lift{gap:6px}#lift button{font-size:14px}#lift input{width:24vw}.now,.sect{padding-inline:16px}footer{display:none}}
 </style>
 </head>
 <body>
@@ -66,7 +66,7 @@ footer{padding:8px 20px;border-top:1px solid var(--line);font-size:14px;color:va
   <div class="sect"><h3>Boards with power</h3><div class="boards" id="boards"></div><h3>What happened and what it heard</h3><ul class="log" id="log"></ul></div>
   <footer>A recording of the simulation, played ten times as fast. The radio world in it is invented.</footer>
 </aside>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.147.0/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
@@ -89,8 +89,9 @@ cam.up.set(0, 0, 1);
 const orbit = new THREE.OrbitControls(cam, gl.domElement); orbit.enableDamping = !still; orbit.minDistance = .1; orbit.maxDistance = 3;
 let dirty = true, lids = false; const zone = n => n < 27 ? 0 : n <= 30 || n > ON ? 1 : 2; orbit.addEventListener('change', () => dirty = true);
 function home() {
-  const wide = stage.clientWidth / stage.clientHeight, far = mode == 'run' ? (lids ? 1.3 : .8) : zone(at) == 2 ? 1.5 : zone(at) ? 1.15 : .8, k = far * Math.max(1, 1.35 / wide);
-  orbit.target.set(.18, .13 + (far > 1.2 ? .1 : 0), .01); cam.position.set(.18 - .35 * k, .13 - .75 * k, .72 * k); orbit.update(); dirty = true;
+  const wide = stage.clientWidth / stage.clientHeight, far = mode == 'run' ? (lids ? 1.3 : .8) : zone(at) == 2 ? .85 : zone(at) ? 1.15 : .8, k = far * Math.max(1, 1.35 / wide);
+  const y = mode == 'build' && zone(at) == 2 ? .39 : .13, z = far < 1 ? -.03 : .03;
+  orbit.target.set(.18, y, z); cam.position.set(.18 - .35 * k, y - .75 * k, z + .72 * k); orbit.update(); dirty = true;
 }
 function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; gl.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true; }
 const sizeWatch = new ResizeObserver(size); sizeWatch.observe(stage);
@@ -114,13 +115,13 @@ function draw() {
   const ex = +$('apart').value / 100, n = mode == 'build' ? at : steps.length, s = steps[n - 1], bench = n > COVER[0] && n <= ON;
   for (const [id, p] of Object.entries(parts)) {
     const o = p.o, k = p.step + 1, cover = p.step >= COVER[0] && p.step <= COVER[1];
-    o.visible = k <= n && (mode == 'build' || lids || p.step < 20); if (!o.visible) continue;
+    o.visible = k <= n && (mode == 'build' || lids || p.step < 20) && !(mode == 'build' && zone(n) == 2 && !cover); if (!o.visible) continue;
     let q = [0, 0, 0, 0], e = [0, 0, 0];
     if (mode == 'build' && k == n) {                   // several parts of a step come one after the other
       const m = s.moves.length, f = Math.min(1, Math.max(0, frac * (1 + .7) - .7 * p.move / m));
       q = along(p.way, ease(f)); o.visible = p.way.length == 1 && !p.way[0].some(Boolean) || f > .01;
     }
-    if (cover && n <= ON) { const away = n < ON + 1 && s === steps[ON] ? 1 - ease(frac) : 1; e = [0, 190 * away, 60 * away]; }
+    if (cover && n <= ON) { const away = n < ON + 1 && s === steps[ON] ? 1 - ease(frac) : 0; e = [0, 190 * away, 60 * away]; }
     e[2] += (mode == 'build' && !bench ? lift(p.step) : 0) * ex;
     place(o, q, e);
   }
@@ -157,7 +158,7 @@ function setTime(t) {
   T = Math.max(0, Math.min(run[run.length - 1].t, t)); const q = run[idx(T)];
   $('rAt').value = T; $('rTime').textContent = `${clock(T)} of ${clock(run[run.length - 1].t)}`;
   const last = marks.filter(m => m[0] <= T).pop(); $('rWhat').textContent = last ? last[1] : 'Starting on the Mac’s power';
-  $('nums').innerHTML = [[q.charger ? q.charger + ' W' : 'none', 'charger'], [q.draw.toFixed(0) + ' W', 'sled takes'], [q.mac.toFixed(0) + ' W', q.mac < 0 ? 'from the Mac' : 'into the Mac'], [q.plate.toFixed(0) + ' °C', 'base plate'], [PATH[q.path] || q.path, 'HackRF filter'], [q.amp ? 'on' : 'off', 'amplifier']].map(([b, l]) => `<div><b>${esc(b)}</b>${esc(l)}</div>`).join('');
+  $('nums').innerHTML = [[q.charger ? q.charger + ' W' : 'none', 'charger'], [q.draw.toFixed(0) + ' W', 'sled takes'], [q.mac.toFixed(0) + ' W', q.mac < 0 ? 'from the Mac' : 'into the Mac'], [q.plate.toFixed(0) + ' °C', 'base plate'], [PATH[q.path] || q.path || 'none', 'HackRF filter'], [q.amp ? 'on' : 'off', 'amplifier']].map(([b, l]) => `<div><b>${esc(b)}</b>${esc(l)}</div>`).join('');
   $('boards').innerHTML = [...new Set(run.flatMap(r => r.on))].map(b => `<span class="${q.on.includes(b) ? 'on' : ''}">${esc(b)}</span>`).join('');
   const own = notes.filter(n => n[0] <= T).slice(-60).map(n => [n[0], n[1], 1]), ear = heard.filter(h => h[0] <= T).slice(-60).map(h => [h[0], `${KIND[h[1]] || h[1]}: ${h[2]}`, 0]);
   $('log').innerHTML = [...own, ...ear].sort((a, b) => b[0] - a[0]).slice(0, 40).map(l => `<li class="${l[2] ? 'own' : ''}"><span>${clock(Math.max(0, l[0]))}</span>${esc(l[1])}</li>`).join('');
@@ -207,7 +208,7 @@ const join = (bits, n) => { const u = new Uint8Array(n); let k = 0; for (const b
       parts[o.name] = {o, step:i, move:k, way:way(m), names:m.names, mats, glow:0, pivot:i == 11 ? [.3, 30, 7.6] : [352.7, 0, 6.3]}; }));
     $('steps').innerHTML = steps.map((s, i) => `<li><button data-n="${i + 1}"><span>${i + 1}</span><span>${esc(s.title)}</span></button></li>`).join('');
     $('sAt').max = steps.length; $('sAt').min = 1; $('rAt').max = run[run.length - 1].t; $('rAt').step = .5;
-    marks = notes.filter(n => !/ (on|off)$/.test(n[1]) && n[0] >= 0);
+    marks = notes.filter(n => !/ (on|off)$/.test(n[1]) && n[0] >= 0).filter((n, i, a) => !i || n[0] - a[i - 1][0] > 1);
     $('marks').innerHTML = marks.map(m => `<button style="left:${m[0] / run[run.length - 1].t * 100}%" data-t="${+m[0]}" title="${esc(m[1])}" aria-label="${esc(m[1])}"></button>`).join('');
     $('wait').hidden = true; size(); setStep(steps.length); home();
     const h = window.claude?.hot; h?.snapshot?.(() => ({mode, at, T})); const start = d => { if (d && d.mode) { setStep(d.at || steps.length); T = d.T || 0; setMode(d.mode); } }; h?.ready ? h.ready(start) : start(h?.data);
@@ -222,9 +223,9 @@ $('sAt').oninput = e => { stop(); setStep(+e.target.value); };
 $('steps').onclick = e => { const b = e.target.closest('button'); if (b) one(+b.dataset.n); };
 $('rAt').oninput = e => { stop(); setTime(+e.target.value); };
 $('rPlay').onclick = () => { if (playing == 'run') return stop(); if (T >= run[run.length - 1].t) T = 0; playing = 'run'; $('rPlay').textContent = 'Pause'; };
-$('rPrev').onclick = () => { stop(); setTime((marks.filter(m => m[0] < T - .6).pop() || [0])[0]); };
-$('rNext').onclick = () => { stop(); setTime((marks.find(m => m[0] > T + .1) || [run[run.length - 1].t])[0] + .05); };
-$('marks').onclick = e => { const b = e.target.closest('button'); if (b) { stop(); setTime(+b.dataset.t + .05); } };
+$('rPrev').onclick = () => { stop(); setTime((marks.filter(m => m[0] < T - 1.5).pop() || [-1.2])[0] + 1.2); };
+$('rNext').onclick = () => { stop(); setTime((marks.find(m => m[0] > T + .1) || [run[run.length - 1].t])[0] + 1.2); };
+$('marks').onclick = e => { const b = e.target.closest('button'); if (b) { stop(); setTime(+b.dataset.t + 1.2); } };
 }
 </script>
 </body>

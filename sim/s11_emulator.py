@@ -3,11 +3,13 @@ heading antenna, firmware that hangs. The timeline's log is then compared with w
 
     python sim/s11_emulator.py            the run and the comparison, 6 minutes; needs what emulator/README.md lists
     python sim/s11_emulator.py --again    the comparison only, on the last run"""
+import os
 import pickle
 import sqlite3
 import sys
 import time
 
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")            # before numpy: idle threads of its sums would take the cores from the radios
 import numpy as np
 
 from common import RES, Report, plt
