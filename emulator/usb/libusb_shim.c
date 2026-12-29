@@ -22,8 +22,8 @@ enum { DESCRIBE, CONTROL, IN, OUT };
 
 struct libusb_device { char path[108]; int refs; uint8_t desc[18]; char text[3][64]; uint8_t address; };
 struct node { struct libusb_transfer *t; struct node *next; int cancelled; };
-struct libusb_device_handle { struct libusb_device *dev; struct libusb_context *ctx; int ctl, data, configuration; pthread_mutex_t lock, data_lock; };
-struct libusb_context { pthread_mutex_t lock; struct node *head; struct node *current; };
+struct libusb_device_handle { struct libusb_device *dev; struct libusb_context *ctx; int ctl, data, configuration; struct node *current; pthread_mutex_t lock, data_lock; };
+struct libusb_context { pthread_mutex_t lock; struct node *head; };
 static struct libusb_context shared = {.lock = PTHREAD_MUTEX_INITIALIZER};
 
 static int all(int fd, void *p, size_t n, int out) {
@@ -179,7 +179,8 @@ int libusb_bulk_transfer(libusb_device_handle *h, unsigned char e, unsigned char
 struct libusb_transfer *libusb_alloc_transfer(int iso) { (void)iso; return calloc(1, sizeof(struct libusb_transfer)); }
 void libusb_free_transfer(struct libusb_transfer *t) { free(t); }
 
-/* The libraries hand their context only to the event calls, and each has one device open: one queue serves the process. */
+/* The libraries hand their context only to the event calls, so one queue serves the process. A program may read several devices at once
+ * (the KrakenSDR's five receivers): every device has at most one transfer under way, and none waits for another device's. */
 int libusb_submit_transfer(struct libusb_transfer *t) {
     struct node *n = calloc(1, sizeof *n), **p;
     n->t = t;
@@ -194,7 +195,8 @@ int libusb_cancel_transfer(struct libusb_transfer *t) {
     int found = LIBUSB_ERROR_NOT_FOUND;
     pthread_mutex_lock(&shared.lock);
     for (struct node *n = shared.head; n; n = n->next) if (n->t == t) n->cancelled = 1, found = 0;
-    if (shared.current && shared.current->t == t) shared.current->cancelled = 1, found = 0;
+    struct node *now = t->dev_handle->current;
+    if (now && now->t == t) now->cancelled = 1, found = 0;
     pthread_mutex_unlock(&shared.lock);
     return found;
 }
@@ -203,8 +205,9 @@ int libusb_handle_events_timeout_completed(libusb_context *c, struct timeval *tv
     (void)c;
     if (completed && *completed) return 0;
     pthread_mutex_lock(&shared.lock);
-    struct node *n = shared.head;
-    if (n) shared.head = n->next, shared.current = n;
+    struct node *n, **p = &shared.head;
+    while (*p && (*p)->t->dev_handle->current) p = &(*p)->next;
+    if ((n = *p)) *p = n->next, n->t->dev_handle->current = n;
     pthread_mutex_unlock(&shared.lock);
     if (!n) {
         struct timespec nap = {0, 2000000};
@@ -215,7 +218,7 @@ int libusb_handle_events_timeout_completed(libusb_context *c, struct timeval *tv
     struct libusb_transfer *t = n->t;
     int moved = 0, r = n->cancelled ? 0 : libusb_bulk_transfer(t->dev_handle, t->endpoint, t->buffer, t->length, &moved, 0);
     pthread_mutex_lock(&shared.lock);
-    shared.current = NULL;
+    t->dev_handle->current = NULL;
     t->status = n->cancelled ? LIBUSB_TRANSFER_CANCELLED : r == LIBUSB_ERROR_NO_DEVICE ? LIBUSB_TRANSFER_NO_DEVICE : r ? LIBUSB_TRANSFER_ERROR : LIBUSB_TRANSFER_COMPLETED;
     pthread_mutex_unlock(&shared.lock);
     t->actual_length = moved;
