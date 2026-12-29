@@ -143,7 +143,7 @@ def main():
     # battery and weight
     plan = power_plan.plan(0)
     for name, sled in (("direction finding (KrakenSDR and Linux computer on)", plan["input_w"]),
-                       ("radios off, dock only", (C.POWER_W["Dock board (TB controller, 2x xHCI)"] + C.POWER["overhead_w"]) / C.POWER["eff_backfeed"])):
+                       ("radios off, dock only", (C.POWER_W["Dock board (controllers, USB 2.0 hub)"] + C.POWER["overhead_w"]) / C.POWER["eff_backfeed"])):
         t = P["mac_battery_wh"] * .95 / (sled + P["mac_use_w"])
         r.add("INFO", f"running time on the Mac's battery: {name}", f"{t:.1f} h, {t + P['bank_wh'] * .85 / (sled + P['mac_use_w']):.1f} h with a {P['bank_wh']:.0f} Wh USB-C power bank", "", f"sled {sled:.0f} W, Mac {P['mac_use_w']:.0f} W (light use, assumed)")
     m_ = json.loads((ROOT / "model/cover_mass.json").read_text())

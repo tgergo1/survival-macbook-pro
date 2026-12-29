@@ -1,0 +1,8 @@
+ERC report (2026-12-26T02:23:36+0000, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+
+***** Sheet /1  Carrier of the Raspberry Pi Compute Module 5/
+
+ ** ERC messages: 0  Errors 0  Warnings 0

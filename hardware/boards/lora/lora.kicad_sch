@@ -1,0 +1,7 @@
+(kicad_sch (version 20250114) (generator "build_schematic.py") (generator_version "9.0") (uuid "a48ca981-aef1-5235-9ab7-685dee2ed810") (paper "A3") (title_block (title "LoRa carrier") (rev "draft 1") (company "Survival MacBook Pro") (comment 1 "First draft. Not reviewed, not simulated as drawn, not built."))
+(lib_symbols)
+(text "LoRa carrier: overview" (exclude_from_sim no) (at 15.24 12.7 0) (effects (font (size 4 4)) (justify left top)) (uuid "abee5027-f9a7-57eb-b9e0-ed402bfa4a47"))
+(text "5 V from the hub board -> 3.3 V -> module.\nNets with a boxed label run between sheets. A plain label stays on its sheet." (exclude_from_sim no) (at 15.24 22.86 0) (effects (font (size 2.2 2.2)) (justify left top)) (uuid "642dd167-5011-5913-9bbe-8b5ea8e21515"))
+(sheet (at 15.24 58.42) (size 86.36 30.48) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (stroke (width 0.2) (type solid)) (fill (color 0 0 0 0)) (uuid "bef3b0f5-ae75-5cae-9755-f4d77cf3b99e") (property "Sheetname" "1  LoRa node" (at 15.24 57.62 0) (effects (font (size 1.27 1.27)) (justify left bottom))) (property "Sheetfile" "1_lora.kicad_sch" (at 15.24 89.62 0) (effects (font (size 1.27 1.27)) (justify left top))) (instances (project "lora" (path "/a48ca981-aef1-5235-9ab7-685dee2ed810" (page "2")))))
+(sheet_instances (path "/" (page "1")))
+)

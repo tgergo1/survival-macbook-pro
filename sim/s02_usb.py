@@ -159,19 +159,19 @@ def main():
           f"the margin also has to cover the board's own traces and noise")
 
     k = schedule({"HackRF": (P["rate_hackrf"], 32768)}, hog_ms=0.3)["HackRF"]
-    r.add("OK" if k[1] < 1e-6 else "RISK", "HackRF alone on its bus at 20 Msample/s", f"{k[0] / 1e6:.1f} MB/s delivered, {k[1] * 100:.2f} % lost",
+    r.add("OK" if k[1] < 1e-6 else "RISK", "HackRF alone on the Mac's charging port at 20 Msample/s", f"{k[0] / 1e6:.1f} MB/s delivered, {k[1] * 100:.2f} % lost",
           "no loss", "32 kB on-board buffer, host pauses of 0.3 ms")
-    k = schedule({f"tuner {i}": (P["rate_kraken"] / 5, 16384) for i in range(5)}, hog_ms=0.3)
-    r.add("OK" if max(v[1] for v in k.values()) < 1e-6 else "RISK", "KrakenSDR on its bus, 5 x 2.4 Msample/s",
-          f"{sum(v[0] for v in k.values()) / 1e6:.1f} MB/s, {max(v[1] for v in k.values()) * 100:.2f} % lost", "no loss")
-    shared = {"Airspy HF+": (P["rate_airspy"], 16384), "LTE modem": (P["rate_lte"], 65536), "Wi-Fi": (60e6, 65536),
+    # everything else shares the bus of the Mac's data port, through the dock's hub and the hub board
+    tuners = {f"tuner {i}": (P["rate_kraken"] / 5, 16384) for i in range(5)}
+    shared = {**tuners, "Airspy HF+": (P["rate_airspy"], 16384), "LTE modem": (P["rate_lte"], 65536), "Wi-Fi": (60e6, 65536),
               "Proxmark3": (0.8e6, 4096), "Flipper Zero": (0.3e6, 4096), "BLE sniffer": (0.1e6, 4096), "LoRa": (0.01e6, 4096)}
     k = schedule(shared, hog_ms=0.3)
-    r.add("OK" if k["Airspy HF+"][1] < 1e-6 else "RISK", "Airspy on the shared hub while Wi-Fi and LTE run flat out",
-          f"{k['Airspy HF+'][1] * 100:.2f} % lost", "no loss", f"LTE gets {k['LTE modem'][0] * 8 / 1e6:.0f} of 150 Mbit/s, Wi-Fi {k['Wi-Fi'][0] * 8 / 1e6:.0f} Mbit/s")
+    lost = max(k[n][1] for n in [*tuners, "Airspy HF+"])
+    r.add("OK" if lost < 1e-6 else "RISK", "KrakenSDR (5 x 2.4 Msample/s) and Airspy on the Mac's data port while Wi-Fi and LTE run flat out",
+          f"{sum(k[n][0] for n in tuners) / 1e6:.1f} MB/s and {k['Airspy HF+'][0] / 1e6:.1f} MB/s, {lost * 100:.2f} % lost", "no loss", f"LTE gets {k['LTE modem'][0] * 8 / 1e6:.0f} of 150 Mbit/s, Wi-Fi {k['Wi-Fi'][0] * 8 / 1e6:.0f} Mbit/s")
     one = schedule({"HackRF": (P["rate_hackrf"], 32768), "KrakenSDR": (P["rate_kraken"], 16384)})
     r.add("INFO", "if HackRF and KrakenSDR shared one bus", f"HackRF would lose {one['HackRF'][1] * 100:.0f} %, KrakenSDR {one['KrakenSDR'][1] * 100:.0f} %", "",
-          "so the two extra controllers on the dock are needed")
+          "so each has a port of the Mac to itself: the HackRF the charging port, the KrakenSDR the data port")
     r.value("shared_bus", k)
 
     fig, ax = m.subplots(1, 2, figsize=(9, 3.1))

@@ -18,31 +18,24 @@
   },
   {
    "verdict": "OK",
-   "what": "HackRF alone on its bus at 20 Msample/s",
+   "what": "HackRF alone on the Mac's charging port at 20 Msample/s",
    "result": "40.0 MB/s delivered, 0.00 % lost",
    "limit": "no loss",
    "note": "32 kB on-board buffer, host pauses of 0.3 ms"
   },
   {
    "verdict": "OK",
-   "what": "KrakenSDR on its bus, 5 x 2.4 Msample/s",
-   "result": "24.0 MB/s, 0.00 % lost",
+   "what": "KrakenSDR (5 x 2.4 Msample/s) and Airspy on the Mac's data port while Wi-Fi and LTE run flat out",
+   "result": "24.0 MB/s and 5.9 MB/s, 0.00 % lost",
    "limit": "no loss",
-   "note": ""
-  },
-  {
-   "verdict": "OK",
-   "what": "Airspy on the shared hub while Wi-Fi and LTE run flat out",
-   "result": "0.00 % lost",
-   "limit": "no loss",
-   "note": "LTE gets 150 of 150 Mbit/s, Wi-Fi 153 Mbit/s"
+   "note": "LTE gets 55 of 150 Mbit/s, Wi-Fi 55 Mbit/s"
   },
   {
    "verdict": "INFO",
    "what": "if HackRF and KrakenSDR shared one bus",
    "result": "HackRF would lose 44 %, KrakenSDR 6 %",
    "limit": "",
-   "note": "so the two extra controllers on the dock are needed"
+   "note": "so each has a port of the Mac to itself: the HackRF the charging port, the KrakenSDR the data port"
   }
  ],
  "values": {
@@ -116,19 +109,44 @@
    ]
   },
   "shared_bus": {
+   "tuner 0": [
+    4800000.0,
+    0.0,
+    2288.0
+   ],
+   "tuner 1": [
+    4800000.0,
+    0.0,
+    2376.0
+   ],
+   "tuner 2": [
+    4799744.0,
+    0.0,
+    2376.0
+   ],
+   "tuner 3": [
+    4799744.0,
+    0.0,
+    2464.0
+   ],
+   "tuner 4": [
+    4799744.0,
+    0.0,
+    2464.0
+   ],
    "Airspy HF+": [
     5899776.0,
     0.0,
-    2714.5
+    3936.5
    ],
    "LTE modem": [
-    18749696.0,
-    0.0,
-    10435.75
+    6917376.0,
+    0.6293393066666667,
+    65536
    ],
    "Wi-Fi": [
-    19084288.0,
-    0.6813994666666666,
+    6917376.0,
+    0.8841685333333333,
     65536
    ],
    "Proxmark3": [

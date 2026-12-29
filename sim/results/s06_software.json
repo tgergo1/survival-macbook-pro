@@ -7,7 +7,7 @@
    "what": "dock logic with chargers swapped and pulled at random: charger overdrawn",
    "result": "0 of 240 runs",
    "limit": "never",
-   "note": "it shrinks the Mac's share, waits, then adds one board; doing all at once overdraws in 4 of 120 runs, up to 120 %"
+   "note": "it shrinks the Mac's share, waits, then adds one board; doing all at once overdraws in 2 of 120 runs, up to 120 %"
   },
   {
    "verdict": "OK",
@@ -33,7 +33,7 @@
   {
    "verdict": "INFO",
    "what": "why the dock locks the modem to LTE: in 2G its bursts would overdraw",
-   "result": "charger 0, battery 6 of 240 runs, up to 112 % of the limit",
+   "result": "charger 0, battery 3 of 240 runs, up to 121 % of the limit",
    "limit": "never",
    "note": "0.6 ms peaks of 8.4 W against 4 W budgeted"
   },

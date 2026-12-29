@@ -14,6 +14,8 @@ No source gives these. The model uses an estimate in each place.
 | Airspy HF+ Discovery | hole places, can height, USB socket | pocket bosses and the USB tab (sizes so far come from a photo) |
 | Proxmark3 RDV4 | hole places, tallest part on the chip side, USB pads and coil pads | pocket bosses, 4.3 mm pocket, coil wires |
 | SparkLAN Wi-Fi module | chip and U.FL places, height without its wafer connector | Wi-Fi pedestal and the start of two coax cables |
+| ANT700 and ANT500 whips | diameter of tubes and elbow, distance from the SMA nut to the elbow | the slots in the antenna cover: 10.6 mm wide, elbow drawn 15 mm behind the nut's end |
+| YouLoop | its balun and phase inverter boxes, how tightly its cable coils | the bay in the antenna cover: 126 mm across, 7.8 mm deep, 70 mm hole in the middle |
 | nRF52840 Dongle | USB pads and the re-worked antenna feed | USB tab and one coax cable |
 
 ## Where each size comes from
@@ -35,8 +37,12 @@ No source gives these. The model uses an estimate in each place.
 | LTE modem Quectel EG25-G | 29 x 32 x 2.4 | +-0.15, +-0.2 in height | published | Quectel hardware design guide |
 | LoRa module RAK4630 | 15 x 23 x 3 | not given | published | RAKwireless data sheet |
 | Raspberry Pi CM5 | 55 x 40, board 1.24, processor 2.2 high, 1.5 stack | +-10 % board, +-0.15 processor | published | Raspberry Pi data sheet |
-| Front blower Sunon EG50040S1-CG61-S9A | 61.28 x 52.75 x 5.55 | +-0.15 a side (assumed) | published | maker's page; the outlet's place is a guess |
+| Front blower Sunon EG50040S1-CJ60-S9A | 50 x 50 x 5 | +-0.15 a side (assumed) | published | shop's page; the outline's shape and the outlet's place are guesses |
 | Rear and right blower Delta ND35B00 | 30 x 30, 4.5 high; 4.75 allowed for | +-0.15 a side (assumed) | published | maker's page; outlet and lead places are guesses |
+| SMA plug Amphenol RF 132133 | 12.86 from the nut's lip to its board, 8 across the nut | +-0.4 | published | maker's drawing |
+| Coax plug U.FL | 2.5 high at most when mated |  | published | Hirose |
+| Dock inductors Vishay IHLP-5050CE | 13.2 x 12.9 x 3.5 | height at most | published | maker's data sheet |
+| Dock bulk capacitors KEMET T521X | 7.3 x 4.3 x 4.3 | height at most | published | maker's case size 7343-43; a recess in the base takes them |
 | Flat flex connector Hirose FH34SRJ | 1.0 high, 3.8 deep, 0.5 x (contacts - 1) + 2.5 wide | +-0.1 | published | Hirose drawing |
 | Coax and plug I-PEX MHF 4L | coax 1.13; mated 1.4 at most | +0.08 / -0.05 | published | I-PEX drawing |
 | Blower plug Molex Pico-EZmate, 4 contacts | 7 x 5 x 1.55 kept free |  | estimate | room to leave; check on a sample |
@@ -50,6 +56,7 @@ Thickest cable, thickest board, highest chip and lowest plate at the same time.
 | What | Needs | Room | Left |
 |---|---|---|---|
 | two crossing coax cables under two crossing flexes | 2.78 | 2.84 | 0.06 |
+| U.FL plug on the Wi-Fi module's own sockets | 2.50 | 2.84 | 0.34 |
 | coax plug on a glued tab under two crossing flexes | 2.21 | 2.84 | 0.63 |
 | a coax over the flex connector on our own board | 2.67 | 2.84 | 0.17 |
 | front blower's wires, two on two, over a coax | 2.71 | 2.84 | 0.13 |
@@ -63,7 +70,7 @@ Thickest cable, thickest board, highest chip and lowest plate at the same time.
 | tallest part under the Flipper Zero | 1.20 | 4.20 | 3.00 |
 | tallest part under the BLE sniffer nRF52840 Dongle | 1.10 | 4.20 | 3.10 |
 | tallest part under the LoRa node | 3.20 | 4.20 | 1.00 |
-| tallest part under the Dock board | 3.20 | 4.20 | 1.00 |
+| tallest part under the Dock board | 3.90 | 4.20 | 0.30 |
 | tallest part under the HackRF front end | 1.50 | 4.20 | 2.70 |
 | processor under the HackRF Pro | 1.40 | 4.20 | 2.80 |
 | Linux computer's processor over the base plate | 2.55 | 2.66 | 0.11 |
@@ -93,16 +100,24 @@ Thickest cable, thickest board, highest chip and lowest plate at the same time.
 | Cover bracket | Hinge pin (left | 0 to 0.05 | pressed in |
 | Cover tray | Hinge pin | 0 to 0.05 | reamed bore on a ground pin |
 | Cover tray | Cover inner skin | 0 to 0.1 | bonded to the rim |
+| Cover tray | Cover loop door | 0 to 0.2 | the door lies in its opening with 0.1 all round |
+| Cover tray | YouLoop | 0 to 0.3 | lies in the bay on the door; bay and door leave 1 mm in height |
+| Cover loop door | YouLoop | 0 to 0.3 | lies on the door |
+| Cover inner skin | GNSS patch | 0 to 0.2 | taped to it |
+| Cover board | Cover loop bay | 0 to 0.1 | bonded |
+| Cover board | Cover jack | 0 to 0.2 | soldered |
+| Cover jack | Cover whip | 0 to 0.8 | SMA standard: nut on its thread |
 | Cover tray | Cover hinge base | 0.2 to 0.4 | running gap of the hinge, set by a shim |
 | Cover tray | Cover bracket | 0.2 to 0.4 | running gap of the hinge, set by a shim |
 | Cover hinge base | Cover rail | 0 to 0.1 | bonded |
 | Side walls | Cover bracket | 0.2 to 0.4 | 0.3 beside the wall; its screws pull it against the two bosses |
 | Cover bracket | Screw | 0 to 0.3 | screw head in its counterbore |
-| Cover rail | Cover plug | 0 to 0.5 | each plug floats 0.4 in its pocket and finds its jack |
+| Cover rail | Cover plug | 0 to 0.5 | each plug has 0.3 all round and is soldered while screwed to its jack |
 | USB-C receptacle | Bridge plug (140 W to | 0.02 to 0.1 | USB-C standard: plug in socket |
-| USB-C receptacle | Bridge plug (Thunderbolt to | 0.02 to 0.1 | USB-C standard: plug in socket |
+| USB-C receptacle | Bridge plug (Data to | 0.02 to 0.1 | USB-C standard: plug in socket |
 | Bridge | Bridge plug | 0 to 0.1 | flange rests on its lip; beside it the plug floats 1.0 (check 14) |
 | Bridge | Screw | 0 to 0.3 | screw head in its counterbore |
+| Linux spacer | Screw M2x8 (Linux | 0.05 to 0.4 | five washers on their screw |
 | Stud screw | Screw M2x12 (stud bolt | 0 to 0.1 | bolt in its thread |
 | Side walls | Screw | 0 to 0.3 | screw in its hole |
 | MacBook base | Bridge plug (Thunderbolt 4 | 0.1 to 0.5 | USB-C standard: plug in socket |

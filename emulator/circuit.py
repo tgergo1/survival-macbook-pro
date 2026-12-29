@@ -146,7 +146,7 @@ class FanChip(I2CDevice):
 
 
 class PD(I2CDevice):
-    """TPS26750 and TPS65987 as the firmware sees them: power status, active contract, source offers, commands."""
+    """TPS26750 as the firmware sees them: power status, active contract, source offers, commands."""
 
     def __init__(self, alive):
         super().__init__(alive)
@@ -290,7 +290,7 @@ class Board:
                 if self.expander.pin(i) and not by_wire:
                     on.add(n)
         if five:
-            on.add("Dock board (TB controller, 2x xHCI)")
+            on.add("Dock board (controllers, USB 2.0 hub)")
         if hub:
             on.add(FANS)
         for n in sorted(on - self.powered):

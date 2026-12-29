@@ -1,0 +1,10 @@
+ERC report (2026-12-26T02:23:36+0000, Encoding UTF8)
+Report includes: Errors, Warnings, Exclusions
+
+***** Sheet /
+
+***** Sheet /1  Signal path/
+
+***** Sheet /2  Guard, logic, supply/
+
+ ** ERC messages: 0  Errors 0  Warnings 0

@@ -1,13 +1,13 @@
 {
  "parts_g": {
-  "Cover tray": 177.4,
-  "Cover core": 44.6,
+  "Cover tray": 177.3,
+  "Cover core": 43.2,
   "Cover inner skin": 85.7,
   "Cover board": 76.8,
   "Cover jack": 24.0,
   "Cover whip": 106.0,
   "Antenna element": 1.1,
-  "Cover coax": 12.4,
+  "Cover coax": 12.0,
   "GNSS patch": 5.1,
   "Cover loop bay": 4.8,
   "Cover loop door": 14.2,
@@ -15,16 +15,17 @@
   "YouLoop balun": 0.0,
   "YouLoop inverter": 0.0,
   "Cover pad": 0.1,
-  "Cover foot": 1.0,
-  "Cover hinge base": 21.0,
-  "Hinge pin": 2.8,
+  "Cover foot": 0.5,
+  "Cover hinge base": 21.2,
+  "Hinge pin": 2.4,
   "Cover bracket": 8.7,
-  "Cover rail": 21.1,
-  "Cover plug": 25.7,
+  "Cover rail": 8.3,
+  "Cover rail board": 2.9,
+  "Cover plug": 28.8,
   "Cover harness": 3.1,
   "Cover clamp": 0.1,
   "Cover socket": 0.7
  },
- "total_g": 846,
- "closed_mm": 52.4
+ "total_g": 837,
+ "closed_mm": 52.7
 }

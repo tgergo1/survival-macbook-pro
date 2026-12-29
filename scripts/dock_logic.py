@@ -16,7 +16,7 @@ KRAKEN = PS["hottest"]
 LTE = "LTE + GNSS modem (est., LTE active)"
 HACKRF = "HackRF (RX)"
 WIFI = "Wi-Fi adapter"
-DOCK = "Dock board (TB controller, 2x xHCI)"
+DOCK = "Dock board (controllers, USB 2.0 hub)"
 ALWAYS = DOCK, FANS
 STARTUP = ('AT+QCFG="nwscanmode",3,1',)   # sent once to the modem: LTE only, so it never bursts in 2G (needs the exact reply checked)
 VICTIMS = {HACKRF}                        # receivers a neighbour's transmitter can harm; their guard is the second line of defence

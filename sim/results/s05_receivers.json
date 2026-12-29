@@ -63,7 +63,7 @@
    "what": "LoRa sensitivity, SF7 / SF12",
    "result": "-126 / -139 dBm",
    "limit": "",
-   "note": "about 0.9 km to a 14 dBm node in a built-up area (path-loss exponent 3.5)"
+   "note": "about 0.8 km to a 14 dBm node in a built-up area (path-loss exponent 3.5)"
   }
  ],
  "values": {

@@ -30,8 +30,12 @@ SIZES = [   # part, size in mm, tolerance, basis, source
     ("LTE modem Quectel EG25-G", "29 x 32 x 2.4", "+-0.15, +-0.2 in height", PUBLISHED, "Quectel hardware design guide"),
     ("LoRa module RAK4630", "15 x 23 x 3", "not given", PUBLISHED, "RAKwireless data sheet"),
     ("Raspberry Pi CM5", "55 x 40, board 1.24, processor 2.2 high, 1.5 stack", "+-10 % board, +-0.15 processor", PUBLISHED, "Raspberry Pi data sheet"),
-    ("Front blower Sunon EG50040S1-CG61-S9A", "61.28 x 52.75 x 5.55", "+-0.15 a side (assumed)", PUBLISHED, "maker's page; the outlet's place is a guess"),
+    ("Front blower Sunon EG50040S1-CJ60-S9A", "50 x 50 x 5", "+-0.15 a side (assumed)", PUBLISHED, "shop's page; the outline's shape and the outlet's place are guesses"),
     ("Rear and right blower Delta ND35B00", "30 x 30, 4.5 high; 4.75 allowed for", "+-0.15 a side (assumed)", PUBLISHED, "maker's page; outlet and lead places are guesses"),
+    ("SMA plug Amphenol RF 132133", "12.86 from the nut's lip to its board, 8 across the nut", "+-0.4", PUBLISHED, "maker's drawing"),
+    ("Coax plug U.FL", "2.5 high at most when mated", "", PUBLISHED, "Hirose"),
+    ("Dock inductors Vishay IHLP-5050CE", "13.2 x 12.9 x 3.5", "height at most", PUBLISHED, "maker's data sheet"),
+    ("Dock bulk capacitors KEMET T521X", "7.3 x 4.3 x 4.3", "height at most", PUBLISHED, "maker's case size 7343-43; a recess in the base takes them"),
     ("Flat flex connector Hirose FH34SRJ", "1.0 high, 3.8 deep, 0.5 x (contacts - 1) + 2.5 wide", "+-0.1", PUBLISHED, "Hirose drawing"),
     ("Coax and plug I-PEX MHF 4L", "coax 1.13; mated 1.4 at most", "+0.08 / -0.05", PUBLISHED, "I-PEX drawing"),
     ("Blower plug Molex Pico-EZmate, 4 contacts", "7 x 5 x 1.55 kept free", "", ESTIMATE, "room to leave; check on a sample"),
@@ -66,6 +70,7 @@ def stacks():
     pocket = C.PCB_Z0 - C.BASE_T - 2 * CNC_Z
     conn = C.FFC["conn"][2] + 0.1
     out = [("two crossing coax cables under two crossing flexes", 2 * COAX_MAX + 2 * FLEX_MAX, top),
+           ("U.FL plug on the Wi-Fi module's own sockets", C.UFL_MATED_H, top),
            ("coax plug on a glued tab under two crossing flexes", C.MHF4_TAB_T + GLUE + C.MHF4_MATED_H + 2 * FLEX_MAX, top),
            ("a coax over the flex connector on our own board", conn + COAX_MAX + 2 * FLEX_MAX, top),
            ("front blower's wires, two on two, over a coax", COAX_MAX + 2 * WIRE_MAX, top),
@@ -74,7 +79,8 @@ def stacks():
     for b in C.BOARDS:
         if b["name"].startswith("KrakenSDR"):
             continue                                                # nobody has published its parts: see MEASURE
-        tall = max(q[4] for q in [*b.get("chips", ()), *b.get("cans", ())])
+        sunk = lambda q: next((d for x0, y0, x1, y1, d in C.BULK_RELIEF if x0 < q[0] < x1 and y0 < q[1] < y1), 0.0)       # over a recess in the base
+        tall = max(q[4] - sunk(q) for q in [*b.get("chips", ()), *b.get("cans", ())])
         out.append((f"tallest part under the {b['name'].split(' (')[0]}", tall + 0.2, pocket))
     out.append(("processor under the HackRF Pro", C.HACKRF["mcu"][3] + 0.2, pocket))
     lx = C.LINUX
@@ -87,6 +93,12 @@ def stacks():
 CHIP_H_TOL = 0.2
 
 
+def pipe_length(pts):
+    """Length of a heat pipe along its rounded route, mm."""
+    path = C.rounded_path(pts)
+    return sum(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5 for a, b in zip(path, path[1:]))
+
+
 def problems():
     bad = []
     for what, need, room in stacks():
@@ -95,6 +107,10 @@ def problems():
     lo, hi = C.PAD_T + C.PAD_GAP - CHIP_H_TOL - 2 * CNC_Z, C.PAD_T + C.PAD_GAP + CHIP_H_TOL + 2 * CNC_Z
     if lo < C.PAD_RANGE[0] - 1e-9 or hi > C.PAD_RANGE[1] + 1e-9:
         bad.append(f"thermal putty: bond line {lo:.2f} to {hi:.2f} mm, outside {C.PAD_RANGE[0]} to {C.PAD_RANGE[1]} mm")
+    for name, pts in C.HEAT_PIPES:                                  # sealed pipes cannot be cut
+        length = pipe_length(pts)
+        if min(abs(length - q) for q in C.HEAT_PIPE_STOCK) > 1.0:
+            bad.append(f"{name}: its route is {length:.1f} mm long, shops stock {', '.join(map(str, C.HEAT_PIPE_STOCK))} mm")
     side = C.MAC_WIDTH_TOL / 2 + C.JAW_TOL
     lo, hi = C.LINER_SQUEEZE - side, C.LINER_SQUEEZE + side
     if lo < C.LINER_RANGE[0] - 1e-9 or hi > C.LINER_RANGE[1] + 1e-9:
@@ -159,14 +175,15 @@ FITS = [
     ("Cover jack", "Cover whip", 0.0, 0.8, "SMA standard: nut on its thread"),
     ("Cover tray", "Cover hinge base", 0.2, 0.4, "running gap of the hinge, set by a shim"),
     ("Cover tray", "Cover bracket", 0.2, 0.4, "running gap of the hinge, set by a shim"),
-    ("Cover hinge base", "Cover rail", 0.0, 0.1, "bonded"),
+    ("Cover hinge base", "Cover rail (", 0.0, 0.1, "bonded"),
     ("Side walls", "Cover bracket", 0.2, 0.4, "0.3 beside the wall; its screws pull it against the two bosses"),
     ("Cover bracket", "Screw", 0.0, 0.3, "screw head in its counterbore"),
-    ("Cover rail", "Cover plug", 0.0, 0.5, "each plug floats 0.4 in its pocket and finds its jack"),
+    ("Cover rail", "Cover plug", 0.0, 0.5, "each plug has 0.3 all round and is soldered while screwed to its jack"),
     ("USB-C receptacle", "Bridge plug (140 W to", 0.02, 0.1, "USB-C standard: plug in socket"),
-    ("USB-C receptacle", "Bridge plug (Thunderbolt to", 0.02, 0.1, "USB-C standard: plug in socket"),
+    ("USB-C receptacle", "Bridge plug (Data to", 0.02, 0.1, "USB-C standard: plug in socket"),
     ("Bridge (", "Bridge plug", 0.0, 0.1, "flange rests on its lip; beside it the plug floats 1.0 (check 14)"),
     ("Bridge (", "Screw", 0.0, 0.3, "screw head in its counterbore"),
+    ("Linux spacer", "Screw M2x8 (Linux", 0.05, 0.4, "five washers on their screw"),
     ("Stud screw", "Screw M2x12 (stud bolt", 0.0, 0.1, "bolt in its thread"),
     ("Side walls", "Screw", 0.0, 0.3, "screw in its hole"),
     ("MacBook base", "Bridge plug (Thunderbolt 4", 0.1, 0.5, "USB-C standard: plug in socket"),

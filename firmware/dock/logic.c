@@ -22,8 +22,13 @@ static bool fits(const load_t *l, set_t s) {
     int32_t t = sum(l, s), big = 0;
     if (t > l->budget) return false;
     if (!l->peak) return true;
-    for (uint8_t i = 0; i < LEN(SHED_ORDER); i++)
-        if (HAS(s, SHED_ORDER[i]) && watts(l, SHED_ORDER[i]) > big) big = watts(l, SHED_ORDER[i]);
+    for (uint8_t i = 0; i < LEN(SHED_ORDER); i++) {       /* the biggest start-up surge: a board and the companions that start with it */
+        if (!HAS(s, SHED_ORDER[i])) continue;
+        int32_t w = watts(l, SHED_ORDER[i]);
+        for (uint8_t k = 0; k < LEN(COMPANION); k++)
+            if (COMPANION[k][1] == SHED_ORDER[i] && HAS(s, COMPANION[k][0])) w += watts(l, COMPANION[k][0]);
+        if (w > big) big = w;
+    }
     return t + pm(t, RIPPLE_PM) + pm(big, SURGE_PM) <= l->peak;
 }
 

@@ -13,7 +13,7 @@ import parts
 from geom import MM, apply_tf, boolean, boolean_cut, cut_many, cyl, join, lathe, link, mesh_obj, place, poly_curve, polyline_length, prism, rbox, rounded_rect, rounded_slab
 from sled_config import (
     ARRAY, COAX_D, COAX_R, COVER, COVER_ELEMENTS, COVER_FEEDS, COVER_PCB, COVER_WHIPS, D, FLEX_LEADS, FOOT_H, GNSS_PATCH, HEADING_JACK, LANES, LOOP_BAY, MAC_Z,
-    PRODUCTS, RAIL, SMA_W, W, WHIP, WHIP_SETTINGS, Z_HIGH, Z_SMA,
+    PRODUCTS, RAIL, SMA_PLUG, UFL_MATED_H, INCH, COAX_BUY_COVER, SMA_W, W, WHIP, WHIP_SETTINGS, Z_HIGH, Z_SMA,
 )
 
 C = COVER
@@ -23,14 +23,14 @@ W0, W1 = C["w"]                          # inner and outer face, off the axis pl
 YZX = mathutils.Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1)))      # a prism's (u, v, height) -> (y, z, x)
 RIM, SKIN = C["rim"], C["skin"]
 CABLE_Z = -W1 + SKIN + COAX_R + 0.1      # the cables' layer, on the outer skin (all z here with the cover open, from the axis)
-CORE = (-W1 + SKIN + C["cable_w"] - 0.7, -W0 - SKIN - 0.25)
+CORE = (-W0 - SKIN - 0.25 - 10.0, -W0 - SKIN - 0.25)          # a 10 mm sheet, as sold
 NINE_R = 2.04                            # the same for the rail's nine cables
 HARNESS_R = 2.45                         # 14 coax cables, loose, 1.13 mm each
 BEND = 6.5                               # of the harness: its innermost cable still bends to 4 mm
 DENSITY = {"Cover tray": 1.9, "Cover inner skin": 1.9, "Cover core": 0.075, "Cover hinge base": 2.7, "Cover bracket": 2.7, "Hinge pin": 7.9,
-           "Cover rail": 1.25, "Cover plug": 8.0, "Cover coax": 3.0, "Cover harness": 2.2, "Cover clamp": 1.4, "Cover foot": 1.1, "Cover pad": 0.3,
+           "Cover rail board": 2.2, "Cover rail": 1.25, "Cover coax": 3.0, "Cover harness": 2.2, "Cover clamp": 1.4, "Cover foot": 1.1, "Cover pad": 0.3,
            "Cover board": 2.2, "Cover loop bay": 1.2, "Cover loop door": 1.9, "Antenna element": 1.6, "GNSS patch": 4.5}          # g/cm3
-GRAMS = {"Cover jack": 3.0, "Cover socket": 0.05, "YouLoop cable": PRODUCTS["YouLoop"]["grams"] / 2, "YouLoop balun": 0.0, "YouLoop inverter": 0.0,
+GRAMS = {"Cover jack": 3.0, "Cover socket": 0.05, "Cover plug": 3.2, "YouLoop cable": PRODUCTS["YouLoop"]["grams"] / 2, "YouLoop balun": 0.0, "YouLoop inverter": 0.0,
          **{f"Cover whip ({q[0]})": PRODUCTS[q[4]]["grams"] for q in COVER_WHIPS}}          # bought parts: shop or typical weights, not volumes
 
 
@@ -267,7 +267,7 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
     for k, (x, v) in enumerate(pads):
         turning(cyl(f"Cover pad {k + 1}", x, v, -W0 + (C["lid_gap"] - 0.1) / 2, 4.0, C["lid_gap"] - 0.1, M["foam"], c_cov, verts=40))
     for k, (x, v) in enumerate([(x, v) for x in (26.0, W - 26.0) for v in (52.0, V1 - 22.0)]):
-        turning(cyl(f"Cover foot {k + 1}", x, v, -W1 - C["feet"] / 2, 6.0, C["feet"], M["rubber"], c_cov, verts=40))
+        turning(cyl(f"Cover foot {k + 1}", x, v, -W1 - C["feet"] / 2, C["foot_r"], C["feet"], M["rubber"], c_cov, verts=40))
 
     # ---------------------------------------------------------------- hinge: right-hand base, lug and hollow pin
     lx = C["lug_x"][1]
@@ -321,41 +321,55 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
     pl = cyl("Hinge pin (left, stainless)", (px[1] + px[2]) / 2, HY, HZ, px[0], px[2] - px[1], M["steel"], c_cov, axis="X", verts=40)
     apply_tf(pl)
 
-    # ---------------------------------------------------------------- rail: one push-on plug per SMA jack, cables in a trough below
-    R, du = RAIL, RAIL["duct"]
+    # ---------------------------------------------------------------- rail: a board with one SMA plug per jack, cables in a trough below
+    R, du, SP = RAIL, RAIL["duct"], SMA_PLUG
     rx0, rx1 = R["x"]
-    rail = rbox("Cover rail (glass-filled nylon)", rx0, R["y"][0], R["z"][0], rx1, R["y"][1], R["z"][1], shell, c_cov, r=1.5, bevel=0.6)
+    t_, (y0_, y1_), (z0_, z1_), (pb0, pb1) = R["wall"], R["y"], R["z"], R["board"]
+    rail = rbox("Cover rail (glass-filled nylon)", rx0, y0_, z0_, rx1, y1_, R["lip"], shell, c_cov, r=1.5, bevel=0.6)
     apply_tf(rail)
-    dct = rbox("b", du["x"][0], R["y"][1] - 6, du["z"][0], du["x"][1], D + 3.35, du["z"][1], shell, C_STAGE)
-    apply_tf(dct)
-    boolean(rail, dct, op="UNION")
-    slots_x, rows_z = (W + 12.5, W + 11.35, W + 10.2), (-0.93, 0.22, 1.37)
-    trough = rbox("cut", W + 9.3, R["y"][0] + 1.0, R["z"][0] + 0.6, rx1 - 0.9, D + 9, 2.3, None, C_STAGE)
-    pockets = [trough]
-    pr, (q0, q1) = R["plug_r"], R["plug_x"]
+    for o in (rbox("b", R["box_x"], y0_, z0_ + 0.6, rx1, y1_, z1_, shell, C_STAGE, r=1.0), rbox("b", du["x"][0], y1_ - 2, du["z"][0], du["x"][1], D + 3.35, du["z"][1], shell, C_STAGE)):
+        apply_tf(o)
+        boolean(rail, o, op="UNION")
+    slots_x, rows_z = (W + 10.2, W + 11.35, W + 12.5), (-1.23, -0.08, 1.07)
+    seat, front = pb0, pb0 - SP["seat"]
+    pockets = [rbox("cut", W + 9.3, y0_ + 1.0, z0_ + 0.6, W + 13.4, D + 9, 2.0, None, C_STAGE),                       # trough and duct
+               rbox("cut", W + 9.3, y0_ + 1.0, z0_ + 0.6, R["box_x"] + 0.01, y1_ - 2.5, 6.0, None, C_STAGE),             # open under the nuts
+               rbox("cut", R["box_x"] + t_, y0_ + 1.0, z0_ + 0.6, rx1 - t_, y1_ - 1.0, z1_ - 0.8, None, C_STAGE)]          # room for the board
     for y in LANES.values():
-        pockets.append(cyl("cut", (rx0 - 1 + q1 + 0.2) / 2, y, Z_SMA, pr + 0.4, q1 + 0.2 - rx0 + 1, None, C_STAGE, axis="X", verts=40))
-        pockets.append(rbox("cut", q1 - 0.3, y - 2.8, 1.9, rx1 - 1.0, y + 2.8, 9.2, None, C_STAGE))
-        pockets.append(rbox("cut", W + 9.3, y + 2.0, 1.9, rx1 - 1.0, y + 9.5, 4.2, None, C_STAGE))
+        q = SP["base"] / 2 + 0.3
+        pockets.append(rbox("cut", R["box_x"] - 1, y - q, Z_SMA - q, R["box_x"] + t_ + 0.5, y + q, Z_SMA + q, None, C_STAGE))
     hj = HEADING_JACK
     pockets.append(cyl("cut", (rx0 + rx1) / 2, hj["y"], hj["z"], R["window_r"], rx1 - rx0 + 4, None, C_STAGE, axis="X", verts=48))
     for o in pockets:
         apply_tf(o)
         boolean_cut(rail, o)
-    cover_len, pieces, after = {}, {}, {}
-    order = sorted(LANES, key=lambda n: LANES[n])
-    for k, name in enumerate(order):
-        y, xs, zs = LANES[name], slots_x[k % 3], rows_z[k // 3]
-        shell_ = lathe("p", [(3.25, 0), (pr, 0), (pr, q1 - q0 - 2.4), (3.25, q1 - q0 - 2.4)], M["gold"], C_STAGE, seg=36, closed=True)
-        end_ = lathe("p", [(0, q1 - q0 - 2.4), (pr, q1 - q0 - 2.4), (pr, q1 - q0), (0, q1 - q0)], M["gold"], C_STAGE, seg=36)
-        for o in (shell_, end_):
-            place(o, (q0, y, Z_SMA), "+X")
-        elbow = rbox("p", q1, y - 2.5, 2.2, rx1 - 1.3, y + 2.5, 8.8, M["gold"], C_STAGE, bevel=0.3)
-        plug = join([shell_, end_, elbow], f"Cover plug ({name})")
+    board_ = rbox("Cover rail board", pb0, y0_ + 1.3, 2.3, pb1, y1_ - 1.3, z1_ - 1.0, M["pcb"], c_cov)
+    apply_tf(board_)
+    boolean_cut(board_, cyl("cut", pb0, hj["y"], hj["z"], R["window_r"] + 0.3, 4.0, None, C_STAGE, axis="X", verts=48))
+    bits, zk = [board_], Z_SMA + 0.9
+    for y in R["sockets"].values():
+        bits.append(rbox("p", pb0 - UFL_MATED_H, y - 1.5, zk - 1.5, pb0, y + 1.5, zk + 1.5, M["gold"], C_STAGE))
+    link(join(bits, "Cover rail board"), c_cov)
+    for name, y in LANES.items():
+        q = SP["base"] / 2
+        nut = prism("p", [(SP["af"] / 2 / math.cos(math.pi / 6) * math.cos(math.pi / 3 * k), SP["af"] / 2 / math.cos(math.pi / 6) * math.sin(math.pi / 3 * k)) for k in range(6)], 0, SP["nut_l"], M["gold"], C_STAGE)
+        boolean(nut, cyl("cut", 0, 0, SP["front"] / 2 + 0.2, 3.25, SP["front"] + 0.6, None, C_STAGE, verts=36))                     # takes the jack's thread
+        body = lathe("p", [(0, SP["nut_l"]), (SP["nose_r"] - 0.4, SP["nut_l"]), (SP["nose_r"] - 0.4, SP["seat"] - 1.8), (0, SP["seat"] - 1.8)], M["gold"], C_STAGE, seg=32)
+        foot = rbox("p", -q, -q, SP["seat"] - 1.8, q, q, SP["seat"], M["gold"], C_STAGE)
+        for o in (nut, body, foot):
+            apply_tf(o)
+            place(o, (front, y, Z_SMA), "+X")
+        plug = join([nut, body, foot], f"Cover plug ({name})")
         link(plug, c_cov)
-        ya, drop = y + 2.5, 3.4 - zs
-        L = max(7.0, math.pi * math.sqrt(4.1 * drop / 2))
-        pts = [(xs, ya, 3.4)] + [(xs, ya + 0.3 + L * q / 16, 3.4 - drop * ease(q / 16)) for q in range(17)] + [(xs, D - 2.05, zs)]
+    cover_len, pieces, after = {}, {}, {}
+    order = sorted(R["sockets"], key=lambda n: R["sockets"][n])
+    for k, name in enumerate(order):
+        ys, xs, zs = R["sockets"][name], slots_x[k % 3], rows_z[k // 3]
+        x_, r_ = pb0 - UFL_MATED_H + COAX_R, 4.5
+        side = lambda u: x_ + (xs - x_) * ease(min(1.0, max(0.0, u / 10.0)))                # from the socket down into the trough, drifting to its slot
+        pts = [(x_, ys, zk - 1.6)] + [(side(r_ * math.sin(a_)), ys + r_ * (1 - math.cos(a_)), zs + r_ * (1 - math.sin(a_))) for a_ in [math.pi / 2 * q / 10 for q in range(11)]]
+        pts = [(side(p[1] - ys), p[1], p[2]) for p in pts]
+        pts += [(side(u), ys + u, zs) for u in (5.0, 6.0, 7.0, 8.0, 9.0, 10.0)] + [(xs, D - 2.05, zs)]
         poly_curve(f"Cover coax (rail, {name})", pts, M["coax"], c_cov, radius=COAX_R)
         cover_len[name] = polyline_length(pts)
         pieces[name] = pts
@@ -417,10 +431,12 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
         after[name] = COVER_PCB["trace"] + lead           # board trace and the antenna's own lead: part of the loss, not of the cable
         pieces[name] = pts
         lane -= COAX_D + 0.15
-    longest = max(cover_len[f"Kraken CH{i}"] + lengths[f"Kraken CH{i}"] for i in range(5))
-    slack = {f"Kraken CH{i}": longest - cover_len[f"Kraken CH{i}"] - lengths[f"Kraken CH{i}"] for i in range(5)}
-    for name, s in slack.items():
-        cover_len[name] += s                     # cut to one length; the spare lies folded in the foam
+    # what is bought is longer than what is drawn: the rest lies in the foam. The five KrakenSDR cables are the same article, so equally long.
+    slack = {}
+    for name in cover_len:
+        need = cover_len[name] - after[name] + (lengths[name] if name in COVER_FEEDS else 0.0)
+        slack[name] = COAX_BUY_COVER[name][1] * INCH - need
+        cover_len[name] += slack[name]
     print("cover: spare cable to lay in the foam, mm:", {k: round(v) for k, v in slack.items()})
 
     # ---------------------------------------------------------------- closed: two straps hook under the front latch blocks

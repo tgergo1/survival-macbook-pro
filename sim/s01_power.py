@@ -104,7 +104,7 @@ def network(src, off=(), lte_burst=False, t_off=None, fan=1.0, t_on=None, back=(
             s += f"B{n} {n} 0 I={gate}*V(burst)*min(1,V({n})/3)/max(V({n}),3)\n"
         else:
             s += f"B{n} {n} 0 I={gate}*{w}*min(1,V({n})/3)/max(V({n}),3)\n"
-    w = C.POWER_W["Dock board (TB controller, 2x xHCI)"] + C.POWER_W["Fans (PWM)"] * fan
+    w = C.POWER_W["Dock board (controllers, USB 2.0 hub)"] + C.POWER_W["Fans (PWM)"] * fan
     s += f"Bdock {src} 0 I={w}*min(1,V({src})/3)/max(V({src}),3)\n"
     return s
 
@@ -233,7 +233,7 @@ def main():
         n_ = min(lo, key=lo.get)
         r.add(verdict(lo[n_]), f"{v} V charger pulled: boards that stay on", f"never below {lo[n_]:.2f} V ({n_}); converter input down to {q['v(vin)'][sel].min():.1f} V", f"{F['min_v']} V design, {P['uvlo_5v']} V USB minimum",
               f"the data port already offers 5 V; the big loads are off after {C.POWER['shed_s'] * 1e3:.1f} ms, the capacitors alone would last {bulk_s(v) * 1e3:.1f} ms")
-    r.add("RISK", "what a pulled charger still costs", f"the KrakenSDR restarts once the charging port has turned round (up to {C.POWER['gap_s']} s)", "", "the Linux computer, the Airspy and the Thunderbolt link keep running, because the data port never changes its direction; must be tried on the real Mac")
+    r.add("RISK", "what a pulled charger still costs", f"the KrakenSDR restarts once the charging port has turned round (up to {C.POWER['gap_s']} s)", "", "the Linux computer, the Airspy and the USB link keep running, because the data port never changes its direction; must be tried on the real Mac")
     r.value("pulled", {str(v): float(o[f"pull{v}"]["v(bus)"][o[f"pull{v}"]["t"] > PULL].min()) for v in pulls})
 
     for k, (w_, tag, vc, vo, ia, _) in enumerate(chargers):

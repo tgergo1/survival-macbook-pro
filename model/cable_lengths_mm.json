@@ -1,8 +1,8 @@
 {
  "Airspy HF+": 196.7,
- "BLE": 869.3,
+ "BLE": 1062.8,
  "Flipper Zero Sub-GHz": 82.7,
- "GNSS": 784.4,
+ "GNSS": 1007.8,
  "HackRF": 69.2,
  "HackRF radio": 227.8,
  "Kraken CH0": 348.1,
@@ -11,19 +11,19 @@
  "Kraken CH3": 348.1,
  "Kraken CH4": 348.1,
  "LTE": 279.7,
- "LoRa": 736.0,
- "Wi-Fi A": 851.4,
- "Wi-Fi B": 849.6,
+ "LoRa": 1062.8,
+ "Wi-Fi A": 1062.8,
+ "Wi-Fi B": 1062.8,
  "cover": {
-  "Airspy HF+": 560.2,
-  "Flipper Zero Sub-GHz": 557.9,
-  "HackRF": 512.4,
-  "Kraken CH0": 555.8,
-  "Kraken CH1": 555.8,
-  "Kraken CH2": 555.8,
-  "Kraken CH3": 555.8,
-  "Kraken CH4": 555.8,
-  "LTE": 844.7
+  "Airspy HF+": 556.4,
+  "Flipper Zero Sub-GHz": 556.4,
+  "HackRF": 556.4,
+  "Kraken CH0": 556.4,
+  "Kraken CH1": 556.4,
+  "Kraken CH2": 556.4,
+  "Kraken CH3": 556.4,
+  "Kraken CH4": 556.4,
+  "LTE": 1112.8
  },
  "cover_after": {
   "Airspy HF+": 150.0,
@@ -42,11 +42,20 @@
   "Wi-Fi B": 250.0
  },
  "cover_spare": {
-  "Kraken CH0": 6.2,
-  "Kraken CH1": 21.9,
-  "Kraken CH2": 0.0,
-  "Kraken CH3": 15.7,
-  "Kraken CH4": 31.4
+  "Airspy HF+": 22.1,
+  "BLE": 193.2,
+  "Flipper Zero Sub-GHz": 58.1,
+  "GNSS": 223.1,
+  "HackRF": 62.4,
+  "Kraken CH0": 4.9,
+  "Kraken CH1": 30.5,
+  "Kraken CH2": 4.6,
+  "Kraken CH3": 16.7,
+  "Kraken CH4": 20.7,
+  "LTE": 312.8,
+  "LoRa": 326.4,
+  "Wi-Fi A": 211.0,
+  "Wi-Fi B": 212.9
  },
  "leads": {
   "Flipper Zero coil": 13.6,

@@ -235,7 +235,7 @@ static void setup(void) {
     SET(PIN_CHG_ON, 1), SET(PIN_MACD_ON, 1), SET(PIN_LINUX_OFF_N, 1), SET(PIN_USB_KRAKEN_OFF, 1);
     MODE(PIN_KRAKEN_REQ, 1), MODE(PIN_HACKRF_REQ, 1), MODE(PIN_LINUX_REQ, 1), MODE(PIN_USB_KRAKEN_SEL, 1), MODE(PIN_USB_KRAKEN_OFF, 1);
     MODE(PIN_CHG_ON, 1), MODE(PIN_MACD_ON, 1), MODE(PIN_MACC_BACK_ON, 1), MODE(PIN_MACC_SRC_REQ, 1), MODE(PIN_MAC_CONV_REQ, 1);
-    MODE(PIN_SHED_ARM, 1), MODE(PIN_HACKRF_TX_REQ, 1), OD(PIN_LINUX_OFF_N), MODE(PIN_LINUX_OFF_N, 1), MODE(PIN_TB_POWER_EN, 1);
+    MODE(PIN_SHED_ARM, 1), MODE(PIN_HACKRF_TX_REQ, 1), OD(PIN_LINUX_OFF_N), MODE(PIN_LINUX_OFF_N, 1), MODE(PIN_USB_HUB_RUN, 1);
     MODE(PIN_SILENCE_N, 0), MODE(PIN_PD_IRQ_N, 0), MODE(PIN_GATE_FLT_N, 0), MODE(PIN_C5_PG, 0), MODE(PIN_CM_PG, 0);
     OD(PIN_PD_SCL), OD(PIN_PD_SDA), OD(PIN_HUB_SCL), OD(PIN_HUB_SDA);
     AF(PIN_PD_SCL, 6), AF(PIN_PD_SDA, 6), AF(PIN_HUB_SCL, 6), AF(PIN_HUB_SDA, 6), AF(PIN_MAC_VSET, 1), AF(PIN_HOST_TX, 1), AF(PIN_HOST_RX, 1);
@@ -287,7 +287,7 @@ static void hub(bool all) {
         static const uint8_t DRIVE[3] = {0x30, 0x40, 0x50};
         put2(HUB_FANS, 0x20, 0x20);                      /* watchdog: full speed if this program falls silent for 4 s */
         for (uint8_t i = 0; i < 3; i++) put2(HUB_FANS, DRIVE[i], (uint8_t)(dock.fan_pm * 255u / 1000u));
-        if (dock.on >> B_HACKRF_FRONT_END & 1) put2(HUB_FRONT_END, 0x03, 0), put2(HUB_FRONT_END, 0x01, dock.amplifier);
+        if (dock.on >> B_HACKRF_FRONT_END & 1) put2(HUB_FRONT_END, 0x01, dock.amplifier), put2(HUB_FRONT_END, 0x03, 0);      /* levels first: they wake up high */
     }
 }
 
@@ -336,7 +336,7 @@ int main(void) {
         sent = dock.offer;
         /* ---- act: load switches, then the hub's */
         SET(PIN_KRAKEN_REQ, dock.on >> B_KRAKENSDR & 1), SET(PIN_HACKRF_REQ, dock.on >> B_HACKRF & 1), SET(PIN_LINUX_REQ, dock.on >> B_LINUX_COMPUTER & 1);
-        SET(PIN_LINUX_OFF_N, !linux_stopping), SET(PIN_TB_POWER_EN, v5 > 4900);
+        SET(PIN_LINUX_OFF_N, !linux_stopping), SET(PIN_USB_HUB_RUN, v5 > 4900);
         SET(PIN_USB_KRAKEN_SEL, to_linux && dock.on >> B_LINUX_COMPUTER & 1), SET(PIN_USB_KRAKEN_OFF, !(dock.on >> B_KRAKENSDR & 1));
         hub(now % 20 == 0 || dock.on != last_on);
         last_on = dock.on;

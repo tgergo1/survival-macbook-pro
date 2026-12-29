@@ -1,0 +1,11 @@
+Refs,Qty,Value,Kind,Pins taken from
+C9 C10,2,100p 50V,C,
+C1 C2 C3 C4,4,10n C0G 50V,C,
+C13 C14,2,22p 50V,C,
+C7 C8,2,2n2 C0G 50V,C,
+C11 C12,2,47p 50V,C,
+C5 C6,2,4n7 C0G 50V,C,
+AE2,1,Flipper Zero coil board,COILS,"two coils: LF wound from wire, HF printed"
+AE1,1,Proxmark3 coil board,COILS,"two coils: LF wound from wire, HF printed"
+J2,1,Flipper Zero board,PADS4,bare pads for the four coil wires
+J1,1,Proxmark3 antenna pads,PADS4,bare pads for the four coil wires
