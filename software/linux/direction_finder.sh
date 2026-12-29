@@ -4,6 +4,7 @@ set -u
 K=${KRAKEN:-/opt/sled/krakensdr}
 HERE=$(cd "$(dirname "$0")" && pwd)
 export PATH=${ENVIRONMENT:-/opt/sled/env}/bin:$PATH NUMBA_CACHE_DIR=${NUMBA_CACHE_DIR:-/var/cache/sled}
+export MPLCONFIGDIR=$NUMBA_CACHE_DIR/matplotlib
 
 daq() { (cd "$K/heimdall_daq_fw/Firmware" && bash "$1") >/dev/null 2>&1; }
 # KILL: the finder's web server does not end on TERM while its receiving thread lives, and then keeps the chain's ports

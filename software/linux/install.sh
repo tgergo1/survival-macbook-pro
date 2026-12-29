@@ -50,20 +50,20 @@ step "KrakenRF's programs"
 new=
 if from $S/librtlsdr librtlsdr ff2bb7bd7dfe2dcb407b66c80ed7b047e0ae7354; then
     cmake -S $S/librtlsdr -B $S/librtlsdr/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 >/dev/null
-    make -C $S/librtlsdr/build -j$JOBS --quiet
+    make -C $S/librtlsdr/build -j$JOBS rtlsdr_static >/dev/null
     install -m 644 $S/librtlsdr/rtl-sdr.rules /etc/udev/rules.d/60-sled-rtl-sdr.rules
     touch $S/librtlsdr/.built; new=1
 fi
 if from $S/Ne10 Ne10 23455937ce0216f07a3297ec6e4b47049818ec24; then
     cmake -S $S/Ne10 -B $S/Ne10/build -DNE10_LINUX_TARGET_ARCH=aarch64 -DGNULINUX_PLATFORM=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
         -DCMAKE_C_FLAGS="-mcpu=native -Ofast -funsafe-math-optimizations" >/dev/null
-    make -C $S/Ne10/build -j$JOBS --quiet NE10
+    make -C $S/Ne10/build -j$JOBS NE10 >/dev/null
     touch $S/Ne10/.built; new=1
 fi
 if from $K/heimdall_daq_fw heimdall_daq_fw 1efc252e24501a6bd091699c4f22f140ee71d901 || [ -n "$new" ]; then
     c=$K/heimdall_daq_fw/Firmware/_daq_core
     cp $S/Ne10/build/modules/libNE10.a $S/librtlsdr/build/src/librtlsdr.a $S/librtlsdr/include/rtl-sdr.h $S/librtlsdr/include/rtl-sdr_export.h $c/
-    make -C $c clean >/dev/null; make -C $c --quiet
+    make -C $c clean >/dev/null; make -C $c >/dev/null
     touch $K/heimdall_daq_fw/.built
 fi
 if from $K/krakensdr_doa krakensdr_doa 2e1c4e6a918f649f62c1b7a5c4c98a8b1bdc7e59; then touch $K/krakensdr_doa/.built; fi
