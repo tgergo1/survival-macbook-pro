@@ -22,7 +22,25 @@ from sled_config import BOARDS as PLAN, FFC_ROUTES, LINUX, RFID, ffc_ways  # noq
 from wiring import pinout  # noqa: E402
 
 BASE_NS = D.NS
-D.CAP_SIZE |= {"100u 10V": "1210_3225"}
+# Net classes: track width, clearance, via, its hole, nets. RF is 50 ohm over ground 0.1 mm below, on the front end over 0.21 mm (0.34 wide).
+CLASSES = {
+    "Default": (0.12, 0.12, 0.4, 0.2, []),
+    "Rail": (0.3, 0.14, 0.5, 0.25, ["5V", "5V_*", "VBAT", "AIRSPY_RAW"]),
+    "Supply": (0.2, 0.12, 0.4, 0.2, ["+3V3", "*_1V8", "*_1V8PLL", "LNA_VDD", "NFC_DR", "NFC_AM", "NFC_A", "NFC_D", "NFC_AG", "SMPS_LX", "SMPS_FB", "GNSS_BIAS"]),
+    "RF": (0.15, 0.15, 0.4, 0.2, ["ANT", "ANT_*", "RF_LORA", "SAW_*", "HPF_*", "STRAIGHT", "TX_LINE", "RX_SEL", "LNA_IN", "LNA_OUT", "LIM_IN", "GUARDED", "HMC_RX", "HMC_TX", "HMC_C", "RADIO", "SUB_*", "F315_*", "F433_*", "F868_*"]),
+    "Switch": (0.4, 0.14, 0.5, 0.25, ["BUCK_SW"]),
+    "Coil": (0.3, 0.15, 0.5, 0.25, ["RFO1", "RFO2", "EMC1", "EMC2", "HF_A", "HF_B", "LF_A", "LF_B", "LF_DRV"]),
+    "Slow USB": (0.15, 0.12, 0.4, 0.2, ["USB_BLE_?", "USB_FLIPPER_?", "USB_LORA_?", "USB_PM3_?", "USB_SER_?"]),        # 12 Mbit/s: no need to run as a pair
+    "USB": (0.15, 0.12, 0.4, 0.2, ["USB_*_P", "USB_*_N"]),
+}
+RF_WIDE = ("front_end",)
+# Footprints where the symbol has none, or the part on the shopping list comes in another package. "boards:" is boards.pretty (footprints.py).
+D.BOARD_FOOT |= {("C", "100u 6.3V"): "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B", "COAX": "boards:IPEX_MHF4_20449-001E", "PADS4": "boards:Pads_4_wires", "PADS2": "boards:Pads_bridge", "SWD": "boards:SWD_5pads", "FAN4": "Connector_Molex:Molex_Pico-EZmate_78171-0004_1x04-1MP_P1.20mm_Vertical",
+                 "EG25-G": "boards:Quectel_EG25-G", "RAK4630": "boards:RAK4630", "SIM": "boards:SIM_nano_ShouHan_7P_H1.37", "MICROSD": "boards:microSD_HYC_TF-01A", "BALUN": "boards:TDK_HHM1591A2", "SKY16602": "boards:SKY16602_provisional",
+                 "TSS2-53LNB": "Package_DFN_QFN:DFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.6mm", "SAW": "Filter:Filter_SAW-6_3.8x3.8mm", "LC_FILTER": "Filter:Filter_Mini-Circuits_FV1206",
+                 "DF40-100-1": "Connector_Hirose_DF40:Hirose_DF40C-100DS-0.4V_2x50_P0.4mm", "DF40-100-2": "boards:Hirose_DF40C-100DS_101-200", ("XTAL", "32 MHz"): "Crystal:Crystal_SMD_2016-4Pin_2.0x1.6mm",
+                 ("L", "3u3 3A 4x4x2"): "Inductor_SMD:L_Sunlord_SWPA4020S", ("L", "4u7 2A 4x4x1.8"): "Inductor_SMD:L_Sunlord_SWPA4018S", ("L", "47n"): "Inductor_SMD:L_0402_1005Metric", ("L", "56n"): "Inductor_SMD:L_0402_1005Metric",
+                 ("L", "470n 0.5A"): "Inductor_SMD:L_0603_1608Metric", ("L", "10u 0.25A"): "Inductor_SMD:L_0805_2012Metric"}
 
 # ------------------------------------------------------------------ symbols that the dock does not have
 for n_ in sorted({ffc_ways(r[2], r[0]) for r in FFC_ROUTES}):
@@ -57,7 +75,7 @@ sym("EG25-G", [("57", "VBAT_RF", PI), ("58", "VBAT_RF", PI), ("59", "VBAT_BB", P
                ("115", "USB_BOOT", I), ("7", "VDD_EXT", PO), ("67", "TXD", O), ("68", "RXD", I)],
     [("14", "USIM_VDD", PO), ("15", "USIM_DATA", B), ("16", "USIM_CLK", O), ("17", "USIM_RST", O), ("10", "USIM_GND", P), ("49", "ANT_MAIN", B), ("47", "ANT_GNSS", I),
      *[(str(p), "GND", PI) for p in (8, 9, 19, 22, 36, 46, 48, *range(50, 55), 56, 72, *range(85, 113))]], "", "Quectel EG25-G hardware design V1.6; every other pin stays open")
-sym("SIM", [("C1", "VCC", P), ("C2", "RST", P), ("C3", "CLK", P)], [("C7", "I/O", P), ("C5", "GND", P), ("C6", "VPP", P), ("SH", "SHELL", P)], "", "ISO 7816 contact names; shell of SMN-303")
+sym("SIM", [("C1", "VCC", P), ("C2", "RST", P), ("C3", "CLK", P)], [("C7", "I/O", P), ("C5", "GND", P), ("C6", "VPP", P), ("SH", "SHELL", P)], "", "ISO 7816 contact names")
 sym("SRV05-4", [("1", "IO1", P), ("3", "IO2", P), ("4", "IO3", P), ("6", "IO4", P)], [("5", "VP", P), ("2", "VN", P)], "Package_TO_SOT_SMD:SOT-23-6", "KiCad library")
 sym("RAK4630", [("1", "VBUS", PI), ("2", "USB-", B), ("3", "USB+", B), ("44", "VBAT_NRF", PI), ("43", "VDD_NRF", PI), ("20", "VBAT_SX", PI), ("21", "VBAT_IO_SX", PI), ("17", "RESET", I)],
     [("37", "RF_LORA", B), ("18", "SWDCLK", I), ("19", "SWDIO", B), *[(p, "GND", PI) for p in ("14", "16", "22", "35", "36", "38", "42")]], "", "RAKwireless RAK4630 data sheet; every other pin stays open")
@@ -65,7 +83,7 @@ sym("PE42442", [("22", "RFC", P), ("17", "V1", I), ("18", "V2", I), ("19", "V3",
     [("14", "RF1", P), ("11", "RF2", P), ("8", "RF3", P), ("5", "RF4", P), *[(p, "GND", PI) for p in ("1", "2", "3", "4", "6", "7", "9", "10", "12", "13", "15", "21", "23", "24", "25")]],
     "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm", "pSemi PE42442 data sheet, pin and truth tables")
 sym("LC_FILTER", [("1", "IN", P)], [("3", "OUT", P), ("2", "GND", P), ("4", "GND", P)], "", "Mini-Circuits case FV1206")
-sym("SAW", [("2", "IN", P)], [("5", "OUT", P), *[(p, "GND", P) for p in ("1", "3", "4", "6")]], "", "Tai-Saw TA1090EC; pin numbers as on the maker's other 3 x 3 mm filters: check its outline drawing")
+sym("SAW", [("2", "IN", P)], [("5", "OUT", P), *[(p, "GND", P) for p in ("1", "3", "4", "6")]], "", "Tai-Saw TA1090EC data sheet revision 3.0: B in, E out, the others ground")
 sym("TSS2-53LNB", [("2", "RF-IN", P), ("4", "VEN", I), ("5", "VCTRL", P), ("8", "VDD", PI)], [("7", "RF-OUT", P), *[(p, "GND", PI) for p in ("1", "3", "6", "9")]], "", "Mini-Circuits TSS2-53LNB+ data sheet")
 sym("SKY16602", [("1", "IN", P)], [("2", "OUT", P), ("3", "GND", P), ("4", "PAD", NC)], "", "Skyworks SKY16602: the pad must stay apart from ground")
 sym("HMC849A", [("3", "RFC", P), ("2", "VCTL", I), ("5", "EN", I), ("1", "VDD", PI)], [("9", "RF1", P), ("12", "RF2", P), *[(p, "GND", PI) for p in ("4", "6", "7", "8", "10", "11", "13", "14", "15", "16", "17")]],
@@ -176,11 +194,11 @@ def hub_board():
 # ------------------------------------------------------------------ modem carrier
 def modem_board():
     buck = [u("TPS62933", {"VIN": "5V", "EN": "BUCK_EN", "SS": "BUCK_SS", "GND": "GND", "BST": "BUCK_BST", "SW": "BUCK_SW", "FB": "BUCK_FB"}, ("RT",)), L_("3u3 3A 4x4x2", "BUCK_SW", "VBAT"), C_("100n 50V", "BUCK_BST", "BUCK_SW"),
-            C_("10n 50V", "BUCK_SS"), R_("100k", "5V", "BUCK_EN"), R_("37k4", "VBAT", "BUCK_FB"), R_("10k", "BUCK_FB", "GND"), *decouple(2, "5V", "22u 10V"), C_("100n 50V", "5V"), *decouple(2, "VBAT", "22u 10V"), *decouple(2, "VBAT", "100u 10V")]
+            C_("10n 50V", "BUCK_SS"), R_("100k", "5V", "BUCK_EN"), R_("37k4", "VBAT", "BUCK_FB"), R_("10k", "BUCK_FB", "GND"), *decouple(2, "5V", "22u 10V"), C_("100n 50V", "5V"), *decouple(2, "VBAT", "22u 10V"), *decouple(2, "VBAT", "100u 6.3V")]
     modem = [u("EG25-G", {"VBAT_RF": "VBAT", "VBAT_BB": "VBAT", "PWRKEY": "PWRKEY", "USB_VBUS": "5V", "USB_DP": "USB_MODEM_P", "USB_DM": "USB_MODEM_N", "VDD_EXT": "MODEM_1V8", "TXD": "MODEM_TX", "RXD": "MODEM_RX", "USIM_VDD": "SIM_VDD",
                           "USIM_DATA": "SIM_DATA_M", "USIM_CLK": "SIM_CLK_M", "USIM_RST": "SIM_RST_M", "USIM_GND": "GND", "ANT_MAIN": "ANT_MAIN", "ANT_GNSS": "ANT_GNSS", "GND": "GND"}, ("RESET_N", "USB_BOOT")),
              R_("10k", "PWRKEY", "GND", "starts by itself with the supply"), *decouple(2, "VBAT"), *decouple(2, "VBAT", "33p 50V"), *decouple(2, "VBAT", "10p 50V"), C_("1u 10V", "MODEM_1V8")]
-    sim = [u("SIM", {"VCC": "SIM_VDD", "RST": "SIM_RST", "CLK": "SIM_CLK", "I/O": "SIM_DATA", "GND": "GND", "SHELL": "GND"}, ("VPP",), "SMN-303", "J2"), *[R_("22", f"SIM_{q}_M", f"SIM_{q}") for q in ("DATA", "CLK", "RST")],
+    sim = [u("SIM", {"VCC": "SIM_VDD", "RST": "SIM_RST", "CLK": "SIM_CLK", "I/O": "SIM_DATA", "GND": "GND", "SHELL": "GND"}, ("VPP",), "NANO SIM 7P H1.37", "J2"), *[R_("22", f"SIM_{q}_M", f"SIM_{q}") for q in ("DATA", "CLK", "RST")],
            *[C_("33p 50V", f"SIM_{q}") for q in ("DATA", "CLK", "RST")], C_("100n 50V", "SIM_VDD"), R_("15k", "SIM_VDD", "SIM_DATA"), u("SRV05-4", {"IO1": "SIM_DATA", "IO2": "SIM_CLK", "IO3": "SIM_RST", "VP": "SIM_VDD", "VN": "GND"}, ("IO4",))]
     rf = [ic("COAX", {"RF": "ANT_LTE", "GND": "GND"}, "LTE", "J3"), R_("0", "ANT_MAIN", "ANT_LTE", "room for a matching part"), ic("COAX", {"RF": "ANT_GNSS_J", "GND": "GND"}, "GNSS", "J4"), C_("100p 50V", "ANT_GNSS_J", "ANT_GNSS"),
           L_("56n", "GNSS_BIAS", "ANT_GNSS_J"), R_("10", "+3V3", "GNSS_BIAS"), C_("100n 50V", "GNSS_BIAS"), C_("100p 50V", "GNSS_BIAS")]
@@ -305,7 +323,7 @@ ROOM = {"R": (1.8, 1.0, .4), "C": (1.8, 1.0, .55), "D": (3.2, 1.8, 1.0), "USB251
         "ADL5904": (3.6, 3.6, .8), "STM32WB55RG": (8.8, 8.8, 1.0), "CC1101": (4.6, 4.6, .9), "BALUN": (2.6, 1.8, 1.05), "ST25R3916B": (5.6, 5.6, 1.0), "74LVC8T245": (7, 8.4, 1.2), "TLV9002": (3.6, 5.4, 1.1), "BAT54S": (3.4, 3.0, 1.1), "2N7002K": (3.4, 3.0, 1.1), "BSS138": (3.4, 3.0, 1.1),
         "MICROSD": (15.0, 15.5, 1.85), "COAX": (3.0, 3.0, 1.3), "FAN4": (7, 5, 1.55), "SWD": (6.5, 1.8, .1), "PADS4": (5, 3, .1), "PADS2": (3, 1.5, .1), "COILS": (0, 0, 0)}
 ROOM |= {k: (2.6, 2.6, 1.1) for k in ("74LVC1G08", "74LVC1G02", "74LVC1G32", "74LVC1G17", "74AHCT1G08")}
-VALUE_ROOM = {"10u 10V": (2.3, 1.5, .9), "22u 10V": (2.8, 2.0, 1.4), "100u 10V": (4.0, 3.2, 2.7), "4u7 2A 4x4x1.8": (4.6, 4.6, 1.8), "3u3 3A 4x4x2": (4.6, 4.6, 2.0), "470n 0.5A": (2.3, 1.5, 1.0), "10u 0.25A": (2.8, 2.0, 1.4)}
+VALUE_ROOM = {"10u 10V": (2.3, 1.5, .9), "22u 10V": (2.8, 2.0, 1.4), "100u 6.3V": (4.4, 3.4, 2.1), "4u7 2A 4x4x1.8": (4.6, 4.6, 1.8), "3u3 3A 4x4x2": (4.6, 4.6, 2.0), "470n 0.5A": (2.3, 1.5, 1.0), "10u 0.25A": (2.8, 2.0, 1.4)}
 FILL_MAX = 0.62        # parts with their gaps may cover this much of a board's side beside its module; the rest is for traces and vias
 
 
@@ -399,6 +417,7 @@ def load(name):
     D.SHEETS[:], D.FLAGS[:] = sheets(), flags
     D.VMAX.clear(), D.VMAX.update({"5V": 5.5, "VBAT": 3.9, "+3V3": 3.4} | {f"5V_{q}": 5.5 for q in ("LTE", "FRONT", "WIFI", "AIRSPY", "PM3", "FLIPPER", "LORA", "BLE", "HDG")})
     D.RATING.update(RATING)
+    D.CLASSES = {n: (0.34, *c[1:]) if n == "RF" and name in RF_WIDE else c for n, c in CLASSES.items()}
     return D.all_parts()
 
 

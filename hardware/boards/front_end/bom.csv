@@ -28,7 +28,7 @@ R5,1,191,R,
 R2,1,3k92,R,
 R1,1,49R9,R,
 R6,1,4R02,R,
-FL1,1,TA1090EC,SAW,Tai-Saw TA1090EC; pin numbers as on the maker's other 3 x 3 mm filters: check its outline drawing
+FL1,1,TA1090EC,SAW,"Tai-Saw TA1090EC data sheet revision 3.0: B in, E out, the others ground"
 U4,1,SKY16602-632LF,SKY16602,Skyworks SKY16602: the pad must stay apart from ground
 U10,1,TCA9534A,TCA9534A,KiCad library / TI TCA9534A
 U3,1,TSS2-53LNB+,TSS2-53LNB,Mini-Circuits TSS2-53LNB+ data sheet

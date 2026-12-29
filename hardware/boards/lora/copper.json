@@ -1,0 +1,22 @@
+[
+ {
+  "net": "5V",
+  "what": "flex to regulator",
+  "amps": 0.15,
+  "drop_mv": 1.8,
+  "loss_mw": 0,
+  "a_per_mm": 0.6,
+  "via_a": 0.0,
+  "bad": false
+ },
+ {
+  "net": "+3V3",
+  "what": "regulator to module",
+  "amps": 0.15,
+  "drop_mv": 2.1,
+  "loss_mw": 0,
+  "a_per_mm": 1.5,
+  "via_a": 0.15,
+  "bad": false
+ }
+]

@@ -1,7 +1,7 @@
 // Grid router for the dock board: every net is routed again and again while places that two nets want get dearer (PathFinder), until no two nets meet.
 // build_board.py writes the problem as text, compiles this file and reads the tracks and vias back. Lengths in mm.
 //
-// Input:  grid x0 y0 nx ny step | layers n | class k width clearance via(0|1|2) | net id name class kind(0 plain, 1 pair P, 2 pair N) mate owner viacost
+// Input:  grid x0 y0 nx ny step | layers n | pairs apart split | class k width clearance via(0|1|2) [layermask] | net id name class kind(0 plain, 1 pair P, 2 pair N) mate owner viacost
 //         poly owner layermask n x y ...      copper that is there: pads, vias, tracks (owner -1: nobody may come near)
 //         hole x y r                          a drilled hole no via may stand near
 //         target net comp layer n x y ...     copper of a net that a track may end on; equal comp = already joined; layer -1 = the ground planes, reached by any via,
@@ -29,7 +29,7 @@ using namespace std;
 
 struct P { double x, y; };
 typedef vector<P> Poly;
-struct Class { double w, c; int via; };
+struct Class { double w, c; int via, on = ~0; };        // on: the layers it may use, a bit each
 struct Target { int comp, layer; Poly p; };
 struct Seg { int l, a, b; };
 struct Net {
@@ -41,7 +41,7 @@ struct Net {
 static double X0, Y0, S; static int NX, NY, NL, N;
 static vector<Class> C; static vector<Net> net;
 static const double VR[3] = {0.2, 0.25, 0.2}, VC[3] = {0.12, 0.14, 0.14}, MARGIN = 0.006;       // vias: radius and clearance of each kind
-static double FAT;
+static double FAT, APART = 1, SPLIT = 2;                // pairs: how much dearer it is to leave the partner, and to go where the partner has no room beside
 static int K, FATK;                                   // maps: one per class, one for a whole pair, three for vias
 static vector<vector<int16_t>> fixedOwner;                // [map*NL+layer][cell]: -1 free, net, -2 nobody. Via maps use layer 0
 static vector<vector<uint8_t>> use_; static vector<vector<float>> hist, area; static vector<vector<int16_t>> areaOwner; static vector<uint8_t> viaBan; static vector<float> viaDear; static vector<int16_t> viaDearOwner;
@@ -174,15 +174,15 @@ static bool routeWithin(int id, double press, bool hugging, double reach) {
             float g = best[c]; mark[c] = -run;
             if (goalMark[c] == run || (plane && (*arrived)[c])) { end = c; break; }
             int l = c / N, q = c % N, x = q % NX, y = q / NX, base = n.cls * NL + l, fat = FATK * NL + l;
-            for (int d = 0; d < 8; d++) {
+            if (C[n.cls].on >> l & 1) for (int d = 0; d < 8; d++) {
                 static const int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1}, DY[8] = {0, 0, 1, -1, 1, -1, 1, -1};
                 int i = x + DX[d], j = y + DY[d]; if (i < 0 || j < 0 || i >= NX || j >= NY || i < wx0 || i > wx1 || j < wy0 || j > wy1) continue;
                 int r = j * NX + i, e = l * N + r; if (mark[e] == -run) continue;
                 int o = fixedOwner[base][r]; if (o != -1 && o != n.owner) continue;
                 float ar = area[l][r]; if (ar != 1 && areaOwner[l][r] == n.owner) ar = 1; if (ar == 0) continue;
                 double w = ar * (1 + hist[l][r]) * (1 + press * others(n, id, base, r));
-                if (n.kind == 1) { int fo = fixedOwner[fat][r]; if ((fo != -1 && fo != n.owner && fo != n.mate) || others(n, id, fat, r)) w *= 2; }
-                if (hugging) w = hug[e] == hugRun ? w * 0.35 : w;
+                if (n.kind == 1) { int fo = fixedOwner[fat][r]; if ((fo != -1 && fo != n.owner && fo != n.mate) || others(n, id, fat, r)) w *= SPLIT; }
+                if (hugging) w = hug[e] == hugRun ? w * 0.35 : w * APART;
                 float ng = g + w * (d < 4 ? 1 : RT2);
                 // a small price for turning
                 if (from[c] >= 0 && from[c] / N == l) { int pq_ = from[c] % N; if (x - pq_ % NX != DX[d] || y - pq_ / NX != DY[d]) ng += 0.15; }
@@ -197,7 +197,7 @@ static bool routeWithin(int id, double press, bool hugging, double reach) {
                 if (ok) {
                     double w = (same ? 0 : n.viacost / S * (viaDearOwner[q] == n.owner ? 1 : viaDear[q])) * (1 + press * others(n, id, vm, q)) + 5 * hist[NL][q] + 0.01 + press * others(n, id, vm, q) * 8;
                     for (int k = 0; k < NL; k++) {
-                        int e = k * N + q; if (k == l || mark[e] == -run) continue;
+                        int e = k * N + q; if (k == l || !(C[n.cls].on >> k & 1) || mark[e] == -run) continue;
                         float ng = g + w; if (mark[e] != run || ng < best[e] - 1e-5) best[e] = ng, from[e] = c, mark[e] = run, pq.push({(float)(ng + H(e)), e});
                     }
                     if (ground) { int e = G + q; float ng = g + w; if (mark[e] != run || ng < best[e]) best[e] = ng, from[e] = c, mark[e] = run, pq.push({ng, e}); }
@@ -349,7 +349,8 @@ int main(int argc, char** argv) {
         istringstream s(line); s >> w;
         if (w == "grid") { s >> X0 >> Y0 >> NX >> NY >> S; N = NX * NY; }
         else if (w == "layers") s >> NL;
-        else if (w == "class") { int k; Class c; s >> k >> c.w >> c.c >> c.via; C.push_back(c); }
+        else if (w == "pairs") s >> APART >> SPLIT;
+        else if (w == "class") { int k; Class c; s >> k >> c.w >> c.c >> c.via; if (int m; s >> m) c.on = m; C.push_back(c); }
         else if (w == "net") { int id; Net n; s >> id >> n.name >> n.cls >> n.kind >> n.mate >> n.owner >> n.viacost; net.push_back(n); }
         else if (w == "was") was.push_back(line);
         else rest.push_back(line);

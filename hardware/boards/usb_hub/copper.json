@@ -1,0 +1,122 @@
+[
+ {
+  "net": "5V",
+  "what": "dock's flex to all switches, blowers, 3.3 V, everything at once",
+  "amps": 5.35,
+  "drop_mv": 34.1,
+  "loss_mw": 130,
+  "a_per_mm": 7.6,
+  "via_a": 1.7,
+  "bad": false
+ },
+ {
+  "net": "5V_LTE",
+  "what": "switch to J3",
+  "amps": 1.7,
+  "drop_mv": 7.1,
+  "loss_mw": 12,
+  "a_per_mm": 6.3,
+  "via_a": 0.0,
+  "bad": false
+ },
+ {
+  "net": "5V_FRONT",
+  "what": "switch to J9",
+  "amps": 0.25,
+  "drop_mv": 1.6,
+  "loss_mw": 0,
+  "a_per_mm": 1.2,
+  "via_a": 0.25,
+  "bad": false
+ },
+ {
+  "net": "5V_WIFI",
+  "what": "switch to J6",
+  "amps": 0.6,
+  "drop_mv": 4.3,
+  "loss_mw": 3,
+  "a_per_mm": 2.8,
+  "via_a": 0.0,
+  "bad": false
+ },
+ {
+  "net": "5V_PM3",
+  "what": "switch to J4",
+  "amps": 0.35,
+  "drop_mv": 4.3,
+  "loss_mw": 1,
+  "a_per_mm": 1.5,
+  "via_a": 0.35,
+  "bad": false
+ },
+ {
+  "net": "5V_FLIPPER",
+  "what": "switch to J7",
+  "amps": 0.35,
+  "drop_mv": 2.5,
+  "loss_mw": 1,
+  "a_per_mm": 1.6,
+  "via_a": 0.0,
+  "bad": false
+ },
+ {
+  "net": "5V_LORA",
+  "what": "switch to J5",
+  "amps": 0.15,
+  "drop_mv": 0.7,
+  "loss_mw": 0,
+  "a_per_mm": 0.6,
+  "via_a": 0.0,
+  "bad": false
+ },
+ {
+  "net": "5V_BLE",
+  "what": "switch to J8",
+  "amps": 0.05,
+  "drop_mv": 0.5,
+  "loss_mw": 0,
+  "a_per_mm": 0.2,
+  "via_a": 0.05,
+  "bad": false
+ },
+ {
+  "net": "5V_HDG",
+  "what": "switch to J10",
+  "amps": 0.55,
+  "drop_mv": 4.4,
+  "loss_mw": 2,
+  "a_per_mm": 2.1,
+  "via_a": 0.55,
+  "bad": false
+ },
+ {
+  "net": "AIRSPY_RAW",
+  "what": "switch to coil",
+  "amps": 0.3,
+  "drop_mv": 1.8,
+  "loss_mw": 1,
+  "a_per_mm": 1.2,
+  "via_a": 0.0,
+  "bad": false
+ },
+ {
+  "net": "5V_AIRSPY",
+  "what": "coil to J2",
+  "amps": 0.3,
+  "drop_mv": 2.8,
+  "loss_mw": 1,
+  "a_per_mm": 1.3,
+  "via_a": 0.3,
+  "bad": false
+ },
+ {
+  "net": "+3V3",
+  "what": "regulator to the USB hub",
+  "amps": 0.4,
+  "drop_mv": 2.4,
+  "loss_mw": 1,
+  "a_per_mm": 1.7,
+  "via_a": 0.29,
+  "bad": false
+ }
+]

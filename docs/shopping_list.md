@@ -30,6 +30,7 @@ Nothing has been ordered, and no part has been held in hand.
 | TLV9002IDGKR (Double amplifier of the 125 kHz receiver (Flipper Zero)) | LMV331 comparator in the 125 kHz receiver: the processor has one inside |
 | Sunlord SWPA4018S4R7MT (Coil 4u7 2A 4x4x1.8 (USB hub)) | SWPA4018S100MT, 10 uH, in the Airspy's 5 V: the simulation was made with 4.7 uH |
 | YXC X322524MOB4SI (24 MHz) | X322524MSB4SI: made for 20 pF, the 18 pF capacitors beside it give about 12 |
+| KEMET T520B107M006ATE040 (Capacitor 100u 6.3V (modem)) | a 1210 ceramic, 0.05 mm too tall under the top plate |
 | GCT USB4500-03-1-A (USB-C socket of the dock board, 16 contacts) | 24-contact sockets for Thunderbolt |
 | Amphenol RF 132133 (SMA plug of the rail, one per jack) | push-on SMA plugs: not found in any shop |
 | Data Alliance, 10 in (Coax cable MHF4 to MHF4, 10 inch, 1.13 mm) | cables cut and crimped to length |
@@ -90,7 +91,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | Four-port USB 2.0 hub (modem) | [USB2514B-AEZC-TR](https://www.lcsc.com/product-detail/C16251.html) | 7920 | $1.82 |
 | 1 | USB to serial bridge (modem) | [FT230XS-R](https://www.lcsc.com/product-detail/C69082.html) | 2168 | $8.23 |
 | 1 | 3.8 V converter (modem) | [TPS62933DRLR](https://www.lcsc.com/product-detail/C3200405.html) | 9911 | $0.47 |
-| 1 | Nano SIM socket (modem) | [SMN-303](https://www.lcsc.com/product-detail/C266888.html) | 55784 | $0.43 |
+| 1 | Nano SIM socket (modem) | [SHOU HAN NANO SIM 7P H1.37](https://www.lcsc.com/product-detail/C7529384.html) | 67020 | $0.15 |
 | 1 | Protection of the SIM lines (modem) | [SRV05-4](https://www.lcsc.com/product-detail/C558418.html) | 253650 | $0.02 |
 | 1 | LoRa module (LoRa) | [RAK4630-9-SM-I](https://www.lcsc.com/product-detail/C33033533.html) | 178 | $18.95 |
 | 1 | Processor (Flipper Zero) | [STM32WB55RGV6](https://www.lcsc.com/product-detail/C401505.html) | 313 | $13.34 |
@@ -141,7 +142,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | Resistor 4k7 (USB hub) | [Uniroyal 0402WGF4701TCE](https://www.lcsc.com/product-detail/C25900.html) | 11796650 | see the page |
 | 2 | Crystal 24 MHz (USB hub 1, modem 1) | [YXC X322524MOB4SI](https://www.lcsc.com/product-detail/C70590.html) | 138705 | see the page |
 | 18 | Capacitor 100p 50V (modem 2, HackRF front end 9, Flipper Zero 5, RFID coils 2) | [Yageo CC0402JRNPO9BN101](https://www.lcsc.com/product-detail/C106200.html) | 4265911 | see the page |
-| 2 | Capacitor 100u 10V (modem) | [Samsung CL32A107MPVNNNE](https://www.lcsc.com/product-detail/C23742.html) | 7612 | see the page |
+| 2 | Capacitor 100u 6.3V (modem) | [KEMET T520B107M006ATE040](https://www.lcsc.com/product-detail/C116740.html) | 14739 | see the page |
 | 9 | Capacitor 10n 50V (modem 1, HackRF front end 2, Flipper Zero 6) | [Samsung CL05B103KB5NNNC](https://www.lcsc.com/product-detail/C15195.html) | 4058818 | see the page |
 | 7 | Capacitor 10p 50V (modem 2, HackRF front end 1, Flipper Zero 4) | [Yageo CC0402JRNPO9BN100](https://www.lcsc.com/product-detail/C106199.html) | 3957153 | see the page |
 | 5 | Capacitor 33p 50V (modem) | [Yageo CC0402JRNPO9BN330](https://www.lcsc.com/product-detail/C107005.html) | 6109532 | see the page |

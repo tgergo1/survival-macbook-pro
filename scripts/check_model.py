@@ -55,6 +55,7 @@ Checks
      seven small boards (hardware/boards) agree with the cables, the firmware and the size of their boards.
  20. The bridge plugs into two different Mac ports, and only one of them can charge the Mac; the KrakenSDR and the Linux computer run on the battery.
 """
+import csv
 import importlib.util
 import itertools
 import json
@@ -70,12 +71,12 @@ from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import (  # noqa: E402
-    BASE_T, BRIDGE, COVER, COVER_ELEMENTS, COVER_FEEDS, COVER_MIN_GAP, COVER_MIN_SPACING, COVER_PCB, PRODUCTS, COVER_WHIPS,
+    BASE_T, BOARDS, BRIDGE, COVER, COVER_ELEMENTS, COVER_FEEDS, COVER_MIN_GAP, COVER_MIN_SPACING, COVER_PCB, PRODUCTS, COVER_WHIPS,
     COAX_MIN_BEND, LID_LEAN, MAC, MAC_Z, WHIP,
-    COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, ffc_width, HEAT_PIPES, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE, KRAKEN_WALL, KRAKEN_LENGTH_TOL,
+    COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, ffc_width, HEAT_PIPES, HOLE_INSET, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE, KRAKEN_WALL, KRAKEN_LENGTH_TOL,
     KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, POWER_W,
     D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, JAW_TOL, LANES, MAC_PORTS, POWER, USBC_PORTS, W, fan_flow, fin_conductance,
-    LEADS, SMA_FERRULE_X,
+    LEADS, LINUX, SMA_FERRULE_X,
     REQUIRED, RFID, RFID_RIM_CLEAR, SCREWED, STUD_CBORE, STUD_WASHER, THERMAL, TOP_Z0, rounded_path,
 )
 import fits  # noqa: E402
@@ -856,6 +857,38 @@ for name_ in build_boards.ALL:
     for p_ in build_boards.check(name_)[0] + build_boards.stale(name_):
         fail(f"circuit of the {name_} board: {p_}")
 print(f"23. shopping list: {len(bom.ROWS)} kinds of part, each with a link; {len(build_boards.ALL)} circuits fit their boards, the cables and the firmware")
+
+# 24: the board layouts belong to this sled. Outline, screws and every cable's end agree, no part is missing and no two stand in one place
+n_ends = n_laid = 0
+for b_ in [*BOARDS, dict(LINUX, layout="linux")]:
+    if "layout" not in b_:
+        continue
+    x0, y0, x1, y1 = b_["rect"]
+    lay = json.loads((ROOT / f"hardware/boards/{b_['layout']}/places.json").read_text())
+    xs, ys = zip(*lay["outline"])
+    if max(abs(p - q) for p, q in zip((min(xs), min(ys), max(xs), max(ys)), b_["rect"])) > 0.01:
+        fail(f"layout {b_['layout']}: its outline is not the sled's {b_['rect']}")
+    if sorted(map(tuple, lay["holes"])) != sorted(map(tuple, b_.get("holes", [(x, y) for x in (x0 + HOLE_INSET, x1 - HOLE_INSET) for y in (y0 + HOLE_INSET, y1 - HOLE_INSET)]))):
+        fail(f"layout {b_['layout']}: its screws stand elsewhere than the sled's")
+    ends = {**b_.get("ufl", {}), **{f"flex {r[0]}": q for r in FFC_ROUTES for q in (r[1][0], r[1][-1])}, **{f"lead {q['name']}": q["conn"][:2] for q in LEADS if q["conn"]}, **{f"connector {k}": q for k, q in enumerate(b_.get("connectors", ()))}}
+    ends |= {f"lead {q['name']}": (q["pts"][-1][0][0], q["pts"][-1][0][1] + 1.5 * q["pts"][-1][1][1]) for q in LEADS if not q["conn"]}
+    for what_, (x, y) in ends.items():
+        if x0 < x < x1 and y0 < y < y1:
+            n_ends += 1
+            if not any(math.hypot(x - u, y - v) < 0.16 for _, u, v in lay["connectors"]):
+                fail(f"layout {b_['layout']}: no connector where {what_} ends, at {x:.1f}, {y:.1f}")
+    rows = list(csv.DictReader((ROOT / f"hardware/boards/{b_['layout']}/bom.csv").open()))
+    missing = {r for q in rows for r in q["Refs"].split()} - {q[0] for q in lay["parts"]} - {q[0] for q in lay["connectors"]}
+    if missing:
+        fail(f"layout {b_['layout']}: without {', '.join(sorted(missing))}")
+    n_laid += len(lay["parts"])
+    for k, (r, face, x, y, w, d, _) in enumerate(lay["parts"]):
+        if x - w / 2 < x0 or x + w / 2 > x1 or y - d / 2 < y0 or y + d / 2 > y1:
+            fail(f"layout {b_['layout']}: {r} hangs over the edge")
+        for r2, face2, x2, y2, w2, d2, _ in lay["parts"][:k]:
+            if face == face2 and abs(x - x2) < (w + w2) / 2 and abs(y - y2) < (d + d2) / 2:
+                fail(f"layout {b_['layout']}: {r} and {r2} stand in the same place")
+print(f"24. layouts of the small boards: {n_laid} parts in place, {n_ends} cable ends meet their connector")
 
 # 22: tolerances. Every pair of rigid parts keeps the gap its tolerances need
 for p_ in fits.problems():

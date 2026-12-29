@@ -1,4 +1,7 @@
-"""Copper of the dock board: via fields under the power areas, then every track (router.cpp), then stitching of the ground."""
+"""Copper of a board of ours: via fields under the power areas, then every track (router.cpp), then stitching of the ground.
+
+The figures here are the dock's. hardware/boards/build_layouts.py uses the same functions for the small boards and sets their own.
+"""
 import fnmatch
 import math
 import re
@@ -22,6 +25,11 @@ CLASS = list(SCH.CLASSES)
 PLANES = ("GND", "+3V3", "+5V2", "VSYS")
 STEP = 0.1
 POUR_COST = {"lid": 5, "pocket": 6, "mid": 0, "deep": 5}      # how much dearer a track is through the copper area of another net; 0: never
+STITCH = (((28, 24, 128, 38), 0.8), ((1, 1.5, 131, 57.5), 1.7))        # rectangles and how close the ground vias stand in them: closely round the two converters
+PAIRS = None                                # how much dearer it is for a pair to part, and to go where only one of them fits (None: the router's own figures)
+PAIR_VIA = 1.6                              # price of a via in a pair, mm of track
+OUTSIDE = ()                                # net classes that may only run on the two faces, over ground
+THROUGH = {"+3V3"}                          # areas that ground vias may pierce
 
 
 def plain(name):
@@ -196,9 +204,9 @@ def moats(tracks, pads):
 
 def stitch(vias, tracks):
     """Ground vias wherever there is room: closely round the two converters, whose current comes back through them, further apart elsewhere."""
-    foreign = [r for _, net, rects in pours() if net != "+3V3" for r in rects]
+    foreign = [r for _, net, rects in pours() if net not in THROUGH for r in rects]
     before = len(vias.all)
-    for (x0, y0, x1, y1), pitch in (((28, 24, 128, 38), 0.8), ((1, 1.5, 131, 57.5), 1.7)):
+    for (x0, y0, x1, y1), pitch in STITCH:
         for j in range(int((y1 - y0) / pitch) + 1):
             for i in range(int((x1 - x0) / pitch) + 1):
                 x, y = x0 + i * pitch, y0 + j * pitch
@@ -233,10 +241,10 @@ def problem(pads, vias, edge):
         names.append(name)
         out.append(f"net {number[name]} {name} {class_of(name)} {kind} {mate} {number[owner or name]} {cost}")
 
-    pairs = [n[:-1] for n in members if n.startswith("USB_") and n.endswith("P") and n[:-1] + "N" in members]
+    pairs = [n[:-1] for n in members if n.startswith("USB_") and n.endswith("P") and n[:-1] + "N" in members and CLASS[class_of(n)] == "USB"]
     for n in pairs:
         k = len(names)
-        add(n + "P", 1, k + 1), add(n + "N", 2, k)
+        add(n + "P", 1, k + 1, PAIR_VIA), add(n + "N", 2, k, PAIR_VIA)
     for name, _ in kelvin.values():
         add(name)
     for n in sorted(members):
@@ -287,8 +295,9 @@ def problem(pads, vias, edge):
     for layer, net, rects in P.KEEP_TRACKS:
         for r in rects:
             out.append(f"cost {ROUTED.index(layer)} {number[net]} 0 {text(box(*r))}")
-    out.append(f"cost {ROUTED.index('gnd2')} -1 4 {text(box(0, 0, GND2_TO, 60))}")
-    out.append(f"cost {ROUTED.index('gnd2')} -1 0 {text(box(GND2_TO, 0, 133, 60))}")
+    if "gnd2" in ROUTED:
+        out.append(f"cost {ROUTED.index('gnd2')} -1 4 {text(box(0, 0, GND2_TO, 60))}")
+        out.append(f"cost {ROUTED.index('gnd2')} -1 0 {text(box(GND2_TO, 0, 133, 60))}")
     # what is joined already: pads and via fields in the same area
     for name, k in list(number.items()):
         net = plain(name)
@@ -337,7 +346,8 @@ def problem(pads, vias, edge):
     x0, y0 = math.floor(min(a for a, _ in edge)), math.floor(min(b for _, b in edge))
     nx, ny = (round((math.ceil(max(q[k] for q in edge)) - o) / STEP) + 1 for k, o in ((0, x0), (1, y0)))
     head = [f"grid {x0} {y0} {nx} {ny} {STEP}", f"layers {len(ROUTED)}"]
-    head += [f"class {k} {w} {c} {1 if v > 0.4 else 2 if c > 0.12 else 0}" for k, (w, c, v, _, _) in enumerate(SCH.CLASSES.values())]
+    head += [f"pairs {PAIRS[0]} {PAIRS[1]}"] if PAIRS else []
+    head += [f"class {k} {w} {c} {1 if v > 0.4 else 2 if c > 0.12 else 0}" + (f" {LID | POCKET}" if name in OUTSIDE else "") for k, (name, (w, c, v, _, _)) in enumerate(SCH.CLASSES.items())]
     return "\n".join(head + out) + "\n", names
 
 

@@ -18,19 +18,25 @@ from sled_config import LEADS, PCB_T, PCB_TOP, PCB_Z0
 
 # Laser marks: board -> one text per chip, in the order of `chips` in sled_config.py. Only part numbers the design names.
 MARKS = {
-    "USB 2.0 hub": ["USB HUB", "PWR SW", "", "EMC2303"],
-    "LTE + GNSS": ["USB HUB", "UART"],
     "Airspy HF+": ["ATSAM3U1C"],                                   # on the back
     "Wi-Fi": ["MT7612U"],
     "Proxmark3": ["XC2S30\nVQ100", "AT91SAM7\nS512"],
-    "Flipper Zero": ["STM32\nWB55RG", "CC1101"],
     "BLE sniffer": ["nRF52840"],
-    "HackRF front end": ["PE42442", "", "", "PE42442", "", "", "ADL5904", "HMC849A"],
 }
 # The dock's parts by their names in the circuit diagram
 DOCK_MARKS = {"U2": "TPS26750", "U6": "TPS26750", "U12": "TPS26750", "U15": "LM5177", "U17": "LM5177", "U20": "STM32\nG0B1", "U32": "USB2514B", "L1": "4.7 uH", "L2": "6.8 uH", "C14": "22 63V", "C96": "22 63V", "C97": "22 63V"}
 CANS = {"KrakenSDR": [f"CH{i}" for i in range(5)], "LTE + GNSS": ["QUECTEL\nEG25-G"], "LoRa": ["RAK4630"]}
+# The same for our small boards, by the start of the board's name
+OWN_MARKS = {
+    "USB 2.0 hub": {"U1": "USB HUB", "U4": "PCA9535", "U23": "EMC2303"}, "LTE + GNSS": {"U4": "USB2514B", "U5": "UART"},
+    "Flipper Zero": {"U1": "STM32\nWB55RG", "U2": "CC1101", "U5": "ST25R\n3916B"},
+    "HackRF front end": {"U1": "PE42442", "U2": "PE42442", "U5": "ADL5904", "U9": "HMC849A", "U10": "TCA9534A"},
+}
 _LAYOUT, _M = {}, {}
+
+
+def _known(spec):
+    return DOCK_MARKS if spec["name"].startswith("Dock") else _of(OWN_MARKS, spec["name"]) or {}
 
 
 def _mats():
@@ -49,7 +55,7 @@ def package(spec, key, k, M):
     """Material of a board's k-th part: ceramic capacitors and resistors look unlike chips where the layout says which is which."""
     ref = spec[key][k] if key in spec else "U"
     small = {"C": "cap", "R": "res", "D": "res", "T": "res", "L": "ind", "Y": "xtal"}.get(ref[0])
-    return M["chip"] if not small or ref in ("C14", "C96", "C97") else _mats()[small]
+    return M["chip"] if not small or (ref in ("C14", "C96", "C97") and spec["name"].startswith("Dock")) else _mats()[small]
 
 
 def _of(table, name):
@@ -227,7 +233,7 @@ def populate(board, spec, parts_, c, M, stage):
         else:
             q(kind, -a / 2, -b / 2, a / 2, b / 2, Z - h, Z - .05)
     refs, back = spec.get("refs"), spec.get("back_refs")
-    marks = [DOCK_MARKS.get(r, "") for r in refs] if refs else _of(MARKS, name)
+    marks = [_known(spec).get(r, "") for r in refs] if refs is not None else _of(MARKS, name)
     for i, (cx, cy, w, d, h) in enumerate(spec.get("chips", ())):
         quad = name.startswith("Proxmark3")                          # leaded quad flat packs: VQ100, LQFP-64
         if w >= 3.4 and not (w == 10 and h == 3.0) and (not refs or refs[i][0] == "U"):
@@ -248,10 +254,10 @@ def populate(board, spec, parts_, c, M, stage):
             r = min(.35, w * .05)
             bag.box("ink", cx + w / 2 - .6 - r, cy + d / 2 - .6 - r, Z - h - .01, cx + w / 2 - .6 + r, cy + d / 2 - .6 + r, Z - h)
     for i, (cx, cy, w, d, h) in enumerate(spec.get("back_chips", ())):    # leaded quad flat pack, 0.5 mm pitch: LQFP-100
-        s = DOCK_MARKS.get(back[i], "") if back else marks[i]
+        s = _known(spec).get(back[i], "") if back else marks[i]
         if s:
             new.append(text(s, cx, cy, PCB_TOP + h, fit(s, w, d), c, m["ink"], False, f"Mark {s.split()[0]} ({name[:18]})"))
-        if back and back[i] != "U20":
+        if back and not (back[i] == "U20" and name.startswith("Dock")):
             continue
         n = int((w - 1.6) / .5)
         for k in range(n + 1):
