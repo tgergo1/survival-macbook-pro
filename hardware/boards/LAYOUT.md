@@ -39,7 +39,7 @@ Finest detail: tracks and gaps 0.12 mm, vias 0.4 mm with a 0.2 mm hole. All but 
 | Check | Result |
 |---|---|
 | KiCad's design rules (`drc.txt` in each folder) | 0 errors, nothing unconnected. 8 warnings for thin joints in the ground filling, between areas that have vias of their own |
-| Boards against circuit diagrams | 2112 pins, 0 differences |
+| Boards against circuit diagrams | 2124 pins, 0 differences |
 | Footprints against LCSC's library, all eight boards ([`../compare_library.py`](../compare_library.py)) | 108 part numbers, 0 unexplained differences |
 | 3D model of the sled | all checks pass with every part in its real place; 18 cable ends meet their connector; 125 of 125 faults put in on purpose are caught |
 
@@ -49,7 +49,7 @@ Voltage lost in the supply copper at peak current, at 80 C, with 17 um of copper
 
 | Path | Current | Lost |
 |---|---|---|
-| Hub: 5 V from the dock to everything at once | 5.3 A | 32 mV |
+| Hub: 5 V from the dock to everything at once | 5.3 A | 31 mV |
 | Hub: switch to the modem's connector | 1.7 A | 7 mV |
 | Modem: 5 V to the converter, converter to the module | 1.7 A, 2 A | 8 mV, 12 mV |
 | Linux: 5 V to the computer | 2 A | 10 mV |
@@ -82,7 +82,7 @@ A closed bridge lowers the frequency. The boards leave the factory with the brid
 
 - **Footprints.** Every part number that LCSC's library knows was compared with it pad by pad (`hardware/compare_library.py`); the TSS2-53LNB+, the RAK4630, the LXRW19V and the spring contacts also with their makers' drawings.
 - **50 ohm lines.** Solved with [`../impedance.py`](../impedance.py) for JLCPCB's stacks: 0.15 mm wide is 48.4 ohm on JLC06161H-3313 or its 4-layer equal, 0.28 mm is 48.9 ohm on the 7628 stack of the front end. USB pairs are 86 ohm. Order these stacks, or run it again for another factory.
-- **HackRF front end.** The way back from the amplifier runs along the other edge of the board. Added up as if all leaks came in step, the loop stays at -30 dB at 1 GHz and -19 dB at 5 and 6 GHz, gain included. **The milled pocket is the shield can:** the board's rim is bare gold on bare aluminium all round, and nothing but ground comes near it. Measure the amplifier with an open input and the lid closed.
+- **HackRF front end.** The way back from the amplifier runs along the other edge of the board. Added up as if all leaks came in step, the loop stays at -30 dB at 1 GHz and -18 dB at 6 GHz, gain included. **The milled pocket is the shield can:** the board's rim is bare gold on bare aluminium all round, and nothing but ground comes near it. Measure the amplifier with an open input and the lid closed.
 - **Modem.** The GNSS line is 41 mm long and changes sides twice. The middle under the module, which Quectel reserves, is free of tracks, vias and copper on its face. Where that area ends is read from the gap in the pads.
 - **USB pairs.** They run side by side where they can. Bends make both lines equal where there is room. The largest difference left in a fast pair is 2.8 mm (LTE on the hub), about 20 ps.
 - **Heat.** The hub's 3.3 V now comes from a converter with about 0.15 W of loss. The Flipper Zero board's linear regulator turns up to 0.6 W into heat while NFC sends.
@@ -96,5 +96,5 @@ python3 hardware/boards/build_layouts.py lora        # places the parts, then ro
 python3 hardware/boards/check_layouts.py lora        # needs numpy and scipy too; without a name: all seven
 ```
 
-The programs of the [dock board](../dock/LAYOUT.md) do the work, with the same `routes.txt`. A `parts.txt` in a board's folder (the front end has one) keeps its small parts where they are.
+The programs of the [dock board](../dock/LAYOUT.md) do the work, with the same `routes.txt`. A `parts.txt` in a board's folder (four have one) keeps its small parts where they are.
 Check a moved part in the 3D model too: only there do cables run over the boards.
