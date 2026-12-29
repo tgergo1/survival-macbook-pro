@@ -38,6 +38,7 @@ LEFT, RIGHT, FRONT, REAR = [(-FAR, 0, 0)], [(FAR, 0, 0)], [(0, -FAR, 0)], [(0, F
 # The dock board: nose down by 8 degrees, ports into the wall, then level. Found with a random tree search, straightened by hand.
 JACK_IN = [(-9, 0, 0, 0), (-8.36, -0.09, 0.87, 5.76), (-12.09, 0.36, 2.98, 20.4), (-13.73, -0.4, 10.48, 15.8), (-13.73, -0.4, FAR, 15.8)]
 HINGE = (263.4, 22.3)                    # mm, y and z of the cover's hinge
+TURN = 90                                 # degrees the cover stands up while its hinge screws go in
 SLANT = [(-0.11, -0.15, 0.28, -2.0), (1.89, -0.08, 0.44, -3.95), (2.99, 0.99, 0.3, -7.95), (4.17, 2.12, 6.1, -4.9), (4.17, 2.12, FAR, -4.9)]
 
 
@@ -277,7 +278,7 @@ def assemble(say=print, change=None):
             q = object.__new__(Part)
             q.name, q.kind, q.t, q.true = p.name, p.kind, p.t, p.true
             y, z = HINGE
-            q.v = np.column_stack([p.v[:, 0], y - (p.v[:, 2] - z), z + (p.v[:, 1] - y)])
+            q.v = p.v if not TURN else np.column_stack([p.v[:, 0], y - (p.v[:, 2] - z), z + (p.v[:, 1] - y)])
             q.build()
             up[p.name] = q
         return up[p.name]
@@ -377,10 +378,31 @@ def tag(name):
     return None
 
 
+def write(steps):
+    """docs/build_steps.md for people, model/build_steps.json for the 3D page."""
+    out = ["# Putting the sled together", "", "Written by `scripts/assemble.py --write`, which has carried out these steps on the 3D model: every part gets to its place past everything that is there before it, "
+           "and every screw has room for its driver. Nobody has built it from metal yet.", "", "| | Step | Parts | How |", "|---|---|---|---|"]
+    way = {(0, 0, 1): "from above", (0, 0, -1): "from below", (-1, 0, 0): "from the left", (1, 0, 0): "from the right", (0, -1, 0): "from the front", (0, 1, 0): "from behind"}
+    for k, s in enumerate(steps):
+        ways = []
+        for m in s["moves"] if s["how"] in ("rigid", "screw", "cable") else ():
+            for q in m["way"][-1:]:
+                d = "at a slant" if len(q) > 3 or len(m["way"]) > 1 else way[tuple(int(np.sign(round(x))) for x in q[:3])]
+                if d not in ways:
+                    ways.append(d)
+        n = sum(len(m["parts"]) for m in s["moves"])
+        note = s["note"].replace("|", "/")
+        out.append(f"| {k + 1} | {s['title']} | {n} | {', '.join(ways).capitalize()}{'. ' if ways and note else ''}{note} |")
+    (ROOT / "docs/build_steps.md").write_text("\n".join(out) + "\n")
+    (ROOT / "model/build_steps.json").write_text(json.dumps(steps, indent=0) + "\n")
+
+
 if __name__ == "__main__":
     bpy.ops.wm.open_mainfile(filepath=str(ROOT / "model/osint_sled.blend"))
     steps, faults = assemble()
     for f in faults:
         print("FAIL", f)
+    if "--write" in sys.argv and not faults:
+        write(steps)
     print("the sled can be built in this order" if not faults else f"{len(faults)} faults")
     sys.exit(bool(faults))

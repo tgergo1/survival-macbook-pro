@@ -184,6 +184,7 @@ FAULTS = [   # name, what to break, text the check must print
     ("stick-on antennas side by side", move("Antenna element (Wi-Fi B)", dy=-52), "from its neighbour"),
     ("stick-on antenna too close to the board's copper", move("Antenna element (BLE)", dx=20), "from the antenna board"),
     ("LoRa antenna drawn smaller than the bought one", shrink("Antenna element (LoRa)", 0.9), "is drawn"),
+    ("heat pipe hangs out of its groove", move("Heat pipe 4", dz=-0.4), "sticks out of the base plate"),
     ("heat pipe bent too tight", config("HP_BEND_R = 15.0", "HP_BEND_R = 8.0"), "bend radius"),
     ("blowers with a tenth of the airflow", config("q_max=", None), "above ambient"),
     ("stud holes without float", config("MOUNT_TOL = 0.7", "MOUNT_TOL = 1.5"), "stud bolts float only"),

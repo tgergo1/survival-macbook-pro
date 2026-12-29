@@ -75,7 +75,10 @@ class Modem(Module):
         self.echo, self.sent = True, []
 
     def plug(self, on):
+        had = self.transmits
         super().plug(on)
+        if self.transmits != had:                   # power gone is silence too, and power back starts with the transmitter on
+            self.on_air.append((time.time() - self.w.start, self.transmits))
         if self.second:
             self.second.plug(on)
 

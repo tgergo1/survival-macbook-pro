@@ -35,7 +35,7 @@ def record():
                 _, what, v = todo.pop(0)
                 s.do(what, v)
             q = s.status()
-            seen.append({k: q[k] for k in ("t", "draw", "limit", "plate", "amplifier", "charger", "silent", "linux", "mac_w", "modem_transmits", "slow")} | {"on": [b["name"] for b in q["boards"] if b["on"]]})
+            seen.append({k: q[k] for k in ("t", "draw", "limit", "plate", "amplifier", "charger", "silent", "linux", "mac_w", "modem_transmits", "slow", "path", "volts", "fans")} | {"on": [b["name"] for b in q["boards"] if b["on"]]})
             time.sleep(.2)
     finally:
         s.close()
@@ -47,7 +47,7 @@ def record():
     fixes = [tuple(r) for r in db.execute("select t, lat, lon from fix order by t")]
     usb = {d: (s.run / f"usb_{d}.log").read_text() for d in ("hackrf", "airspy", "kraken")}
     KEPT.write_bytes(pickle.dumps(dict(start=s.world.start, seed=s.world.seed, rows=rows, fixes=fixes, seen=seen, notes=s.notes, air=air, peak=b.peak, events=b.events, resets=list(b.mcu.resets), used=b.mcu.used,
-                                       power=[(t, MAIN.get(n, n), o) for t, n, o in s.power_log], mesh=s.mods[[n for n in s.mods if n.startswith("LoRa")][0]].said, remotes=s.mods[[n for n in s.mods if n.startswith("Flip")][0]].said,
+                                       power=[(t, MAIN.get(n, n), o) for t, n, o, _ in s.power_log], cut=[(at - next(a for on, a in s.thrown if on), MAIN.get(n, n)) for _, n, o, at in s.power_log if not o and any(on and 0 <= at - a < 1 for on, a in s.thrown)], mesh=s.mods[[n for n in s.mods if n.startswith("LoRa")][0]].said, remotes=s.mods[[n for n in s.mods if n.startswith("Flip")][0]].said,
                                        wifi=s.air.said, usb=usb)))
 
 
@@ -125,14 +125,16 @@ def main():
        "the heading unit is among them, and a real UM982 may need a minute to find its heading again")
     quiet, loud = AT["silence", True], AT["silence", False]
     tx = [t for t, on in d["air"] if on and quiet < t < loud]
-    off = {n for t, n, o in d["power"] if quiet - .1 < t < quiet + .2 and not o}
-    ok(not tx and {"LoRa node", "Sub-GHz and tag board"} <= off, "radio silence switch", f"{len(off)} boards cut within 0.2 s, no transmission until it was released", "all that can transmit", ", ".join(sorted(off)))
+    off = {n: at for at, n in d["cut"] if at < .2}           # on the dock's own clock: this computer may stand still for a moment
+    ok(not tx and {"LoRa node", "Sub-GHz and tag board"} <= set(off), "radio silence switch", f"{len(off)} boards cut within {max(off.values(), default=0) * 1000:.0f} ms, no transmission until it was released", "all that can transmit", ", ".join(sorted(off)))
     air = d["air"]
     spans = [(t, next((u for u, on2 in air if u > t and not on2), END)) for t, on in air if on]
     amp = [q["t"] for q in d["seen"] if q["amplifier"] and any(a + .3 < q["t"] < b - .3 for a, b in spans)]
     ok(not amp, "HackRF's amplifier while the modem may transmit", f"off in all {len(spans)} windows", "off")
     amp_ever = np.mean([q["amplifier"] for q in d["seen"]])
-    r.add("RISK" if amp_ever < .1 else "OK", "time the HackRF's amplifier is on at all", f"{amp_ever * 100:.0f} %", "", "the dock's rule keeps it off as long as the Wi-Fi card has power, so with everything running the HackRF always hears 12.6 dB less than it could")
+    r.add("RISK" if amp_ever < .3 else "OK", "time the HackRF's amplifier is on", f"{amp_ever * 100:.0f} %", "30 %", "off while the modem has permission to transmit, and while the HackRF or its front end has no power")
+    ways = {p: sum(q["path"] == p for q in d["seen"]) for p in ("straight", "1090", "highpass")}
+    r.add("OK" if ways["1090"] > .15 * len(d["seen"]) and ways["straight"] else "FAULT", "HackRF's filters follow what it listens to", ", ".join(f"{k} {v / len(d['seen']):.0%}" for k, v in ways.items() if v), "both ways used", "the 1090 MHz filter for aircraft, the straight way for the sensors; the sharing program asks, the dock's firmware switches")
     dog = [t for t, why in d["resets"] if "watchdog" in why]
     ok(len(dog) == 1, "firmware hangs: restarts by the watchdog", f"{len(dog)}", "1", "; ".join(why for _, why in d["resets"]))
     hung = AT["hang", None]

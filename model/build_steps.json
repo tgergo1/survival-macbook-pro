@@ -1,0 +1,3555 @@
+[
+{
+"title": "Milled aluminium tub",
+"note": "One piece of 6061: base plate, side walls, pocket walls and pedestals.",
+"how": "start",
+"moves": [
+{
+"parts": [
+"Base plate (6061, 2.5 mm)",
+"Side walls",
+"Pocket wall (KrakenSDR (bare board, largest it can be))",
+"Pocket wall (USB 2.0 hub (low-rate devices))",
+"Pocket wall (LTE + GNSS modem (EG25-G carrier))",
+"Pocket wall (Airspy HF+ Discovery (bare))",
+"Pocket wall (Wi-Fi adapter (SparkLAN WUBM-273ACN))",
+"Pocket wall (Proxmark3 RDV4 (bare))",
+"Pocket wall (Flipper Zero (its circuits on our own board))",
+"Pocket wall (BLE sniffer nRF52840 Dongle (PCA10059))",
+"Pocket wall (LoRa node (RAK4630 carrier))",
+"Pocket wall (Dock board (USB 2.0 hub, power path))",
+"Pocket wall (HackRF front end (filters, amplifier, guard))",
+"Pocket wall (Linux computer carrier)",
+"Pocket wall (HackRF)",
+"Pedestal (KrakenSDR isothermal bar)",
+"Pedestal (LTE modem)",
+"Pedestal (Linux memory)",
+"Pedestal (HackRF processor)",
+"Pedestal (HackRF converter)",
+"Pedestal (HackRF transceiver)",
+"Pedestal (Dock 5 V input MOSFETs)",
+"Pedestal (Dock 5 V inductor)",
+"Pedestal (Dock 5 V output MOSFETs)",
+"Pedestal (Dock Mac input MOSFETs)",
+"Pedestal (Dock Mac inductor)",
+"Pedestal (Dock Mac output MOSFETs)",
+"Pedestal (KrakenSDR hub)",
+"Pedestal (Wi-Fi chip)"
+],
+"way": []
+}
+]
+},
+{
+"title": "Heat pipes in their grooves",
+"note": "Silver epoxy fills the groove. Clamp flat until it is hard.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Heat pipe 1 (KrakenSDR bar)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Heat pipe 2 (HackRF)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Heat pipe 3 (Linux computer)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Heat pipe 4 (dock)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Heat pipe 5 (dock, second)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Heat pipe 6 (Linux computer, LTE modem)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+}
+]
+},
+{
+"title": "Rubber feet",
+"note": "",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Sled foot 1",
+"Sled foot 2",
+"Sled foot 3",
+"Sled foot 4"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+}
+]
+},
+{
+"title": "RFID tubs, coils and ferrites",
+"note": "Each tub is filled on the bench (coil board, then ferrite) and bonded in from below.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"RF window (Proxmark3) (PC)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"RFID coil board (Proxmark3)",
+"Ferrite (Proxmark3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"RF window (Flipper Zero) (PC)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"RFID coil board (Flipper Zero)",
+"Ferrite (Flipper Zero)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Leads of the RFID coils",
+"note": "Soldered to the coil boards on the bench, pulled up through the plate, soldered to their boards before those are turned over.",
+"how": "soft",
+"moves": [
+{
+"parts": [
+"Lead (Proxmark3 coil) 1",
+"Lead (Proxmark3 coil) 2",
+"Lead (Proxmark3 coil) 3",
+"Lead (Proxmark3 coil) 4",
+"Lead (Flipper Zero coil) 1",
+"Lead (Flipper Zero coil) 2",
+"Lead (Flipper Zero coil) 3",
+"Lead (Flipper Zero coil) 4"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "HackRF shield fence",
+"note": "Conductive epoxy.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"HackRF shield fence"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Fin blocks",
+"note": "Thermal epoxy over the heat pipes.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Fin stack (front)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Fin stack (rear)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Fin stack (right)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Jacks in the right wall",
+"note": "Each SMA jack comes on its cable and is held tail up, dipped behind the wall and pushed through its hole from inside; its nut goes on from outside.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"SMA bulkhead (Kraken CH0)"
+],
+"way": [
+[
+-22.0,
+0.0,
+0.0
+],
+[
+-22.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"SMA bulkhead (Kraken CH1)"
+],
+"way": [
+[
+-22.0,
+0.0,
+0.0
+],
+[
+-22.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"SMA bulkhead (Kraken CH2)"
+],
+"way": [
+[
+-9.0,
+0.0,
+0.0,
+0.0
+],
+[
+-8.36,
+-0.09,
+0.87,
+5.76
+],
+[
+-12.09,
+0.36,
+2.98,
+20.4
+],
+[
+-13.73,
+-0.4,
+10.48,
+15.8
+],
+[
+-13.73,
+-0.4,
+45.0,
+15.8
+]
+]
+},
+{
+"parts": [
+"SMA bulkhead (Kraken CH3)"
+],
+"way": [
+[
+-9.0,
+0.0,
+0.0,
+0.0
+],
+[
+-8.36,
+-0.09,
+0.87,
+5.76
+],
+[
+-12.09,
+0.36,
+2.98,
+20.4
+],
+[
+-13.73,
+-0.4,
+10.48,
+15.8
+],
+[
+-13.73,
+-0.4,
+45.0,
+15.8
+]
+]
+},
+{
+"parts": [
+"SMA bulkhead (Kraken CH4)"
+],
+"way": [
+[
+-22.0,
+0.0,
+0.0
+],
+[
+-22.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"SMA bulkhead (Flipper Zero Sub-GHz)"
+],
+"way": [
+[
+-9.0,
+0.0,
+0.0,
+0.0
+],
+[
+-8.36,
+-0.09,
+0.87,
+5.76
+],
+[
+-12.09,
+0.36,
+2.98,
+20.4
+],
+[
+-13.73,
+-0.4,
+10.48,
+15.8
+],
+[
+-13.73,
+-0.4,
+45.0,
+15.8
+]
+]
+},
+{
+"parts": [
+"SMA bulkhead (LTE)"
+],
+"way": [
+[
+-9.0,
+0.0,
+0.0,
+0.0
+],
+[
+-8.36,
+-0.09,
+0.87,
+5.76
+],
+[
+-12.09,
+0.36,
+2.98,
+20.4
+],
+[
+-13.73,
+-0.4,
+10.48,
+15.8
+],
+[
+-13.73,
+-0.4,
+45.0,
+15.8
+]
+]
+},
+{
+"parts": [
+"SMA bulkhead (Airspy HF+)"
+],
+"way": [
+[
+-9.0,
+0.0,
+0.0,
+0.0
+],
+[
+-8.36,
+-0.09,
+0.87,
+5.76
+],
+[
+-12.09,
+0.36,
+2.98,
+20.4
+],
+[
+-13.73,
+-0.4,
+10.48,
+15.8
+],
+[
+-13.73,
+-0.4,
+45.0,
+15.8
+]
+]
+},
+{
+"parts": [
+"SMA bulkhead (HackRF)"
+],
+"way": [
+[
+-9.0,
+0.0,
+0.0,
+0.0
+],
+[
+-8.36,
+-0.09,
+0.87,
+5.76
+],
+[
+-12.09,
+0.36,
+2.98,
+20.4
+],
+[
+-13.73,
+-0.4,
+10.48,
+15.8
+],
+[
+-13.73,
+-0.4,
+45.0,
+15.8
+]
+]
+},
+{
+"parts": [
+"Heading jack board",
+"Heading jack (3.5 mm, 4 pole)",
+"FFC connector B (Hub -> heading jack)"
+],
+"way": [
+[
+-22.0,
+0.0,
+0.0
+],
+[
+-22.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Nuts of the SMA jacks",
+"note": "Lock washer first, 5/16 inch wrench.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Nut of SMA bulkhead (Kraken CH0)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Nut of SMA bulkhead (Kraken CH1)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Nut of SMA bulkhead (Kraken CH2)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Nut of SMA bulkhead (Kraken CH3)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Nut of SMA bulkhead (Kraken CH4)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Nut of SMA bulkhead (Flipper Zero Sub-GHz)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Nut of SMA bulkhead (LTE)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Nut of SMA bulkhead (Airspy HF+)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Nut of SMA bulkhead (HackRF)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+}
+]
+},
+{
+"title": "Thermal putty",
+"note": "On every pedestal, in one go before the boards.",
+"how": "soft",
+"moves": [
+{
+"parts": [
+"Thermal putty (KrakenSDR isothermal bar)",
+"Thermal putty (LTE modem)",
+"Thermal putty (Linux processor)",
+"Thermal putty (Linux memory)",
+"Thermal putty (HackRF processor)",
+"Thermal putty (HackRF converter)",
+"Thermal putty (HackRF transceiver)",
+"Thermal putty (Dock 5 V input MOSFETs)",
+"Thermal putty (Dock 5 V inductor)",
+"Thermal putty (Dock 5 V output MOSFETs)",
+"Thermal putty (Dock Mac input MOSFETs)",
+"Thermal putty (Dock Mac inductor)",
+"Thermal putty (Dock Mac output MOSFETs)",
+"Thermal putty (KrakenSDR hub)",
+"Thermal putty (Wi-Fi chip)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Linux computer and its carrier",
+"note": "Put the module on the carrier on the bench, washers between them.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Linux computer carrier",
+"Linux module (Raspberry Pi CM5, no wireless)",
+"Linux carrier parts",
+"Linux board connector 1 (2 x 50 contacts, 1.5 mm stack)",
+"Linux board connector 2 (2 x 50 contacts, 1.5 mm stack)",
+"Linux spacer 1 (5 washers DIN 433 M2)",
+"Linux spacer 2 (5 washers DIN 433 M2)",
+"Linux spacer 3 (5 washers DIN 433 M2)",
+"Linux spacer 4 (5 washers DIN 433 M2)",
+"FFC connector B (Dock -> Linux)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Dock board",
+"note": "Hold it with its left end 8 degrees down, slide its three USB ports into the left wall, then let the right end down. The switch drops into its slot.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Dock board (USB 2.0 hub, power path)",
+"USB-C receptacle (USB-C PD 3.1 in (the one cable, up to 240 W))",
+"USB-C receptacle (140 W to the Mac, 15 W from it)",
+"USB-C receptacle (Data to the Mac, 15 W from it)",
+"Radio silence switch",
+"FFC connector A (Dock -> KrakenSDR)",
+"FFC connector A (Dock -> HackRF)",
+"FFC connector A (Dock -> Linux)",
+"FFC connector A (Dock -> USB hub)"
+],
+"way": [
+[
+-0.11,
+-0.15,
+0.28,
+-2.0
+],
+[
+1.89,
+-0.08,
+0.44,
+-3.95
+],
+[
+2.99,
+0.99,
+0.3,
+-7.95
+],
+[
+4.17,
+2.12,
+6.1,
+-4.9
+],
+[
+4.17,
+2.12,
+45.0,
+-4.9
+]
+]
+}
+]
+},
+{
+"title": "Light pipe of the silence switch",
+"note": "Pushed in from outside, glued.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Radio silence light pipe"
+],
+"way": [
+[
+0.0,
+-45.0,
+0.0
+]
+]
+}
+]
+},
+{
+"title": "Ducts and exhaust deflector",
+"note": "",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Plenum duct"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Front duct"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Exhaust deflector"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Three blowers",
+"note": "",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Front blower housing (Sunon EG50040S1-CJ60-S9A)",
+"Front blower impeller"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Rear blower housing (Delta ND35B00)",
+"Rear blower impeller"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Right blower housing (Delta ND35B00)",
+"Right blower impeller"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Radio boards, hub and modem",
+"note": "Chips down, straight onto the putty.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"KrakenSDR (bare board, largest it can be)",
+"MHF4 tab (Kraken CH0)",
+"MHF4 receptacle (Kraken CH0)",
+"MHF4 tab (Kraken CH1)",
+"MHF4 receptacle (Kraken CH1)",
+"MHF4 tab (Kraken CH2)",
+"MHF4 receptacle (Kraken CH2)",
+"MHF4 tab (Kraken CH3)",
+"MHF4 receptacle (Kraken CH3)",
+"MHF4 tab (Kraken CH4)",
+"MHF4 receptacle (Kraken CH4)",
+"FFC tab (Dock -> KrakenSDR)",
+"FFC connector B (Dock -> KrakenSDR)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"HackRF Pro PCB (real KiCad design)",
+"MHF4 tab (HackRF radio)",
+"MHF4 receptacle (HackRF radio)",
+"FFC tab (Dock -> HackRF)",
+"FFC connector B (Dock -> HackRF)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Airspy HF+ Discovery (bare)",
+"MHF4 tab (Airspy HF+)",
+"MHF4 receptacle (Airspy HF+)",
+"FFC tab (Hub -> Airspy HF+)",
+"FFC connector B (Hub -> Airspy HF+)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"LTE + GNSS modem (EG25-G carrier)",
+"MHF4 receptacle (LTE)",
+"MHF4 receptacle (GNSS)",
+"FFC connector B (Hub -> LTE modem)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Wi-Fi adapter (SparkLAN WUBM-273ACN)",
+"MHF4 receptacle (Wi-Fi A)",
+"MHF4 receptacle (Wi-Fi B)",
+"FFC tab (Hub -> Wi-Fi)",
+"FFC connector B (Hub -> Wi-Fi)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Proxmark3 RDV4 (bare)",
+"FFC tab (Hub -> Proxmark3)",
+"FFC connector B (Hub -> Proxmark3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Flipper Zero (its circuits on our own board)",
+"MHF4 receptacle (Flipper Zero Sub-GHz)",
+"FFC connector B (Hub -> Flipper Zero)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"BLE sniffer nRF52840 Dongle (PCA10059)",
+"MHF4 tab (BLE)",
+"MHF4 receptacle (BLE)",
+"FFC tab (Hub -> BLE dongle)",
+"FFC connector B (Hub -> BLE dongle)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"LoRa node (RAK4630 carrier)",
+"MHF4 receptacle (LoRa)",
+"FFC connector B (Hub -> LoRa)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"HackRF front end (filters, amplifier, guard)",
+"MHF4 receptacle (Guard radio)",
+"MHF4 receptacle (HackRF)",
+"FFC connector B (Hub -> front end)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"USB 2.0 hub (low-rate devices)",
+"FFC connector B (Dock -> USB hub)",
+"FFC connector A (Hub -> Airspy HF+)",
+"FFC connector A (Hub -> LTE modem)",
+"FFC connector A (Hub -> Proxmark3)",
+"FFC connector A (Hub -> LoRa)",
+"FFC connector A (Hub -> Wi-Fi)",
+"FFC connector A (Hub -> Flipper Zero)",
+"FFC connector A (Hub -> BLE dongle)",
+"FFC connector A (Hub -> front end)",
+"FFC connector A (Hub -> heading jack)",
+"Lead connector (Front blower)",
+"Lead connector (Right blower)",
+"Lead connector (Rear blower)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Board screws",
+"note": "Crosswise, T6.",
+"how": "screw",
+"moves": [
+{
+"parts": [
+"Washer DIN 433 M2 (KrakenSDR (bare board, largest it can be) #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (KrakenSDR (bare board, largest it can be) #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (KrakenSDR (bare board, largest it can be) #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (KrakenSDR (bare board, largest it can be) #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (Airspy HF+ Discovery (bare) #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (Airspy HF+ Discovery (bare) #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (Airspy HF+ Discovery (bare) #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (Airspy HF+ Discovery (bare) #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (HackRF #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (HackRF #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (HackRF #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 433 M2 (HackRF #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (KrakenSDR (bare board, largest it can be) #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (KrakenSDR (bare board, largest it can be) #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (KrakenSDR (bare board, largest it can be) #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (KrakenSDR (bare board, largest it can be) #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (USB 2.0 hub (low-rate devices) #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (USB 2.0 hub (low-rate devices) #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (USB 2.0 hub (low-rate devices) #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (USB 2.0 hub (low-rate devices) #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (LTE + GNSS modem (EG25-G carrier) #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (LTE + GNSS modem (EG25-G carrier) #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (LTE + GNSS modem (EG25-G carrier) #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (LTE + GNSS modem (EG25-G carrier) #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Airspy HF+ Discovery (bare) #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Airspy HF+ Discovery (bare) #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Airspy HF+ Discovery (bare) #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Airspy HF+ Discovery (bare) #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Proxmark3 RDV4 (bare) #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Proxmark3 RDV4 (bare) #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Proxmark3 RDV4 (bare) #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Proxmark3 RDV4 (bare) #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Flipper Zero (its circuits on our own board) #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Flipper Zero (its circuits on our own board) #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Flipper Zero (its circuits on our own board) #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Flipper Zero (its circuits on our own board) #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (LoRa node (RAK4630 carrier) #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (LoRa node (RAK4630 carrier) #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (LoRa node (RAK4630 carrier) #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (LoRa node (RAK4630 carrier) #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Dock board (USB 2.0 hub, power path) #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Dock board (USB 2.0 hub, power path) #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Dock board (USB 2.0 hub, power path) #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (Dock board (USB 2.0 hub, power path) #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x8 (Linux computer #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x8 (Linux computer #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x8 (Linux computer #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x8 (Linux computer #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (HackRF #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (HackRF #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (HackRF #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x5 (HackRF #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Blower leads",
+"note": "",
+"how": "cable",
+"moves": [
+{
+"parts": [
+"Lead (Front blower) 1"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Right blower) 1"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Rear blower) 1"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Front blower) 2"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Right blower) 2"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Rear blower) 2"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Front blower) 3"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Right blower) 3"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Rear blower) 3"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Front blower) 4"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Right blower) 4"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Lead (Rear blower) 4"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Antenna cables inside the sled",
+"note": "Lower layer first. The cables for the cover go out through the rear wall.",
+"how": "cable",
+"moves": [
+{
+"parts": [
+"MHF4 plug (HackRF radio)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (Guard radio)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (Kraken CH0)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (Kraken CH1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (Kraken CH2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (Kraken CH3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (Kraken CH4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (Flipper Zero Sub-GHz)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (LTE)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (Airspy HF+)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (HackRF)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (Wi-Fi B)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (BLE)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (Wi-Fi A)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (GNSS)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"MHF4 plug (LoRa)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (HackRF radio)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (Kraken CH0)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (Kraken CH1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (Kraken CH2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (Kraken CH3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (Kraken CH4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (Flipper Zero Sub-GHz)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (LTE)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (Airspy HF+)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (HackRF)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (Wi-Fi B)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (BLE)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (Wi-Fi A)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (GNSS)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Pigtail (LoRa)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Flat USB cables",
+"note": "Lower layer first. Tape to the plate when it goes on.",
+"how": "cable",
+"moves": [
+{
+"parts": [
+"FFC (Dock -> KrakenSDR)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Dock -> HackRF)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Dock -> Linux)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Dock -> USB hub)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Hub -> Airspy HF+)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Hub -> LTE modem)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Hub -> Proxmark3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Hub -> LoRa)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Hub -> Wi-Fi)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Hub -> Flipper Zero)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Hub -> BLE dongle)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Hub -> front end)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"FFC (Hub -> heading jack)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Top plate",
+"note": "",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Top plate (1 mm, grounded shield)",
+"Silicone rail 1",
+"Silicone rail 2"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Top plate screws",
+"note": "",
+"how": "screw",
+"moves": [
+{
+"parts": [
+"Screw M2x4 (top plate #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x4 (top plate #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x4 (top plate #3)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x4 (top plate #4)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x4 (top plate #5)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x4 (top plate #6)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x4 (top plate #7)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x4 (top plate #8)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x4 (top plate #9)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x4 (top plate #10)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x4 (top plate #11)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Four jaws",
+"note": "Liners glued on first.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Jaw FL (6061, black anodised)",
+"Locating pin (Jaw FL)",
+"Jaw FL foam liner"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Jaw FR (6061, black anodised)",
+"Locating pin (Jaw FR)",
+"Jaw FR foam liner"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Jaw RL (6061, black anodised)",
+"Jaw RL foam liner",
+"Jaw RL rear stop liner"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Jaw RR (6061, black anodised)",
+"Jaw RR foam liner",
+"Jaw RR rear stop liner"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Jaw screws",
+"note": "",
+"how": "screw",
+"moves": [
+{
+"parts": [
+"Screw M2x6 countersunk (Jaw FL #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x6 countersunk (Jaw FR #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x6 countersunk (Jaw RL #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x6 countersunk (Jaw RL #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x6 countersunk (Jaw RR #1)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x6 countersunk (Jaw RR #2)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Front stops",
+"note": "Pawl, spring and pin go into the block on the bench.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Latch block (front left) (6061, black anodised)",
+"Latch pawl (front left) (POM)",
+"Latch pin (front left)",
+"Latch spring (front left)"
+],
+"way": [
+[
+0.0,
+-45.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Latch block (front right) (6061, black anodised)",
+"Latch pawl (front right) (POM)",
+"Latch pin (front right)",
+"Latch spring (front right)"
+],
+"way": [
+[
+0.0,
+-45.0,
+0.0
+]
+]
+}
+]
+},
+{
+"title": "Front stop screws",
+"note": "",
+"how": "screw",
+"moves": [
+{
+"parts": [
+"Screw M2x8 socket head (latch front left #1)"
+],
+"way": [
+[
+0.0,
+-45.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x8 socket head (latch front left #2)"
+],
+"way": [
+[
+0.0,
+-45.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x8 socket head (latch front right #1)"
+],
+"way": [
+[
+0.0,
+-45.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x8 socket head (latch front right #2)"
+],
+"way": [
+[
+0.0,
+-45.0,
+0.0
+]
+]
+}
+]
+},
+{
+"title": "The Mac on its four stud screws",
+"note": "Straight down between the jaws.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"MacBook base",
+"Mac foot 1",
+"Mac foot 2",
+"Mac foot 3",
+"Mac foot 4",
+"Stud screw (front left)",
+"Stud screw (front right)",
+"Stud screw (rear left)",
+"Stud screw (rear right)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Stud bolts from below",
+"note": "Hold the stud with the thin wrench.",
+"how": "screw",
+"moves": [
+{
+"parts": [
+"Washer DIN 9021 M2 (stud bolt front left)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 9021 M2 (stud bolt front right)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 9021 M2 (stud bolt rear left)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Washer DIN 9021 M2 (stud bolt rear right)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x12 (stud bolt front left)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x12 (stud bolt front right)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x12 (stud bolt rear left)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x12 (stud bolt rear right)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+}
+]
+},
+{
+"title": "Bridge",
+"note": "Its four plugs go into the sled and the Mac together.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Bridge (6061, black anodised, rigid-flex inside)",
+"Bridge plug (Data to the Mac, 15 W from it)",
+"Bridge plug (Thunderbolt 4 L2)",
+"Bridge plug (140 W to the Mac, 15 W from it)",
+"Bridge plug (Thunderbolt 4 L1)"
+],
+"way": [
+[
+-45.0,
+0.0,
+0.0
+]
+]
+}
+]
+},
+{
+"title": "Bridge screws",
+"note": "",
+"how": "screw",
+"moves": [
+{
+"parts": [
+"Screw M2x8 socket head (bridge #1)"
+],
+"way": [
+[
+-45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x8 socket head (bridge #2)"
+],
+"way": [
+[
+-45.0,
+0.0,
+0.0
+]
+]
+}
+]
+},
+{
+"title": "Tray of the antenna cover",
+"note": "Built on the bench, open side up.",
+"how": "start",
+"moves": [
+{
+"parts": [
+"Cover tray (glass fibre)"
+],
+"way": []
+}
+]
+},
+{
+"title": "Lower layer of the foam",
+"note": "",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Cover core, lower layer (rigid foam)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Antenna board with its jacks and whips",
+"note": "Whips folded flat.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Cover loop bay (printed)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+},
+{
+"parts": [
+"Cover board (0.8 mm antenna board)",
+"Cover jack (Kraken CH0)",
+"Cover whip (Kraken CH0)",
+"Cover jack (Kraken CH1)",
+"Cover whip (Kraken CH1)",
+"Cover jack (Kraken CH2)",
+"Cover whip (Kraken CH2)",
+"Cover jack (Kraken CH3)",
+"Cover whip (Kraken CH3)",
+"Cover jack (Kraken CH4)",
+"Cover whip (Kraken CH4)",
+"Cover jack (HackRF)",
+"Cover whip (HackRF)",
+"Cover jack (Flipper Zero Sub-GHz)",
+"Cover whip (Flipper Zero Sub-GHz)",
+"Cover jack (Airspy HF+)",
+"Cover socket (HackRF)",
+"Cover socket (Flipper Zero Sub-GHz)",
+"Cover socket (GNSS)",
+"Cover socket (Airspy HF+)",
+"Cover socket (Kraken CH0)",
+"Cover socket (Kraken CH1)",
+"Cover socket (Kraken CH2)",
+"Cover socket (Kraken CH3)",
+"Cover socket (Kraken CH4)",
+"Cover socket (LoRa)",
+"Cover socket (LTE)",
+"Cover socket (Wi-Fi B)",
+"Cover socket (BLE)",
+"Cover socket (Wi-Fi A)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Cables in the cover",
+"note": "14 cables, each plugged onto its socket on the board.",
+"how": "soft",
+"moves": [
+{
+"parts": [
+"Cover coax (lead, LTE)",
+"Cover coax (lead, LoRa)",
+"Cover coax (lead, Wi-Fi A)",
+"Cover coax (lead, Wi-Fi B)",
+"Cover coax (lead, BLE)",
+"Cover coax (lead, GNSS)",
+"Cover clamp (strain relief)",
+"Cover coax (panel, HackRF)",
+"Cover coax (panel, Flipper Zero Sub-GHz)",
+"Cover coax (panel, GNSS)",
+"Cover coax (panel, Airspy HF+)",
+"Cover coax (panel, Kraken CH0)",
+"Cover coax (panel, Kraken CH1)",
+"Cover coax (panel, Kraken CH2)",
+"Cover coax (panel, Kraken CH3)",
+"Cover coax (panel, Kraken CH4)",
+"Cover coax (panel, LoRa)",
+"Cover coax (panel, LTE)",
+"Cover coax (panel, Wi-Fi B)",
+"Cover coax (panel, BLE)",
+"Cover coax (panel, Wi-Fi A)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Upper layer of the foam",
+"note": "",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Cover core, upper layer (rigid foam)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "GNSS patch, flat antennas and inner skin",
+"note": "The flat antennas and the patch are taped to the skin.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Cover inner skin (glass fibre)",
+"Antenna element (LTE)",
+"Antenna element (LoRa)",
+"Antenna element (Wi-Fi A)",
+"Antenna element (Wi-Fi B)",
+"Antenna element (BLE)",
+"GNSS patch (AP.12F.07.0045A)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "YouLoop and its door",
+"note": "",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"YouLoop cable (lower layer)",
+"YouLoop cable (upper layer)",
+"YouLoop balun (size assumed)",
+"YouLoop inverter (size assumed)"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+},
+{
+"parts": [
+"Cover loop door"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+}
+]
+},
+{
+"title": "Pads of the cover",
+"note": "",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Cover pad 1",
+"Cover pad 2",
+"Cover pad 3",
+"Cover pad 4",
+"Cover pad 5",
+"Cover pad 6"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Feet of the cover",
+"note": "",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Cover foot 1",
+"Cover foot 2",
+"Cover foot 3",
+"Cover foot 4"
+],
+"way": [
+[
+0.0,
+0.0,
+-45.0
+]
+]
+}
+]
+},
+{
+"title": "Hinge",
+"note": "On the bench: left pin into the tray, bracket onto it, base with its hollow pin into the right ear.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Hinge pin (left, stainless)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Cover bracket (6061, black anodised)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Cover hinge base (6061, black anodised)",
+"Hinge pin (right, hollow, stainless)"
+],
+"way": [
+[
+-45.0,
+0.0,
+0.0
+]
+]
+}
+]
+},
+{
+"title": "The cover onto the sled",
+"note": "The five cables that leave the rear wall go through the hinge on the way.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Cover tray (glass fibre)",
+"Cover core, lower layer (rigid foam)",
+"Cover loop bay (printed)",
+"Cover board (0.8 mm antenna board)",
+"Cover jack (Kraken CH0)",
+"Cover whip (Kraken CH0)",
+"Cover jack (Kraken CH1)",
+"Cover whip (Kraken CH1)",
+"Cover jack (Kraken CH2)",
+"Cover whip (Kraken CH2)",
+"Cover jack (Kraken CH3)",
+"Cover whip (Kraken CH3)",
+"Cover jack (Kraken CH4)",
+"Cover whip (Kraken CH4)",
+"Cover jack (HackRF)",
+"Cover whip (HackRF)",
+"Cover jack (Flipper Zero Sub-GHz)",
+"Cover whip (Flipper Zero Sub-GHz)",
+"Cover jack (Airspy HF+)",
+"Cover socket (HackRF)",
+"Cover socket (Flipper Zero Sub-GHz)",
+"Cover socket (GNSS)",
+"Cover socket (Airspy HF+)",
+"Cover socket (Kraken CH0)",
+"Cover socket (Kraken CH1)",
+"Cover socket (Kraken CH2)",
+"Cover socket (Kraken CH3)",
+"Cover socket (Kraken CH4)",
+"Cover socket (LoRa)",
+"Cover socket (LTE)",
+"Cover socket (Wi-Fi B)",
+"Cover socket (BLE)",
+"Cover socket (Wi-Fi A)",
+"Cover coax (lead, LTE)",
+"Cover coax (lead, LoRa)",
+"Cover coax (lead, Wi-Fi A)",
+"Cover coax (lead, Wi-Fi B)",
+"Cover coax (lead, BLE)",
+"Cover coax (lead, GNSS)",
+"Cover clamp (strain relief)",
+"Cover coax (panel, HackRF)",
+"Cover coax (panel, Flipper Zero Sub-GHz)",
+"Cover coax (panel, GNSS)",
+"Cover coax (panel, Airspy HF+)",
+"Cover coax (panel, Kraken CH0)",
+"Cover coax (panel, Kraken CH1)",
+"Cover coax (panel, Kraken CH2)",
+"Cover coax (panel, Kraken CH3)",
+"Cover coax (panel, Kraken CH4)",
+"Cover coax (panel, LoRa)",
+"Cover coax (panel, LTE)",
+"Cover coax (panel, Wi-Fi B)",
+"Cover coax (panel, BLE)",
+"Cover coax (panel, Wi-Fi A)",
+"Cover core, upper layer (rigid foam)",
+"Cover inner skin (glass fibre)",
+"Antenna element (LTE)",
+"Antenna element (LoRa)",
+"Antenna element (Wi-Fi A)",
+"Antenna element (Wi-Fi B)",
+"Antenna element (BLE)",
+"GNSS patch (AP.12F.07.0045A)",
+"YouLoop cable (lower layer)",
+"YouLoop cable (upper layer)",
+"YouLoop balun (size assumed)",
+"YouLoop inverter (size assumed)",
+"Cover loop door",
+"Cover pad 1",
+"Cover pad 2",
+"Cover pad 3",
+"Cover pad 4",
+"Cover pad 5",
+"Cover pad 6",
+"Cover foot 1",
+"Cover foot 2",
+"Cover foot 3",
+"Cover foot 4",
+"Hinge pin (left, stainless)",
+"Cover bracket (6061, black anodised)",
+"Cover hinge base (6061, black anodised)",
+"Hinge pin (right, hollow, stainless)"
+],
+"way": [
+[
+0.0,
+45.0,
+0.0
+]
+]
+}
+]
+},
+{
+"title": "Rail with its nine plugs",
+"note": "The nine plugs go onto the nine jacks together.",
+"how": "rigid",
+"moves": [
+{
+"parts": [
+"Cover rail (glass-filled nylon)",
+"Cover rail board",
+"Cover plug (Kraken CH0)",
+"Cover plug (Kraken CH1)",
+"Cover plug (Kraken CH2)",
+"Cover plug (Kraken CH3)",
+"Cover plug (Kraken CH4)",
+"Cover plug (Flipper Zero Sub-GHz)",
+"Cover plug (LTE)",
+"Cover plug (Airspy HF+)",
+"Cover plug (HackRF)",
+"Cover coax (rail, Kraken CH0)",
+"Cover coax (rail, Airspy HF+)",
+"Cover coax (rail, HackRF)",
+"Cover coax (rail, LTE)",
+"Cover coax (rail, Flipper Zero Sub-GHz)",
+"Cover coax (rail, Kraken CH1)",
+"Cover coax (rail, Kraken CH2)",
+"Cover coax (rail, Kraken CH3)",
+"Cover coax (rail, Kraken CH4)"
+],
+"way": [
+[
+45.0,
+0.0,
+0.0
+]
+]
+}
+]
+},
+{
+"title": "Cables through the hinge",
+"note": "14 cables with a loose loop through the hollow pin.",
+"how": "soft",
+"moves": [
+{
+"parts": [
+"Cover harness (rail to hinge, 9 coax)",
+"Cover harness (in the hinge, 14 coax)",
+"Cover harness (in the ear, 14 coax)",
+"Cover coax (hinge, Wi-Fi B)",
+"Cover coax (hinge, BLE)",
+"Cover coax (hinge, Wi-Fi A)",
+"Cover coax (hinge, GNSS)",
+"Cover coax (hinge, LoRa)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+},
+{
+"title": "Hinge screws",
+"note": "With the cover standing up, or it hides the screws.",
+"how": "screw",
+"moves": [
+{
+"parts": [
+"Screw M2.5x12 (cover hinge #1)"
+],
+"way": [
+[
+0.0,
+45.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Screw M2.5x12 (cover hinge #2)"
+],
+"way": [
+[
+0.0,
+45.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x8 socket head (cover bracket #1)"
+],
+"way": [
+[
+-45.0,
+0.0,
+0.0
+]
+]
+},
+{
+"parts": [
+"Screw M2x8 socket head (cover bracket #2)"
+],
+"way": [
+[
+-45.0,
+0.0,
+0.0
+]
+]
+}
+]
+},
+{
+"title": "Straps",
+"note": "",
+"how": "soft",
+"moves": [
+{
+"parts": [
+"Cover strap (left)",
+"Cover strap (right)"
+],
+"way": [
+[
+0.0,
+0.0,
+45.0
+]
+]
+}
+]
+}
+]

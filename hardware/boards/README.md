@@ -50,7 +50,7 @@ They rest on data sheets and estimates. Nothing was compared with a measurement.
    measure the stock antenna with an ohmmeter before the tab goes in its place, and connect the tab's wires accordingly. The tab is 18 x 12.5 mm and is not in the 3D model.
 2. **Flipper Zero firmware.** The circuits need their own build: no display, buttons, battery or sound, other pins for 125 kHz emulation (PB2, PC3), Bluetooth not connected. The balun is specified from 350 MHz, so 315 MHz will lose more than 433 or 868 MHz.
    While it reads a card it takes about 1.3 W, against 0.3 W in the power budget; the hub's 5 V line has the reserve.
-3. **HackRF transmit and filters.** The dock's firmware does not raise HACKRF_TX_EN, choose the transmit path or choose a filter yet. The front end stays on "receive, straight through". Until that is written the HackRF cannot transmit through the sled.
+3. **HackRF transmit.** The dock's firmware chooses the receive filters, but never raises HACKRF_TX_EN and never chooses the transmit path. The HackRF cannot transmit through the sled, on purpose: nothing in the sled's software needs it, and it is the safest state.
 4. **Radio paths** are laid out for 50 ohm by calculation: order the layer stacks named in [LAYOUT.md](LAYOUT.md). The guard's trip level is checked with a signal generator.
 
 What to measure on the first boards, what passes and what to do if it does not: `CHECKS` in [`points.py`](../review_pack/points.py).

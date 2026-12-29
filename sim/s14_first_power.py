@@ -79,7 +79,7 @@ def running():
     """The dock with its firmware: a 20 V charger pulled at full load, the HackRF asked for while charging, two minutes of ordinary use with every charger."""
     from emulator.circuit import HACKRF, Board
     from emulator.test_firmware import Wire
-    from dock import Keeper
+    from radios.dock import Keeper
     b = Board(seed=14)
     k = Keeper(Wire(b))
     said = -1.0
@@ -94,11 +94,11 @@ def running():
                 k.step(b.t)
         return b.t - t0
     r = {}
-    b.plug(240)
-    go(8)
-    r["boards"] = len(b.powered)
     b.refusals = 2
-    r["host_s"] = go(10, lambda: b.usb_side(HACKRF) == "mac")
+    b.plug(240)
+    r["host_s"] = go(12, lambda: b.usb_side(HACKRF) == "mac" and b.v["VMACC"] > 9)
+    go(3)
+    r["boards"] = len(b.powered)
     r["host"] = b.usb_side(HACKRF)
     r["host_line"] = k.state.get("hackrf_usb") if isinstance(getattr(k, "state", None), dict) else None
     offers, faults = [], set()
@@ -189,7 +189,7 @@ def main():
     chips = json.loads((RES / "s07_thermal.json").read_text())["values"]["chips"]
     dock = {k: v for k, v in chips.items() if "ock" in k}
     add("heat", "OK" if max(dock.values()) < 75 else "FAULT", f"{max(dock.values()) - 25:.0f} °C above the room under the hottest of {len(dock)} places on the dock", "s07, room at 25 °C, everything on, the Mac at 140 W; the parts themselves are some degrees hotter than the board under them")
-    add("host", "OK" if run["host"] == "mac" else "FAULT", f"the Mac sees the HackRF after {run['host_s']:.1f} s", "a Mac that says no twice before it becomes the host")
+    add("host", "OK" if run["host"] == "mac" and run["host_s"] < 10 else "FAULT", f"the Mac is charging and sees the HackRF {run['host_s']:.1f} s after the charger went in", "a Mac that says no twice before it becomes the host")
     eye = json.loads((RES / "s02_usb.json").read_text())["values"]["eyes_v"]["Dock -> USB hub"][1]
     add("usb", "RISK", f"the eye after the longest way to the hub is open by {eye * 1000:.0f} mV of the 150 mV needed", "the protection chip's switches are in the wiring that was traced; ten minutes without an error need a real Mac")
     follow = all(abs(vb - (v or 0)) < 1.0 for _, v, vb in run["offers"])

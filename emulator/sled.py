@@ -102,7 +102,7 @@ class Sled:
         self.state.write(start=self.world.start, seed=seed, usb={}, amplifier=False, path=None, stop=False)
         self.env = dict(os.environ, SLED_USB=str(self.run / "usb"), LD_LIBRARY_PATH=str(self.run / "lib"), PYTHONPATH=str(ROOT))
         self.lock, self.stop, self.procs, self.vm, self.vm_at = threading.RLock(), False, {}, None, None
-        self.notes, self.slow, self.power_log = [], 0.0, []
+        self.notes, self.slow, self.power_log, self.thrown = [], 0.0, [], []         # thrown: the silence switch on the dock's own clock
         b = self.board = Board()
         b.log, b.on_power = self.note, self._power
         # serial ports
@@ -121,7 +121,7 @@ class Sled:
         print(f"{self.notes[-1][0]:8.2f}  {text}", file=sys.stderr, flush=True)
 
     def _power(self, name, on):
-        self.power_log.append((time.time() - self.world.start, name, on))
+        self.power_log.append((time.time() - self.world.start, name, on, self.board.t))
         if name in MAIN:
             self.note(f"{MAIN[name]} {'on' if on else 'off'}")
 
@@ -205,6 +205,7 @@ class Sled:
                     b.plug(value)
             elif what == "silence":
                 b.silent = bool(value)
+                self.thrown.append((b.silent, b.t))
                 self.note("radio silence switch " + ("on" if value else "off"))
             elif what == "mac":
                 b.mac_there = bool(value)
