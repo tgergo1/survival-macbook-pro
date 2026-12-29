@@ -3,11 +3,14 @@
 Runs with the Python that KiCad 9 brings along (it needs the module pcbnew):
     python3 hardware/dock/build_board.py                all of it: dock.kicad_pcb with parts, tracks and copper areas
     python3 hardware/dock/build_board.py place          the parts only, and places.json for the 3D model
-    python3 hardware/dock/build_board.py route          the copper only. It starts from routes.txt, the last routing that worked, and does anew what no longer fits
+    python3 hardware/dock/build_board.py route          the copper only. While nothing has moved it takes routes.txt, the last routing that worked, as it is;
+                                                       otherwise the router starts from there and does anew what no longer fits
 
-After a bigger change of places delete routes.txt. The router (router.cpp, compiled with g++) then starts from nothing, which can take an hour and
-does not always end well; other values in routing.solve() give it another try.
+Small parts stay where parts.txt has them as long as that place is free; delete it to place them all anew.
+After a bigger change of places delete routes.txt. The router (router.cpp, compiled with g++) then starts from nothing: some minutes, and
+it does not always find a way. Then give it another try with another seed and a lower cap (50) in SOLVE; four seeds side by side found one each time.
 """
+import hashlib
 import json
 import math
 import sys
@@ -29,6 +32,7 @@ OWN = HERE / "dock.pretty"
 PCB = HERE / "dock.kicad_pcb"
 WORK = Path("/tmp/dock_route")
 ROUTES = HERE / "routes.txt"
+PARTS = HERE / "parts.txt"                   # where the small parts stood last
 PLANES = {"GND", "VSYS", "+5V2", "+3V3", "VMAC", "CM_OUT", "VCHG", "VMACC", "VMACD"}
 DIRS = {"N": (0, 1), "S": (0, -1), "E": (1, 0), "W": (-1, 0)}
 
@@ -96,7 +100,7 @@ class Placer:
             for s in ("lid", "pocket"):
                 self.no[s].append((-1, y - 6.3, 7.5, y + 6.3))
         self.no["pocket"] += POURS
-        self.no["lid"] += [(15.8, 21.95, 20.3, 23.6), (29.1, 22.2, 31.7, 23.6), (44.1, 22.2, 46.7, 23.6), (57.1, 22.2, 61.7, 23.6)]      # load switch to flex contacts
+        self.no["lid"] += [(15.8, 21.95, 20.3, 23.6), (29.1, 22.2, 31.7, 23.6), (44.1, 22.2, 46.7, 23.6), (57.1, 22.2, 61.7, 23.6), (60.9, 19.4, 63.1, 20.9), (56.2, 19.4, 58.7, 20.9)]      # load switch to flex contacts, and the 5 V on both sides of the hub's
         self.pads = defaultdict(list)                              # net -> [(ref, x, y, layer)]
 
     def put(self, ref, side, x, y, want=None, angle=None):
@@ -191,11 +195,11 @@ class Placer:
 
 
 PLACER = Placer
-SOLVE = {}                                   # other values for routing.solve()
+SOLVE = dict(rounds=300, cap=200, price=200, learn=2, seed=5)            # values for routing.solve(): many rounds at a high price, so that a few new tracks find room among the old ones
 CROWDED = ("U1", "U2", "U5", "U6", "U11", "U12", "U20", "U32", "U4", "U8", "U9", "U14")
 GAP, ROOM = 0.3, 0.55                                  # between courtyards of small parts, and round a chip with many pins: for tracks and vias
 # faces of the pocket side that belong to the copper of the power path: no small parts here
-POURS = [(8.2, 20.4, 28.6, 24.6), (8.2, 32.2, 28.6, 40.8), (8.2, 49.0, 28.6, 53.0), (25.4, 24.0, 28.6, 53.0), (28.6, 27.0, 74.0, 35.2), (74.0, 27.0, 126.5, 35.6), (62.0, 22.8, 74.0, 37.8)]
+POURS = [(8.2, 20.4, 28.6, 24.6), (8.2, 32.0, 28.6, 36.7), (8.2, 37.0, 18.8, 40.8), (18.7, 37.6, 31.0, 42.4), (8.2, 48.7, 31.0, 53.3), (26.8, 24.0, 28.6, 37.0), (28.6, 27.0, 74.0, 35.2), (74.0, 27.0, 126.5, 35.6), (62.0, 22.8, 74.0, 37.8), (63.6, 37.0, 69.4, 47.8), (109.6, 35.0, 112.0, 48.6), (31.0, 49.8, 34.4, 52.2)]
 
 
 def build():
@@ -248,7 +252,28 @@ def place(board, parts, fps, log=print):
             (sa, qa, ta), (sb, qb, tb) = pl.boxes[a], pl.boxes[b]
             if (sa == sb and hit(qa, qb, -0.02)) or (sa != sb and ((ta and hit(ta, qb)) or (tb and hit(qa, tb)))):
                 log(f"overlap {a} {b}: {[round(v, 2) for v in qa]} {[round(v, 2) for v in qb]}")
-    todo = [p["ref"] for p in parts if p["ref"] not in P.FIXED]
+    kept = {}
+    for ref, side, x, y, ang in map(str.split, PARTS.read_text().splitlines() if PARTS and PARTS.exists() else ()):       # who has a free place already stays there, so that the tracks fit too
+        if ref in fps and ref not in P.FIXED:
+            pl.put(ref, side, float(x), float(y), angle=float(ang))
+            box = court(fps[ref])
+            if all(ref_ == ref or s != side or not hit(box, q, 0.2) for ref_, (s, q, _) in pl.boxes.items()) and not any(t and hit(box, t, 0.2) for _, _, t in pl.boxes.values()) and not any(hit(box, q) for q in pl.no[side]) and pl.inside(side, *(np.float64(v) for v in box)):
+                pl.fix(ref, side)
+                kept[ref] = 0
+    for ref in [q["ref"] for q in parts if q["ref"] in P.NEAR and q["ref"] not in pl.boxes] if kept else ():      # one that must stand by its pin may push resistors away
+        light = {q: pl.boxes.pop(q) for q in list(kept) if q[0] == "R" and q not in P.NEAR}
+        q = pl.best(ref)
+        if q:
+            pl.put(ref, *q[1:4], angle=q[4])
+            pl.fix(ref, q[1])
+            kept[ref] = 0
+        for n, b in light.items():
+            pl.boxes[n] = b
+            if q and b[0] == q[1] and hit(b[1], pl.boxes[ref][1], GAP - 0.01):
+                pl.drop(n)
+                del kept[n]
+    log(f"{len(kept)} small parts stay where they were")
+    todo = [p["ref"] for p in parts if p["ref"] not in P.FIXED and p["ref"] not in kept]
     size = lambda r: (lambda b: (b[2] - b[0]) * (b[3] - b[1]))(court(fps[r]))
     todo.sort(key=lambda r: (r not in P.NEAR, -size(r)))
     wait, total = todo, {}
@@ -274,6 +299,8 @@ def place(board, parts, fps, log=print):
             pl.fix(r, q[1])
             total[r] = q[0]
         log(f"wire to small parts: {sum(total.values()):.0f} mm")
+    if PARTS:
+        PARTS.write_text("".join(f"{r} {'pocket' if fps[r].IsFlipped() else 'lid'} {xy(fps[r].GetPosition())[0]:.3f} {xy(fps[r].GetPosition())[1]:.3f} {fps[r].GetOrientationDegrees():g}\n" for r in [*kept, *total]))
     log("farthest from their pins:", ", ".join(f"{r} {total[r]:.1f}" for r in sorted(total, key=lambda r: -total[r])[:16]))
     return pl
 
@@ -317,6 +344,19 @@ def area(board, net, layers, rects=None, pts=None, prio=0, no=None, name=""):
     return z
 
 
+def bare(board):
+    """Takes the solder mask off where the board touches metal, so that its ground does: on the pocket's wall and under the screws. Gold on aluminium closes the shield; mask would leave a gap."""
+    for x0, y0, x1, y1 in RT.rim():
+        q = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_RECT)
+        q.SetStart(pt(x0 + .25, y0 + .25)), q.SetEnd(pt(x1 - .25, y1 - .25)), q.SetFilled(True), q.SetWidth(0), q.SetLayer(pcbnew.B_Mask)
+        board.Add(q)
+    for x, y in P.HOLES:
+        for layer in (pcbnew.F_Mask, pcbnew.B_Mask):
+            q = pcbnew.PCB_SHAPE(board, pcbnew.SHAPE_T_CIRCLE)
+            q.SetCenter(pt(x, y)), q.SetEnd(pt(x + 1.8, y)), q.SetFilled(False), q.SetWidth(nm(.6)), q.SetLayer(layer)          # a ring: the hole itself has no net
+            board.Add(q)
+
+
 def zones(board):
     for layer, rows in P.AREAS.items():
         for net, rects in rows:
@@ -326,6 +366,9 @@ def zones(board):
     # the milled wall of the pocket touches the board here: nothing but ground
     for k, r in enumerate(RT.rim()):
         area(board, None, ["pocket"], [r], no=("nothing",), name=f"rim {k + 1}")
+    bare(board)
+    for layer, rects in getattr(P, "EMPTY", {}).items():
+        area(board, None, [layer], rects, no=("tracks", "vias", "fill"), name=f"empty {layer}")
     for k, (x, y) in enumerate(P.HOLES):
         c = [(x + 2.35 * math.cos(math.pi * i / 12), y + 2.35 * math.sin(math.pi * i / 12)) for i in range(24)]
         area(board, None, ["lid", "pocket"], pts=c, no=("nothing",), name=f"screw {k + 1}")
@@ -335,9 +378,22 @@ def save(board):
     pcbnew.SaveBoard(str(PCB), board, True)           # True: leave dock.kicad_pro with the design rules alone
 
 
+def stub(t, tracks, vias, pads):
+    """Is this a last step of a track, shorter than 0.3 mm, that leads nowhere? Or one that lies in the copper of another track with both ends?"""
+    net, layer, a, b, _ = t
+    if math.dist(a, b) > .3:
+        return False
+    if any(u is not t and u[1] == layer and u[0] == net and math.dist(u[2], u[3]) > .3 and max(RT.segment(u[2], u[3], *q) for q in (a, b)) < u[4] / 2 - .002 for u in tracks if abs(u[2][0] - a[0]) < 60):
+        return True
+    def held(q):
+        return any(u is not t and u[1] == layer and RT.plain(u[0]) == RT.plain(net) and RT.segment(u[2], u[3], *q) < .02 for u in tracks if abs(u[2][0] - q[0]) < 60) \
+            or any(RT.plain(v[0]) == RT.plain(net) and math.dist(q, v[1:3]) < v[3] for v in vias.all) or any(p.net == RT.plain(net) and math.dist(q, (p.x, p.y)) < 2.5 for p in pads)
+    return not (held(a) and held(b))
+
+
 def start_routing(board, log=print):
     """Everything but the tracks: empty board, via fields, and the task for the router."""
-    for q in [*board.GetTracks(), *board.Zones()]:
+    for q in [*board.GetTracks(), *board.Zones(), *(d for d in board.GetDrawings() if d.GetLayer() in (pcbnew.F_Mask, pcbnew.B_Mask))]:
         board.Delete(q)
     pads, edge = RT.read_pads({f.GetReference(): f for f in sorted(board.GetFootprints(), key=lambda f: f.GetReference())}), outline()
     vias = RT.Vias(pads, edge)
@@ -345,15 +401,22 @@ def start_routing(board, log=print):
     task, names = RT.problem(pads, vias, edge)
     log(f"{len(vias.all)} vias in fields, {len(names)} nets to route")
     WORK.mkdir(exist_ok=True)
-    (WORK / "task.txt").write_text(task + (ROUTES.read_text() if ROUTES.exists() else ""))
-    return pads, vias, names
+    old = ROUTES.read_text().splitlines(True) if ROUTES.exists() else []
+    known = f"task {hashlib.sha1(task.encode()).hexdigest()}\n"
+    (WORK / "task.txt").write_text(task + "".join(l for l in old if l.startswith("was ")))
+    return pads, vias, names, known, known in old[:1]
 
 
 def route(board, log=print, solve=True):
-    pads, vias, names = start_routing(board, log)
-    if solve:
-        RT.solve(WORK, **SOLVE)
-    lines = (WORK / "result.txt").read_text().splitlines()
+    pads, vias, names, task, solved = start_routing(board, log)
+    if solve and solved:                      # the very task that routes.txt answers
+        number = {n: i for i, n in enumerate(names)}
+        lines = [f"{w[2]} {number[w[1]]} {' '.join(w[3:])}" + (f" {list(SCH.CLASSES.values())[RT.class_of(w[1])][0]}" if w[2] == "seg" else "") for w in map(str.split, ROUTES.read_text().splitlines()) if w[0] == "was"]
+        log("nothing has moved: the tracks of routes.txt")
+    else:
+        if solve:
+            RT.solve(WORK, **SOLVE)
+        lines = (WORK / "result.txt").read_text().splitlines()
     tracks, bad = [], []
     for w in map(str.split, lines):
         net = names[int(w[1])]
@@ -365,14 +428,17 @@ def route(board, log=print, solve=True):
         else:
             bad.append((w[0], net))
     if not bad:
-        ROUTES.write_text("".join(f"was {names[int(w[1])]} {w[0]} {' '.join(w[2:7] if w[0] == 'seg' else w[2:4])}\n" for w in map(str.split, lines)))
+        ROUTES.write_text(task + "".join(f"was {names[int(w[1])]} {w[0]} {' '.join(w[2:7] if w[0] == 'seg' else w[2:4])}\n" for w in map(str.split, lines)))
+    tracks = [t for t in tracks if not stub(t, tracks, vias, pads)]
     seen, once = set(), []
     for v in vias.all:                        # parts of the ground may share a via
         if (RT.plain(v[0]), v[1], v[2]) not in seen:
             seen.add((RT.plain(v[0]), v[1], v[2])), once.append(v)
     vias.all = once
     log(f"{len(tracks)} tracks, {len(vias.all)} vias, not solved: {bad}")
-    log(f"{RT.stitch(vias, tracks)} more ground vias")
+    RT.neck(tracks, pads)
+    RT.even(tracks, vias, pads, outline(), log)
+    log(f"{RT.stitch(vias, tracks, pads)} more ground vias")
     for net, layer, a, b, width in tracks:
         q = pcbnew.PCB_TRACK(board)
         q.SetStart(pt(*a)), q.SetEnd(pt(*b)), q.SetWidth(nm(width)), q.SetLayer(LAYERS[layer]), q.SetNet(board.FindNet(RT.plain(net)))
@@ -394,10 +460,12 @@ def route(board, log=print, solve=True):
 
 # Bodies of the parts, mm, as the footprint lies unturned: width, depth and the most they may be high (makers' drawings)
 OFF_CENTRE = ("SIM_nano", "microSD_HYC")          # their bodies are not centred on the pads
-BODY = {"RUK0020B": (3, 3, 0.8), "NexFET": (3.3, 3.3, 0.9), "VQFN-32": (4, 4, 1.0), "SOIC-8": (4.9, 3.9, 1.75), "C_0402": (1.0, 0.5, 0.6), "C_0603": (1.6, 0.8, 0.95), "C_1206": (3.2, 1.6, 1.8),
+BODY = {"D_SMB": (4.6, 3.95, 2.62), "RUK0020B": (3, 3, 0.8), "NexFET": (3.3, 3.3, 0.9), "VQFN-32": (4, 4, 1.0), "SOIC-8": (4.9, 3.9, 1.75), "C_0402": (1.0, 0.5, 0.6), "C_0603": (1.6, 0.8, 0.95), "C_1206": (3.2, 1.6, 1.8),
         "C_0805": (2.0, 1.25, 1.45), "R_0402": (1.0, 0.5, 0.4), "DFN-14": (4, 3, 0.8), "R_2512": (6.35, 3.2, 0.8), "SOD-323": (1.7, 1.25, 1.0), "C_1210": (3.2, 2.5, 2.8), "7343-43": (7.3, 4.3, 4.3), "SOT-23-5": (1.6, 2.9, 1.45),
         "SOT-23": (1.3, 2.9, 1.12), "HTSSOP-38": (4.4, 9.7, 1.2), "IHLP-5050": (13.2, 12.9, 3.5), "SOT-353": (1.25, 2.0, 1.1), "LQFP-48": (7, 7, 1.6), "SSOP-16": (3.9, 4.9, 1.75), "PCM12": (6.7, 2.7, 1.5),
-        "LED_0603": (1.6, 0.8, 0.8), "RPW0010A": (2, 2, 0.8), "MSOP-10": (3, 3, 1.1), "QFN-36": (6, 6, 1.0), "Crystal_SMD_3225": (3.2, 2.5, 0.8)}
+        "LED_0603": (1.6, 0.8, 0.8), "RPW0010A": (2, 2, 0.8), "MSOP-10": (3, 3, 1.1), "QFN-36": (6, 6, 1.0), "Crystal_SMD_3225": (3.2, 2.5, 0.8), "TDSON-8": (6.15, 5.15, 1.1), "VEB0006A": (1.6, 1.6, 0.6),
+        "R_1206": (3.2, 1.6, 0.9), "R_0805": (2.0, 1.25, 0.65), "R_0603": (1.6, 0.8, 0.55),
+        "SOT-363": (1.25, 2.0, 1.1), "PowerPAK_SO-8": (6.15, 5.15, 1.12), "WLCSP-4": (0.9, 0.9, 0.63), "SOT-583": (1.6, 2.1, 0.6), "SOT-563": (1.6, 1.6, 0.6), "7343-31": (7.3, 4.3, 3.1), "SWPA4018": (4, 4, 1.8)}
 
 
 DRAWN = ("Hirose", "USB_C", "SWD", "MountingHole")

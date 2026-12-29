@@ -42,11 +42,13 @@ def write(name, descr, body, court, attr="smd"):
 
 def usb_c():
     """GCT USB4500-03: mid-mount, 16 contacts, for a 1.6 mm board. y points out of the socket: its front stands at +2.1, the board's edge at +1.6,
-    the cut-out reaches from there to -4.6 (9.24 wide). The four shell tabs stand in slots 4 mm apart, 5.62 from the middle."""
+    the cut-out reaches from there to -4.5 (9.24 wide). The four shell tabs stand in slots 4 mm apart, 5.62 from the middle.
+    The contacts end at -5.1. LCSC's library, drawn from GCT's sheet, has their pads from -4.6 to -5.7, right at the cut-out. A board house needs 0.2 mm of bare board there, so
+    ours run from -4.7 to -5.9, and the cut-out ends 0.1 mm behind the socket instead of 0.2: every contact then lies on its pad for 0.4 mm."""
     xs = {"A1": -3.35, "B12": -3.05, "A4": -2.55, "B9": -2.25, "B8": -1.75, "A5": -1.25, "B7": -.75, "A6": -.25, "A7": .25, "B6": .75, "A8": 1.25, "B5": 1.75, "B4": 2.25, "A9": 2.55, "B1": 3.05, "A12": 3.35}
-    body = [pad(n, x, -5.35, 0.3, 1.1, "rect") for n, x in xs.items()]
+    body = [pad(n, x, -5.3, 0.3, 1.2, "rect") for n, x in xs.items()]
     body += [pad("SH", sx * 5.62, y, 1.0, h, "oval", (0.6, h - 0.4)) for sx in (-1, 1) for y, h in ((-4.0, 1.8), (0.0, 2.2))]
-    body += [box(-4.47, -4.4, 4.47, 2.1, "F.Fab", 0.1), line([(-6.4, 1.6), (-4.62, 1.6), (-4.62, -4.6), (4.62, -4.6), (4.62, 1.6), (6.4, 1.6)], "Dwgs.User", 0.1)]
+    body += [box(-4.47, -4.4, 4.47, 2.1, "F.Fab", 0.1), line([(-6.4, 1.6), (-4.62, 1.6), (-4.62, -4.5), (4.62, -4.5), (4.62, 1.6), (6.4, 1.6)], "Dwgs.User", 0.1)]
     write("USB_C_GCT_USB4500-03", "GCT USB4500-03 USB-C socket, 16 contacts, mid-mount, 48 V 5 A. Needs the board cut-out drawn on Dwgs.User", body, (-6.4, -6.15, 6.4, 2.2))
 
 
@@ -78,6 +80,36 @@ def q3a():
     (OUT / "TI_Q3A_NexFET.kicad_mod").write_text(re.sub(r"\(model.*?\n\t\)\n", "", t, flags=re.S))
 
 
+def tdson():
+    """KiCad's SuperSO8 footprint with the pads named S, G and D like the symbol (Infineon ISC035N10NM5LF2)."""
+    t = (KICAD / "Package_TO_SOT_SMD.pretty/TDSON-8-1.kicad_mod").read_text()
+    for a, b in (("1", "S"), ("2", "S"), ("3", "S"), ("4", "G"), ("5", "D")):
+        t = t.replace(f'(pad "{a}"', f'(pad "{b}"')
+    (OUT / "Infineon_TDSON-8.kicad_mod").write_text(re.sub(r"\(model.*?\n\t\)\n", "", t.replace('"TDSON-8-1"', '"Infineon_TDSON-8"'), flags=re.S))
+
+
+def powerpak():
+    """KiCad's PowerPAK SO-8 footprint with the pads named S, G and D like the symbol (Vishay SI7469DP)."""
+    t = (KICAD / "Package_SO.pretty/PowerPAK_SO-8_Single.kicad_mod").read_text()
+    for a, b in (("1", "S"), ("2", "S"), ("3", "S"), ("4", "G"), ("5", "D")):
+        t = t.replace(f'(pad "{a}"', f'(pad "{b}"')
+    (OUT / "Vishay_PowerPAK_SO-8.kicad_mod").write_text(re.sub(r"\(model.*?\n\t\)\n", "", t.replace('"PowerPAK_SO-8_Single"', '"Vishay_PowerPAK_SO-8"'), flags=re.S))
+
+
+def veb():
+    """TI VEB0006A, 1.6 x 1.6 mm (TVS5200): three ground contacts on one side, three inputs on the other, 0.5 mm apart, the rows 1.5 mm apart."""
+    body = [pad(str(k + 1), -.75, .5 * (k - 1), .5, .25, "rect") for k in range(3)] + [pad(str(6 - k), .75, .5 * (k - 1), .5, .25, "rect") for k in range(3)] + [box(-.8, -.8, .8, .8, "F.Fab", 0.1)]
+    write("TI_VEB0006A", "TI VEB0006A UQFN-HR, 6 contacts, 1.6 x 1.6 mm (TVS5200)", body, (-1.1, -0.95, 1.1, 0.95))
+
+
+def yzf():
+    """KiCad's 4-ball WLCSP, 0.5 mm pitch, with a courtyard for close neighbours: KiCad's own keeps 1 mm free all round (TI YZF, TVS3300)."""
+    t = (KICAD / "Package_CSP.pretty/WLCSP-4_0.89x0.89mm_Layout2x2_P0.5mm.kicad_mod").read_text()
+    t = re.sub(r'\n\t\((?:fp_line|fp_rect|fp_poly)(?:(?!\n\t\)).)*?"F\.CrtYd".*?\n\t\)', "", t, flags=re.S)
+    t = re.sub(r"\(model.*?\n\t\)\n", "", t.replace('"WLCSP-4_0.89x0.89mm_Layout2x2_P0.5mm"', '"TI_YZF_WLCSP-4"'), flags=re.S)
+    (OUT / "TI_YZF_WLCSP-4.kicad_mod").write_text(t.rstrip()[:-1] + box(-.7, -.7, .7, .7, "F.CrtYd") + "\n)\n")
+
+
 def pcm12():
     """KiCad's C&K PCM12 with its four feet named MP."""
     t = (KICAD / "Button_Switch_SMD.pretty/SW_SPDT_PCM12.kicad_mod").read_text()
@@ -94,7 +126,7 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     if len(sys.argv) > 1:
         KICAD = Path(sys.argv[1])
-    usb_c(), rpw(), q3a(), pcm12(), swd()
-    for n_ in (14, 20, 22, 30):
+    usb_c(), rpw(), q3a(), tdson(), powerpak(), veb(), yzf(), pcm12(), swd()
+    for n_ in (14, 20, 22, 34):
         fh34srj(n_)
     print(*sorted(q.stem for q in OUT.glob("*")), sep="\n")

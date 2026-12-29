@@ -139,7 +139,7 @@ class Sled:
                 self.vm.wait()
                 self.vm = None
         link = b.mac_there
-        usb = {MAIN[n]: n in on and link for n in (HACKRF, AIRSPY, BLE, PM3)}
+        usb = {MAIN[n]: n in on and link and (n != HACKRF or b.usb_side(n) == "mac") for n in (HACKRF, AIRSPY, BLE, PM3)}
         usb["KrakenSDR"] = KRAKEN in on and self.vm is not None and b.usb_side(KRAKEN) == "linux"
         usb["Wi-Fi"] = WIFI in on and self.vm is not None and b.usb_side(WIFI) == "linux"
         new = dict(usb=usb, amplifier=b.amplifier)
@@ -171,7 +171,7 @@ class Sled:
                     t0 += late
                 for _ in range(min(int(late / b.TICK) + 1, 20)):
                     b.step()
-                    now = (frozenset(b.powered), b.amplifier, b.mac_there, b.v["+3V3"] > 3)
+                    now = (frozenset(b.powered), b.amplifier, b.mac_there, b.v["+3V3"] > 3, b.usb_side(HACKRF))
                     if now != seen:
                         seen = now
                         self._sync()

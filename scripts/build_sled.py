@@ -38,7 +38,7 @@ from sled_config import (  # noqa: E402
     BRIDGE, COVER, COVER_FEEDS, COLUMN_FOOT, COLUMN_HOLE_R, COLUMN_R,
     FFC, FFC_ROUTES, MAC_BOTTOM_SCREWS, MAC_STUDS, MAC_VENTS, MHF4_TAB_T,
     MIN_ENGAGEMENT_STEEL, RFID, RFID_FERRITE_OVER, RFID_Z, SLED_FEET, STOCK_SCREW, STUD, STUD_BOLT_LEN, STUD_CBORE, STUD_WASHER, STUD_WRENCH,
-    EXHAUST_FRONT, EXHAUST_RIGHT, FANS, FRONT_DUCT, HEADING_JACK, INNER_LINKS, LINUX, LINUX_Z0, LTE_CABLE_SLOT, SILENCE, FPC_TABS, FPC_TAB_T, LEAD_CONN, LEADS, STOP_T, DOCK_WALL, ffc_width, lead_runs, rounded_path,
+    EXHAUST_FRONT, EXHAUST_RIGHT, FANS, FRONT_DUCT, HEADING_JACK, INNER_LINKS, INNER_SIDESTEP, LINUX, LINUX_Z0, LTE_CABLE_SLOT, SILENCE, FPC_TABS, FPC_TAB_T, LEAD_CONN, LEADS, STOP_T, DOCK_WALL, ffc_width, lead_runs, rounded_path,
     MAC_DISPLAY, MAC_KEYBOARD, MAC_THUMB, MAC_TRACKPAD,
 )
 
@@ -646,14 +646,18 @@ def z_plug(name):
     return UFL_Z[name] + MHF4_RECEPT_H + COAX_R + 0.02
 
 
-def route(ux, uy, lane, Z_PLUG, R=CORNER_R_CABLE):
+def route(ux, uy, lane, Z_PLUG, R=CORNER_R_CABLE, aside=None):
     """Run along y on the upper layer, one bend, then along x on the lower
     layer, then an S-bend down into the SMA's crimp ferrule."""
     pts = [(ux, uy, Z_PLUG)]
     if abs(lane - uy) > 1e-6:
         s = 1 if lane > uy else -1
         assert abs(lane - uy) >= R + 3, f"lane {lane} too close to connector at y={uy}"
-        pts += [(ux, uy + s * 3, Z_HIGH), (ux, lane - s * R, Z_HIGH)]
+        pts.append((ux, uy + s * 3, Z_HIGH))
+        if aside:
+            ux += aside[0]
+            pts.append((ux, uy + s * (3 + aside[1]), Z_HIGH))
+        pts.append((ux, lane - s * R, Z_HIGH))
         cx, cy = ux + R, lane - s * R
         n = 8
         for k in range(1, n + 1):
@@ -676,7 +680,7 @@ lengths = {}
 for a_, b_, lane, bend_r in INNER_LINKS:             # board to board: y-run, lane, then straight into the other plug
     (ux, uy), (vx, vy) = UFL_POS[a_], UFL_POS[b_]
     assert abs(lane - vy) < 1e-6, f"{b_} must sit on its lane"
-    pts, direction = route(ux, uy, lane, z_plug(a_), bend_r)
+    pts, direction = route(ux, uy, lane, z_plug(a_), bend_r, INNER_SIDESTEP)
     pts = [q for q in pts if q[0] < vx - 6] + [(vx - 5, lane, Z_LOW), (vx - 1.5, lane, z_plug(b_)), (vx, lane, z_plug(b_))]
     lengths[a_] = polyline_length(pts)
     poly_curve(f"Pigtail ({a_})", pts, M["coax"], C_CABLES, radius=COAX_R)

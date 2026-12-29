@@ -30,8 +30,8 @@ write_files:
   - {path: /etc/modprobe.d/sled.conf, content: "blacklist dvb_usb_rtl28xxu\\noptions mac80211_hwsim radios=0\\n"}
   - {path: /etc/default/gpsd, content: "START_DAEMON=false\\nUSBAUTO=false\\n"}
 runcmd:
-  - [sh, -c, "DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends linux-modules-extra-$(uname -r) %PACKAGES% && touch /root/ready"]
-  - [systemctl, disable, --now, gpsd.socket, gpsd.service, unattended-upgrades.service, apt-daily.timer, apt-daily-upgrade.timer, snapd.service, multipathd.service]
+  - [sh, -c, "DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends -o Dpkg::Options::=--force-confold linux-modules-extra-$(uname -r) %PACKAGES% && touch /root/ready"]
+  - [sh, -c, "for u in gpsd.socket gpsd.service unattended-upgrades.service apt-daily.timer apt-daily-upgrade.timer snapd.service multipathd.service; do systemctl disable --now $u; done"]
   - [touch, /etc/cloud/cloud-init.disabled]
   - [poweroff]
 """
@@ -66,6 +66,8 @@ def build():
     except subprocess.TimeoutExpired:
         p.kill()
         raise SystemExit(f"the installation did not finish; see {VM / 'build.log'}") from None
+    if "Errors were encountered while processing" in (VM / "build.log").read_text(errors="replace"):
+        raise SystemExit(f"a package was not installed; see {VM / 'build.log'}")
     disk.rename(VM / "linux.qcow2")
     print(f"built in {(time.time() - t) / 60:.0f} minutes")
 
@@ -86,8 +88,8 @@ WantedBy=multi-user.target
 """
 
 
-# not needed on the sled, and slow to start on an emulated processor
-IDLE = ("apparmor unattended-upgrades grub-common grub-initrd-fallback e2scrub_reap snapd.service snapd.socket snapd.seeded snapd.apparmor ModemManager udisks2 polkit rsyslog cron multipathd "
+# not needed on the sled, and slow to start on an emulated processor. Ubuntu's own start of gpsd would take the port from the one that start.sh starts
+IDLE = ("gpsd.socket gpsd.service apparmor unattended-upgrades grub-common grub-initrd-fallback e2scrub_reap snapd.service snapd.socket snapd.seeded snapd.apparmor ModemManager udisks2 polkit rsyslog cron multipathd "
         "systemd-networkd-wait-online apt-daily.timer apt-daily-upgrade.timer motd-news.timer man-db.timer fstrim.timer getty@tty1 serial-getty@ttyAMA0 systemd-journal-flush networkd-dispatcher keyboard-setup console-setup")
 
 

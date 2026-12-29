@@ -35,7 +35,8 @@ class Netlist:
     def __init__(self):
         parts = S.all_parts()
         self.mcu = {v: k for k, v in G.pins().items()}                         # (port, pin) -> net
-        self.gates = [(q["kind"], {n: q["nets"].get(n) for n in ("1", "2", "4")}) for q in parts if q["kind"] in ("74LVC1G08", "74LVC1G00")]
+        inputs = {"74LVC1G08": "12", "74LVC1G00": "12", "74LVC1G11": "136"}
+        self.gates = [(q["kind"], [q["nets"][n] for n in inputs[q["kind"]]], q["nets"]["4"]) for q in parts if q["kind"] in inputs]
         self.comparators = [(q["nets"]["1"], q["nets"]["3"], q["nets"]["4"]) for q in parts if q["kind"] == "LMV331"]
         self.res = {}
         for q in parts:
@@ -46,8 +47,15 @@ class Netlist:
         self.switch = {q["nets"]["5"]: None for q in ()}
         # load switches and gates by the net that enables them
         self.load_switch = {q["nets"]["6"]: q["nets"]["1"] for q in parts if q["kind"] == "TPS25947"}              # output -> enable
-        self.power_gate = {q["nets"]["1"]: q["nets"]["7"] for q in parts if q["kind"] == "LTC4364CDE"}             # output -> enable
-        self.gate_of = {(tag := q["nets"]["6"].split("_")[0]): q["nets"]["7"] for q in parts if q["kind"] == "LTC4364CDE"}
+        # a capacitor on such a net holds it up while the microcontroller restarts and lets go of it: net -> the pin's net, and the seconds in which it falls to a third
+        farads = {q["nets"]["1"]: float(m[1]) * {"n": 1e-9, "u": 1e-6}[m[2]] for q in parts if q["kind"] == "C" and q["nets"]["2"] == "GND" and (m := re.match(r"(\d+)([nu]) ", q["value"]))}
+        self.hold = {}
+        for en in self.load_switch.values():
+            if en in farads:
+                pin, series = next(((y, r) for y, r, _ in self.res[en] if y != "GND"), (en, 0.0))
+                self.hold[en] = pin, farads[en] * next((r for y, r, _ in self.res[en] if y == "GND"), series + next((r for y, r, _ in self.res[pin] if y == "GND"), 0.0))
+        self.power_gate = {q["nets"]["1"]: q["nets"]["7"] for q in parts if q["kind"] == "LTC4364IDE"}             # output -> enable
+        self.gate_of = {(tag := q["nets"]["6"].split("_")[0]): q["nets"]["7"] for q in parts if q["kind"] == "LTC4364IDE"}
         self.pull_down = [(q["nets"]["1"], q["nets"]["3"]) for q in parts if q["kind"] == "2N7002K"]      # (gate, drain), source on ground
         # Mac converter: output from its feedback divider and the voltage on DTRK
         top = next(r for y, r, _ in self.res["CM_FB"] if y != "GND")
@@ -55,8 +63,15 @@ class Netlist:
         self.v5 = 1.0 + next(r for y, r, _ in self.res["C5_FB"] if y != "GND") / next(r for y, r, _ in self.res["C5_FB"] if y == "GND")
         self.vmac_full = 1.0 * (1 + top / bottom)
         self.conv_en = next(q["nets"]["4"] for q in parts if q["kind"] == "LM5177" and q["nets"].get("20", "").startswith("CM"))
-        mux = next(q["nets"] for q in parts if q["kind"] == "FSUSB42MUX")
-        self.mux_sel, self.mux_off = mux["2"], mux["10"]
+        mux = {q["nets"]["3"]: q["nets"] for q in parts if q["kind"] == "FSUSB42MUX"}
+        self.mux_sel, self.mux_off = mux["USB_KRAKEN_P"]["2"], mux["USB_KRAKEN_P"]["10"]
+        self.hackrf_sel = mux["USB_HACKRF_P"]["2"]
+        by = S.defaultdict(list)
+        for q in parts:
+            by[q["kind"]].append(q)
+        # most volts at the Mac's charging port for each contract, from the MOSFETs and resistors at its gate's FB
+        self.clamp = {v: S.clamp_volts(by, (net,)) for v, (net, _) in S.STEPS.items()} | {5: S.clamp_volts(by, ())}
+        self.barriers = {q["nets"]["D"].split("_")[0] for q in by["PMOS"]}
 
 
 class I2CDevice:
@@ -155,12 +170,15 @@ class PD(I2CDevice):
         self.lost()
 
     def lost(self):
-        self.there, self.sink, self.current, self.pdo, self.caps, self.cmd = False, True, 0, None, [], []
+        self.there, self.sink, self.current, self.pdo, self.caps, self.cmd, self.place = False, True, 0, None, [], [], 0        # place: of the contract in our list of offers, 7 is the first of the extended range
+        self.host = False                                      # we are the USB host at this port
 
     def get(self, reg):
         if reg == 0x3F:
             v = (self.there | self.sink << 1 | (3 if self.pdo else self.current) << 2) if self.there else 0
             return [2, v & 255, v >> 8]
+        if reg == 0x1A:
+            return [5, self.there | self.host << 6, 0, 0, 0, 0]
         if reg == 0x34:
             w = round(self.pdo[0] / .05) << 10 | round(self.pdo[1] / .01) if self.pdo else 0
             return [6, *w.to_bytes(4, "little"), 0, 0]
@@ -175,7 +193,7 @@ class PD(I2CDevice):
         if reg == 0x32:
             spr, epr = d[0] & 7, d[0] >> 3 & 7
             word = lambda k: int.from_bytes(d[3 + 4 * k:7 + 4 * k], "little")
-            self.caps = [((w >> 10 & 0x3FF) * .05, (w & 0x3FF) * .01) for w in [word(k) for k in range(spr)] + [word(7 + k) for k in range(epr)]]
+            self.caps = [((w >> 10 & 0x3FF) * .05, (w & 0x3FF) * .01, k) for k in [*range(spr), *range(7, 7 + epr)] for w in [word(k)]]
         elif reg == 0x08:
             self.cmd.append(d.decode())
         else:
@@ -198,9 +216,15 @@ class Board:
         self.charger, self.mac_ports, self.silent = 0, [15.0, 15.0], False
         self.mac_there, self.room = True, 25.0
         self.fan_broken, self.sensor_broken, self.extra_heat = [False] * 3, {}, 0.0
+        self.refusals = 2                                      # how often the Mac says no before it becomes the USB host
+        self.broken = set()                                    # MOSFETs that conduct for ever: GB1, GD1 (a gate's own pair), GB2, GD2 (second barrier), GS1 (the one that feeds the Mac)
+        self.wrong_step = None                                 # volts: the step that the PD controller sets whatever the contract says
+        self.too_hot = self.five_bad = False                   # what pulls POWER_OK low
+        self.mac_max = {"VMACC": 0.0, "VMACD": 0.0}            # most that each port had, as a share of what the Mac had agreed to
         # electrical state
-        self.v = {"GND": 0.0, "+3V3": 0.0, "+5V2": 0.0, "VCHG": 0.0, "VSYS": 0.0, "VMAC": 0.0, "VMACC": 0.0, "VMACD": 0.0}
+        self.v = {"GND": 0.0, "+3V3": 0.0, "+5V2": 0.0, "VCHG": 0.0, "VSYS": 0.0, "VMAC": 0.0, "VMACC": 0.0, "VMACD": 0.0, "GB_SRC": 0.0, "GD_SRC": 0.0, "GS_SRC": 0.0}
         self.driven, self.fast_t = {}, 0.0
+        self.let_go = {}                                       # net with a capacitor -> its volts when the pin let go of it, and when
         self.powered, self.since = set(), {}
         self.plate, self.fan = 25.0, [0.0] * 3
         self.mac_w, self.mac_todo, self.role_at = 0.0, None, 0.0
@@ -209,6 +233,7 @@ class Board:
         self.peak = 0.0                                        # most the present source was asked for, share of its rating
         self.events = []
         self.min_vsys = 99.0
+        self.step_to, self.step_at, self.clamp_at = 5.0, 0.0, self.n.clamp[5]
         up = lambda: self.v["+3V3"] > 3
         self.pd = {"CHG": PD(up), "MCC": PD(up), "MCD": PD(up)}
         self.hub_on = False
@@ -252,21 +277,37 @@ class Board:
             x = self.mcu.drive(port, pin)
             if x is not None:
                 d[net] = hi * x
+        for net, (pin, tau) in self.n.hold.items():
+            if pin in d:
+                self.let_go[net] = (d[pin], None)
+            elif net in self.let_go:
+                volts, at = self.let_go[net]
+                at = self.t if at is None else at
+                self.let_go[net] = (volts, at)
+                d[net] = volts * math.exp((at - self.t) / tau)
         ref = self.mcu.dac()
         if ref is not None:
             d["SHED_REF"] = ref
         d["MAC_VSET"] = hi * self.mcu.pwm()
         if self.silent:
             d["SILENCE_N"] = 0.0
+        for volts, (net, _) in S.STEPS.items():
+            d[net] = hi * (volts == (self.wrong_step or self.step_to))
         self.driven = d
+        if self.too_hot or self.five_bad or self.v["+5V2"] < 4.6:
+            d["POWER_OK"] = 0.0
+        if self.v["VSYS"] > 11 and any(f"{t}2" in self.broken for t in self.n.barriers):
+            d["GATE_FLT_N"] = 0.0
         for plus, minus, o in self.n.comparators:
             if self.level(plus) < self.level(minus):
                 d[o] = 0.0
         for _ in range(3):
-            for kind, q in self.n.gates:
-                y = self.level(q["1"]) > 1.65 and self.level(q["2"]) > 1.65
-                d[q["4"]] = hi * (y if kind == "74LVC1G08" else not y)
+            for kind, ins, o in self.n.gates:
+                y = all(self.level(q) > 1.65 for q in ins)
+                d[o] = hi * (y if kind != "74LVC1G00" else not y)
+        self._between()
         self._loads()
+        self.mcu.watch()
 
     def gate_en(self, tag):
         """Enable pin of a power gate: through its series resistor, unless a transistor on it pulls it low."""
@@ -275,6 +316,13 @@ class Board:
 
     def high(self, net):
         return self.level(net) > 1.0
+
+    def _between(self):
+        """Volts between the two MOSFETs of the three gates that touch the Mac's ports."""
+        for tag, port in (("GB", "VMACC"), ("GD", "VMACD")):
+            stuck = f"{tag}1" in self.broken and (self.v["VSYS"] < 8 or f"{tag}2" in self.broken)
+            self.v[f"{tag}_SRC"] = max(self.v[port] if self.gate_en(tag) else 0.0, self.v["VSYS"] if stuck else 0.0)
+        self.v["GS_SRC"] = self.v["VMAC"] if self.gate_en("GS") or "GS1" in self.broken else 0.0
 
     def _loads(self):
         five = self.v["+5V2"] > 4.4
@@ -315,6 +363,11 @@ class Board:
         """Which computer a board's USB goes to: 'mac' or 'linux'."""
         if name == KRAKEN:
             return "linux" if self.high(self.n.mux_sel) else "mac"
+        if name == HACKRF:                                     # on its own at the charging port, or in the KrakenSDR's place on the hub at the data port
+            mcc, mcd = self.pd["MCC"], self.pd["MCD"]
+            if not self.high(self.n.hackrf_sel):
+                return "mac" if mcc.there and not mcc.host else None
+            return "mac" if mcd.there and not mcd.host and (self.high(self.n.mux_sel) or self.high(self.n.mux_off)) else None
         if name == WIFI:
             return "linux" if self.expander.pin(G.WIFI_SEL) else "mac"
         return "mac"
@@ -322,6 +375,27 @@ class Board:
     @property
     def amplifier(self):
         return SHORT["HACKRF_FRONT_END"] in self.powered and bool(self.front.pin(0))
+
+    def _port_guard(self):
+        """What the Mac's ports really get: no more than the clamp of the contract, and nothing from VSYS while one barrier of the two holds."""
+        mcc = self.pd["MCC"]
+        source = mcc.there and not mcc.sink and mcc.pdo
+        agreed = mcc.pdo[0] if source else 5.0
+        step = {0: 5, 1: 9, 2: 15, 3: 20, 7: 28}[mcc.place] if source else 5            # its outputs MCC_9V to MCC_EPR_EN know the place of the contract, not its voltage
+        if self.wrong_step:
+            step = self.wrong_step
+        if self.step_to != step:
+            self.step_to, self.step_at = step, self.t + .03
+        if self.t >= self.step_at:
+            self.clamp_at = self.n.clamp[step]
+        if mcc.there and not mcc.sink:
+            self.v["VMACC"] = min(self.v["VMACC"], self.clamp_at)
+        for port, tag in (("VMACC", "GB"), ("VMACD", "GD")):
+            if f"{tag}1" in self.broken and (tag not in self.n.barriers or f"{tag}2" in self.broken or self.v["VSYS"] < 8):
+                self.v[port] = max(self.v[port], self.v["VSYS"])
+        if self.t > self.step_at + .05:                        # a lower contract gives the source this long to come down
+            self.mac_max["VMACC"] = max(self.mac_max["VMACC"], self.v["VMACC"] / agreed)
+        self.mac_max["VMACD"] = max(self.mac_max["VMACD"], self.v["VMACD"] / 5)
 
     # ---------------------------------------------------------------- power
     def load_w(self):
@@ -447,12 +521,23 @@ class Board:
             if "SSrC" in cmds:
                 self.mac_todo = (self.t + self.rng.uniform(.05, .3), None)
             if self.mac_todo and self.t >= self.mac_todo[0] and mcc.caps:
-                mcc.pdo = max(mcc.caps, key=lambda c: c[0] * c[1])
+                best = max(mcc.caps, key=lambda c: (round(c[0] * c[1]), c[0]))        # the most power, and of equals the highest voltage
+                mcc.pdo, mcc.place = best[:2], best[2]
                 self.mac_w = min(mcc.pdo[0] * mcc.pdo[1], PW["mac_max_w"])
                 self.mac_todo = None
+        for q in (mcc, mcd):                                     # who is the USB host: at first whoever gives the power
+            if not q.there:
+                q.host, q.asked = False, 0
+            elif q.there and not getattr(q, "was_there", False):
+                q.host = not q.sink
+            q.was_there = q.there
+        if mcc.there and mcc.host and "SWUF" in cmds:
+            mcc.asked += 1
+            mcc.host = mcc.asked <= self.refusals
         self.v["VMAC"] = self.n.vmac_full * self.mcu.pwm() if self.mac_conv() else 0.0
         if mcc.there and not mcc.sink:
             self.v["VMACC"] = self.v["VMAC"] if src else 0.0
+        self._port_guard()
         # where VSYS comes from, and whether that is enough
         back = self.back_sources()
         rail = self.load_w()

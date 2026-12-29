@@ -9,7 +9,7 @@ typedef uint16_t set_t;                                   /* one bit per board, 
 typedef struct { uint16_t mv, ma; } contract_t;           /* mv 0: none */
 
 typedef struct {
-    set_t on, hot, tx_ok;
+    set_t on, hot, cold, tx_ok;                           /* cold: boards that wait for a warmer plate */
     contract_t offer;
     int32_t charger_w;                                    /* -1 before the first tick */
     int32_t port_uw[2];
@@ -17,7 +17,7 @@ typedef struct {
     uint16_t fan_pm;                                      /* per mille */
     uint16_t settle, wait, trim_wait;
     uint8_t trim;
-    bool amplifier;
+    bool amplifier, still;                                /* still: blowers at rest in the cold */
 } dock_t;
 
 typedef struct {

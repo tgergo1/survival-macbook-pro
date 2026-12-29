@@ -5,6 +5,9 @@ Mac's two ports, locks transmitters out while the HackRF listens on an antenna, 
 speed for a cooler plate, and drives the fans. sim/s06_software.py runs it against a model of the charger, the Mac, the boards
 and the plate. Policy (budget, contracts, shed order) comes from power_plan.py. Not yet run on real hardware.
 
+In the cold it switches a board on only once the plate, warmed by the others, is inside that board's own range, and it leaves
+the blowers still, which are not made for it either.
+
 Two things do not wait for this program, because they are wired: a comparator opens the big loads' switches within 0.2 ms
 of a charger's voltage falling (POWER["shed_s"]), and the radio silence switch holds the transmitters' switches open."""
 from functools import lru_cache
@@ -24,6 +27,8 @@ TX_RISK = {"Flipper Zero", "LoRa node (RX)", LTE}
 SILENCED = frozenset(PS["silenced"])      # boards the radio silence switch cuts
 T_FAN, T_SHED, T_BACK = 40.0, 62.0, 52.0  # C at the plate: fan target, shed, allow again
 T_TRIM, T_TRIM_BACK = 48.0, 45.0          # C: first the Mac charges slower, then the modem pauses; both come back below
+T_STILL, T_AIR = 10.0, 15.0               # C: below, the blowers stand still (they are made for air of -10 C and up) and the sled warms itself; above, they turn
+COLD_MIN, COLD_GAP = PS["cold_min_c"], 3.0       # C at the plate: coldest a board may be switched on at, and how much warmer than that before it is
 BOTH = PS["mac_ports_w"]                  # both Mac ports deliver
 HEAT_ORDER = [KRAKEN] + [n for n in PS["shed_order"] if n != KRAKEN]
 
@@ -53,6 +58,8 @@ class Dock:
         self.fan = 0.2
         self.integ = 0.0
         self.hot = set()
+        self.cold = set()                 # boards that wait for a warmer plate
+        self.still = False                # blowers at rest in the cold
         self.settle = 0
         self.wait = 0
         self.trim = 0                     # 0: nothing, 1: the Mac charges slower, 2: and the modem pauses
@@ -72,7 +79,7 @@ class Dock:
         # a vanished charger or port is handled first, in this same tick
         if charger_w != self.charger or less:
             if charger_w == 0 or (self.charger and charger_w < self.charger):
-                keep, _ = target(charger_w, frozenset(want - self.hot), self.sequenced, self.lte_2g, ports_w)
+                keep, _ = target(charger_w, frozenset(want - self.hot - self.cold), self.sequenced, self.lte_2g, ports_w)
                 self.on &= keep
                 self.offer = None
             self.charger, self.settle = charger_w, 40       # 200 ms before growing again
@@ -93,7 +100,13 @@ class Dock:
         elif plate_c < T_BACK:
             self.hot.clear()
         self.wait = max(0, self.wait - 1)
-        off = self.hot | ({LTE} if self.trim == 2 else set())
+        # cold: a board waits until the plate is warm enough for it
+        for b, low in COLD_MIN.items():
+            if plate_c < low:
+                self.cold.add(b)
+            elif plate_c >= low + COLD_GAP:
+                self.cold.discard(b)
+        off = self.hot | self.cold | ({LTE} if self.trim == 2 else set())
         goal, contract = target(charger_w, frozenset(want - off), self.sequenced, self.lte_2g, ports_w, PS["trim_mac_w"] if self.trim else None)
         self.on &= goal
         if self.settle:
@@ -113,7 +126,8 @@ class Dock:
         # fans: PI on the plate temperature; slower on the Mac's battery
         e = plate_c - T_FAN
         self.integ = min(1.0, max(0.0, self.integ + e * 5e-3 / 60))
-        self.fan = min(1.0 if charger_w else PS["fan_battery"], max(0.2, 0.08 * e + self.integ))
+        self.still = plate_c < T_STILL or (self.still and plate_c < T_AIR)
+        self.fan = 0.0 if self.still else min(1.0 if charger_w else PS["fan_battery"], max(0.2, 0.08 * e + self.integ))
         exposed = self.interlock and hackrf_exposed and VICTIMS & self.on
         self.tx_ok = set() if exposed else {t for t in tx_requests if t in self.on}
         self.amplifier = HACKRF in self.on and not self.tx_ok and WIFI not in self.on

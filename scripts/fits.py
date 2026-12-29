@@ -71,6 +71,8 @@ def stacks():
     conn = C.FFC["conn"][2] + 0.1
     out = [("two crossing coax cables under two crossing flexes", 2 * COAX_MAX + 2 * FLEX_MAX, top),
            ("U.FL plug on the Wi-Fi module's own sockets", C.UFL_MATED_H, top),
+           ("spring contacts of the front end, pressed to their limit", 2.5, top),
+           ("and at the widest gap they still reach the plate (free height)", C.TOP_CLEAR + BOARD_T * C.PCB_T + 2 * CNC_Z, 3.5),
            ("coax plug on a glued tab under two crossing flexes", C.MHF4_TAB_T + GLUE + C.MHF4_MATED_H + 2 * FLEX_MAX, top),
            ("a coax over the flex connector on our own board", conn + COAX_MAX + 2 * FLEX_MAX, top),
            ("front blower's wires, two on two, over a coax", COAX_MAX + 2 * WIRE_MAX, top),
@@ -190,6 +192,7 @@ FITS = [
     ("Side walls", "Radio silence switch", 0.2, 0.7, "its slot is 0.4 wider all round, more than the board can be off"),
     ("Side walls", "Radio silence light", 0.03, 0.6, "the pipe is glued into its hole"),
     ("Side walls", "Dock board", 0.4, 0.8, "the board is held by its four screws; tolerances of board and wall together come to 0.35"),
+    ("HackRF front end (", "Top plate (", 0.0, 0.2, "its two spring contacts press on the plate"),
     ("Side walls", "Fin stack (rear)", 0.05, 0.2, "fins are trimmed to the wall"),
     ("Side walls", "Front duct", 0.05, 0.2, "sheet duct is bonded in after the wall is measured"),
     ("Front duct", "Front blower housing", 0.05, 0.3, "foam tape closes this gap"),

@@ -188,7 +188,7 @@ class Mcu:
 
     def _clear(self):
         self.reg = {}
-        for p in "ABCD":
+        for p in "ABCDF":
             self.reg[f"GPIO{p}", "MODER"] = 0xFFFFFFFF if p != "A" else 0xEBFFFFFF
         for q in self.i2c.values():
             q.reset()
@@ -196,17 +196,22 @@ class Mcu:
         self.adc_flags = 0
         self.tx, self.rx, self.tx_free, self.rx_next, self.overrun = [], [], 0, 0, False
         self.tick_at, self.uif = None, False
+        self.fell, self.was = 0, {}                            # EXTI: falls seen, level of each watched pin
         self.dog, self.dog_len = None, None
 
     def restart(self, why):
         self.resets.append((self.now / HZ, why))
+        memory = bytes(self.uc.mem_read(0x20000000, 144 << 10)) if why == "watchdog" else None      # a reset leaves the memory as it is, switching off does not
         self._clear()
+        self.reg["RCC", "CSR"] = B["RCC_CSR_IWDGRSTF" if memory else "RCC_CSR_PWRRSTF"]
         uc = self.uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
         uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_M0)
         uc.mem_map(0x08000000, 128 << 10)
         uc.mem_map(0x20000000, 144 << 10)
         for a, d in self.image:
             uc.mem_write(a, d)
+        if memory:
+            uc.mem_write(0x20000000, memory)
         self.error = None
         for base, size in ((0x40000000, 0x24000), (0x50000000, 0x2000), (0xE000E000, 0x1000)):
             uc.mmio_map(base, size, self._read, base, self._write, base)
@@ -248,7 +253,7 @@ class Mcu:
     def clocked(self, name):
         bus = {"I2C1": ("APBENR1", "RCC_APBENR1_I2C1EN"), "I2C2": ("APBENR1", "RCC_APBENR1_I2C2EN"), "TIM3": ("APBENR1", "RCC_APBENR1_TIM3EN"), "TIM6": ("APBENR1", "RCC_APBENR1_TIM6EN"),
                "DAC": ("APBENR1", "RCC_APBENR1_DAC1EN"), "ADC": ("APBENR2", "RCC_APBENR2_ADCEN"), "USART1": ("APBENR2", "RCC_APBENR2_USART1EN"),
-               **{f"GPIO{p}": ("IOPENR", f"RCC_IOPENR_GPIO{p}EN") for p in "ABCD"}}.get(name)
+               **{f"GPIO{p}": ("IOPENR", f"RCC_IOPENR_GPIO{p}EN") for p in "ABCDF"}}.get(name)
         return bus is None or self.reg.get(("RCC", bus[0]), 0) & B[bus[1]]
 
     def _get(self, addr):
@@ -265,6 +270,8 @@ class Mcu:
         if name == "TIM6" and r == "SR":
             self._timers()
             return int(self.uif)
+        if name == "EXTI" and r == "FPR1":
+            return self.fell
         if name == "ADC":
             if r == "ISR":
                 f = self.adc_flags
@@ -339,6 +346,13 @@ class Mcu:
                 self.overrun = self.overrun and not v & B["USART_ICR_ORECF"]
             else:
                 self.reg[key] = v
+        elif name == "EXTI":
+            if r == "FPR1":
+                self.fell &= ~v
+            else:
+                self.reg[key] = v
+                self.was = {}
+                self.watch()
         elif name == "TIM6":
             self.reg[key] = v
             if r == "SR":
@@ -400,6 +414,17 @@ class Mcu:
             return None
         v = self.reg.get((f"GPIO{p}", "ODR"), 0) >> n & 1
         return None if v and self.reg.get((f"GPIO{p}", "OTYPER"), 0) >> n & 1 else v
+
+    def watch(self):
+        """The board calls this when levels have changed: EXTI remembers every fall of a pin it was told to watch."""
+        for n in range(16):
+            if self.reg.get(("EXTI", "FTSR1"), 0) >> n & 1:
+                if n > 3:
+                    raise Unknown("EXTI: only pins 0 to 3 are modelled")
+                v = self._level("ABCD"[self.reg.get(("EXTI", "EXTICR1"), 0) >> 8 * n & 7], n)
+                if self.was.get(n) and not v:
+                    self.fell |= 1 << n
+                self.was[n] = v
 
     def dac(self):
         return self.reg.get(("DAC", "DHR12R1"), 0) / 4095 * 3.3 if self.powered and self.reg.get(("DAC", "CR"), 0) & 1 else None

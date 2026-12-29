@@ -195,9 +195,9 @@ KRAKEN_UFL_Y = 213.0
 DOCK_LAYOUT = json.loads((Path(__file__).resolve().parents[1] / "hardware/dock/places.json").read_text())
 DOCK_AT = {r: (x, y, w, d, h) for r, _, x, y, w, d, h in DOCK_LAYOUT["parts"]}
 DOCK_REFS = {face: [r[0] for r in DOCK_LAYOUT["parts"] if r[1] == face] for face in ("pocket", "lid")}
-# Bulk capacitors on the dock's 48 V rail: three KEMET T521X226M063ATE075 (22 uF, 63 V polymer tantalum, 7.3 x 4.3 mm). They are up to 4.3 mm
+# Bulk capacitors on the dock: three on the 48 V rail and two at the Mac converter's output, KEMET T521X226M063ATE075 (22 uF, 63 V polymer tantalum, 7.3 x 4.3 mm). They are up to 4.3 mm
 # high, as much as the whole pocket, so the base plate has a shallow recess under each: (x0, y0, x1, y1, depth).
-BULK_RELIEF = [(x - 4.4, y - 2.9, x + 4.4, y + 2.9, 0.6) for x, y, *_ in (DOCK_AT[r] for r in ("C14", "C96", "C97"))]
+BULK_RELIEF = [(x - 4.4, y - 2.9, x + 4.4, y + 2.9, 0.6) for x, y, *_ in (DOCK_AT[r] for r in ("C14", "C96", "C97", "C147", "C148"))]
 # The board's left end is wider and reaches into a recess milled in the left wall: the shell tabs of the USB sockets need board where the wall
 # stands. The front one takes the tongue with the radio silence switch and is open at the top, so the board goes in left end first and is then let down.
 DOCK_WALL = dict(left=(0.4, 15.4, 58.1, 6.2, 9.0),           # x where the thin skin ends, y0, y1, z0, z1
@@ -283,8 +283,10 @@ for _b in BOARDS:
 # usual circuit board under it, and the lowest board-to-board connector there is.
 LORA_STACK = dict(module=3.0, clear=0.3, plug_in=(3.0, 0.8, 0.6))
 
-# Makers' figures. The guard's detector sits behind the amplifier; loss_db is what follows it (the last switch and the coupler).
-GUARD = dict(trip_dbm=-7.0, trip_ns=12.0, switch_ns=150.0, isolation_db=50.0, leak_dbm=6.0, loss_db=1.2)
+# Makers' figures. The guard's detector sits behind the amplifier; loss_db is what follows it (two pads of 3 dB, the last switch).
+# hold_dbm: most that two pairs of diodes let reach the HackRF before the switch has opened (hardware/boards/limiter.py), leak_dbm what the limiter lets through.
+# trip_dbm is the latest it can trip: 49 mV at the detector mean -9.8 dBm on the line, and one ADL5904 differs from the next by 2.5 dB, with heat 2.8 dB.
+GUARD = dict(trip_dbm=-7.0, trip_ns=12.0, switch_ns=150.0, isolation_db=50.0, leak_dbm=6.0, hold_dbm=-3.6, loss_db=7.2)
 # The rest of the front end. (MHz: dB) tables: PE42442 per pass, TSS2-53LNB+ gain, noise figure and bypass loss; the filter is a Tai-Saw TA1090EC SAW.
 FRONT_END = dict(switch={900: 1.0, 2100: 1.2, 6000: 2.1}, saw_1090=2.3, highpass=0.6, limiter=0.3,
                  gain={500: 22.6, 1000: 22.5, 2000: 21.7, 3000: 20.6, 5000: 18.6}, nf={500: 1.3, 1000: 1.1, 2000: 1.2, 3000: 1.3, 5000: 1.3},
@@ -368,6 +370,7 @@ LANES.update({               # the other bulkheads sit in front of the Kraken gr
 })
 
 INNER_LINKS = [("HackRF radio", "Guard radio", 60.3, 4.5)]     # board-to-board pigtails: from, to, lane, corner radius
+INNER_SIDESTEP = (-0.7, 15.0)                                 # mm: their y-run steps this far aside over this length, clear of the hub's wide flex
 
 # ------------------------------------------------------------------ antenna cover
 # Every antenna lives in one flat cover, so nothing has to be carried or plugged in. Closed, it lies on the Mac's closed lid and
@@ -680,11 +683,15 @@ POWER = dict(
     shed_s=0.2e-3,           # comparator and load switches: the big loads are off this long after the charger's voltage falls
     shed_drop=0.10,          # the comparator trips when the charger's voltage is this far below its normal value
     shed_lag_s=20e-6,        # its input filter (10 us), the comparator, a logic gate and the Mac converter's enable pin
-    bulk_f=100e-6,           # capacitance on the converters' input at 20 V, the worst case for the shut-off: 3 x 22 uF polymer and what bias leaves of 6 x 10 uF ceramic
+    bulk_f=128e-6,           # capacitance on the converters' input at 20 V, the worst case for the shut-off: 3 x 22 uF polymer and what bias and ageing leave of 11 x 10 uF ceramic (5.7 uF each)
     port_limit_a=2.9,        # each Mac port's current limit; the dock trims it against its own shunt (untrimmed it is only good to 10 %)
     port_limit_tol=0.02,
     surge=0.25,              # a board draws this much more for 0.2 s when it starts (assumption); on the battery there must be room for it
     ripple=0.03,             # and the running boards' load wanders by this much (assumption)
+    # coldest plate a bought board is switched on at, C. Linux: the Compute Module 5's product brief; modem: Quectel's EG25-G; the others
+    # name no lower limit, so they count as made for 0 C and up. A board that is not listed is good for -40 C
+    cold_min_c={"KrakenSDR (5 tuners, onboard hub)": 0.0, "HackRF (RX)": 0.0, "Wi-Fi adapter": 0.0, "Airspy HF+ Discovery": 0.0, "Proxmark3 RDV4": 0.0,
+                "Linux computer (CM5, clock capped)": -20.0, "LTE + GNSS modem (est., LTE active)": -35.0},
     trim_mac_w=60.0,         # what the Mac still gets when the plate is warm and the dock trades charging for comfort
     fan_battery=0.69,        # fan speed limit on the Mac's battery: power goes with the cube, so a third
     overhead_w=1.0,          # PD controllers, OR-ing, quiescent
@@ -734,6 +741,7 @@ BRIDGE = dict(
 # not upset the 90 ohm data pair. One contact of a 0.5 mm-pitch FPC connector carries
 # 0.5 A at most, so each run has as many 5 V contacts as its load needs (check 13),
 # the same number of ground contacts, a guard, and three contacts (D-, D+, ground) for each data pair.
+# The dock's fuse for each cable opens before its contacts are overloaded (review() in hardware/dock/build_schematic.py).
 # Runs along x sit on the upper layer and runs along y on the lower one, so crossings
 # never stack. At each end the flex drops into a 1 mm-high back-flip FPC connector.
 FFC = dict(t=0.15, pitch=0.5, conn=(2.5, 4.0, 1.0), drop=4.0,       # conn: extra width, depth, height
@@ -749,7 +757,7 @@ FFC_ROUTES = [   # name, plan polyline (upstream ... downstream connector), 5 V 
     ("Dock -> KrakenSDR", [(21, 25.5), (21, 128), (41, 128)], 8, ["KrakenSDR (5 tuners, onboard hub)"], None),
     ("Dock -> HackRF", [(48, 25.5), (48, 157), (284, 157)], 4, ["HackRF (RX)"], None),
     ("Dock -> Linux", [(35, 25.5), (35, 67)], 4, ["Linux computer (CM5, clock capped)"], None),
-    ("Dock -> USB hub", [(65, 25.5), (65, 106.1), (191.2, 106.1), (191.2, 117.9)], 8, _HUB, None),
+    ("Dock -> USB hub", [(65, 25.5), (65, 105.1), (191.3, 105.1), (191.3, 117.9)], 11, _HUB, None),
     ("Hub -> Airspy HF+", [(202.5, 128), (202.5, 98.7), (228.3, 98.7)], 2, ["Airspy HF+ Discovery"], "Dock -> USB hub"),
     ("Hub -> LTE modem", [(212, 128), (212, 75), (90, 75)], 6, ["LTE + GNSS modem (est., LTE active)"], "Dock -> USB hub"),
     ("Hub -> Proxmark3", [(221.5, 128), (221.5, 48)], 2, ["Proxmark3 RDV4"], "Dock -> USB hub"),
@@ -760,18 +768,22 @@ FFC_ROUTES = [   # name, plan polyline (upstream ... downstream connector), 5 V 
     ("Hub -> front end", [(258.5, 126), (258.5, 60.2), (293.5, 60.2)], 2, ["HackRF front end (amplifier, filters)"], "Dock -> USB hub"),
     ("Hub -> heading jack", [(284.5, 117.2), (335, 117.2), (335, 102)], 1, ["True-heading unit (on the array)"], "Dock -> USB hub"),
 ]
+# The most a cable has to carry for longer than a millisecond, A, where that is more than the watts of POWER_W at 5 V: the hub's cable with every
+# board and blower behind it at its peak at once and the modem in LTE (hardware/boards/check_layouts.py adds them up), the Linux computer flat out.
+FFC_PEAK_A = {"Dock -> USB hub": 4.45, "Dock -> Linux": 1.6}
 FFC_EXTRA = {                # name: (USB pairs, control wires); one pair and none if not listed. What each wire carries: wiring.py
     "Dock -> Linux": (3, 3), "Dock -> USB hub": (2, 6), "Dock -> HackRF": (1, 1), "Hub -> front end": (1, 1),
 }
 # Contact counts of Hirose's FH34SRJ series that shops had in stock in December 2026 (0.5 mm pitch, 1.0 mm high, 3.8 mm deep, contacts on both sides).
 # The flex is 0.3 mm thick at its ends, with a stiffener.
-FPC_SIZES = (6, 8, 10, 14, 16, 20, 22, 30)
+FPC_SIZES = (6, 8, 10, 14, 16, 20, 22, 30, 34)
+FFC_PACKED = ("Dock -> USB hub",)       # no ground contact to spare: the last one of the supply's return is also the guard beside the first data pair
 
 
 def ffc_signals(n5v, name=None):
     """Contacts a cable needs."""
     pairs, wires = FFC_EXTRA.get(name, (1, 0))
-    return 2 * n5v + 1 + 3 * pairs + wires
+    return 2 * n5v + (name not in FFC_PACKED) + 3 * pairs + wires
 
 
 def ffc_ways(n5v, name=None):
@@ -805,7 +817,7 @@ LEAD_CONN = (7.0, 5.0, 1.55)                                   # Pico-EZmate, 4 
 LEADS = [
     dict(name="Front blower", od=0.7, n=4, conn=(178.7, 126.7, "Y"), signals=("5V_FAN", "GND", "PWM1", "TACH1"),      # up beside the blower, then two by two over the hub's edge and the coax lane
          pts=[((174.3, 100.0, 3.4), (0, 0, 0.75)), ((177.4, 100.0, 3.4), (0, 0, 0.75)), ((177.4, 107.5, 3.4), (0, 0, 0.75)),
-              ((180.1, 112.6, 9.97), PAIRS), ((180.1, 121.7, 9.97), PAIRS), ((178.1, 123.3, 9.2), [(0, 0, 0), (1.2, 0, 0), (-1.2, 0, 0), (2.4, 0, 0)])]),
+              ((180.0, 112.6, 9.97), PAIRS), ((180.0, 121.7, 9.97), PAIRS), ((178.1, 123.3, 9.2), [(0, 0, 0), (1.2, 0, 0), (-1.2, 0, 0), (2.4, 0, 0)])]),
     dict(name="Right blower", od=0.7, n=4, conn=(274.45, 130.3, "X"), signals=("5V_FAN", "GND", "PWM3", "TACH3"),
          pts=[((272.5, 130.5, 9.2), (1.2, 0, 0)), ((272.5, 134.7, 9.2), (1.2, 0, 0)), ((272.5, 136.1, 3.0), (1.2, 0, 0.75)), ((297.8, 136.1, 3.0), (0, 0, 0.75)),
               ((297.8, 182.95, 3.0), (0, 0, 0.75))]),

@@ -1,14 +1,15 @@
 ** Drc report for modem.kicad_pcb **
-** Created on 2026-12-28T00:58:20+0000 **
+** Created on 2026-12-28T23:37:36+0000 **
 ** Report includes: Errors, Warnings, Exclusions **
 
 ** Found 2 DRC violations **
-[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0734 mm) (In2.Cu)
-    Rule: board setup constraints; warning
-    @(148.8882 mm, 100.0511 mm): Zone 'GND mid' [GND] on In2.Cu, priority 0
 [connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0537 mm) (B.Cu)
     Rule: board setup constraints; warning
     @(148.8882 mm, 100.0511 mm): Zone 'GND pocket' [GND] on B.Cu, priority 0
+[connection_width]: Copper connection too narrow (board setup constraints minimum connection width 0.1000 mm; actual 0.0806 mm) (F.Cu)
+    Rule: board setup constraints; warning
+    @(121.5000 mm, 129.5000 mm): Via [GND] on F.Cu - B.Cu
+    @(148.8882 mm, 100.0511 mm): Zone 'GND lid' [GND] on F.Cu, priority 0
 
 ** Found 0 unconnected pads **
 

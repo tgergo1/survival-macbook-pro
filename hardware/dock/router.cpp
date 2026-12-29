@@ -1,7 +1,7 @@
 // Grid router for the dock board: every net is routed again and again while places that two nets want get dearer (PathFinder), until no two nets meet.
 // build_board.py writes the problem as text, compiles this file and reads the tracks and vias back. Lengths in mm.
 //
-// Input:  grid x0 y0 nx ny step | layers n | pairs apart split | class k width clearance via(0|1|2) [layermask] | net id name class kind(0 plain, 1 pair P, 2 pair N) mate owner viacost
+// Input:  grid x0 y0 nx ny step | layers n | pairs apart split | class k width clearance via(0|1|2|3) [layermask] | net id name class kind(0 plain, 1 pair P, 2 pair N) mate owner viacost
 //         poly owner layermask n x y ...      copper that is there: pads, vias, tracks (owner -1: nobody may come near)
 //         hole x y r                          a drilled hole no via may stand near
 //         target net comp layer n x y ...     copper of a net that a track may end on; equal comp = already joined; layer -1 = the ground planes, reached by any via,
@@ -40,9 +40,10 @@ struct Net {
 
 static double X0, Y0, S; static int NX, NY, NL, N;
 static vector<Class> C; static vector<Net> net;
-static const double VR[3] = {0.2, 0.25, 0.2}, VC[3] = {0.12, 0.14, 0.14}, MARGIN = 0.006;       // vias: radius and clearance of each kind
+static const int VK = 4;                                // kinds of via
+static const double VR[VK] = {0.2, 0.25, 0.2, 0.25}, VC[VK] = {0.12, 0.14, 0.14, 0.2}, MARGIN = 0.006;       // vias: radius and clearance of each kind
 static double FAT, APART = 1, SPLIT = 2;                // pairs: how much dearer it is to leave the partner, and to go where the partner has no room beside
-static int K, FATK;                                   // maps: one per class, one for a whole pair, three for vias
+static int K, FATK;                                   // maps: one per class, one for a whole pair, one for each kind of via
 static vector<vector<int16_t>> fixedOwner;                // [map*NL+layer][cell]: -1 free, net, -2 nobody. Via maps use layer 0
 static vector<vector<uint8_t>> use_; static vector<vector<float>> hist, area; static vector<vector<int16_t>> areaOwner; static vector<uint8_t> viaBan; static vector<float> viaDear; static vector<int16_t> viaDearOwner;
 
@@ -103,14 +104,14 @@ static vector<int> cellsOf(const Seg& s) {
 }
 static void put(Net& n, int sign) {
     if (sign > 0) {
-        n.stamp.assign((K + 1) * NL + 3, {});
+        n.stamp.assign((K + 1) * NL + VK, {});
         double cn = C[n.cls].c, hw = C[n.cls].w / 2, vr = VR[C[n.cls].via];
         for (int k = 0; k <= K; k++) for (int l = 0; l < NL; l++) {
             epoch++; auto& out = n.stamp[k * NL + l]; double r = halfOf(k) + max(cn, clearOf(k)) + MARGIN;
             for (auto& s : n.path) if (s.l == l) stampSeg(r + hw, s, out);
             for (int c : n.vias) stampAt(r + vr, c, out);
         }
-        for (int v = 0; v < 3; v++) {
+        for (int v = 0; v < VK; v++) {
             epoch++; auto& out = n.stamp[(K + 1) * NL + v]; double r = VR[v] + max(cn, VC[v]) + MARGIN;
             for (auto& s : n.path) stampSeg(r + hw, s, out);
             for (int c : n.vias) stampAt(r + vr, c, out);
@@ -336,7 +337,7 @@ static void settle(const string& out, vector<int> todo, int tries, double learn,
             if (!n.ok || clashes(n) || (m && (!m->ok || clashes(*m)))) { put(n, -1); if (m) put(*m, -1); n = old; n.stamp.clear(), put(n, 1); if (m) *m = oldMate, m->stamp.clear(), put(*m, 1); }
         }
     }
-    if (queue.size() < least) dump(out);
+    if (queue.empty() || queue.size() < least) dump(out);
     cerr << "still waiting: " << queue.size(); for (int q : queue) cerr << " " << net[q].name; cerr << "\n";
 }
 
@@ -356,8 +357,8 @@ int main(int argc, char** argv) {
         else rest.push_back(line);
     }
     K = C.size(); FATK = K; FAT = 0.45;
-    // maps 0..K-1 classes, K the fat pair, then three via maps
-    fixedOwner.assign((K + 1) * NL + 3, vector<int16_t>(N, -1)); use_.assign((K + 1) * NL + 3, vector<uint8_t>(N, 0));
+    // maps 0..K-1 classes, K the fat pair, then the via maps
+    fixedOwner.assign((K + 1) * NL + VK, vector<int16_t>(N, -1)); use_.assign((K + 1) * NL + VK, vector<uint8_t>(N, 0));
     hist.assign(NL + 1, vector<float>(N, 0)); area.assign(NL, vector<float>(N, 1)); areaOwner.assign(NL, vector<int16_t>(N, -1)); viaBan.assign(N, 0), viaDear.assign(N, 1), viaDearOwner.assign(N, -1);
     seen.assign(N, 0); best.assign(NL * N + N, 0); from.assign(NL * N + N, -1); mark.assign(NL * N + N, 0); goal.assign(NL * N, 0); goalMark.assign(NL * N, 0); hug.assign(NL * N, 0);
     for (auto& r : rest) {
@@ -365,7 +366,7 @@ int main(int argc, char** argv) {
         if (w == "poly") {
             int o, mask; double extra; s >> o >> mask >> extra; Poly p = poly(s); double cn = max(extra, o >= 0 ? C[net[o].cls].c : 0.12);
             for (int k = 0; k <= K; k++) { double r = halfOf(k) + max(cn, clearOf(k)) + MARGIN; around(p, r, [&](int c) { for (int l = 0; l < NL; l++) if (mask >> l & 1) own(fixedOwner[k * NL + l], c, o); }); }
-            for (int v = 0; v < 3; v++) around(p, VR[v] + max(cn, VC[v]) + MARGIN, [&](int c) { own(fixedOwner[(K + 1) * NL + v], c, o); });
+            for (int v = 0; v < VK; v++) around(p, VR[v] + max(cn, VC[v]) + MARGIN, [&](int c) { own(fixedOwner[(K + 1) * NL + v], c, o); });
         } else if (w == "novia") { double g; s >> g; Poly p = poly(s); around(p, g, [&](int c) { viaBan[c] = 1; }); }
         else if (w == "cost") { int l, o; float f; s >> l >> o >> f; Poly p = poly(s); around(p, 0.0, [&](int c) { if (l < 0) viaDear[c] = f, viaDearOwner[c] = o; else area[l][c] = f, areaOwner[l][c] = o; }); }
         else if (w == "target") { int n; Target t; s >> n >> t.comp >> t.layer; t.p = poly(s); vector<int> v; if (t.layer >= 0) { around(t.p, -0.02, [&](int c) { v.push_back(c); }); if (v.empty()) around(t.p, 0.01, [&](int c) { v.push_back(c); }); } 
@@ -398,15 +399,15 @@ int main(int argc, char** argv) {
         for (auto& n : net) if (n.owner != &n - net.data()) wasVias[n.owner].insert(wasVias[n.owner].end(), n.vias.begin(), n.vias.end());
         for (int id : todo) { Net& n = net[id]; if (!stands(id) || (n.kind && !stands(n.mate))) n.ok = false; }
         for (int id : todo) { Net& n = net[id]; if (!n.ok) n.path.clear(), n.vias.clear(); put(n, 1); }
-        settle(out, todo, tries, learn2, price2, dice);
-        return 0;
+        if (!rounds) { settle(out, todo, tries, learn2, price2, dice); return 0; }
+        press = max(1.0, cap * .2);               // everybody bargains again, but from where they stand
     }
-    for (int it = 0; it < rounds; it++) {
+    for (int it = was.empty() ? 0 : 2; it < rounds; it++) {
         int moved = 0;
         for (int id : todo) {
             Net& n = net[id];
             if (n.kind == 2) continue;      // goes with its mate
-            bool again = it < 2 || clashes(n) || (n.kind == 1 && clashes(net[n.mate]));
+            bool again = it < 2 || !n.ok || clashes(n) || (n.kind == 1 && clashes(net[n.mate]));
             if (!again) continue;
             moved++;
             if (it) { put(n, -1); if (n.kind == 1) put(net[n.mate], -1); }
@@ -425,6 +426,12 @@ int main(int argc, char** argv) {
         press = min(press * 1.35, cap);
         if (it > 8) shuffle(todo.begin(), todo.end(), dice);      // no net is always the first to choose
     }
-    if (bad) settle(out, todo, tries, learn2, price2, dice);
+    if (bad) {
+        // where it was tight: how much the tracks fought for each square of 3 mm
+        std::map<pair<int, int>, double> hot; for (auto& h : hist) for (int c = 0; c < N; c++) if (h[c] > 0) hot[{int(c % NX * S / 3), int(c / NX * S / 3)}] += h[c];
+        vector<pair<double, pair<int, int>>> list; for (auto& h : hot) list.push_back({-h.second, h.first}); sort(list.begin(), list.end());
+        for (size_t i = 0; i < min<size_t>(list.size(), 12); i++) cerr << "tight around " << X0 + list[i].second.first * 3 + 1.5 << " " << Y0 + list[i].second.second * 3 + 1.5 << ": " << -list[i].first << "\n";
+    }
+    settle(out, todo, tries, learn2, price2, dice);          // also when all is well: at its end everyone goes once more on the straightest way
     return 0;
 }

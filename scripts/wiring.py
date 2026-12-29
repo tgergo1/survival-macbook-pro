@@ -14,7 +14,7 @@ import math
 from pathlib import Path
 
 from sled_config import (
-    COVER_ELEMENTS, COVER_FEEDS, COVER_WHIPS, GNSS_PATCH, PRODUCTS, BOARDS, BRIDGE, FFC, FFC_ROUTES, FPC_SIZES, FPC_TABS, HACKRF, HACKRF_HOLES, HEADING_JACK, INNER_LINKS, KRAKEN_RECT, LANES, LEADS, LINUX,
+    COVER_ELEMENTS, COVER_FEEDS, COVER_WHIPS, GNSS_PATCH, PRODUCTS, BOARDS, BRIDGE, FFC, FFC_PACKED, FFC_ROUTES, FPC_SIZES, FPC_TABS, HACKRF, HACKRF_HOLES, HEADING_JACK, INNER_LINKS, KRAKEN_RECT, LANES, LEADS, LINUX,
     LORA_STACK, PCB_Z0, BASE_T, POWER, POWER_W, COAX_BUY, COAX_BUY_COVER, COAX_SLACK, INCH, USB_PADS, USB_TAP_MAX, ffc_signals, ffc_ways, ffc_width,
 )
 
@@ -71,7 +71,7 @@ RECTS["USB hub"] = RECTS["Hub"]
 def pinout(name, n5v):
     """Signals of a flex, contact 1 first: 5 V, as many grounds, a guard, each pair with a ground after it, control wires, spare grounds."""
     pairs, wires = SIGNALS[name]
-    out = ["5V"] * n5v + ["GND"] * (n5v + 1)
+    out = ["5V"] * n5v + ["GND"] * (n5v + (name not in FFC_PACKED))
     for p in pairs:
         out += [*(p if isinstance(p, tuple) else (p + "_N", p + "_P")), "GND"]
     out += wires
@@ -106,7 +106,7 @@ def problems():
             bad.append(f"{name}: nobody said what its contacts carry")
             continue
         n_pairs, wires = len(SIGNALS[name][0]), SIGNALS[name][1]
-        want = 2 * n5 + 1 + 3 * n_pairs + len(wires)
+        want = 2 * n5 + (name not in FFC_PACKED) + 3 * n_pairs + len(wires)
         if want != ffc_signals(n5, name):
             bad.append(f"{name}: {want} signals planned, but the cable is drawn for {ffc_signals(n5, name)}")
         if ffc_ways(n5, name) not in FPC_SIZES:
@@ -276,7 +276,7 @@ def write_docs():
         v, a, _ = BRIDGE["emarkers"].get(sled_port, (0, 0, 0))
         out.append(f"| {sled_port} → {mac_port} | VBUS, GND, CC" + (", VCONN, D+, D- (the HackRF's USB) | " if v else ", D+, D- (all other radios' USB) | ")
                    + (f"{v} V, {a} A, USB 2.0, EPR" if v else "nothing: 5 V, 3 A and USB 2.0 need no marker chip") + " |")
-    out += ["", "Without the marker chip (Hynetek HUSB332) the Mac would charge at 20 V and 3 A at most. Both links are plain USB 2.0. The Mac must stay the USB host on the port that charges it, so the dock's PD controller asks for a data role swap there; try that on the real Mac before ordering boards.", "",
+    out += ["", "Without the marker chip (Hynetek HUSB332) the Mac would charge at 20 V and 3 A at most. Both links are plain USB 2.0. The Mac must stay the USB host on the port that charges it, so the dock's PD controller asks for a data role swap there. If the Mac does not agree, the dock moves the HackRF to the hub on the data port. Try on the real Mac which of the two happens.", "",
             "## Heading jack and radio silence switch", "", "Heading jack, 3.5 mm 4 pole: tip 5 V, ring 1 HDG_TX, ring 2 HDG_RX, sleeve ground. The plug shorts neighbouring contacts "
             "as it slides in, so its 5 V has a 0.5 A current limit of its own on the hub. Plug it in with the sled switched off.", "",
             "The radio silence switch and its LED sit on a tongue of the dock board, so they have no cable.", "", BEFORE,

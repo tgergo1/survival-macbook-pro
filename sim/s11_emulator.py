@@ -138,7 +138,7 @@ def main():
     hung = AT["hang", None]
     fell = {n for t, n, o in d["power"] if hung < t < hung + 1 and not o}
     r.add("RISK" if "Linux computer" in fell else "OK", "firmware hangs: what else goes off", f"{len(fell)} boards" + (", the Linux computer without a shutdown" if "Linux computer" in fell else ""), "",
-          "a restarting microcontroller lets go of the load switches' enable lines. A latch or a hold-up on the Linux computer's line would keep it on")
+          "a restarting microcontroller lets go of the load switches' enable lines. A capacitor holds the Linux computer's for 10 ms, and the restarted program takes it over")
     # what each fault costs
     back, stop = {}, {}
     for name, t in (("charger pulled", pull), ("firmware hung", AT["hang", None])):

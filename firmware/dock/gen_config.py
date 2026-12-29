@@ -28,6 +28,7 @@ WIFI_SEL = len(HUB_SWITCHES)          # next bit: the Wi-Fi adapter's USB, 1 = t
 # The three PD controllers share one I2C bus. Their addresses are set by the start-up straps in the diagram (STRAPS):
 PD = dict(CHG=0x20, MCC=0x21, MCD=0x23)
 NTC_B, NTC_R25, NTC_PULL = 3950, 10e3, 10e3
+NTC_COLDEST = -45                     # C: a sled left outside in deep frost must not read as a broken sensor, which counts as very hot
 
 
 def pins():
@@ -71,14 +72,15 @@ def main():
     d("SURGE_PM", round(P["surge"] * 1000)), d("RIPPLE_PM", round(P["ripple"] * 1000)), d("FAN_BATTERY_PM", round(P["fan_battery"] * 1000))
     d("FANS_BATTERY_UW", ppm(POWER_W[L.FANS] * P["fan_battery"] ** 3))
     d("SHED_DROP_PM", round(P["shed_drop"] * 1000))
-    for k, v in dict(T_FAN=L.T_FAN, T_SHED=L.T_SHED, T_BACK=L.T_BACK, T_TRIM=L.T_TRIM, T_TRIM_BACK=L.T_TRIM_BACK).items():
+    for k, v in dict(T_FAN=L.T_FAN, T_SHED=L.T_SHED, T_BACK=L.T_BACK, T_TRIM=L.T_TRIM, T_TRIM_BACK=L.T_TRIM_BACK, T_STILL=L.T_STILL, T_AIR=L.T_AIR, COLD_GAP=L.COLD_GAP).items():
         d(k, round(v * 100), "0.01 C")
     for k, v in PD.items():
         d(f"PD_{k}", hex(v))
     for k, v in HUB.items():
         d(f"HUB_{k.upper()}", hex(v))
-    d("NTC_T0", -20)
-    arr("uint16_t", "NTC_CODE", [ntc_code(c) for c in range(-20, 126)])
+    arr("int16_t", "COLD_MIN", [round(L.COLD_MIN.get(n, -100) * 100) for n in BOARDS])
+    d("NTC_T0", NTC_COLDEST)
+    arr("uint16_t", "NTC_CODE", [ntc_code(c) for c in range(NTC_COLDEST, 126)])
     (HERE / "config.h").write_text("\n".join(o) + "\n")
 
 

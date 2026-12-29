@@ -1,6 +1,6 @@
 """The dock's firmware against the Python logic it was ported from, and against the program that talks to it.
 
-    make -C firmware/dock && python -m emulator.test_firmware        (about 90 s)
+    make -C firmware/dock && python -m emulator.test_firmware        (about 2 min)
 
 logic.c is compiled for this computer and stepped beside scripts/dock_logic.py through random days. Every switch, offer, fan
 speed and transmit permission must agree at every tick."""
@@ -27,8 +27,8 @@ class Contract(ct.Structure):
 
 
 class State(ct.Structure):
-    _fields_ = [("on", ct.c_uint16), ("hot", ct.c_uint16), ("tx_ok", ct.c_uint16), ("offer", Contract), ("charger_w", ct.c_int32), ("port_uw", ct.c_int32 * 2), ("integ", ct.c_int32),
-                ("fan_pm", ct.c_uint16), ("settle", ct.c_uint16), ("wait", ct.c_uint16), ("trim_wait", ct.c_uint16), ("trim", ct.c_uint8), ("amplifier", ct.c_bool)]
+    _fields_ = [("on", ct.c_uint16), ("hot", ct.c_uint16), ("cold", ct.c_uint16), ("tx_ok", ct.c_uint16), ("offer", Contract), ("charger_w", ct.c_int32), ("port_uw", ct.c_int32 * 2), ("integ", ct.c_int32),
+                ("fan_pm", ct.c_uint16), ("settle", ct.c_uint16), ("wait", ct.c_uint16), ("trim_wait", ct.c_uint16), ("trim", ct.c_uint8), ("amplifier", ct.c_bool), ("still", ct.c_bool)]
 
 
 class Input(ct.Structure):
@@ -85,7 +85,7 @@ def day(seed, lib, ticks=20000):
             elif k == 5:
                 ports = tuple(float(q) for q in rng.choice([0, 2.5, 7.5, 15], 2))
             else:
-                plate = float(rng.uniform(25, 70))
+                plate = float(rng.uniform(-40, 25) if rng.random() < .3 else rng.uniform(25, 70))
         plate = round(plate + rng.normal(0, .02), 2)
         a = py.step(charger, acc, set(want), plate, tx, exposed, ports, silent)
         b = c.step(charger, acc, set(want), plate, tx, exposed, ports, silent)
@@ -121,7 +121,8 @@ class SameDecisions(unittest.TestCase):
     def test_notices_faults(self):
         text = (FW / "logic.c").read_text()
         for old, new in (("d->wait = 6000", "d->wait = 5999"), ("steps >= 20", "steps > 20"), ("d->settle = 40;                                   /*", "d->settle = 41;   /*"),
-                         ("<= l->peak", "<= l->budget"), ("!HAS(d->on, B_WI_FI_ADAPTER)", "true")):
+                         ("<= l->peak", "<= l->budget"), ("!HAS(d->on, B_WI_FI_ADAPTER)", "true"),
+                         ("COLD_MIN[b] + COLD_GAP", "COLD_MIN[b]"), ("d->still && ", "")):
             self.assertIn(old, text)
             self.assertTrue(self.run_days(24, text.replace(old, new)), f"not noticed: {old} -> {new}")
 
@@ -146,8 +147,8 @@ class Talks(unittest.TestCase):
     """The real firmware on the emulated board, the real program for the Mac on the other end of the line."""
 
     def setUp(self):
-        from .circuit import LINUX, Board
-        self.linux, self.b = LINUX, Board()
+        from .circuit import HACKRF, KRAKEN, LINUX, Board
+        self.linux, self.hackrf, self.kraken, self.b = LINUX, HACKRF, KRAKEN, Board()
         self.k = Keeper(Wire(self.b))
         self.b.plug(240)
         self.run_for(8)
@@ -184,6 +185,162 @@ class Talks(unittest.TestCase):
         self.k.off = set()
         self.run_for(10)
         self.assertIn(self.linux, self.b.powered)
+
+
+class Protects(Talks):
+    """Faults of parts and a Mac that says no, on the emulated board with the real firmware."""
+    test_checksums_with_letters = test_linux_goes_off_after_its_shutdown_time = None
+
+    def field(self, name):
+        self.run_for(1.2)
+        return self.k.state[name]
+
+    def test_a_restart_leaves_the_linux_computer_on(self):
+        for watts in (0, 240):
+            self.restart(watts=watts)
+            self.assertTrue(self.run_for(12, lambda: self.linux in self.b.powered) < 12)
+            self.run_for(8)
+            before = len(self.b.mcu.resets)
+            self.b.mcu.hang = True
+            lost = self.run_for(12, lambda: self.linux not in self.b.powered)
+            self.assertGreaterEqual(lost, 12, f"{watts} W: the Linux computer lost its power when the watchdog restarted the dock")
+            self.assertEqual(len(self.b.mcu.resets), before + 1)
+        self.k.off = {"LINUX_COMPUTER"}                    # and it can still be switched off
+        self.assertLess(self.run_for(40, lambda: self.linux not in self.b.powered), 33)
+
+    def test_voltage_follows_the_contract(self):
+        self.assertEqual(self.b.pd["MCC"].pdo[0], 28)
+        self.assertAlmostEqual(self.b.v["VMACC"], 28, delta=.6)
+        self.assertLess(max(self.b.mac_max.values()), 1.05)
+        for watts in (65, 100):                             # the circuit's limit must let the agreed voltage through, not only keep more out
+            self.b.plug(0)
+            self.run_for(2)
+            self.b.plug(watts)
+            self.run_for(6)
+            volts = self.b.pd["MCC"].pdo[0]
+            self.assertGreaterEqual(volts, 15)
+            self.assertAlmostEqual(self.b.v["VMACC"], volts, delta=.6)
+
+    def test_stuck_firmware_cannot_overvolt_the_mac(self):
+        self.b.plug(0)
+        self.run_for(3)
+        self.b.mcu.pwm = lambda: .999                       # the converter gives its 28 V whatever the program wants
+        contracts = set()
+        for watts in (65, 100, 140, 240):
+            self.b.plug(watts)
+            self.run_for(6, lambda: contracts.add(self.b.pd["MCC"].pdo))
+            contracts.add(self.b.pd["MCC"].pdo)
+            self.b.plug(0)
+            self.run_for(2)
+        self.assertGreater(len({q[0] for q in contracts if q}), 1, "the test saw one voltage only")
+        self.assertGreater(self.b.mac_max["VMACC"], 1.05, "the test did not reach the limit")
+        self.assertLess(self.b.mac_max["VMACC"], 1.2)
+
+    def test_one_broken_mosfet_of_each_gate(self):
+        for tag in ("GB", "GD"):
+            for k in "12":
+                with self.subTest(broken=tag + k):
+                    self.b.plug(0)
+                    self.run_for(2)
+                    self.b.broken = {tag + k}
+                    self.b.mac_max = dict.fromkeys(self.b.mac_max, 0.0)
+                    self.b.plug(240)
+                    self.run_for(6)
+                    self.assertLess(max(self.b.mac_max.values()), 1.2)
+                    if k == "2":                            # the broken barrier is noticed, and the charger kept out until it is pulled
+                        self.assertEqual(self.field("gate_fault"), 1)
+                        self.assertLess(self.b.v["VSYS"], 6)
+        self.b.broken = {"GB1", "GB2"}                      # both at once: the test itself must notice
+        self.b.plug(0)
+        self.run_for(1)
+        self.b.plug(240)
+        self.run_for(1)
+        self.assertGreater(max(self.b.mac_max.values()), 3)
+
+    def restart(self, broken=(), watts=0):
+        """The sled starts from the Mac's ports with something burnt, runs a while, then gets a charger."""
+        from .circuit import Board
+        self.b = Board()
+        self.k = Keeper(Wire(self.b))
+        self.b.broken = set(broken)
+        self.run_for(6)
+        if watts:
+            self.b.plug(watts)
+            self.run_for(6)
+
+    def test_finds_a_burnt_first_barrier_before_a_charger_comes(self):
+        self.restart()
+        self.assertEqual(self.field("gate_fault"), 0)
+        self.assertGreater(len(self.b.powered), 5, "the first look keeps the boards waiting")
+        for tag, code in (("GB", 2), ("GD", 4)):
+            with self.subTest(broken=tag):
+                self.restart({tag + "1"})
+                self.assertEqual(self.field("gate_fault"), code)
+                self.b.plug(240)
+                self.run_for(6)
+                self.assertLess(self.b.v["VSYS"], 6, "the charger was let in")
+                self.assertGreater(len(self.b.powered), 5)
+
+    def test_does_not_feed_the_mac_through_a_burnt_mosfet(self):
+        self.restart({"GS1"}, 240)
+        self.assertEqual(self.field("gate_fault"), 8)
+        self.assertEqual(self.b.mac_w, 0)
+        self.assertGreater(self.b.v["VSYS"], 40, "the boards still run from the charger")
+        self.assertIn(self.kraken, self.b.powered)
+
+    def test_wrong_step_of_the_pd_controller(self):
+        self.b.plug(0)
+        self.run_for(2)
+        for step, code, watts in ((28, 16, 0), (5, 32, 15)):        # too high: nothing for the Mac. Too low: 5 V, which need no step
+            with self.subTest(step=step):
+                self.b.wrong_step = step
+                self.b.plug(100)
+                self.run_for(8)
+                self.assertEqual(self.field("gate_fault") & 48, code)
+                self.assertAlmostEqual(self.b.mac_w, watts, delta=1)
+                self.assertIn(self.kraken, self.b.powered)
+                self.b.wrong_step = None
+                self.b.plug(0)
+                self.run_for(2)
+        self.b.plug(100)
+        self.run_for(6)
+        self.assertEqual(self.b.pd["MCC"].pdo[0], 20)
+        self.assertEqual(self.field("gate_fault"), 0)
+
+    def test_asks_until_the_mac_is_usb_host(self):
+        self.assertFalse(self.b.pd["MCC"].host)             # the model says no twice, as Macs do (setUp ran for 8 s)
+        self.assertEqual(self.field("hackrf_usb"), 1)
+        self.b.refusals = 10**6
+        self.b.plug(0)
+        self.run_for(2)
+        self.b.plug(240)
+        self.run_for(12)
+        self.assertTrue(self.b.pd["MCC"].host)
+        self.assertEqual(self.field("hackrf_usb"), 2)
+        self.assertEqual((self.b.usb_side(self.hackrf), self.b.usb_side(self.kraken)), ("mac", "linux"))
+
+    def test_least_load_after_a_dip(self):
+        both = {self.hackrf, self.kraken}
+        self.assertLessEqual(both, self.b.powered)
+        for wait in (10, 20):
+            self.b.five_bad = True                          # far shorter than a tick of the firmware
+            self.b.settle()
+            self.b.five_bad = False
+            self.b.settle()
+            self.run_for(.1)
+            self.assertFalse(both & self.b.powered)
+            t = self.run_for(60, lambda: both <= self.b.powered)
+            self.assertGreater(t, wait - .5)
+            self.assertLess(t, wait + 8)
+        self.assertEqual(self.field("trips"), 2)
+        self.b.too_hot = True
+        self.b.settle()
+        self.run_for(1)
+        self.assertFalse(both & self.b.powered)
+        self.assertEqual(self.b.mac_w, 0)
+
+    def test_settings_of_the_pd_controllers_stay_locked(self):
+        self.assertIsNone(self.b.mcu.drive("A", 11))        # let go: the pull-up keeps the three memories write protected
 
 
 if __name__ == "__main__":

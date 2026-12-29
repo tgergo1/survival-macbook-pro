@@ -491,12 +491,24 @@ typedef struct {
 #define USART_ICR_WUCF (1u << 20)
 #define USART_RDR_RDR_Pos 0
 #define USART_TDR_TDR_Pos 0
+typedef struct {
+    uint32_t _0[1];
+    volatile uint32_t FTSR1;   /* 0x4 */
+    uint32_t _1[2];
+    volatile uint32_t FPR1;   /* 0x10 */
+    uint32_t _2[19];
+    volatile uint32_t EXTICR1;   /* 0x60 */
+    uint32_t _3[7];
+    volatile uint32_t IMR1;   /* 0x80 */
+} EXTI_t;
 
 #define RCC ((RCC_t *)0x40021000)
+#define EXTI ((EXTI_t *)0x40021800)
 #define GPIOA ((GPIO_t *)0x50000000)
 #define GPIOB ((GPIO_t *)0x50000400)
 #define GPIOC ((GPIO_t *)0x50000800)
 #define GPIOD ((GPIO_t *)0x50000c00)
+#define GPIOF ((GPIO_t *)0x50001400)
 #define I2C1 ((I2C_t *)0x40005400)
 #define I2C2 ((I2C_t *)0x40005800)
 #define ADC ((ADC_t *)0x40012400)

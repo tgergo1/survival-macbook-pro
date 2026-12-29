@@ -2,8 +2,7 @@
 
     python hardware/boards/footprints.py
 
-Where each comes from, and how sure it is, stands beside it and in LAYOUT.md. Two are provisional (SKY16602, TSS2-53LNB+): their makers' drawings
-could not be read here, so take the pads from the drawing before ordering.
+Where each comes from, and how sure it is, stands beside it and in LAYOUT.md.
 """
 import re
 import sys
@@ -51,7 +50,7 @@ def eg25():
 
 
 def rak4630():
-    """RAKwireless RAK4630, 23 x 15 mm. From one open file only: pashamray/rak4630_interface (MIT)."""
+    """RAKwireless RAK4630, 23 x 15 mm. The same as the footprint drawing in the maker's data sheet: pads 0.9 x 1.3 mm, 0.52 mm of each outside the module."""
     b = rows(1, 13, 8.2, -7.37, -1.2, 0, .9, 1.3) + rows(14, 15, -11.37, -5.41, 0, 1.2, 1.3, .9) + rows(16, 22, -11.37, -1.81, 0, 1.2, 1.3, .9)
     b += rows(23, 35, -8.7, 7.37, 1.2, 0, .9, 1.3) + rows(36, 37, 11.37, 5.45, 0, -1.2, 1.3, .9) + rows(38, 44, 11.37, 1.85, 0, -1.2, 1.3, .9)
     b += [box(-11.5, -7.5, 11.5, 7.5, "F.Fab", .1), line([(9.0, -8.3), (9.6, -8.3)], "F.SilkS")]
@@ -62,6 +61,11 @@ def mhf4():
     """I-PEX MHF4 jack 20449-001E: signal at -y, ground all round. The maker's land pattern: 0.60 x 0.55 signal, 0.5 wide sides."""
     b = [pad("1", 0, -.975, .6, .55, "rect"), pad("2", 0, 1.0, .5, .5, "rect"), pad("2", -1.0, 0, .5, 1.58, "rect"), pad("2", 1.0, 0, .5, 1.58, "rect"), box(-1, -1, 1, 1, "F.Fab", .1)]
     write("IPEX_MHF4_20449-001E", "I-PEX MHF4 coax jack 20449-001E, 1.2 mm with its plug", b, (-1.35, -1.35, 1.35, 1.35))
+
+
+def spring():
+    """Harwin S7101-42R, a gold plated spring of 4.05 x 2.50 mm. One pad under all of it: every part of its foot is the same contact."""
+    write("Harwin_S7101-42R", "Harwin S7101-42R spring contact, 3.5 mm free, 3.0 mm pressed", [pad("1", 0, 0, 4.4, 2.9, "rect"), box(-2.03, -1.25, 2.03, 1.25, "F.Fab", .1)], (-2.35, -1.6, 2.35, 1.6))
 
 
 def sim():
@@ -87,23 +91,54 @@ def balun():
 
 
 def sky16602():
-    """Provisional: Skyworks SKY16602-632LF, 2.3 x 2.3 mm. The data sheet's numbers are known, the drawing they belong to is not."""
-    b = [pad("1", -1.0, 0, .6, .5, "rect"), pad("2", 1.0, 0, .6, .5, "rect"), pad("3", 0, 1.0, .5, .5, "rect"), pad("4", 0, 0, .75, .9, "rect"), box(-1.15, -1.15, 1.15, 1.15, "F.Fab", .1)]
-    write("SKY16602_provisional", "PROVISIONAL Skyworks SKY16602-632LF limiter, take the pads from the maker's drawing", b, (-1.5, -1.5, 1.5, 1.5))
+    """Skyworks SKY16602-632LF limiter: the land pattern of its data sheet (202945N, figure 12). Its numbers are 0.672, 1.350, 0.750 and 0.125 (pads 1, 2),
+    0.532, 0.363 and 0.500 (pad 3), 0.528, 0.368 and 0.896 (pad 4), each from the middle. The libraries of CERN (within 0.05 mm), SamacSys and natsfr/kicad-components show the same pads in the same places."""
+    b = [pad("1", -.672, -1.05, .25, .6, "rect"), pad("2", -.672, 1.05, .25, .6, "rect"), pad("3", -.532, 0, .726, 1.0, "rect"), pad("4", .528, 0, .736, 1.792, "rect"), box(-1.15, -1.15, 1.15, 1.15, "F.Fab", .1), line([(-1.3, -1.05), (-1.3, -1.35), (-1.05, -1.35)], "F.SilkS")]
+    write("Skyworks_SKY16602-632LF", "Skyworks SKY16602-632LF limiter, 2.3 x 2.3 mm; pad 4 must stay apart from ground", b, (-1.4, -1.5, 1.4, 1.5))
+
+
+def lxrw():
+    """Murata LXRW19V330-050, 1.3 x 0.9 mm, tuning capacitor: pin places and reference land pattern of its data sheet (July 2018, pages 3 and 9), pads 0.05 mm longer outwards.
+    Seen from above, 1 and 2 share one short side, 3 and 4 the other: 1 bottom right, 2 above it, 3 top left, 4 below it. LCSC's library has the same order."""
+    b = [pad(n, x, y, .3, .22, "rect") for n, x, y in (("1", .55, .25), ("2", .55, -.25), ("3", -.55, -.25), ("4", -.55, .25))] + [pad("5", 0, 0, .28, .7, "rect")]
+    write("Murata_LXRW19V", "Murata LXRW19V variable capacitor, 1.3 x 0.9 x 0.6 mm", b + [box(-.65, -.45, .65, .45, "F.Fab", .1), line([(.85, .6), (.85, .2)], "F.SilkS")], (-.85, -.6, .85, .6))
+
+
+def tss2():
+    """Mini-Circuits TSS2-53LNB+, case MC3007: the maker's suggested layout. Middle pad 1.00 x 1.60, leads 0.25 mm from it. Its leads are 0.30 long there and 0.50 here, for a
+    solder fillet outside. The middle pad's cut corner is left out: the case has no metal there, and the gap to pin 1 is the same. Pin 1 top left, turned as KiCad's DFN-8."""
+    b = [pad(str(n), x, y, .5, .25, "rect") for n, x, y in [(k + 1, -1.0, .5 * k - .75) for k in range(4)] + [(k + 5, 1.0, .75 - .5 * k) for k in range(4)]]
+    b += ['  (pad "9" smd rect (at 0 0) (size 1 1.6) (property pad_prop_heatsink) (layers "F.Cu" "F.Mask") (zone_connect 2))', pad("", 0, 0, .8, 1.3, "rect", layers='"F.Paste"')]
+    write("MiniCircuits_MC3007", "Mini-Circuits case MC3007 (TSS2-53LNB+), 2 x 2 x 0.9 mm", b + [box(-1, -1, 1, 1, "F.Fab", .1), line([(-1.4, -.95), (-1.4, -1.2), (-1.0, -1.2)], "F.SilkS")], (-1.5, -1.25, 1.5, 1.25))
+
+
+def usb2517():
+    """Microchip USB2517I-JZX, 64-QFN 9 x 9 mm. LCSC's library gives it a middle pad of 4.8 mm, KiCad's Microchip footprint one of 7.15 mm, and the maker's drawing could not be
+    opened. So the copper is 7.15 mm wide and the window in the solder mask and the paste 4.7 mm: that solders either one and lifts neither."""
+    name, new = "QFN-64-1EP_9x9mm_P0.5mm_EP{0}x{0}mm", "Microchip_USB2517_QFN-64"
+    big, small = ((F.KICAD / f"Package_DFN_QFN.pretty/{name.format(v)}.kicad_mod").read_text() for v in (7.15, 4.7))
+    one = r'\t\(pad "{}".*?\n\t\)\n'
+    big = re.sub(one.format(""), "", big, flags=re.S).replace(f'"{name.format(7.15)}"', f'"{new}"')
+    middle = re.search(one.format("65"), big, re.S)[0]
+    extra = [re.search(one.format("65"), small, re.S)[0], *re.findall(one.format(""), small, re.S)]
+    big = big.replace(middle, middle.replace('"F.Cu" "F.Mask"', '"F.Cu"') + "".join(extra))
+    (OUT / f"{new}.kicad_mod").write_text(re.sub(r"\(model.*?\n\t\)\n", "", big, flags=re.S))
 
 
 def pads():
     b = [pad(str(k + 1), 0, 1.5 * k - 2.25, 1.6, 1.0, layers=BARE) for k in range(4)]
     write("Pads_4_wires", "Four bare pads for enamelled wires, 1.5 mm apart", b, (-1.0, -2.95, 1.0, 2.95), "smd exclude_from_pos_files")
-    write("Pads_bridge", "Two bare pads, bridged by hand", [pad(n, x, 0, .9, 1.2, layers=BARE) for n, x in (("1", -.65), ("2", .65))], (-1.3, -.8, 1.3, .8), "smd exclude_from_pos_files")
+    b = [pad(str(k + 1), 0, 1.5 * k - 3.75, 1.6, 1.0, layers=BARE) for k in range(6)]
+    write("Pads_6_wires", "Six bare pads for wires, 1.5 mm apart", b, (-1.0, -4.45, 1.0, 4.45), "smd exclude_from_pos_files")
+    write("Pads_bridge", "Two bare pads, bridged by hand", [pad(n, x, 0, .9, 1.0, layers=BARE) for n, x in (("1", -.65), ("2", .65))], (-1.3, -.7, 1.3, .7), "smd exclude_from_pos_files")
 
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     if len(sys.argv) > 1:
         F.KICAD = Path(sys.argv[1])
-    eg25(), rak4630(), mhf4(), sim(), tf01a(), balun(), sky16602(), pads(), F.swd()
+    eg25(), rak4630(), mhf4(), spring(), sim(), tf01a(), balun(), sky16602(), lxrw(), tss2(), usb2517(), pads(), F.swd()
     copy("Connector_Hirose_DF40", "Hirose_DF40C-100DS-0.4V_2x50_P0.4mm", "Hirose_DF40C-100DS_101-200", renumber=100)
-    for n_ in (6, 8, 10, 16, 22, 30):
+    for n_ in (6, 8, 10, 16, 22, 34):
         F.fh34srj(n_)
     print(*sorted(q.stem for q in OUT.glob("*")), sep="\n")

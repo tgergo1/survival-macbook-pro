@@ -110,7 +110,7 @@ void dock_step(dock_t *d, const input_t *in) {
     bool less = in->charger_w == 0 && in->port_uw[0] + in->port_uw[1] < d->port_uw[0] + d->port_uw[1];
     if (in->charger_w != d->charger_w || less) {          /* a vanished charger or port comes first, in this same tick */
         if (in->charger_w == 0 || (d->charger_w > 0 && in->charger_w < d->charger_w)) {
-            dock_target(in->charger_w, want & (set_t)~d->hot, in->port_uw, NO_CAP, &goal, &contract);
+            dock_target(in->charger_w, want & (set_t)~(d->hot | d->cold), in->port_uw, NO_CAP, &goal, &contract);
             d->on &= goal;
             d->offer = (contract_t){0, 0};
         }
@@ -128,7 +128,10 @@ void dock_step(dock_t *d, const input_t *in) {
             if (HAS(d->on, HEAT_ORDER[i])) { d->hot |= BITM(HEAT_ORDER[i]); d->wait = 6000; }
     } else if (in->plate_cc < T_BACK) d->hot = 0;
     if (d->wait) d->wait--;
-    set_t off = d->hot | (d->trim == 2 ? BITM(B_LTE) : 0);
+    for (uint8_t b = 0; b < N_BOARDS; b++)                /* cold: a board waits until the plate is warm enough for it */
+        if (in->plate_cc < COLD_MIN[b]) d->cold |= BITM(b);
+        else if (in->plate_cc >= COLD_MIN[b] + COLD_GAP) d->cold &= (set_t)~BITM(b);
+    set_t off = d->hot | d->cold | (d->trim == 2 ? BITM(B_LTE) : 0);
     dock_target(in->charger_w, want & (set_t)~off, in->port_uw, d->trim ? TRIM_MAC_UW : NO_CAP, &goal, &contract);
     d->on &= goal;
     if (d->settle) d->settle--;
@@ -147,7 +150,8 @@ void dock_step(dock_t *d, const input_t *in) {
     if (d->integ < 0) d->integ = 0;
     if (d->integ > 1000000000) d->integ = 1000000000;
     int32_t f = e * 8 / 10 + d->integ / 1000000;
-    d->fan_pm = (uint16_t)(f > top ? top : f < 200 ? 200 : f);
+    d->still = in->plate_cc < T_STILL || (d->still && in->plate_cc < T_AIR);
+    d->fan_pm = (uint16_t)(d->still ? 0 : f > top ? top : f < 200 ? 200 : f);
     bool exposed = in->hackrf_exposed && (M_VICTIMS & d->on);
     d->tx_ok = exposed ? 0 : in->tx_requests & d->on;
     d->amplifier = HAS(d->on, B_HACKRF) && !d->tx_ok && !HAS(d->on, B_WI_FI_ADAPTER);

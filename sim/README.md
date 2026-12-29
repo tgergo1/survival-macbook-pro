@@ -1,6 +1,6 @@
 # Simulations
 
-Runs the whole sled on paper: power, USB, antennas, interference, receivers with their real decoders, dock control logic, heat, strength, the RFID coils and the antenna cover. Every script reads the design from [`scripts/sled_config.py`](../scripts/sled_config.py), so a changed dimension or load shows up here too.
+Runs the whole sled on paper: power, USB, antennas, interference, receivers with their real decoders, dock control logic, heat, frost, strength, the RFID coils and the antenna cover. Every script reads the design from [`scripts/sled_config.py`](../scripts/sled_config.py), so a changed dimension or load shows up here too.
 
 **Results: [`results/summary.md`](results/summary.md)**, with one plot per topic beside it.
 
@@ -24,6 +24,7 @@ python sim/run_all.py          # about two minutes on four cores; "s04 s07" runs
 | `s10_timeline.py` | Does the [shared timeline](../timeline/README.md) put every radio's reports at the right time and place? | A simulated week with wrong clocks, stalls and damaged lines, compared with what really happened; real decoders and tshark |
 | `s11_emulator.py` | Does the whole sled work together, hardware and software? Not part of a plain run: `python sim/run_all.py s11` | The [virtual sled](../emulator/README.md) for five minutes with faults, its log compared with what was sent |
 | `s12_cover.py` | How good are bearings from whips beside a laptop, what does the YouLoop hear, how long does the battery last, what does the cover weigh? | NEC2 responses into `scripts/cover_bearing.py`, hand formulas |
+| `s13_climate.py` | What happens in frost, in a hot car, at 3000 m, with a dead blower, and in the damp? | The heat model of s07 at other temperatures, the temperature range of every part, distances between 48 V and its neighbours |
 | `verify.py` | Can the solvers be trusted? | 13 textbook problems with known answers |
 
 `whips.py` holds the cover's whips and the antenna board they stand on, used by s03 and s12. `params.py` holds every number that is not part of the design, each marked D (datasheet), S (standard), T (typical for that kind of part) or A (assumption).
@@ -31,7 +32,7 @@ python sim/run_all.py          # about two minutes on four cores; "s04 s07" runs
 ## What this does not show
 
 - Nothing here was measured. `verify.py` shows that the solvers are right, not that the inputs are.
-- The dock board's [circuit diagram](../hardware/dock/README.md) is an unreviewed first draft, and it is not simulated as drawn. Its converter controllers are chosen (TI LM5177), their coils and MOSFETs are on sale (see the [shopping list](../docs/shopping_list.md)), and `scripts/dock_logic.py` has never run on hardware.
+- No engineer has reviewed the dock board's [circuit diagram](../hardware/dock/README.md). The riskiest parts of it have programs of their own beside the diagram, which read their values from it: `gate_step.py`, `converters.py` and `ringing.py` for the power, `limiter.py`, `crosstalk.py` and `coil_tuning.py` in [`hardware/boards`](../hardware/boards/README.md) for the radios. `scripts/dock_logic.py` has never run on hardware.
 - Whether both left Mac ports give 15 W at once is not known. s01 and s06 assume it, and also run the case where they do not.
 - `scripts/heading_bridge.py` is tested with real gpsd but with made-up receiver messages.
 - The HackRF front end and guard are calculated from data-sheet figures. How well its switches isolate without power is not published and has to be measured.
