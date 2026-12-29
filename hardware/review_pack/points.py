@@ -32,7 +32,7 @@ RISKS = [
 
     ("B", "Both LM5177 converters run steadily and quietly", "Dock, sheets 4 and 5: U15, L1 (5.12 V, 11.8 A) and U17, L2 (5 to 28 V, 5 A), 400 kHz",
      "Worked out over all input voltages, loads and part tolerances: phase margin <b>46 to 70°</b>, gain margin 11 dB or more, crossover 5.6 to 20.5 kHz. "
-     "<b>The hot loops were taken from the finished layout:</b> 1.42 and 0.96 nH at the 5 V converter, 1.28 nH twice at the Mac's; the ringing was simulated with 1.55 and with 3.1 nH. It reaches 58 V at the 80 V MOSFETs and is gone after 40 ns. "
+     "<b>The hot loops were taken from the finished layout:</b> 1.43 and 0.96 nH at the 5 V converter, 1.28 nH twice at the Mac's; the ringing was simulated with 1.55 and with 3.1 nH. It reaches 58 V at the 80 V MOSFETs and is gone after 40 ns. "
      "The sense lines run as pairs and keep 4.4 mm from switched copper, or have a ground layer between.",
      "Own calculation after TI's equations, ngspice, and the copper as a mesh (converters.py, ringing.py, hot_loops.py). Snubbers and gate resistors are in place and can be changed without a new board. Radiated noise was not worked out.",
      ("loop", "ringing", "noise")),
@@ -99,8 +99,9 @@ SETTLED = [
     ("Heat", "3.3 V comes from switching converters on dock and hub. A temperature switch beside the converters sheds the big loads at 100 °C without software. In a room of 35 °C the plate reaches 57 °C and the hottest part 72 °C; with a dead front blower or at 3000 m, 78 °C at most. Every part stands -25 to 85 °C or more.", "3-D heat model of the whole sled"),
     ("Cold and damp", "Below 0 °C only the boards that stand it start; the rest join when the plate is warm (25 min from -10 °C). Seven boards get a conformal coating.", "heat model; IPC-2221B distances (conformal_coating.md)"),
     ("Small cables behind a 5 A fuse", "Every output of the USB hub has its own limit: TPS2553 with 33 kΩ (0.72 to 0.87 A) for cables of 1 A, 60.4 kΩ (0.39 to 0.50 A) for the heading jack, TPS25221 with 24 kΩ (2.1 to 2.4 A) for the modem.", "limit formulas of the data sheets"),
+    ("Restart of the dock's program", "Its pins float for a moment, and the Linux computer lost its power in the middle of writing. C158 now holds its switch on for about 10 ms, and the restarted program takes it over in time. R174 keeps the pin from charging C158 with more than 4 mA. A chip that stays dead still lets everything go off.", "the real firmware, hung on purpose in the emulator"),
     ("Thin reserve when the charger is pulled", "128 µF on the 48 V rail. From 20 V they last 0.55 ms; 0.40 ms are asked for, shedding takes 0.20 ms.", "calculated"),
     ("No reset chip on the hubs", "TLV803S on the USB hub and the modem carrier. The dock's microcontroller does it there.", "as Microchip advises"),
     ("50 Ω and 90 Ω lines", "50 Ω lines are 48.4 and 48.9 Ω, USB pairs 84 to 88 Ω, on the JLCPCB stacks named under <i>Making the boards</i>.", "2-D field solver of our own, tested against a formula to 1 %"),
-    ("USB pairs of unequal length", "At 480 Mbit/s the two lines of a pair differ by 2.8 mm at most on the small boards and by 1.3 mm on the dock, except the KrakenSDR's: 6.2 mm on the way to its socket, 2.4 mm towards the Linux computer. 6.2 mm are 42 ps, 2 % of a bit; USB 2.0 allows a cable alone 100 ps.", "measured in the layout"),
+    ("USB pairs of unequal length", "At 480 Mbit/s the two lines of a pair differ by 2.8 mm at most on the small boards and by 1 mm on the dock, except the KrakenSDR's: 4.1 mm on the way to its socket, 2.4 mm towards the Linux computer. 4.1 mm are 28 ps, 1.3 % of a bit; USB 2.0 allows a cable alone 100 ps.", "measured in the layout"),
 ]

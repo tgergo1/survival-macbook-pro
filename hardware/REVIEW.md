@@ -60,7 +60,7 @@ The first document for an engineer listed 13 risks. This is what was done about 
 Writing down the settings for point 7 showed a fault in point 2: the firmware offered 15 or 20 V in the second place of its list, where the circuit expects 9 V. The Mac would have been
 held at 10 V. The offers now keep their places, and the circuit check and an emulator test watch over it.
 
-The same evening the last six open points were settled in the design as well:
+The same evening the last open points were settled in the design as well:
 
 | Was open | Now |
 |---|---|
@@ -71,6 +71,7 @@ The same evening the last six open points were settled in the design as well:
 | 48 V near the Mac's copper | 0.22 mm at least on every layer (`dock/check_apart.py`) |
 | A shield can for the HackRF front end? | The milled pocket is one: bare gold rim on bare aluminium, two spring contacts to the top plate |
 | Is the range of the coils' bridges wide enough? | It now reaches at least 12 % below and 19 % above every calculated coil |
+| Does a restart of the dock's program hurt anything? | It cut the Linux computer's power without a shutdown. A capacitor now holds that switch for about 10 ms, and the restarted program takes it over |
 | Drawing of the USB-C socket | GCT's own agrees with ours; it shows a thinner board, so lay one socket on before ordering |
 
 `check_model.py` tests for these; `test_check.py` proves for each that the test fails when the fault is put back.

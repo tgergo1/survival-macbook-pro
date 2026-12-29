@@ -201,13 +201,17 @@ class Mcu:
 
     def restart(self, why):
         self.resets.append((self.now / HZ, why))
+        memory = bytes(self.uc.mem_read(0x20000000, 144 << 10)) if why == "watchdog" else None      # a reset leaves the memory as it is, switching off does not
         self._clear()
+        self.reg["RCC", "CSR"] = B["RCC_CSR_IWDGRSTF" if memory else "RCC_CSR_PWRRSTF"]
         uc = self.uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
         uc.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_M0)
         uc.mem_map(0x08000000, 128 << 10)
         uc.mem_map(0x20000000, 144 << 10)
         for a, d in self.image:
             uc.mem_write(a, d)
+        if memory:
+            uc.mem_write(0x20000000, memory)
         self.error = None
         for base, size in ((0x40000000, 0x24000), (0x50000000, 0x2000), (0xE000E000, 0x1000)):
             uc.mmio_map(base, size, self._read, base, self._write, base)

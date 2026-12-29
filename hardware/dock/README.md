@@ -41,6 +41,9 @@
 `build_schematic.py` works out all of this from the diagram and stops when one of them is missing or set wrongly. The [emulator](../../emulator/README.md) runs the real
 firmware with each barrier broken in turn, and with a firmware that always asks for full voltage.
 
+**The Linux computer keeps its power through a restart of the microcontroller.** Its pins float meanwhile. C158 holds the load switch on for about 10 ms (R174 spares the pin its charging current), and a restarted program that finds
+the Linux computer was on takes the switch over first of all. When the microcontroller stays dead, everything goes off.
+
 ## What changed in the design while drawing it
 
 - **No Thunderbolt.** The first draft had Intel's JHL7440 and two USB controllers behind it. No shop sells the first, its pinout is not public, and the others were
@@ -65,7 +68,7 @@ kind: a two-way pin tied to a supply. They are the PD controllers' unused pins, 
 | `gate_step.py` | A charger stepping from 5 to 48 V: 35 W for 10 ms and 124 mJ at worst; the MOSFET stands 185 W when hot |
 | `converters.py` | Phase margin 46 to 70 degrees, gain margin 11 dB or more, crossover 5.6 to 20.5 kHz. The 5 V move by 3.3 % at most when a full load goes; the Mac's 20 and 28 V by 3.6 %, its 5 V by 7.7 % |
 | `ringing.py` | 58 V at most at MOSFETs that stand 80 V; less than 0.85 A of ringing left after 40 ns |
-| `hot_loops.py` | The loops in the finished copper: 0.96 to 1.42 nH, below the 1.55 nH that `ringing.py` starts from. Sense lines keep 4.4 mm from switched copper |
+| `hot_loops.py` | The loops in the finished copper: 0.96 to 1.43 nH, below the 1.55 nH that `ringing.py` starts from. Sense lines keep 4.4 mm from switched copper |
 | `single_faults.py` | 720 broken parts, none puts more than 6 V on the Mac or pushes more than 10 mA into it |
 
 They rest on data sheets and on calculated stray inductances. Nothing was compared with a measurement.

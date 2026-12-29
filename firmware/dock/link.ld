@@ -7,4 +7,5 @@ SECTIONS {
   _sidata = LOADADDR(.data);
   .data : { _sdata = .; *(.data*) . = ALIGN(4); _edata = .; } > RAM AT > FLASH
   .bss : { _sbss = .; *(.bss*) *(COMMON) . = ALIGN(4); _ebss = .; } > RAM
+  .noinit (NOLOAD) : { *(.noinit*) } > RAM
 }

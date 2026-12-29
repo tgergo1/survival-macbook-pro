@@ -59,6 +59,7 @@ It also breaks things on the emulated dock, and the Mac must come through each t
 - a PD controller that sets a wrong voltage step
 - a firmware that always asks for full voltage, with chargers of 65 to 240 W
 - a Mac that never agrees to be the USB host
+- a firmware that hangs: the watchdog restarts it, and the Linux computer must not lose its power meanwhile
 - a dip of the 5 V far shorter than the firmware's tick, and a board that is too hot
 
 ## Files

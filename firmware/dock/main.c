@@ -258,13 +258,25 @@ static void serial(void) {
 
 static bool same_or_less(contract_t a, contract_t b) { return a.mv && (uint32_t)a.mv * a.ma <= (uint32_t)b.mv * b.ma; }
 
-static void setup(void) {
+/* What a restart by the watchdog must not lose: that the Linux computer was on. The memory keeps it, and 100 nF at its switch hold its supply for the
+ * 10 ms in which this pin floats. Without that it would lose its power in the middle of writing. */
+#define KEPT_MAGIC 0x4C696E78u
+static struct { uint32_t magic, linux_on; } kept __attribute__((section(".noinit")));
+
+static bool resumed(void) {
+    bool dog = RCC->CSR & RCC_CSR_IWDGRSTF;
+    RCC->CSR |= RCC_CSR_RMVF;
+    return dog && kept.magic == KEPT_MAGIC && kept.linux_on == 1;
+}
+
+static void setup(bool linux_on) {
     RCC->IOPENR = 0x2F;                                  /* ports A to D and F */
+    SET(PIN_LINUX_REQ, linux_on), MODE(PIN_LINUX_REQ, 1);          /* first of all: its supply hangs on a capacitor now */
     RCC->APBENR1 = RCC_APBENR1_I2C1EN | RCC_APBENR1_I2C2EN | RCC_APBENR1_TIM3EN | RCC_APBENR1_TIM6EN | RCC_APBENR1_DAC1EN;
     RCC->APBENR2 = RCC_APBENR2_ADCEN | RCC_APBENR2_USART1EN;
     /* levels first, then direction, so nothing blinks. The two gates that are "on by itself" stay on */
     SET(PIN_CHG_REQ, 1), SET(PIN_MACD_ON, 1), SET(PIN_LINUX_OFF_N, 1), SET(PIN_USB_KRAKEN_OFF, 1), SET(PIN_ROM_LOCK, 1);
-    MODE(PIN_KRAKEN_REQ, 1), MODE(PIN_HACKRF_REQ, 1), MODE(PIN_LINUX_REQ, 1), MODE(PIN_USB_KRAKEN_SEL, 1), MODE(PIN_USB_KRAKEN_OFF, 1), MODE(PIN_USB_HACKRF_SEL, 1);
+    MODE(PIN_KRAKEN_REQ, 1), MODE(PIN_HACKRF_REQ, 1), MODE(PIN_USB_KRAKEN_SEL, 1), MODE(PIN_USB_KRAKEN_OFF, 1), MODE(PIN_USB_HACKRF_SEL, 1);
     MODE(PIN_CHG_REQ, 1), MODE(PIN_MACD_ON, 1), MODE(PIN_MACC_BACK_ON, 1), MODE(PIN_MACC_SRC_REQ, 1), MODE(PIN_MAC_CONV_REQ, 1);
     MODE(PIN_SHED_ARM, 1), MODE(PIN_HACKRF_TX_REQ, 1), OD(PIN_LINUX_OFF_N), MODE(PIN_LINUX_OFF_N, 1), MODE(PIN_USB_HUB_RUN, 1);
     OD(PIN_ROM_LOCK), MODE(PIN_ROM_LOCK, 1);             /* let go: the PD controllers' settings are write protected, and nothing here ever changes that */
@@ -407,9 +419,11 @@ int main(void) {
     uint32_t mac_mv = 5000;
     int32_t shed_mv = 0;
     contract_t sent = {0, 0};
-    setup();
+    const bool linux_on = resumed();
+    setup(linux_on);
     NVIC_ISER = 1u << IRQ_TIM6;
     dock_init(&dock);
+    if (linux_on) dock.on |= 1u << B_LINUX_COMPUTER;
     for (;; now++) {
         sleep_until_tick();
         IWDG->KR = 0xAAAA;
@@ -428,7 +442,7 @@ int main(void) {
         if (trip || out) w = 0;
         if (tx_requests && now - asked_at > GRANT_TICKS) tx_requests = 0;
         if (linux_stopping && (int32_t)(now - linux_off_at) >= 0) linux_stopping = false;
-        input_t in = {.charger_w = w, .want = (want | (linux_stopping ? 1u << B_LINUX_COMPUTER : 0)) & (wait ? 0u : trip ? (set_t)~(1u << B_KRAKENSDR | 1u << B_HACKRF) : (set_t)~0u), .tx_requests = tx_requests, .hackrf_exposed = exposed,
+        input_t in = {.charger_w = w, .want = (want | (linux_stopping ? 1u << B_LINUX_COMPUTER : 0)) & (wait ? (linux_on ? 1u << B_LINUX_COMPUTER : 0u) : trip ? (set_t)~(1u << B_KRAKENSDR | 1u << B_HACKRF) : (set_t)~0u), .tx_requests = tx_requests, .hackrf_exposed = exposed,
                       .plate_cc = front > rear ? front : rear, .silent = !GET(PIN_SILENCE_N)};
         const port_t *mac[2] = {&mcd, &mcc};
         for (uint8_t i = 0; i < 2; i++)
@@ -459,6 +473,7 @@ int main(void) {
         sent = give;
         /* ---- act: load switches, then the hub's */
         SET(PIN_KRAKEN_REQ, dock.on >> B_KRAKENSDR & 1), SET(PIN_HACKRF_REQ, dock.on >> B_HACKRF & 1), SET(PIN_LINUX_REQ, dock.on >> B_LINUX_COMPUTER & 1);
+        kept.magic = KEPT_MAGIC, kept.linux_on = dock.on >> B_LINUX_COMPUTER & 1 && !linux_stopping;
         SET(PIN_LINUX_OFF_N, !linux_stopping), SET(PIN_USB_HUB_RUN, v5 > 4900);
         SET(PIN_USB_KRAKEN_SEL, to_linux && dock.on >> B_LINUX_COMPUTER & 1), SET(PIN_USB_KRAKEN_OFF, !(dock.on >> B_KRAKENSDR & 1));
         hosts(&mcc, &mcd);

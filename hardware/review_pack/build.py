@@ -36,7 +36,7 @@ BOARDS = [
      [("Charger input", "5 to 48 V, 5 A; gate limit 6.2 A"), ("To the Mac", "5 to 28 V, 5 A; back from it 5 V, 2.9 A per port"), ("Mac's port, highest voltage", "5.9, 10.2, 16.5, 21.8 or 30.4 V, by contract, without software"), ("Second barriers", "Q20 and Q21, closed above 9.5 V on VSYS at the latest; no chip and no copper closer than 0.22 mm joins their two sides"), ("5 V out of control", "above 6.5 V a latch takes the charger and the converter off, without software"),
       ("5 V converter", "LM5177, 400 kHz, 2.2 µH, 2.5 mΩ; 11.8 A from 20 V up, 8 A from 15 V"), ("Mac converter", "LM5177, 400 kHz, 4.7 µH, 3 mΩ; 28 V scaled down by DTRK"), ("3.3 V", "TPS62933 converter"),
       ("Load switches", "TPS259470A: KrakenSDR 3.0 A, HackRF 1.0 A, Linux 1.8 A, hub 5.0 A; all open above 5.9 V"), ("Too hot or 5 V too low", "TMP390 (100 °C, back at 90 °C) and the converter's PGOOD pull POWER_OK low: Mac, KrakenSDR and HackRF go off by wire"),
-      ("Copper loss", "48 V rail 22 mV at 5 A; Mac's supply 121 mV, 0.60 W at 5 A; 5 V rail 47 mV, 0.24 W at 8 A; hub 16 mV at 4.45 A"), ("Hottest via", "2.1 A, 0.5 mm with a 0.25 mm hole, filled, on the 5 V rail")], ["dock"]),
+      ("Copper loss", "48 V rail 21 mV at 5 A; Mac's supply 119 mV, 0.60 W at 5 A; 5 V rail 47 mV, 0.24 W at 8 A; hub 16 mV at 4.45 A"), ("Hottest via", "2.1 A, 0.5 mm with a 0.25 mm hole, filled, on the 5 V rail")], ["dock"]),
     ("usb_hub", "USB hub", "113 x 20 x 1.6 mm", "Seven-port USB 2.0 hub (USB2517), a load switch for each small radio, the controller of the three blowers. Fed by the dock over a 34-contact flat cable.",
      [("Supply", "5 V, 2.6 A planned, 4.45 A steady worst case, 5.3 A for 0.6 ms"), ("Load switches", "each with its own limit: TPS2553 0.72 to 0.87 A, heading jack 0.39 to 0.50 A, modem 2.1 to 2.4 A (TPS25221)"), ("Copper loss", "32 mV with everything at 5.3 A"), ("3.3 V", "TPS62933 converter, 0.2 A estimated, 0.4 A at most: 0.15 W of heat instead of 0.8 W before"),
       ("Shut-off by wire", "SHED_N (charger gone) and SILENCE_N (radio silence) act without software")], ["usb_hub"]),
@@ -198,12 +198,13 @@ def front(pages):
 <table><tr><th style="width:44%">Check</th><th>Result</th></tr>
 <tr><td>Pins, limits, strap resistors and typical circuit of every chip against its data sheet</td><td>done once by the AI; the faults it found are corrected</td></tr>
 <tr><td>KiCad 9 electrical rules</td><td>0 errors. 18 warnings on the dock, all for unused two-way pins tied to ground</td></tr>
-<tr><td>KiCad 9 design rules on the layouts</td><td>0 errors, nothing unconnected; a few warnings for thin ground necks</td></tr>
-<tr><td>Every pin of every layout against its diagram</td><td>3642 pins, 0 differences</td></tr>
+<tr><td>KiCad 9 design rules on the layouts</td><td>0 errors, nothing unconnected; a few warnings for thin necks in filled areas</td></tr>
+<tr><td>Every pin of every layout against its diagram</td><td>3646 pins, 0 differences</td></tr>
 <tr><td>Voltage lost in the supply copper at 80 °C</td><td>calculated as a mesh, listed with each board</td></tr>
 <tr><td>Both converters: loop, load steps, ringing</td><td>simulated over all inputs, loads and tolerances, with the loops of the finished layout (converters.py, ringing.py, hot_loops.py)</td></tr>
 <tr><td>One broken part between the charger and the Mac</td><td>720 cases in a circuit simulation, none above 6 V at the Mac (single_faults.py); broken MOSFETs also in an emulator with the real firmware</td></tr>
 <tr><td>Copper of the 48 V nets against copper that leads to the Mac</td><td>0.22 mm at least, on every layer (check_apart.py)</td></tr>
+<tr><td>The whole sled as one virtual machine, five minutes, with the charger pulled and the firmware hung on purpose</td><td>no fault; real firmware, real radio programs, real Linux (sim/s11_emulator.py)</td></tr>
 <tr><td>Charger stepping up, limits of the Mac's port</td><td>calculated with tolerances</td></tr>
 <tr><td>HackRF's guard, crosstalk on the front end, RFID coils in place</td><td>ngspice and field calculations of our own (limiter.py, crosstalk.py, coil_tuning.py)</td></tr>
 <tr><td>Footprints</td><td>108 part numbers compared pad by pad with LCSC's library, which others drew (compare_library.py)</td></tr>

@@ -195,6 +195,19 @@ class Protects(Talks):
         self.run_for(1.2)
         return self.k.state[name]
 
+    def test_a_restart_leaves_the_linux_computer_on(self):
+        for watts in (0, 240):
+            self.restart(watts=watts)
+            self.assertTrue(self.run_for(12, lambda: self.linux in self.b.powered) < 12)
+            self.run_for(8)
+            before = len(self.b.mcu.resets)
+            self.b.mcu.hang = True
+            lost = self.run_for(12, lambda: self.linux not in self.b.powered)
+            self.assertGreaterEqual(lost, 12, f"{watts} W: the Linux computer lost its power when the watchdog restarted the dock")
+            self.assertEqual(len(self.b.mcu.resets), before + 1)
+        self.k.off = {"LINUX_COMPUTER"}                    # and it can still be switched off
+        self.assertLess(self.run_for(40, lambda: self.linux not in self.b.powered), 33)
+
     def test_voltage_follows_the_contract(self):
         self.assertEqual(self.b.pd["MCC"].pdo[0], 28)
         self.assertAlmostEqual(self.b.v["VMACC"], 28, delta=.6)

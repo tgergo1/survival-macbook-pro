@@ -237,7 +237,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 2 | BC846B | [BC846B](https://www.lcsc.com/product-detail/C87062.html) | in stock | see the page |
 | 1 | BC857B | [Nexperia BC857B,215](https://www.lcsc.com/product-detail/C59205.html) | 85522 | see the page |
 | 15 | capacitor 100n 100V | [Murata GRM155R62A104KE14D](https://www.lcsc.com/product-detail/C162178.html) | in stock | see the page |
-| 31 | capacitor 100n 50V | [Samsung CL05B104KB54PNC](https://www.lcsc.com/product-detail/C307331.html) | 20100000 | see the page |
+| 32 | capacitor 100n 50V | [Samsung CL05B104KB54PNC](https://www.lcsc.com/product-detail/C307331.html) | 20100000 | see the page |
 | 6 | capacitor 100u 10V | [Samsung CL32A107MPVNNNE](https://www.lcsc.com/product-detail/C23742.html) | 7612 | see the page |
 | 5 | capacitor 10n 50V | [Samsung CL05B103KB5NNNC](https://www.lcsc.com/product-detail/C15195.html) | 4058818 | see the page |
 | 19 | capacitor 10u 100V | [Murata GRM32EC72A106KE05L](https://www.lcsc.com/product-detail/C576517.html) | in stock | see the page |
@@ -289,7 +289,7 @@ Nothing has been ordered, and no part has been held in hand.
 | 1 | resistor 162k | [Uniroyal 0402WGF1623TCE](https://www.lcsc.com/product-detail/C54068.html) | 85488 | see the page |
 | 7 | resistor 1M | [Uniroyal 0402WGF1004TCE](https://www.lcsc.com/product-detail/C26083.html) | in stock | see the page |
 | 2 | resistor 1R | [RC-02U1R0JT](https://www.lcsc.com/product-detail/C258118.html) | 34476 | see the page |
-| 3 | resistor 1k | [Uniroyal 0402WGF1001TCE](https://www.lcsc.com/product-detail/C11702.html) | 6353000 | see the page |
+| 4 | resistor 1k | [Uniroyal 0402WGF1001TCE](https://www.lcsc.com/product-detail/C11702.html) | 6353000 | see the page |
 | 1 | resistor 1k1 | [Uniroyal 0402WGF1101TCE](https://www.lcsc.com/product-detail/C25860.html) | in stock | see the page |
 | 1 | resistor 1k82 | [Yageo RC0402FR-071K82L](https://www.lcsc.com/product-detail/C185449.html) | in stock | see the page |
 | 1 | resistor 200k | [Uniroyal 0402WGF2003TCE](https://www.lcsc.com/product-detail/C25764.html) | in stock | see the page |

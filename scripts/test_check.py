@@ -224,6 +224,8 @@ FAULTS = [   # name, what to break, text the check must print
     ("NFC coil with too few bridges", circuit('(("47p 50V", True), ("22p 50V", False))', '(("10p 50V", True), ("4p7 50V", False))'), "no setting of the bridges lets the NFC chip tune"),
     ("125 kHz coil with too few bridges", circuit('trim((("10n C0G 50V", True), ("10n C0G 50V", False), ', 'trim((("10n C0G 50V", True), '), "the bridges leave it up to"),
     ("PD controllers' settings open to be overwritten", dock('"WP": "ROM_LOCK"', '"WP": "GND"'), "settings could be overwritten"),
+    ("restart of the dock's program cuts the Linux computer", dock('C_("100n 50V", "LINUX_HOLD"', 'C_("1n 50V", "LINUX_HOLD"'), "would cut the Linux computer's power without a shutdown"),
+    ("pin that charges a capacitor without a resistor", dock('R_("1k", "LINUX_REQ", "LINUX_HOLD"', 'R_("10", "LINUX_REQ", "LINUX_HOLD"'), "would charge the capacitor at the Linux computer's switch"),
     ("small MOSFET at the charger's input", dock("clamp=True, linear=True", "clamp=True"), "needs a MOSFET made for linear use"),
     ("guard's detector may trip above what the HackRF stands", circuit('R_("150", "TRIP_REF"', 'R_("191", "TRIP_REF"'), "the guard's threshold is"),
     ("a resistor nobody sells", circuit('R_("4R02", "DET_DECL"', 'R_("4R03", "DET_DECL"', rebuild=True), "has no part number and link"),

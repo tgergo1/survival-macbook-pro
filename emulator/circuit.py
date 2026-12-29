@@ -47,6 +47,13 @@ class Netlist:
         self.switch = {q["nets"]["5"]: None for q in ()}
         # load switches and gates by the net that enables them
         self.load_switch = {q["nets"]["6"]: q["nets"]["1"] for q in parts if q["kind"] == "TPS25947"}              # output -> enable
+        # a capacitor on such a net holds it up while the microcontroller restarts and lets go of it: net -> the pin's net, and the seconds in which it falls to a third
+        farads = {q["nets"]["1"]: float(m[1]) * {"n": 1e-9, "u": 1e-6}[m[2]] for q in parts if q["kind"] == "C" and q["nets"]["2"] == "GND" and (m := re.match(r"(\d+)([nu]) ", q["value"]))}
+        self.hold = {}
+        for en in self.load_switch.values():
+            if en in farads:
+                pin, series = next(((y, r) for y, r, _ in self.res[en] if y != "GND"), (en, 0.0))
+                self.hold[en] = pin, farads[en] * next((r for y, r, _ in self.res[en] if y == "GND"), series + next((r for y, r, _ in self.res[pin] if y == "GND"), 0.0))
         self.power_gate = {q["nets"]["1"]: q["nets"]["7"] for q in parts if q["kind"] == "LTC4364IDE"}             # output -> enable
         self.gate_of = {(tag := q["nets"]["6"].split("_")[0]): q["nets"]["7"] for q in parts if q["kind"] == "LTC4364IDE"}
         self.pull_down = [(q["nets"]["1"], q["nets"]["3"]) for q in parts if q["kind"] == "2N7002K"]      # (gate, drain), source on ground
@@ -217,6 +224,7 @@ class Board:
         # electrical state
         self.v = {"GND": 0.0, "+3V3": 0.0, "+5V2": 0.0, "VCHG": 0.0, "VSYS": 0.0, "VMAC": 0.0, "VMACC": 0.0, "VMACD": 0.0, "GB_SRC": 0.0, "GD_SRC": 0.0, "GS_SRC": 0.0}
         self.driven, self.fast_t = {}, 0.0
+        self.let_go = {}                                       # net with a capacitor -> its volts when the pin let go of it, and when
         self.powered, self.since = set(), {}
         self.plate, self.fan = 25.0, [0.0] * 3
         self.mac_w, self.mac_todo, self.role_at = 0.0, None, 0.0
@@ -269,6 +277,14 @@ class Board:
             x = self.mcu.drive(port, pin)
             if x is not None:
                 d[net] = hi * x
+        for net, (pin, tau) in self.n.hold.items():
+            if pin in d:
+                self.let_go[net] = (d[pin], None)
+            elif net in self.let_go:
+                volts, at = self.let_go[net]
+                at = self.t if at is None else at
+                self.let_go[net] = (volts, at)
+                d[net] = volts * math.exp((at - self.t) / tau)
         ref = self.mcu.dac()
         if ref is not None:
             d["SHED_REF"] = ref

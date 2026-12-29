@@ -8,6 +8,7 @@ Then run the electrical rules check:  kicad-cli sch erc hardware/dock/dock.kicad
 """
 import csv
 import json
+import math
 import re
 import sys
 import textwrap
@@ -309,9 +310,9 @@ SHEETS.append(("6_control.kicad_sch", "6  Control: microcontroller, fast shut-of
 SHEETS.append(("7_outputs.kicad_sch", "7  Load switches and the four flex connectors", [
     ("KrakenSDR and HackRF go off at once when SHED_N or POWER_OK falls", [
         ic("74LVC1G11", {"A": "KRAKEN_REQ", "B": "SHED_N", "C": "POWER_OK", "4": "KRAKEN_ON", "VCC": "+3V3", "GND": "GND"}), ic("74LVC1G11", {"A": "HACKRF_REQ", "B": "SHED_N", "C": "POWER_OK", "4": "HACKRF_ON", "VCC": "+3V3", "GND": "GND"}),
-        R_("100k", "KRAKEN_REQ", "GND"), R_("100k", "HACKRF_REQ", "GND"), R_("100k", "LINUX_REQ", "GND"), R_("100k", "+5V2", "HUB_ON")]),
+        R_("100k", "KRAKEN_REQ", "GND"), R_("100k", "HACKRF_REQ", "GND"), R_("100k", "LINUX_HOLD", "GND"), R_("100k", "+5V2", "HUB_ON")]),
     esw("5V_KRAKEN", "KRAKEN_ON", "1k1", "KrakenSDR, 3.0 A limit"), esw("5V_HACKRF", "HACKRF_ON", "3k32", "HackRF, 1.0 A limit"),
-    esw("5V_LINUX", "LINUX_REQ", "1k82", "Linux computer, 1.8 A limit"), esw("5V_HUB", "HUB_ON", "665", "USB hub and everything behind it, 5.0 A limit, always on. The timer lets the modem's 0.6 ms bursts pass", timer=True),
+    esw("5V_LINUX", "LINUX_HOLD", "1k82", "Linux computer, 1.8 A limit"), esw("5V_HUB", "HUB_ON", "665", "USB hub and everything behind it, 5.0 A limit, always on. The timer lets the modem's 0.6 ms bursts pass", timer=True),
     ("KrakenSDR's USB: to the Mac (SEL low) or to the Linux computer", [
         ic("FSUSB42MUX", {"D+": "USB_KRAKEN_P", "D-": "USB_KRAKEN_N", "HSD1+": "USB_KRAKEN_MAC_P", "HSD1-": "USB_KRAKEN_MAC_N", "HSD2+": "USB_KRAKEN_LX_P", "HSD2-": "USB_KRAKEN_LX_N", "SEL": "USB_KRAKEN_SEL", "~{OE}": "USB_KRAKEN_OFF",
                           "VCC": "+3V3", "GND": "GND"}), R_("100k", "USB_KRAKEN_SEL", "GND"), R_("100k", "USB_KRAKEN_OFF", "GND"), C_("100n 50V", "+3V3")]),
@@ -409,6 +410,8 @@ def protections():
         R_("270k", "GS_SRC", "GS_SEE"), R_("1M", "GS_SEE", "GND"), part("D", "BZT52C4V7S", {"1": "GS_SEE", "2": "GND"}, note="28 V stand on the other side")])
     group("... and at the port's voltage step. 1 Mohm each: a microcontroller that has gone mad cannot move the step through them", GUARD).extend(
         R_("1M", net, see) for net, see in (("MCC_9V", "SEE_9V"), ("MCC_15V", "SEE_15V"), ("MCC_20V", "SEE_20V"), ("MCC_EPR_EN", "SEE_EPR")))
+    # ---- fourth: a restart of the microcontroller must not cut the Linux computer's power in the middle of writing
+    at("U29").extend([C_("100n 50V", "LINUX_HOLD", note="keeps the supply on for 10 ms while the microcontroller restarts"), R_("1k", "LINUX_REQ", "LINUX_HOLD", "so that the pin never charges it with more than 4 mA")])
 
 
 def barrier(tag):
@@ -544,6 +547,15 @@ def review():
             low = r_to(p["nets"]["2"]) if p["nets"]["2"] != "GND" else {}
             if not low or not 5.6 <= 1.2 * (1 + low["+5V2"] / low["GND"]) <= 6.0:
                 bad.append(f"{p['ref']}: a broken 5 V converter would reach the board behind it")
+        for p in by["TPS25947"]:                                              # 1.13 V are the most at which this switch lets go
+            en = p["nets"]["1"]
+            if p["nets"]["6"] == "5V_LINUX":
+                farads = sum(float(m[1]) * {"n": 1e-9, "u": 1e-6}[m[2]] for c in by["C"] if en in c["nets"].values() and (m := re.match(r"(\d+)([nu])", c["value"])))
+                pin, series = next(((n, r) for n, r in r_to(en).items() if n != "GND"), (en, 0))
+                if .85 * farads * (r_to(en).get("GND") or series + r_to(pin).get("GND", 0)) * math.log(3.2 / 1.13) < 5e-3:
+                    bad.append("a restart of the microcontroller would cut the Linux computer's power without a shutdown")
+                if farads and not 330 <= series <= 5000:                      # 3.3 V over it: below 10 mA, and the switch still sees nearly all of it
+                    bad.append("the microcontroller's pin would charge the capacitor at the Linux computer's switch without a resistor")
         if any(p["nets"]["7"] != "ROM_LOCK" for p in by["24LC512"]):
             bad.append("a PD controller's settings could be overwritten")
         places = [int(v) for v in re.search(r"places\[\] = \{([\d, ]+)\}", (HERE.parents[1] / "firmware/dock/main.c").read_text())[1].split(",")]
