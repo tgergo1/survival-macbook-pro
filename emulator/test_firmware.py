@@ -19,7 +19,7 @@ FW = ROOT / "firmware/dock"
 sys.path[:0] = [str(ROOT / "scripts"), str(FW)]
 import dock_logic as L  # noqa: E402
 import gen_config as G  # noqa: E402
-from radios.dock import BOARDS, Keeper, seal  # noqa: E402
+from radios.dock import BOARDS, PATHS, Keeper, seal  # noqa: E402
 
 
 class Contract(ct.Structure):
@@ -121,7 +121,7 @@ class SameDecisions(unittest.TestCase):
     def test_notices_faults(self):
         text = (FW / "logic.c").read_text()
         for old, new in (("d->wait = 6000", "d->wait = 5999"), ("steps >= 20", "steps > 20"), ("d->settle = 40;                                   /*", "d->settle = 41;   /*"),
-                         ("<= l->peak", "<= l->budget"), ("!HAS(d->on, B_WI_FI_ADAPTER)", "true"),
+                         ("<= l->peak", "<= l->budget"), ("&& !d->tx_ok;", ";"),
                          ("COLD_MIN[b] + COLD_GAP", "COLD_MIN[b]"), ("d->still && ", "")):
             self.assertIn(old, text)
             self.assertTrue(self.run_days(24, text.replace(old, new)), f"not noticed: {old} -> {new}")
@@ -174,6 +174,27 @@ class Talks(unittest.TestCase):
             self.assertEqual(self.k.state["want"], want, f"the dock did not take the wish without {off}")
         self.assertGreater(letters, 3)
 
+    def test_filter_and_amplifier(self):
+        """From the Mac's wish to the switches of the front end: the way is read off the joined circuit, not off the program."""
+        self.k.wish = lambda now: False                     # the modem is quiet
+        self.run_for(2)
+        for path, name in enumerate(PATHS):
+            self.k.path = path
+            self.run_for(.6)
+            self.assertEqual((self.b.path, self.b.amplifier), (name, True), "with the Wi-Fi card on, which only listens")
+        self.k.wish = lambda now: True
+        self.run_for(1.5)
+        self.assertEqual((self.b.path, self.b.amplifier), ("highpass", False), "the modem may transmit now")
+        self.k.wish, self.k.wifi_transmits = lambda now: False, True
+        self.run_for(1.5)
+        self.assertFalse(self.b.amplifier, "the Wi-Fi card may transmit now")
+        self.k.wifi_transmits = False
+        self.run_for(1.5)
+        self.assertTrue(self.b.amplifier)
+        for _ in range(2300):                               # the Mac's program has stopped: back to the straight way, no filter left behind
+            self.b.step()
+        self.assertEqual(self.b.path, "straight")
+
     def test_linux_goes_off_after_its_shutdown_time(self):
         self.assertIn(self.linux, self.b.powered)
         self.k.off = {"LINUX_COMPUTER", "LTE"}             # said again every second
@@ -189,7 +210,7 @@ class Talks(unittest.TestCase):
 
 class Protects(Talks):
     """Faults of parts and a Mac that says no, on the emulated board with the real firmware."""
-    test_checksums_with_letters = test_linux_goes_off_after_its_shutdown_time = None
+    test_checksums_with_letters = test_linux_goes_off_after_its_shutdown_time = test_filter_and_amplifier = None
 
     def field(self, name):
         self.run_for(1.2)

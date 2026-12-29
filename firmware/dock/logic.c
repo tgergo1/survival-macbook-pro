@@ -154,5 +154,5 @@ void dock_step(dock_t *d, const input_t *in) {
     d->fan_pm = (uint16_t)(d->still ? 0 : f > top ? top : f < 200 ? 200 : f);
     bool exposed = in->hackrf_exposed && (M_VICTIMS & d->on);
     d->tx_ok = exposed ? 0 : in->tx_requests & d->on;
-    d->amplifier = HAS(d->on, B_HACKRF) && !d->tx_ok && !HAS(d->on, B_WI_FI_ADAPTER);
+    d->amplifier = HAS(d->on, B_HACKRF) && !d->tx_ok;
 }

@@ -5,7 +5,7 @@ Runs the whole sled on paper: power, USB, antennas, interference, receivers with
 **Results: [`results/summary.md`](results/summary.md)**, with one plot per topic beside it.
 
 ```bash
-apt install ngspice calculix-ccx rtl-433 dump1090-mutability multimon-ng gpsd-clients tshark
+apt install ngspice calculix-ccx rtl-433 dump1090-mutability multimon-ng gpsd-clients tshark make gcc-arm-none-eabi
 pip install -r sim/requirements.txt
 python sim/run_all.py          # about two minutes on four cores; "s04 s07" runs only those
 ```
@@ -25,6 +25,7 @@ python sim/run_all.py          # about two minutes on four cores; "s04 s07" runs
 | `s11_emulator.py` | Does the whole sled work together, hardware and software? Not part of a plain run: `python sim/run_all.py s11` | The [virtual sled](../emulator/README.md) for five minutes with faults, its log compared with what was sent |
 | `s12_cover.py` | How good are bearings from whips beside a laptop, what does the YouLoop hear, how long does the battery last, what does the cover weigh? | NEC2 responses into `scripts/cover_bearing.py`, hand formulas |
 | `s13_climate.py` | What happens in frost, in a hot car, at 3000 m, with a dead blower, and in the damp? | The heat model of s07 at other temperatures, the temperature range of every part, distances between 48 V and its neighbours |
+| `s14_first_power.py` | Which of the 20 checks for the first boards pass on the virtual boards, and which can only be told on a bench? | All eight boards joined into one circuit (`emulator/whole.py`), the running dock with its real firmware, the circuit simulations beside the diagrams |
 | `verify.py` | Can the solvers be trusted? | 13 textbook problems with known answers |
 
 `whips.py` holds the cover's whips and the antenna board they stand on, used by s03 and s12. `params.py` holds every number that is not part of the design, each marked D (datasheet), S (standard), T (typical for that kind of part) or A (assumption).

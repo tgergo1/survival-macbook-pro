@@ -2,3 +2,5 @@ numpy>=2.0
 scipy>=1.14
 matplotlib>=3.9
 PyNEC==2.4.1
+unicorn
+pyelftools

@@ -23,7 +23,7 @@ DOCK = "Dock board (controllers, USB 2.0 hub)"
 ALWAYS = DOCK, FANS
 STARTUP = ('AT+QCFG="nwscanmode",3,1',)   # sent once to the modem: LTE only, so it never bursts in 2G (needs the exact reply checked)
 VICTIMS = {HACKRF}                        # receivers a neighbour's transmitter can harm; their guard is the second line of defence
-TX_RISK = {"Flipper Zero", "LoRa node (RX)", LTE}
+TX_RISK = {"Flipper Zero", "LoRa node (RX)", LTE, WIFI}      # the Wi-Fi card only listens unless it has asked, like the others
 SILENCED = frozenset(PS["silenced"])      # boards the radio silence switch cuts
 T_FAN, T_SHED, T_BACK = 40.0, 62.0, 52.0  # C at the plate: fan target, shed, allow again
 T_TRIM, T_TRIM_BACK = 48.0, 45.0          # C: first the Mac charges slower, then the modem pauses; both come back below
@@ -130,5 +130,5 @@ class Dock:
         self.fan = 0.0 if self.still else min(1.0 if charger_w else PS["fan_battery"], max(0.2, 0.08 * e + self.integ))
         exposed = self.interlock and hackrf_exposed and VICTIMS & self.on
         self.tx_ok = set() if exposed else {t for t in tx_requests if t in self.on}
-        self.amplifier = HACKRF in self.on and not self.tx_ok and WIFI not in self.on
+        self.amplifier = HACKRF in self.on and not self.tx_ok
         return self.on, self.offer, self.fan, self.tx_ok

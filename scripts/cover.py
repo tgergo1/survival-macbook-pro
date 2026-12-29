@@ -189,6 +189,7 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
     rim_hole = cyl("cut", X1, jv, zs, 4.95, 12.0, None, C_STAGE, axis="X", verts=40)          # the cable's nut goes in here
     apply_tf(rim_hole)
     boolean_cut(tray, rim_hole)
+    boolean_cut(tray, rbox("cut", X1 - 6.0, jv - 4.95, zs, X1 + 6.0, jv + 4.95, 1.0, None, C_STAGE))          # open at the top: board and jack go in from above (assemble.py)
 
     # ---------------------------------------------------------------- stick-on antennas under the inner skin, their leads, the GNSS patch
     zt = -W0 - SKIN
@@ -261,7 +262,16 @@ def build(M, coll, C_FAST, C_STAGE, screw, T, lengths):
         boolean_cut(skin, o)
     for o in holes + slots:
         boolean_cut(board, o)
-    for o in (core, skin, board):
+    # The board lies in the middle of the foam, so one piece of foam could never be put round it: it is slit at the board's upper face
+    # (assemble.py). Board and loop bay lie in the lower layer, the upper one closes them in.
+    split = H(pz1) + 0.0
+    upper = core.copy()
+    upper.data = core.data.copy()
+    c_cov.objects.link(upper)
+    core.name, upper.name = "Cover core, lower layer (rigid foam)", "Cover core, upper layer (rigid foam)"
+    boolean_cut(core, rbox("cut", X0 - 5, V0 - 5, split, X1 + 5, V1 + 5, CORE[1] + 5, None, C_STAGE))
+    boolean_cut(upper, rbox("cut", X0 - 5, V0 - 5, CORE[0] - 5, X1 + 5, V1 + 5, split, None, C_STAGE))
+    for o in (core, upper, skin, board):
         turning(o)
     pads = [(x, v) for x in (18.0, W - 7.7) for v in (60.0, 150.0, 225.0)]
     for k, (x, v) in enumerate(pads):

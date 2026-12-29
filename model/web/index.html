@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The virtual sled</title>
+<meta name="claude:search" content="Interactive 3D model of an aluminium radio sled that sits under a 16-inch laptop. Step through the 45 assembly steps and watch each part fly into place, or play back a five-minute simulated run with chargers, radio boards, filters and faults. Cobalt and white, like an engineering data sheet; also an exploded view or assembly animation.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap');
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#10131f,#eef1ff);--soft:light-dark(#525a75,#a5aeca);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#cdd6f5,#2a3354);--blue:light-dark(#1240e0,#7d9bff);--on:light-dark(#fff,#0a0d18);--bad:light-dark(#c2261a,#ff8a7d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 400px;overflow:hidden}
+header{grid-column:1/-1;background:#1240e0;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:10px 20px}
+h1{font:600 24px/1.1 "Space Grotesk",Inter,sans-serif;margin:0;flex:1 1 auto}
+button{font:500 16px/1.2 Inter,system-ui,sans-serif;min-height:44px;padding:8px 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:4px;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+header button{border-color:#ffffff66;background:none;color:#fff}header button:focus-visible{outline-color:#fff}
+header button[aria-pressed=true]{background:#fff;color:#1240e0}
+#stage{position:relative;background:var(--zone);overflow:hidden;touch-action:none}
+canvas{display:block;position:absolute;inset:0}
+#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:18px;padding:16px}
+#name{position:absolute;left:16px;top:12px;right:16px;font-weight:500;pointer-events:none}
+#lift{position:absolute;left:16px;bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;right:16px}
+#lift label{display:flex;align-items:center;gap:10px}
+input[type=range]{accent-color:var(--blue);height:44px;width:100%;margin:0}#lift input{width:min(200px,38vw)}
+aside{display:flex;flex-direction:column;border-left:1px solid var(--line);min-height:0}
+.now{padding:14px 20px;border-bottom:1px solid var(--line)}
+h2{font:600 22px/1.15 "Space Grotesk",Inter,sans-serif;margin:0 0 4px}
+.now p{margin:0;color:var(--soft)}
+.bar{display:flex;gap:8px;margin-top:10px}.bar button:nth-child(2){flex:1;background:var(--blue);color:var(--on);border-color:var(--blue)}
+.list{overflow-y:auto;flex:1;margin:0;padding:8px 12px;list-style:none}
+.list button{display:grid;grid-template-columns:2em 1fr;width:100%;text-align:left;border:0;background:none;padding:10px 8px;font-weight:400}
+.list button[aria-current=step]{background:var(--zone);font-weight:600}.list button span:first-child{color:var(--soft);font-variant-numeric:tabular-nums}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.nums div{background:var(--bg);padding:8px 12px;font-size:14px;color:var(--soft)}.nums b{display:block;font:600 20px/1.2 "Space Grotesk",Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.sect{overflow-y:auto;flex:1;padding:10px 20px 20px}
+h3{font:600 16px/1.3 Inter,sans-serif;margin:14px 0 4px}h3:first-child{margin-top:0}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;font-size:15px}
+.boards span{color:var(--soft);display:flex;gap:8px;align-items:center}.boards span::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;border:2px solid var(--soft)}
+.boards .on{color:var(--ink)}.boards .on::before{background:var(--blue);border-color:var(--blue)}
+.log{list-style:none;margin:0;padding:0;font-size:15px}.log li{display:grid;grid-template-columns:3.4em 1fr;padding:3px 0}.log li span{color:var(--soft);font-variant-numeric:tabular-nums}.log .own{font-weight:600}
+.marks{position:relative;height:22px;font-size:13px}.marks button{position:absolute;min-height:22px;width:26px;margin-left:-13px;padding:0;border:0;background:none;color:var(--blue)}.marks button::before{content:"";display:block;width:3px;height:14px;margin:auto;background:currentColor}
+[hidden]{display:none!important}
+footer{padding:8px 20px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}
+@media(max-width:860px){body{grid-template:auto 46% minmax(0,1fr)/minmax(0,1fr)}aside{border-left:0;border-top:1px solid var(--line)}header{padding:8px 16px;gap:8px}h1{font-size:20px}header button,#lift button{padding-inline:12px}#lift{gap:6px}#lift button{font-size:14px}#lift input{width:24vw}.now,.sect{padding-inline:16px}footer{display:none}}
+</style>
+</head>
+<body>
+<header><h1>The virtual sled</h1><button id="mBuild" aria-pressed="true">Build it</button><button id="mRun" aria-pressed="false">Run it</button></header>
+<div id="stage"><div id="wait">Loading the 3D model</div><div id="name" aria-live="polite"></div>
+<div id="lift"><button id="lids" aria-pressed="false" hidden>Show the Mac and the lids</button><label for="apart" id="apartL">Take apart</label><input type="range" id="apart" min="0" max="100" value="0"><button id="view">Reset view</button></div></div>
+<aside id="build">
+  <div class="now"><h2 id="sTitle">Loading</h2><p id="sNote"></p>
+  <input type="range" id="sAt" min="0" max="45" value="45" aria-label="Assembly step">
+  <div class="bar"><button id="sPrev">Back</button><button id="sPlay">Build from the start</button><button id="sNext">Next</button></div></div>
+  <ol class="list" id="steps"></ol>
+  <footer>A computer checked each move against everything already in place. Nobody has built it from metal yet.</footer>
+</aside>
+<aside id="run" hidden>
+  <div class="now"><h2 id="rWhat">Before the start</h2><p id="rTime"></p>
+  <input type="range" id="rAt" min="0" max="100" value="0" aria-label="Time in the run"><div class="marks" id="marks"></div>
+  <div class="bar"><button id="rPrev">Back</button><button id="rPlay">Play</button><button id="rNext">Next event</button></div></div>
+  <div class="nums" id="nums"></div>
+  <div class="sect"><h3>Boards with power</h3><div class="boards" id="boards"></div><h3>What happened and what it heard</h3><ul class="log" id="log"></ul></div>
+  <footer>A recording of the simulation, played ten times as fast. The radio world in it is invented.</footer>
+</aside>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), MM = .001, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const NAMES = {'KrakenSDR':'m15_0','HackRF':'m15_1','Airspy HF+':'m15_2','LTE and GNSS modem':'m15_3','Wi-Fi card':'m15_4','Proxmark3':'m15_5','Sub-GHz and tag board':'m15_6','BLE sniffer':'m15_7','LoRa node':'m15_8','HackRF front end':'m15_9','Linux computer':'m10_0'};
+const COVER = [30, 39], ON = 40;                       // steps made on the bench, and the step that brings the cover to the sled
+let steps = [], run = [], heard = [], notes = [], at = 0, frac = 1, playing = '', mode = 'build', T = 0, lit = null;
+const parts = {};                                      // object, its first step, its move
+
+const stage = $('stage'), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .01, 10);
+const gl = new THREE.WebGLRenderer({antialias:true, alpha:true, logarithmicDepthBuffer:true});
+gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.outputEncoding = THREE.sRGBEncoding; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = .95;
+stage.prepend(gl.domElement);
+scene.environment = new THREE.PMREMGenerator(gl).fromScene(new THREE.RoomEnvironment(), .04).texture;
+const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(-.4, -.5, 1); scene.add(sun);
+cam.up.set(0, 0, 1);
+const orbit = new THREE.OrbitControls(cam, gl.domElement); orbit.enableDamping = !still; orbit.minDistance = .1; orbit.maxDistance = 3;
+let dirty = true, lids = false; const zone = n => n < 27 ? 0 : n <= 30 || n > ON ? 1 : 2; orbit.addEventListener('change', () => dirty = true);
+function home() {
+  const wide = stage.clientWidth / stage.clientHeight, far = mode == 'run' ? (lids ? 1.3 : .8) : zone(at) == 2 ? .85 : zone(at) ? 1.15 : .8, k = far * Math.max(1, 1.35 / wide);
+  const y = mode == 'build' && zone(at) == 2 ? .39 : .13, z = far < 1 ? -.03 : .03;
+  orbit.target.set(.18, y, z); cam.position.set(.18 - .35 * k, y - .75 * k, z + .72 * k); orbit.update(); dirty = true;
+}
+function size() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; gl.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true; }
+const sizeWatch = new ResizeObserver(size); sizeWatch.observe(stage);
+
+// how far each layer goes up when the sled is taken apart, mm
+const lift = s => s == 26 || s == 28 || s == 29 ? 190 : s >= 20 && s <= 25 ? 95 : s >= 30 && s <= 44 ? 270 : s >= 13 && s <= 19 ? 34 : s == 10 || s == 11 || s == 12 ? 34 : s == 27 || s == 1 || s == 2 || s == 3 ? -45 : 0;
+const way = m => { const w = m.way.map(q => [...q, 0].slice(0, 4)); return w.length ? w : [[0, 0, 0, 0]]; };
+function place(o, q, extra = [0, 0, 0]) {              // q: mm along x y z and degrees about y through the dock's sockets
+  o.rotation.set(0, q[3] * Math.PI / 180, 0);
+  const p = parts[o.name].pivot, v = new THREE.Vector3(p[0], p[1], p[2]), u = v.clone().applyEuler(o.rotation);
+  o.position.set(q[0] + v.x - u.x + extra[0], q[1] + v.y - u.y + extra[1], q[2] + v.z - u.z + extra[2]).multiplyScalar(MM);
+}
+const ease = t => t * t * (3 - 2 * t);
+function along(w, f) {                                 // f 0 = far away, 1 = in place
+  const pts = [[0, 0, 0, 0], ...w], len = pts.slice(1).map((p, i) => Math.hypot(...p.slice(0, 3).map((x, k) => x - pts[i][k])) + 1);
+  let d = (1 - f) * len.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < len.length; i++) { if (d <= len[i]) return pts[i].map((x, k) => x + (pts[i + 1][k] - x) * d / len[i]); d -= len[i]; }
+  return pts[pts.length - 1];
+}
+function draw() {
+  const ex = +$('apart').value / 100, n = mode == 'build' ? at : steps.length, s = steps[n - 1], bench = n > COVER[0] && n <= ON;
+  for (const [id, p] of Object.entries(parts)) {
+    const o = p.o, k = p.step + 1, cover = p.step >= COVER[0] && p.step <= COVER[1];
+    o.visible = k <= n && (mode == 'build' || lids || p.step < 20) && !(mode == 'build' && zone(n) == 2 && !cover); if (!o.visible) continue;
+    let q = [0, 0, 0, 0], e = [0, 0, 0];
+    if (mode == 'build' && k == n) {                   // several parts of a step come one after the other
+      const m = s.moves.length, f = Math.min(1, Math.max(0, frac * (1 + .7) - .7 * p.move / m));
+      q = along(p.way, ease(f)); o.visible = p.way.length == 1 && !p.way[0].some(Boolean) || f > .01;
+    }
+    if (cover && mode == 'build' && n == ON + 1) { const away = 1 - ease(frac); e = [0, 190 * away, 60 * away]; }        // the finished cover comes to the sled as a whole
+    e[2] += (mode == 'build' && !bench ? lift(p.step) : 0) * ex;
+    place(o, q, e);
+  }
+  const now = run.length && mode == 'run' ? run[Math.min(run.length - 1, Math.max(0, idx(T)))] : null;
+  for (const [id, p] of Object.entries(parts)) {
+    const again = mode == 'build' && s && s.moves.some(m => m.again && !m.way.length && m.ids.includes(id)) && frac < 1;
+    const glow = now ? now.on.some(b => NAMES[b] == id) ? .55 : 0 : (mode == 'build' && p.step == n - 1 && frac < 1) || again ? .3 : lit == id ? .35 : 0;
+    if (glow != p.glow) { p.glow = glow; for (const m of p.mats) { m.emissive.set(0x2b5bff); m.emissiveIntensity = glow; } }
+  }
+  dirty = true;
+}
+const idx = t => { let a = 0; while (a < run.length - 1 && run[a + 1].t <= t) a++; return a; };
+
+// building
+function setStep(n, f = 1) {
+  const was = at; at = Math.max(1, Math.min(steps.length, n)); frac = f;
+  if (was != at) {
+    const s = steps[at - 1];
+    $('sTitle').textContent = s.title; $('sNote').textContent = s.note || `${s.parts} ${s.parts == 1 ? 'part' : 'parts'}`; $('sAt').value = at;
+    for (const b of $('steps').querySelectorAll('button')) { if (+b.dataset.n == at) { b.setAttribute('aria-current', 'step'); const l = $('steps'); l.scrollTop = b.offsetTop - l.offsetTop - l.clientHeight / 3; } else b.removeAttribute('aria-current'); }
+    if (zone(was) != zone(at)) home();
+  }
+  draw();
+}
+function stop() { playing = ''; $('sPlay').textContent = at >= steps.length ? 'Build from the start' : 'Go on'; $('rPlay').textContent = 'Play'; }
+function one(n) { stop(); if (still || n < at) setStep(n); else { setStep(n, 0); playing = 'one'; } }
+
+// running
+const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const KIND = {aircraft:'Aircraft', sensor:'433 MHz sensor', aprs:'APRS station', bearing:'Direction found', cell:'LTE cell', mesh:'Mesh node', wifi:'Wi-Fi network', ble:'Bluetooth', remote:'Remote control', tag:'RFID tag'};
+const PATH = {straight:'straight', '1090':'1090 MHz', highpass:'high-pass', off:'none', transmit:'transmit'};
+let marks = [];
+function setTime(t) {
+  T = Math.max(0, Math.min(run[run.length - 1].t, t)); const q = run[idx(T)];
+  $('rAt').value = T; $('rTime').textContent = `${clock(T)} of ${clock(run[run.length - 1].t)}`;
+  const last = marks.filter(m => m[0] <= T).pop(); $('rWhat').textContent = last ? last[1] : 'Starting on the Mac’s power';
+  $('nums').innerHTML = [[q.charger ? q.charger + ' W' : 'none', 'charger'], [q.draw.toFixed(0) + ' W', 'sled takes'], [q.mac.toFixed(0) + ' W', q.mac < 0 ? 'from the Mac' : 'into the Mac'], [q.plate.toFixed(0) + ' °C', 'base plate'], [PATH[q.path] || q.path || 'none', 'HackRF filter'], [q.amp ? 'on' : 'off', 'amplifier']].map(([b, l]) => `<div><b>${esc(b)}</b>${esc(l)}</div>`).join('');
+  $('boards').innerHTML = [...new Set(run.flatMap(r => r.on))].map(b => `<span class="${q.on.includes(b) ? 'on' : ''}">${esc(b)}</span>`).join('');
+  const own = notes.filter(n => n[0] <= T).slice(-60).map(n => [n[0], n[1], 1]), ear = heard.filter(h => h[0] <= T).slice(-60).map(h => [h[0], `${KIND[h[1]] || h[1]}: ${h[2]}`, 0]);
+  $('log').innerHTML = [...own, ...ear].sort((a, b) => b[0] - a[0]).slice(0, 40).map(l => `<li class="${l[2] ? 'own' : ''}"><span>${clock(Math.max(0, l[0]))}</span>${esc(l[1])}</li>`).join('');
+  draw();
+}
+function setMode(m) {
+  stop(); mode = m; $('build').hidden = m != 'build'; $('run').hidden = m != 'run';
+  $('mBuild').setAttribute('aria-pressed', m == 'build'); $('mRun').setAttribute('aria-pressed', m == 'run');
+  $('apart').value = 0; $('lids').hidden = m != 'run'; $('apart').hidden = $('apartL').hidden = m == 'run'; home(); m == 'run' ? setTime(T) : draw();
+}
+let before = 0;
+function tick(now) {
+  const dt = Math.min(.1, (now - before) / 1000); before = now;
+  if (playing == 'build' || playing == 'one') {
+    const f = frac + dt / (1.1 + .12 * Math.min(12, steps[at - 1].moves.length));
+    if (f < 1) setStep(at, f); else if (playing == 'build' && at < steps.length) setStep(at + 1, 0); else { setStep(at, 1); stop(); }
+  } else if (playing == 'run') { setTime(T + dt * 10); if (T >= run[run.length - 1].t) stop(); }
+  orbit.update(); if (dirty) { gl.render(scene, cam); dirty = false; }
+  requestAnimationFrame(tick);
+}
+
+// name of the part under the pointer
+const ray = new THREE.Raycaster(), pt = new THREE.Vector2(); let down = null;
+stage.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+gl.domElement.addEventListener('click', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  const r = gl.domElement.getBoundingClientRect(); pt.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(pt, cam);
+  const hit = ray.intersectObjects(scene.children, true).find(h => { let o = h.object; while (o && !parts[o.name]) o = o.parent; h.id = o && o.name; return o && o.visible; });
+  lit = hit ? hit.id : null; $('name').textContent = hit ? parts[hit.id].names[0].replace(/ \(largest.*| \[.*/, '') + ' · step ' + (parts[hit.id].step + 1) : ''; draw();
+});
+
+const lines = async f => { const r = await fetch(f); if (!r.ok) throw Error(f); return r.json(); };
+async function model() {
+  const r = await fetch('sled.glb'); if (!r.ok) throw Error('sled.glb');
+  const rd = r.body.getReader(), bits = []; let got = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; bits.push(value); got += value.length; $('wait').textContent = `Loading the 3D model, ${(got / 1e6).toFixed(1)} MB`; }
+  return new Promise((ok, no) => new THREE.GLTFLoader().parse(join(bits, got), '', ok, no));
+}
+const join = (bits, n) => { const u = new Uint8Array(n); let k = 0; for (const b of bits) { u.set(b, k); k += b.length; } return u.buffer; };
+
+(async () => {
+  try {
+    let g; [steps, run, heard, notes, g] = await Promise.all([lines('steps.json'), lines('run.json'), lines('heard.json'), lines('notes.json'), model()]);
+    scene.add(g.scene);
+    steps.forEach((s, i) => s.moves.forEach((m, k) => { if (m.again) return; const o = g.scene.getObjectByName(m.ids[0]); if (!o) return;
+      const mats = []; o.traverse(q => { if (q.isMesh) { q.material = q.material.clone(); q.material.side = THREE.DoubleSide; mats.push(q.material); } });
+      parts[o.name] = {o, step:i, move:k, way:way(m), names:m.names, mats, glow:0, pivot:i == 11 ? [.3, 30, 7.6] : [352.7, 0, 6.3]}; }));
+    $('steps').innerHTML = steps.map((s, i) => `<li><button data-n="${i + 1}"><span>${i + 1}</span><span>${esc(s.title)}</span></button></li>`).join('');
+    $('sAt').max = steps.length; $('sAt').min = 1; $('rAt').max = run[run.length - 1].t; $('rAt').step = .5;
+    marks = notes.filter(n => !/ (on|off)$/.test(n[1]) && n[0] >= 0).filter((n, i, a) => !i || n[0] - a[i - 1][0] > 1);
+    $('marks').innerHTML = marks.map(m => `<button style="left:${m[0] / run[run.length - 1].t * 100}%" data-t="${+m[0]}" title="${esc(m[1])}" aria-label="${esc(m[1])}"></button>`).join('');
+    $('wait').hidden = true; size(); setStep(steps.length); home();
+    const h = window.claude?.hot; h?.snapshot?.(() => ({mode, at, T})); const start = d => { if (d && d.mode) { setStep(d.at || steps.length); T = d.T || 0; setMode(d.mode); } }; h?.ready ? h.ready(start) : start(h?.data);
+    window.ready = true; requestAnimationFrame(tick);
+  } catch (e) { $('wait').textContent = 'The model could not be loaded: ' + e.message; }
+})();
+$('mBuild').onclick = () => setMode('build'); $('mRun').onclick = () => setMode('run');
+$('view').onclick = home; $('lids').onclick = () => { lids = !lids; $('lids').setAttribute('aria-pressed', lids); $('lids').textContent = lids ? 'Take the lids off' : 'Show the Mac and the lids'; home(); draw(); }; $('apart').oninput = draw;
+$('sPrev').onclick = () => one(at - 1); $('sNext').onclick = () => one(at + 1);
+$('sPlay').onclick = () => { if (playing == 'build') return stop(); if (at >= steps.length) { $('apart').value = 0; setStep(1, 0); } playing = 'build'; $('sPlay').textContent = 'Pause'; };
+$('sAt').oninput = e => { stop(); setStep(+e.target.value); };
+$('steps').onclick = e => { const b = e.target.closest('button'); if (b) one(+b.dataset.n); };
+$('rAt').oninput = e => { stop(); setTime(+e.target.value); };
+$('rPlay').onclick = () => { if (playing == 'run') return stop(); if (T >= run[run.length - 1].t) T = 0; playing = 'run'; $('rPlay').textContent = 'Pause'; };
+$('rPrev').onclick = () => { stop(); setTime((marks.filter(m => m[0] < T - 1.5).pop() || [-1.2])[0] + 1.2); };
+$('rNext').onclick = () => { stop(); setTime((marks.find(m => m[0] > T + .1) || [run[run.length - 1].t])[0] + 1.2); };
+$('marks').onclick = e => { const b = e.target.closest('button'); if (b) { stop(); setTime(+b.dataset.t + 1.2); } };
+}
+</script>
+</body>
+</html>

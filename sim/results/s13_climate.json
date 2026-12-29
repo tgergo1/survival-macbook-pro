@@ -11,7 +11,7 @@
   },
   {
    "verdict": "OK",
-   "what": "195 different parts on our eight boards",
+   "what": "202 different parts on our eight boards",
    "result": "all made for -25 to 85 C or more",
    "limit": "-20 C",
    "note": "the narrowest in the cold: TF-01A, SHOU HAN NANO SIM 7P H1.37"
@@ -49,14 +49,14 @@
    "what": "start at -10 C, sled as cold as the air",
    "result": "5 of 5 boards that dislike the cold join in by themselves",
    "limit": "",
-   "note": "KrakenSDR after 25 min; HackRF after 25 min; Proxmark3 after 25 min; Wi-Fi after 25 min; Airspy after 25 min"
+   "note": "KrakenSDR after 25 min; HackRF after 25 min; Proxmark3 after 25 min; Airspy after 25 min; Wi-Fi after 25 min"
   },
   {
    "verdict": "INFO",
    "what": "start at -20 C, sled as cold as the air",
    "result": "1 of 6 boards that dislike the cold join in by themselves",
    "limit": "",
-   "note": "Linux after 5 min; waiting for more warmth: KrakenSDR, HackRF, Proxmark3, Wi-Fi, Airspy"
+   "note": "Linux after 5 min; waiting for more warmth: KrakenSDR, HackRF, Proxmark3, Airspy, Wi-Fi"
   },
   {
    "verdict": "INFO",

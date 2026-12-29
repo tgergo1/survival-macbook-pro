@@ -1,0 +1,170 @@
+{
+ "title": "First power-up of the boards, on the virtual ones",
+ "tool": "ngspice, the converters' own simulations and the dock with its real firmware, bench check by bench check",
+ "findings": [
+  {
+   "verdict": "INFO",
+   "what": "USB-C socket on our board",
+   "result": "only the bench can tell",
+   "limit": "contacts lie on their pads, the pegs reach into their holes, nothing of the shell stands on the board",
+   "note": "footprint and drawing agree (hardware/compare_library.py); the socket itself has to be laid on"
+  },
+  {
+   "verdict": "INFO",
+   "what": "Settings of the USB PD controller",
+   "result": "only the bench can tell",
+   "limit": "GPIO2, 3 and 6 go high for 9, 15 and 20 V, GPIO0 for 28 V, within 40 ms",
+   "note": "the firmware and the clamp were run with these events; the controller's own firmware is TI's"
+  },
+  {
+   "verdict": "INFO",
+   "what": "Antenna pads of the Proxmark3 RDV4",
+   "result": "only the bench can tell",
+   "limit": "two pads with a few ohms (125 kHz), two with less than one (13.56 MHz), as marked on the tab",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Both barriers of both ports",
+   "result": "8 cases, highest 0.1 V (VMACC, Q8)",
+   "limit": "below 6 V on both ports, every time",
+   "note": "single_faults.py breaks the other parts too"
+  },
+  {
+   "verdict": "OK",
+   "what": "5 V out of control",
+   "result": "off at 6.54 V (6.40 to 6.69 V over the parts' spread), stays off 1.1 s (0.8 s at least)",
+   "limit": "the charger's gate and the converter go off between 6.3 and 6.8 V and stay off for a second or more",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Highest voltage at the Mac's port",
+   "result": "5.9 V, 10.2 V, 16.5 V, 21.8 V, 30.4 V",
+   "limit": "the port stops at 5.9, 10.2, 16.5, 21.8 and 30.4 V, each within 4 %",
+   "note": "999 of 1000 boards within 3.9%"
+  },
+  {
+   "verdict": "RISK",
+   "what": "5 V for the Mac",
+   "result": "0.23 V at 3 A by calculation",
+   "limit": "0.25 V at most, and Q5 does not get too hot to touch",
+   "note": "the gate chip's drive at 5 V is a typical curve, not a guaranteed one, so this one has to be measured"
+  },
+  {
+   "verdict": "OK",
+   "what": "Converters, slow",
+   "result": "5 V move by 3.3 %, the Mac's by 3.6 %, phase margin 46 degrees or more",
+   "limit": "5 V move by less than 5 %, the Mac's by less than 6 %, back without swinging; phase margin 40\u00b0 or more",
+   "note": "16 supplies and loads"
+  },
+  {
+   "verdict": "OK",
+   "what": "Converters, fast",
+   "result": "58 V at the highest",
+   "limit": "peaks below 64 V",
+   "note": "with twice the copper that hot_loops.py measures on the layout"
+  },
+  {
+   "verdict": "OK",
+   "what": "Charger pulled",
+   "result": "100 W: big loads off after 78 us, 5 V never below 5.12 V; 65 W: big loads off after 112 us, 5 V never below 5.12 V",
+   "limit": "big loads off within 0.25 ms, 5 V never below 4.75 V",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Heat",
+   "result": "39 \u00b0C above the room under the hottest of 2 places on the dock",
+   "limit": "at most 50 \u00b0C above the room (calculated: 37)",
+   "note": "s07, room at 25 \u00b0C, everything on, the Mac at 140 W; the parts themselves are some degrees hotter than the board under them"
+  },
+  {
+   "verdict": "OK",
+   "what": "Who is USB host while charging",
+   "result": "the Mac is charging and sees the HackRF 6.0 s after the charger went in",
+   "limit": "it answers within 10 s; the status line's hackrf_usb says 1 (direct) or 2 (through the hub)",
+   "note": "a Mac that says no twice before it becomes the host"
+  },
+  {
+   "verdict": "RISK",
+   "what": "USB through the port protection",
+   "result": "the eye after the longest way to the hub is open by 356 mV of the 150 mV needed",
+   "limit": "480 Mbit/s all the time, no errors in the Mac's log",
+   "note": "the protection chip's switches are in the wiring that was traced; ten minutes without an error need a real Mac"
+  },
+  {
+   "verdict": "OK",
+   "what": "An hour of normal use",
+   "result": "contracts 240 W: 28 V, 140 W: 28 V, 100 W: 20 V, 65 W: 15 V; no gate fault, no restart",
+   "limit": "offer_mv follows the contract, gate_fault stays 0",
+   "note": "two minutes with four chargers instead of an hour; the full run is s11"
+  },
+  {
+   "verdict": "INFO",
+   "what": "Noise the radios hear",
+   "result": "only the bench can tell",
+   "limit": "the noise floor rises by 3 dB at most",
+   "note": "the ringing that feeds it is down to 0.8 A after 40 ns"
+  },
+  {
+   "verdict": "OK",
+   "what": "Limits of the USB hub",
+   "result": "9 outputs: with LTE shorted the hub draws 4.3 A, its fuse carries 4.6 A",
+   "limit": "that output goes off or holds its limit; everything else keeps running",
+   "note": "each switch at the top of its range, the others at their usual load"
+  },
+  {
+   "verdict": "INFO",
+   "what": "Shield",
+   "result": "only the bench can tell",
+   "limit": "below 0.05 \u03a9 after subtracting the leads",
+   "note": ""
+  },
+  {
+   "verdict": "INFO",
+   "what": "Front end: gain and stability",
+   "result": "23 to 23 dB from the data sheets; whether it makes a tone of its own, only the bench can tell",
+   "limit": "the amplifier adds 20 to 25 dB; no tone of its own from 10 MHz to 6 GHz",
+   "note": ""
+  },
+  {
+   "verdict": "OK",
+   "what": "Front end: guard",
+   "result": "-6.0 dBm at the HackRF until the switch opens, less than -5 dBm after it",
+   "limit": "the HackRF's jack never shows more than -5 dBm for longer than 1 \u00b5s",
+   "note": "0.16 us; with every part at its worst 1.4 dB over the limit for that time"
+  },
+  {
+   "verdict": "INFO",
+   "what": "RFID coils",
+   "result": "only the bench can tell",
+   "limit": "hw tune calls both antennas OK; cards read at 2 cm or more",
+   "note": "coil_tuning.py: the bridges reach 12 % below and 19 % above the calculated coil"
+  }
+ ],
+ "values": {
+  "order": [
+   "socket",
+   "events",
+   "pads",
+   "barriers",
+   "latch",
+   "steps",
+   "weak",
+   "loop",
+   "ringing",
+   "pull",
+   "heat",
+   "host",
+   "usb",
+   "hour",
+   "noise",
+   "hub",
+   "contact",
+   "stable",
+   "guard",
+   "coils"
+  ]
+ }
+}

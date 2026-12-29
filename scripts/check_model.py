@@ -11,7 +11,7 @@ Checks
      modelled at the thread's minor diameter and tapped holes at the tap drill,
      so a screw that misses its hole is a collision.
   2. Everything inside the sled stays below the top plate and above the base.
-  3. Heat pipes sit flush in the base plate.
+  3. Heat pipes sit flush in the underside of the base plate.
   4. Every pedestal sits on a heat pipe, except ones marked plate-only.
   5. The five KrakenSDR pigtails are the same length within tolerance.
   6. Every screw engages at least MIN_ENGAGEMENT x d of thread in metal,
@@ -73,7 +73,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sled_config import (  # noqa: E402
     BASE_T, BOARDS, BRIDGE, COVER, COVER_ELEMENTS, COVER_FEEDS, COVER_MIN_GAP, COVER_MIN_SPACING, COVER_PCB, PRODUCTS, COVER_WHIPS,
     COAX_MIN_BEND, LID_LEAN, MAC, MAC_Z, WHIP,
-    COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, ffc_width, HEAT_PIPES, HOLE_INSET, HP_BEND_R, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE, KRAKEN_WALL, KRAKEN_LENGTH_TOL,
+    COLUMN_HOLE_R, FFC, FFC_EXTRA, FFC_ROUTES, ffc_width, HEAT_PIPES, HOLE_INSET, HP_BEND_R, HP_FIT, HP_ROUND_D, HP_T, HP_W, JOINTS, KRAKEN_CASE, KRAKEN_WALL, KRAKEN_LENGTH_TOL,
     KRAKEN_RECT, LINER_SQUEEZE, MAC_WIDTH_TOL, MIN_ENGAGEMENT, MOUNT_TOL, PEDESTALS, PEDESTALS_PLATE_ONLY, POWER_W,
     D, FANS, FINS, FOOT_H, GUARD, INNER_LINKS, JAW_TOL, LANES, MAC_PORTS, POWER, USBC_PORTS, W, fan_flow, fin_conductance,
     LEADS, LINUX, SMA_FERRULE_X,
@@ -241,8 +241,8 @@ print("2. envelope check done")
 
 # 3: heat pipes flush
 for p in parts:
-    if p.name.startswith("Heat pipe") and p.hi.z / MM > BASE_T + 1e-3:
-        fail(f"{p.name} sticks out of the base plate (top at {p.hi.z / MM:.2f} mm)")
+    if p.name.startswith("Heat pipe") and p.lo.z / MM < -1e-3:
+        fail(f"{p.name} sticks out of the base plate's underside (at {p.lo.z / MM:.2f} mm)")
 
 
 # 4: pedestals on heat pipes
@@ -818,6 +818,8 @@ while todo:
     todo += new
 FREE = (*(f"{f['name']} impeller" for f in FANS), "Bridge plug", "Latch spring")        # turn or float inside their housings
 for p in rest:
+    if p.name.startswith("Heat pipe") and min_dist(p, root) < max(HP_FIT) + 0.05:
+        continue                                    # its groove is filled with silver epoxy
     if not p.name.startswith(FREE):
         fail(f"not attached: {p.name} touches nothing that leads to the base plate")
 HEAD_R = {"pan": 1.6, "shcs": 1.6, "csk": 1.6}

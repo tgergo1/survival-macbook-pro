@@ -12,7 +12,7 @@ W, D = 355.7, 248.1          # MacBook Pro 16" footprint (Apple's published size
 CORNER_R = 15.0              # plan-view corner radius of the plates (matches the Mac, see MAC)
 WALL_T = 3.0                 # perimeter wall thickness
 
-BASE_T = 2.5                 # 6061 base plate; heat pipes sit flush in grooves
+BASE_T = 2.5                 # 6061 base plate; heat pipes sit flush in grooves in its underside
 PCB_T = 1.6
 PCB_TOP = 8.4                # back of the chips-down boards
 PCB_Z0 = PCB_TOP - PCB_T     # chip side of the boards (faces down)
@@ -89,7 +89,8 @@ EXHAUST_FRONT = dict(x0=133.4, x1=178.4)                       # opening in the 
 EXHAUST_RIGHT = dict(y0=184.0, y1=212.0)                       # louvre in the right wall
 SIDE_INTAKE = dict(y0=216.0, y1=232.0)                         # louvre in the right wall, works on a soft surface too
 
-# Heat pipes run in grooves in the base plate (top flush with BASE_T), from
+# Heat pipes run in grooves in the UNDERSIDE of the base plate (flush with z = 0), because the pocket walls are one piece with the
+# plate and stand across every route: from above no pipe could be laid in (assemble.py). 0.65 mm of plate stays between pipe and pocket. From
 # the hot spots to the fin stack. Corner points in plan view; every corner is
 # rounded to HP_BEND_R.
 # Sintered copper pipes are sealed at both ends and cannot be cut, so every route is as long as a pipe that shops stock (HEAT_PIPE_STOCK).
@@ -199,7 +200,8 @@ DOCK_REFS = {face: [r[0] for r in DOCK_LAYOUT["parts"] if r[1] == face] for face
 # high, as much as the whole pocket, so the base plate has a shallow recess under each: (x0, y0, x1, y1, depth).
 BULK_RELIEF = [(x - 4.4, y - 2.9, x + 4.4, y + 2.9, 0.6) for x, y, *_ in (DOCK_AT[r] for r in ("C14", "C96", "C97", "C147", "C148"))]
 # The board's left end is wider and reaches into a recess milled in the left wall: the shell tabs of the USB sockets need board where the wall
-# stands. The front one takes the tongue with the radio silence switch and is open at the top, so the board goes in left end first and is then let down.
+# stands. The front one takes the tongue with the radio silence switch and is open at the top, and so is the lever's slot: the board goes in left end first at a slant
+# of 8 degrees and is then let down (assemble.py runs that path).
 DOCK_WALL = dict(left=(0.4, 15.4, 58.1, 6.2, 9.0),           # x where the thin skin ends, y0, y1, z0, z1
                  front=(0.9, 78.4, 95.6, 5.1))               # y where the thin skin ends, x0, x1, z0
 # chips/cans: (cx, cy, w, d, h) hanging below the PCB; back_chips: the same, standing on its back; ufl: connector names -> (x, y)
@@ -289,6 +291,8 @@ LORA_STACK = dict(module=3.0, clear=0.3, plug_in=(3.0, 0.8, 0.6))
 GUARD = dict(trip_dbm=-7.0, trip_ns=12.0, switch_ns=150.0, isolation_db=50.0, leak_dbm=6.0, hold_dbm=-3.6, loss_db=7.2)
 # The rest of the front end. (MHz: dB) tables: PE42442 per pass, TSS2-53LNB+ gain, noise figure and bypass loss; the filter is a Tai-Saw TA1090EC SAW.
 FRONT_END = dict(switch={900: 1.0, 2100: 1.2, 6000: 2.1}, saw_1090=2.3, highpass=0.6, limiter=0.3,
+                 # outside its band: the SAW's data sheet promises 25 dB up to 970 MHz and from 1150 to 1300 MHz, nothing beyond; the high-pass starts at 440 MHz
+                 saw_band=(1075, 1105), saw_stop=25.0, highpass_from=440, highpass_stop=20.0,
                  gain={500: 22.6, 1000: 22.5, 2000: 21.7, 3000: 20.6, 5000: 18.6}, nf={500: 1.3, 1000: 1.1, 2000: 1.2, 3000: 1.3, 5000: 1.3},
                  bypass={500: 0.7, 1000: 0.7, 2000: 0.9, 3000: 1.0, 5000: 0.9})
 
@@ -860,11 +864,11 @@ RFID_RIM_CLEAR = 4.0         # mm, coil board to the metal edge of its window
 # Parts held by solder, glue, tape or a press fit. check_model.py (check 12) accepts these
 # if they touch what they are fixed to; everything in SCREWED must have that many screws.
 JOINTS = {
-    "Fin stack": "soldered to the heat pipes", "Plenum duct": "bonded", "Front duct": "bonded", "Exhaust deflector": "bonded to the rear wall",
+    "Fin stack": "thermal epoxy on the base plate, over the heat pipes", "Plenum duct": "bonded", "Front duct": "bonded", "Exhaust deflector": "bonded to the rear wall",
     "housing": "blowers on foam tape", "BLE sniffer": "VHB pad", "Wi-Fi adapter": "VHB pads", "HackRF front end": "VHB pad", "Linux module": "two board-to-board connectors and the carrier's four screws",
     "Radio silence": "soldered under the tongue of the dock board", "Heading jack": "bonded into the wall, soldered to its board",
     "RF window": "bonded into the base plate", "GNSS patch": "taped into the foam", "YouLoop": "lies in its bay, held by its own spring and the door", "Cover loop door": "clips into the bay's lip",
-    "Cover core": "bonded into the tray", "Cover inner skin": "bonded to the core and the rim", "Cover rail": "held by its nine plugs, bonded to the hinge base", "Cover rail board": "glued to the rail's back wall",
+    "Cover core": "two layers slit from one 10 mm sheet at the antenna board's upper face; the lower one bonded into the tray, the upper one onto it", "Cover inner skin": "bonded to the core and the rim", "Cover rail": "held by its nine plugs, bonded to the hinge base", "Cover rail board": "glued to the rail's back wall",
     "Hinge pin": "pressed in",
 }
 SCREWED = {"Cover hinge base": 2, "Cover bracket": 2, "Bridge (": 2, "Latch block": 2, "Jaw FL (": 1, "Jaw FR (": 1, "Jaw RL (": 2,
@@ -878,7 +882,7 @@ REQUIRED = [*[f"Lead ({q['name']}) {k + 1}" for q in LEADS for k in range(q["n"]
             "Linux computer carrier", "Linux module (", *[f"Linux board connector {k + 1}" for k in range(2)], "HackRF front end",
             "Radio silence switch", "Heading jack (", "Heading jack board", *[f"Bridge plug ({q})" for link_ in BRIDGE["links"] for q in link_], "GNSS patch (",
             "Locating pin (Jaw FL)", "Locating pin (Jaw FR)",
-            "Bridge (", "Cover tray", "Cover core", "Cover inner skin", "Cover hinge base", "Cover bracket", "Hinge pin (right", "Hinge pin (left", "Cover rail (", "Cover rail board", "Cover board", "Cover loop door", "Cover loop bay", "YouLoop cable", "YouLoop balun", "YouLoop inverter", "Cover jack (Airspy HF+)",
+            "Bridge (", "Cover tray", "Cover core, lower", "Cover core, upper", "Cover inner skin", "Cover hinge base", "Cover bracket", "Hinge pin (right", "Hinge pin (left", "Cover rail (", "Cover rail board", "Cover board", "Cover loop door", "Cover loop bay", "YouLoop cable", "YouLoop balun", "YouLoop inverter", "Cover jack (Airspy HF+)",
             *[f"Cover jack ({q[0]})" for q in COVER_WHIPS],
             *[f"Cover whip ({q[0]})" for q in COVER_WHIPS], *[f"Cover plug ({q})" for q in LANES], *[f"Antenna element ({q[0]})" for q in COVER_ELEMENTS],
             *[f"{q} ({r[0]})" for r in RFID for q in ("RF window", "RFID coil board", "Ferrite")]]

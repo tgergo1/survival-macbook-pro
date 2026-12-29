@@ -27,6 +27,7 @@ pip install numpy unicorn pyelftools meshtastic
 | Dock firmware | **Real code**: `firmware/dock`, the same binary that would go into the STM32G0B1, on an emulated Cortex-M0+ |
 | Dock circuit | Model, built from the netlist of the [circuit diagram](../hardware/dock/README.md): every pin, gate, comparator and switch is looked up there. When a charger is pulled it is computed every 2 µs |
 | USB PD controllers, fan chip, port expanders | Models of their registers from the data sheets. Addresses and pins are those of the hub board's and the front end's [diagrams](../hardware/boards/README.md) |
+| All eight boards as one circuit | [`whole.py`](whole.py) joins the netlists of the eight diagrams through the 170 contacts of their cables and works out what is on, off or shorted in 18 cases: `python -m emulator.whole`. `python -m emulator.test_whole` plants 14 faults |
 | Mac, charger | Models: contracts, delays, how the port turns round |
 | Heat | Model, a few numbers from the [heat simulation](../sim/README.md) |
 | HackRF, Airspy HF+, KrakenSDR | Models at the USB plug: their requests, registers, sample formats, noise and clipping |
@@ -36,7 +37,7 @@ pip install numpy unicorn pyelftools meshtastic
 | Heading | Model of the UM982's messages into **real** `scripts/heading_bridge.py` and **real** gpsd |
 | Wi-Fi | Beacons over Linux's own simulated radios into **real** tcpdump. The driver of the sled's card (mt76) does not run, and the signal strength is not the world's |
 | LTE modem, LoRa node | Models of their serial ports. The LoRa side is read by the **real** Meshtastic library and `timeline/mesh_bridge.py` |
-| Sub-GHz and tag board | Model of the Flipper Zero's command line. The board is to be the sled's own and is not designed yet; whether the Flipper's firmware runs on it is untried |
+| Sub-GHz and tag board | Model of the Flipper Zero's command line. The board is the sled's own; whether the Flipper's firmware runs on it is untried |
 | Bluetooth sniffer, Proxmark3 | Stand-ins that write what tshark and `pm3` write |
 | Timeline, `radios/` | **Real code** |
 

@@ -108,7 +108,7 @@ Every dimension lives in [`scripts/sled_config.py`](scripts/sled_config.py). Whe
 
 - **Chips-down boards in shielded pockets.** Every board mounts upside down on a milled aluminium wall that runs under its edge. The board's ground plane closes the pocket, so each de-cased radio gets its own shielded compartment. Where the real HackRF has parts at its edge, the wall is notched automatically around them. No two rigid parts sit closer than the sum of their tolerances, unless that pair is meant to be close; the check measures every gap.
 - **Pedestals on heat pipes.** Shield cans and hot ICs press onto aluminium pedestals through 0.5 mm of thermal putty. Putty and not cut pads, because chip heights and milling vary: it still fills the gap at 0.25 or 0.85 mm. `build_sled.py` sizes each pedestal from the actual chip depth it measures in the model. The KrakenSDR's five tuner cans share **one isothermal bar**, so all five tuners sit at the same temperature (temperature differences between tuners cause phase drift).
-- **Cooling.** Six 5 mm heat pipes in stock lengths of 150 to 300 mm (they are sealed, so they cannot be cut), flattened to 6.9 × 1.7 mm and bent at 15 mm radius (3 × the diameter), sit flush in base-plate grooves (0.2 mm wider on each side, filled with silver epoxy) and lead to three fin blocks, each with its own blower. All three blowers run on 5 V with a PWM input, and draw air through grilles in the base plate.
+- **Cooling.** Six 5 mm heat pipes in stock lengths of 150 to 300 mm (they are sealed, so they cannot be cut), flattened to 6.9 × 1.7 mm and bent at 15 mm radius (3 × the diameter), lie in grooves milled into the underside of the base plate, flush with it (0.2 mm wider on each side, filled with silver epoxy). From above the pocket walls would be in their way and lead to three fin blocks, each with its own blower. All three blowers run on 5 V with a PWM input, and draw air through grilles in the base plate.
 
   | Module | Blower | Cools | Air leaves |
   |---|---|---|---|
@@ -124,9 +124,9 @@ Every dimension lives in [`scripts/sled_config.py`](scripts/sled_config.py). Whe
   The Proxmark3 and Flipper Zero coils are thin antenna boards in polycarbonate tubs that hang through the base plate, so the coil lies **below** the metal with 1 mm of ferrite above it. About 70 % of the open-air field is left, against 55 % with the coil level with the plate.
 - **Built-in Linux computer.** A Raspberry Pi Compute Module 5 (55 × 40 mm, the version without Wi-Fi) on a carrier board runs what has no macOS version: the KrakenSDR's direction finding and the MT7612U Wi-Fi driver. The Mac sees it as a network device over USB and opens its web page. Its clock is capped so that it stays near 5 W; it is planned at that figure and has to be measured.
 - **HackRF front end.** A 42 × 12 mm board in the HackRF's pigtail filters, amplifies and protects.
-  - *Hear further.* A switch (pSemi PE42442) picks a 1090 MHz filter for aircraft, a high-pass that keeps FM and TV out, or a straight path, into a 22 dB amplifier (Mini-Circuits TSS2-53LNB+). The [calculated](sim/results/summary.md) noise figure falls from 12 to 14 dB for a bare HackRF to 4.4 to 6.8 dB, which is 2.0 to 2.5 times the free-space range.
+  - *Hear further.* A switch (pSemi PE42442) picks a 1090 MHz filter for aircraft, a high-pass that keeps FM and TV out, or a straight path, into a 22 dB amplifier (Mini-Circuits TSS2-53LNB+). The [calculated](sim/results/summary.md) noise figure falls from 14 to 19 dB for a bare HackRF to 7 to 14 dB, which is 1.7 to 2.2 times the free-space range.
   - *Stay safe.* The Flipper Zero, LoRa or the modem in 2G can put more into the HackRF's antenna than the −5 dBm it survives. A limiter (Skyworks SKY16602), a 12 ns power detector (ADL5904) and the switches open the line at −7 dBm or earlier. The dock's logic is the first line of defence: it does not let those three transmit while the HackRF listens.
-  - *The price.* The amplifier runs only while no neighbour may transmit. Bypassed, the path costs 5 to 7 dB, so the HackRF then hears less than on a plain cable.
+  - *The price.* The amplifier runs only while the Flipper Zero, LoRa and the modem in 2G may not transmit; the Wi-Fi card does not matter to it. The HackRF's sharing program asks for a filter and the dock's firmware switches it. The filters' transmit way is not used by the firmware, on purpose. Bypassed, the path costs 11 to 13 dB, so the HackRF then hears less than on a plain cable.
 - **HackRF Pro.** The model holds the real board, from the [KiCad files](https://github.com/greatscottgadgets/hackrf-pro) Great Scott Gadgets has published. It shares the outline and corner holes of the HackRF One, but its chips, USB socket and shield sit elsewhere, so the pedestals and the shield fence are cut for the Pro and a HackRF One no longer fits this pocket.
 - **Radio silence.** A slide switch in the front wall asks no software: its wire switches off the LTE modem, Wi-Fi, LoRa, BLE, Flipper Zero and Proxmark3, and holds the HackRF's hardware transmit lock. The KrakenSDR, Airspy, HackRF, the Linux computer and the USB hub keep listening. With every neighbour silent the HackRF's amplifier may stay on. An LED in the switch's light pipe shows the state. It does not reach the Mac: turn off the Mac's own Wi-Fi and Bluetooth yourself.
 - **True heading for direction finding.** A bearing is worth little without knowing where the antenna array points. A 3.5 mm jack in the right wall takes a small optional unit, the only accessory outside the package: a Unicore UM982 receiver with two GNSS antennas 1 m apart, which knows true north to about 0.1° while standing still. The KrakenSDR's software only takes a heading from movement, so [`scripts/heading_bridge.py`](scripts/heading_bridge.py) passes it on, and reports "none" rather than an old value when it is lost. The jack stays reachable through a window in the antenna cover's rail; the unit itself is not drawn. Without it bearings count from the sled's right edge, so you turn them to north with a compass.
@@ -347,10 +347,13 @@ scripts/cover.py               Builds the antenna cover, its hinge, rail and cab
 scripts/cover_bearing.py       Bearings from the cover's five whips and a table of what the laptop does to them
 scripts/parts.py               Standard parts: ISO screws, washers, pins, SMA, MHF4, USB-C, springs
 scripts/geom.py                Mesh helpers (boxes, lathe, prisms, booleans, filleted slabs)
+scripts/assemble.py            Puts the 3D model together part by part and checks each move and each screwdriver; writes docs/build_steps.md
+scripts/test_assemble.py       Breaks that in 8 ways and confirms it is noticed (needs python-fcl)
+scripts/export_web.py          The 3D model and a recorded run for the browser page in model/web/
 scripts/check_model.py         Design-rule check: collisions, buried and loose parts, screws, Mac fit and insertion,
                                tolerances, keep-outs, heat pipes, cooling, USB and charger power,
                                Kraken phase matching, the bought antennas' sizes and distances, the antenna cover's half turn
-scripts/test_check.py          Breaks the model and the circuits in 125 ways and confirms the check catches each one
+scripts/test_check.py          Breaks the model and the circuits in 131 ways and confirms the check catches each one
 timeline/                      One searchable log and one map for all the radios (software, runs on macOS or Linux)
 radios/                        Small programs between the radios and the timeline
 firmware/dock/                 The dock's firmware (STM32G0B1)
@@ -383,12 +386,15 @@ B=/Applications/Blender.app/Contents/MacOS/Blender
 $B -b --factory-startup --python scripts/build_sled.py                       # writes model/osint_sled.blend
 $B -b --factory-startup --python scripts/check_model.py                      # must print "all checks passed"
 python scripts/test_check.py   # needs the bpy module; about ten minutes on four cores
+python scripts/assemble.py --write   # needs bpy and python-fcl: can it be put together, and in which order
 $B -b --factory-startup --python scripts/render_views.py -- hero final       # or any view above; draft for previews
 ```
 
 `build_sled.py` needs Pillow in the Python that runs it (`pip install pillow`). The first render downloads the studio HDRI and the table texture (Poly Haven, CC0) to `build/`. The scripts also run with the `bpy` module from PyPI (`python scripts/build_sled.py`).
 
 To edit it by hand, open `model/osint_sled.blend`. To change the design, edit `sled_config.py`, rebuild and re-run the check.
+
+The order in which the sled goes together is in [docs/build_steps.md](docs/build_steps.md).
 
 ## Engineering caveats
 

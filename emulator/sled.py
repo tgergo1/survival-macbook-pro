@@ -99,10 +99,10 @@ class Sled:
         self.state = Shared(self.run / "state.json")
         self.world = World(time.time() + 2, seed)
         self.world.bursts
-        self.state.write(start=self.world.start, seed=seed, usb={}, amplifier=False, stop=False)
+        self.state.write(start=self.world.start, seed=seed, usb={}, amplifier=False, path=None, stop=False)
         self.env = dict(os.environ, SLED_USB=str(self.run / "usb"), LD_LIBRARY_PATH=str(self.run / "lib"), PYTHONPATH=str(ROOT))
         self.lock, self.stop, self.procs, self.vm, self.vm_at = threading.RLock(), False, {}, None, None
-        self.notes, self.slow, self.power_log = [], 0.0, []
+        self.notes, self.slow, self.power_log, self.thrown = [], 0.0, [], []         # thrown: the silence switch on the dock's own clock
         b = self.board = Board()
         b.log, b.on_power = self.note, self._power
         # serial ports
@@ -121,7 +121,7 @@ class Sled:
         print(f"{self.notes[-1][0]:8.2f}  {text}", file=sys.stderr, flush=True)
 
     def _power(self, name, on):
-        self.power_log.append((time.time() - self.world.start, name, on))
+        self.power_log.append((time.time() - self.world.start, name, on, self.board.t))
         if name in MAIN:
             self.note(f"{MAIN[name]} {'on' if on else 'off'}")
 
@@ -139,14 +139,14 @@ class Sled:
                 self.vm.wait()
                 self.vm = None
         link = b.mac_there
-        usb = {MAIN[n]: n in on and link and (n != HACKRF or b.usb_side(n) == "mac") for n in (HACKRF, AIRSPY, BLE, PM3)}
+        usb = {MAIN[n]: n in on and link and b.usb_side(n) == "mac" for n in (HACKRF, AIRSPY, BLE, PM3)}
         usb["KrakenSDR"] = KRAKEN in on and self.vm is not None and b.usb_side(KRAKEN) == "linux"
         usb["Wi-Fi"] = WIFI in on and self.vm is not None and b.usb_side(WIFI) == "linux"
-        new = dict(usb=usb, amplifier=b.amplifier)
+        new = dict(usb=usb, amplifier=b.amplifier, path=b.path)
         if any(self.state.last.get(k) != v for k, v in new.items()):
             self.state.write(**new)
         for n, m in self.mods.items():
-            m.plug(n in on and link)
+            m.plug(n in on and link and b.usb_side(n) == "mac")
         self.dock.plug(b.v["+3V3"] > 3 and link)
 
     def start(self):
@@ -171,7 +171,7 @@ class Sled:
                     t0 += late
                 for _ in range(min(int(late / b.TICK) + 1, 20)):
                     b.step()
-                    now = (frozenset(b.powered), b.amplifier, b.mac_there, b.v["+3V3"] > 3, b.usb_side(HACKRF))
+                    now = (frozenset(b.powered), b.amplifier, b.path, b.mac_there, b.v["+3V3"] > 3, b.usb_side(HACKRF))
                     if now != seen:
                         seen = now
                         self._sync()
@@ -205,6 +205,7 @@ class Sled:
                     b.plug(value)
             elif what == "silence":
                 b.silent = bool(value)
+                self.thrown.append((b.silent, b.t))
                 self.note("radio silence switch " + ("on" if value else "off"))
             elif what == "mac":
                 b.mac_there = bool(value)
@@ -231,7 +232,7 @@ class Sled:
             t = time.time() - self.world.start
             x, y, h, v = self.world.sled(max(t, 0))
             return dict(t=round(t, 1), charger=b.charger, volts={k: round(q, 2) for k, q in b.v.items()}, mac_w=round(b.mac_w, 1), draw=round(b.draw, 1), limit=b.limit, peak=round(b.peak * 100, 1),
-                        plate=round(b.plate, 1), fans=[round(f, 2) for f in b.fan], broken=b.fan_broken, silent=b.silent, mac=b.mac_there, amplifier=b.amplifier, resets=list(map(str, b.mcu.resets)),
+                        plate=round(b.plate, 1), fans=[round(f, 2) for f in b.fan], broken=b.fan_broken, silent=b.silent, mac=b.mac_there, amplifier=b.amplifier, path=b.path, resets=list(map(str, b.mcu.resets)),
                         boards=[dict(name=q, on=n in b.powered, short=G.SHORT[n]) for n, q in MAIN.items()], linux=None if self.vm is None else round(time.time() - self.vm_at), kraken_to=b.usb_side(KRAKEN),
                         wifi_to=b.usb_side(WIFI), modem_transmits=self.modem.transmits, heading=round(h), speed=v, covered=self.um.blocked, extra_heat=b.extra_heat, notes=[(round(a, 1), q) for a, q in self.notes[-14:]],
                         slow=round(self.slow, 1))

@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 
 import numpy as np
 
@@ -30,12 +31,25 @@ def sensors(q):
 
 
 # Hz, samples a second, amplifier settings (dB), what the decoder wants
-JOBS = {"aircraft": (1090000000, 2400000, 32, 30, aircraft), "sensors": (433920000, 2000000, 40, 44, sensors)}
+JOBS = {"aircraft": (1090000000, 2400000, 32, 20, aircraft), "sensors": (433920000, 2000000, 40, 30, sensors)}
+PATH = {"aircraft": "1090", "sensors": "straight"}    # the way through the sled's front end: a filter for aircraft. The high-pass would cut 433 MHz too
+DOCK = "http://127.0.0.1:8434"                         # radios/dock.py; without it the front end stays as it is
+
+
+def front_end(path):
+    """Asks the dock for a filter. It takes effect within a tenth of a second."""
+    try:
+        q = urllib.request.Request(DOCK, json.dumps({"path": path}).encode(), {"Content-Type": "application/json"})
+        urllib.request.urlopen(q, timeout=1).close()
+        time.sleep(.3)
+    except OSError:
+        pass
 
 
 def listen(job, seconds, sink):
     """hackrf_transfer for some seconds into a decoder. False if the HackRF was not there."""
     hz, rate, lna, vga, change = JOBS[job]
+    front_end(PATH[job])
     p = subprocess.Popen(["hackrf_transfer", "-r", "-", "-f", str(hz), "-s", str(rate), "-l", str(lna), "-g", str(vga), "-n", str(int(seconds * rate))], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     n, guard = 0, threading.Timer(seconds + 5, p.kill)     # a HackRF that is pulled can leave hackrf_transfer waiting for ever
     guard.start()
@@ -99,6 +113,7 @@ def main():
     finally:
         for q in (d, r):
             q.kill()
+        front_end("straight")
     sys.exit(1)
 
 

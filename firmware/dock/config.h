@@ -60,7 +60,7 @@
 #define M_ALWAYS 0x108
 #define M_SILENCED 0x3a44
 #define M_VICTIMS 0x10
-#define M_TX_RISK 0x1804
+#define M_TX_RISK 0x1844
 #define M_HUB_ORDER 0x2d7   /* boards that may be shed */
 static const int32_t LOAD_UW[14] = {11000000, 5000000, 4000000, 2700000, 2500000, 600000, 2000000, 1000000, 3250000, 800000, 700000, 300000, 200000, 100000};
 static const uint8_t SHED_ORDER[7] = {2, 4, 6, 9, 0, 1, 7};
