@@ -8,3 +8,4 @@ timeline.toml
 /timeline.html
 firmware/dock/build/
 emulator/run/
+*.kicad_prl

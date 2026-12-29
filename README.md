@@ -67,7 +67,7 @@ Rear edge (hinge side) is at the top, the SMA bulkheads are on the right and the
 | Between the Flipper Zero and the Wi-Fi adapter | HackRF front end: filters, amplifier and input guard |
 | Middle | USB 2.0 hub for low-rate devices, Airspy HF+ Discovery, Wi-Fi adapter |
 | Right column | BLE sniffer (nRF52840), LoRa node |
-| Front-left | Dock board: USB 2.0 hub, the single-cable power path (EPR input, a buck-boost converter for the Mac and one for the sled, current-limited inputs from both Mac ports, load switches), with the radio silence switch on a tab in the front wall |
+| Front-left | Dock board: USB 2.0 hub, the single-cable power path (EPR input, a buck-boost converter for the Mac and one for the sled, current-limited inputs from both Mac ports, load switches), with the radio silence switch on a tongue in the front wall |
 | Front | Proxmark3 RDV4 (black, over the RF window), board of our own with the Flipper Zero's circuits |
 
 ### Cooling: pocket walls, six heat pipes, pedestals, three blowers and three fin blocks
@@ -250,7 +250,7 @@ The screw positions are **measured** from Apple's own photo of the underside (se
 | MHF 4L receptacle and plug | I-PEX MHF 4L | 16 | Board RF ports |
 | USB Type-C receptacle, mid-mount | GCT USB4500 | 3 | Dock board: PD 3.1 input, power and HackRF to the Mac, data to the Mac |
 | 3.5 mm jack, 4 pole | PJ-320D | 1 | Right wall, true-heading unit |
-| Slide switch, 2 mm travel | C&K OS102011MA1QN1 | 1 | Front wall, radio silence |
+| Slide switch, 2 mm travel | C&K PCM12SMTR | 1 | Front wall, radio silence |
 
 All screws thread into tapped holes in 6061: milled bosses inside the perimeter wall and standoff bosses that are part of each pocket wall. Every screw is modelled with its real head, its drive recess and a shank at the thread's minor diameter. Every hole is modelled at its tap-drill or ISO 273 clearance size. The check measures thread engagement on the geometry and needs at least 1.5 × d in aluminium.
 
@@ -393,7 +393,7 @@ To edit it by hand, open `model/osint_sled.blend`. To change the design, edit `s
 - **The KrakenSDR's case does real work.** Its aluminium case is both a heatsink and a shield, and tuner temperature swings cause phase drift that ruins direction finding. The sled replaces it with a shielded pocket, a shared isothermal bar on its own heat pipe, and PWM-controlled blowers to hold the temperature steady. The pigtails are equal length by construction; the KrakenSDR's own calibration still has to run after warm-up.
 - **The Linux computer's power is a plan, not a measurement.** 5 W needs its clock capped, and running the KrakenSDR's software on it at that clock is untried (KrakenRF supports the Raspberry Pi 4 and 5).
 - **De-casing voids warranties**, and every radio's shielding now depends on its pocket wall and a good ground contact along the board edge (use the conductive gasket of the shopping list on the wall tops).
-- **The dock's circuit diagram is a second draft** ([`hardware/dock/`](hardware/dock/README.md), KiCad 9). The power path, both converters (LM5177), the three PD controllers (TPS26750), the four power gates (LTC4364), the USB hub (USB2514B) and the microcontroller are drawn pin by pin. It was [compared with the data sheets](hardware/REVIEW.md), which found and fixed serious faults, but no engineer has checked it, there is no board layout, and nothing was tried on a bench. The PD policy, above all the data role swap on the charging port, still needs checking on real hardware.
+- **The dock's circuit diagram and board layout are drafts** ([`hardware/dock/`](hardware/dock/README.md), KiCad 9). The power path, both converters (LM5177), the three PD controllers (TPS26750), the four power gates (LTC4364), the USB hub (USB2514B) and the microcontroller are drawn pin by pin. It was [compared with the data sheets](hardware/REVIEW.md), which found and fixed serious faults, and all 308 parts now have a place and every track is routed ([what fits and what changed](hardware/dock/LAYOUT.md)). But no engineer has checked it and nothing was tried on a bench. The PD policy, above all the data role swap on the charging port, still needs checking on real hardware.
 - **The seven other boards' diagrams are second drafts too** ([`hardware/boards/`](hardware/boards/README.md)): USB hub, modem carrier, LoRa carrier, Linux carrier, HackRF front end, Flipper Zero circuits and RFID coils. They are complete down to the last resistor and pass the electrical rule check, and were [compared with the data sheets](hardware/REVIEW.md), but no engineer has checked them. The Flipper Zero circuits need their own build of its open firmware.
 - **The stud screws are custom parts.** They must copy a measured stock screw's thread and length exactly. A stud that is too long can damage the Mac. Do not use a longer stock-thread screw to "reach" the sled.
 - **Transmit.** Keep the radio silence switch on while the receivers are listening: it also holds the HackRF's hardware transmit lock. Transmitting without a licence, and acting on intercepted communications, is illegal in most jurisdictions.

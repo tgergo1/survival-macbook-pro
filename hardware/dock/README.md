@@ -1,12 +1,14 @@
-# Dock board: circuit diagram, second draft
+# Dock board: circuit diagram and board layout
 
 **Compared with the data sheets ([what was wrong](../REVIEW.md)), but not checked by an engineer, not simulated as drawn, not built. Do not order boards from it.** It exists to settle what connects to what, to choose real
-parts for the power path, and to give an engineer something concrete to correct.
+parts for the power path, whether they fit on the board, and to give an engineer something concrete to correct.
 
 - [`dock.pdf`](dock.pdf): all sheets, to read without KiCad
-- `dock.kicad_pro`, `*.kicad_sch`: KiCad 9 project
+- [`dock_layout.pdf`](dock_layout.pdf): the six copper layers and the parts on both faces. What fits and what does not: [`LAYOUT.md`](LAYOUT.md)
+- `dock.kicad_pro`, `*.kicad_sch`, `dock.kicad_pcb`: KiCad 9 project
 - [`bom.csv`](bom.csv): parts list
-- `build_schematic.py`: writes all of the above except the PDF. Change this file, not the sheets
+- `build_schematic.py`: writes the sheets and the parts list. Change this file, not the sheets
+- `build_board.py`: writes the board from `placement.py` (where the parts and copper areas are) and `routes.txt` (the tracks)
 
 | Sheet | Content | Detail |
 |---|---|---|
@@ -42,7 +44,7 @@ kind: a two-way pin tied to a supply. They are the PD controllers' unused pins, 
 
 These checks find wiring slips. They do not show that the circuit works.
 
-## Open before layout
+## Open before ordering
 
 1. The Mac must stay the USB host on the port that charges it, or the HackRF is lost there. The PD controller asks for a data role swap; try it on the real Mac
    with TI's evaluation board first.
@@ -57,7 +59,10 @@ These checks find wiring slips. They do not show that the circuit works.
 
 ```bash
 python3 hardware/dock/build_schematic.py
+python3 hardware/dock/build_board.py place route      # needs KiCad's own Python, numpy and g++; half a minute
+python3 hardware/dock/check_copper.py                 # needs scipy too
 cd hardware/dock
 kicad-cli sch erc --severity-all -o erc.txt dock.kicad_sch
+kicad-cli pcb drc --severity-all --schematic-parity dock.kicad_pcb
 kicad-cli sch export pdf -o dock.pdf dock.kicad_sch
 ```

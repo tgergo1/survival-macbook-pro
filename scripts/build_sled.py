@@ -38,7 +38,7 @@ from sled_config import (  # noqa: E402
     BRIDGE, COVER, COVER_FEEDS, COLUMN_FOOT, COLUMN_HOLE_R, COLUMN_R,
     FFC, FFC_ROUTES, MAC_BOTTOM_SCREWS, MAC_STUDS, MAC_VENTS, MHF4_TAB_T,
     MIN_ENGAGEMENT_STEEL, RFID, RFID_FERRITE_OVER, RFID_Z, SLED_FEET, STOCK_SCREW, STUD, STUD_BOLT_LEN, STUD_CBORE, STUD_WASHER, STUD_WRENCH,
-    EXHAUST_FRONT, EXHAUST_RIGHT, FANS, FRONT_DUCT, HEADING_JACK, INNER_LINKS, LINUX, LINUX_Z0, LTE_CABLE_SLOT, SILENCE, FPC_TABS, FPC_TAB_T, LEAD_CONN, LEADS, STOP_T, ffc_width, lead_runs, rounded_path,
+    EXHAUST_FRONT, EXHAUST_RIGHT, FANS, FRONT_DUCT, HEADING_JACK, INNER_LINKS, LINUX, LINUX_Z0, LTE_CABLE_SLOT, SILENCE, FPC_TABS, FPC_TAB_T, LEAD_CONN, LEADS, STOP_T, DOCK_WALL, ffc_width, lead_runs, rounded_path,
     MAC_DISPLAY, MAC_KEYBOARD, MAC_THUMB, MAC_TRACKPAD,
 )
 
@@ -229,7 +229,11 @@ cuts += [rbox("cut", -1, yc - USBC["w"] / 2 - 0.5, USBC_ZC - USBC["h"] / 2 - 0.5
          for _, yc in USBC_PORTS]
 si, hj = SILENCE, HEADING_JACK                # slot for the radio silence switch with its light, hole for the heading unit's jack
 cuts.append(rbox("cut", si["x"] - si["slot"][0] / 2, -1, si["z"] - si["slot"][1] / 2, si["x"] + si["slot"][0] / 2, WALL_T + 1, si["z"] + si["slot"][1] / 2, None, C_STAGE))
-cuts.append(cyl("cut", si["led_x"], WALL_T / 2, USBC_ZC, 0.8, WALL_T + 2, None, C_STAGE, axis="Y", verts=24))
+cuts.append(cyl("cut", si["led"][0], WALL_T / 2, si["led_z"], 0.8, WALL_T + 2, None, C_STAGE, axis="Y", verts=24))
+dx, dy0, dy1, dz0, dz1 = DOCK_WALL["left"]    # the dock board's wide left end and its tongue reach into the walls
+cuts.append(rbox("cut", dx, dy0, dz0, WALL_T + 1, dy1, dz1, None, C_STAGE))
+fy, fx0, fx1, fz0 = DOCK_WALL["front"]
+cuts.append(rbox("cut", fx0, fy, fz0, fx1, WALL_T + 1, TOP_Z0 + 1, None, C_STAGE))
 cuts.append(cyl("cut", W - WALL_T / 2, hj["y"], hj["z"], hj["hole_r"] + 0.05, WALL_T + 2, None, C_STAGE, axis="X", verts=40))
 # tapped holes: top-plate screws (4 mm deep), jaw screws (4.5 mm), latch screws (horizontal, 5 mm)
 cuts += [tap_hole(x, y, TOP_Z0, 4.0, "M2") for x, y in TOP_SCREWS]
@@ -375,21 +379,20 @@ def board(spec):
     """Chips-down board: PCB on top, packages hang below toward the plate."""
     name, (x0, y0, x1, y1) = spec["name"], spec["rect"]
     assert x1 <= BOARD_MAX_X, f"{name} intrudes on the cable descent zone"
-    pcb = rbox(name + " PCB", x0, y0, PCB_Z0, x1, y1, PCB_TOP, M[spec.get("mat", "pcb")], C_BOARDS, r=1.5)
+    if "outline" in spec:                   # the dock: its real outline, with the cut-outs for the mid-mount USB-C receptacles
+        pcb = prism(name + " PCB", spec["outline"], PCB_Z0, PCB_TOP, M["pcb"], C_BOARDS)
+    else:
+        pcb = rbox(name + " PCB", x0, y0, PCB_Z0, x1, y1, PCB_TOP, M[spec.get("mat", "pcb")], C_BOARDS, r=1.5)
     cuts = [clr_hole(hx, hy, PCB_Z0, PCB_TOP, "M2") for hx, hy in board_holes(spec)] or [None]
     for w in spec.get("windows", ()):       # openings for parts that are taller than the gap under the board
         cuts.append(rbox("cut", w[0], w[1], PCB_Z0 - 1, w[2], w[3], PCB_TOP + 1, None, C_STAGE, r=0.5))
-    if name.startswith("Dock board"):       # notches for the mid-mount USB-C receptacles
-        for _, yc in USBC_PORTS:
-            cuts.append(rbox("cut", x0 - 1, yc - USBC["w"] / 2 - 0.15, PCB_Z0 - 1,
-                             USBC["x0"] + parts.USBC_RCP["len"] + 0.2, yc + USBC["w"] / 2 + 0.15, PCB_TOP + 1, None, C_STAGE))
     cut_many(pcb, cuts)
     detail.artwork(pcb, spec["art"], spec["rect"], spec.get("mask", spec.get("mat", "pcb")), board_holes(spec), PCB_Z0, PCB_TOP, detail.layout(spec, board_holes(spec), USBC_PORTS))
     objs = [pcb]
-    for (cx, cy, w, d, h) in spec.get("chips", ()):
-        objs.append(rbox(name + " IC", cx - w / 2, cy - d / 2, PCB_Z0 - h, cx + w / 2, cy + d / 2, PCB_Z0, M["chip"], C_BOARDS, bevel=0.15))
-    for (cx, cy, w, d, h) in spec.get("back_chips", ()):
-        objs.append(rbox(name + " IC", cx - w / 2, cy - d / 2, PCB_TOP, cx + w / 2, cy + d / 2, PCB_TOP + h, M["chip"], C_BOARDS, bevel=0.15))
+    for k, (cx, cy, w, d, h) in enumerate(spec.get("chips", ())):
+        objs.append(rbox(name + " IC", cx - w / 2, cy - d / 2, PCB_Z0 - h, cx + w / 2, cy + d / 2, PCB_Z0, detail.package(spec, "refs", k, M), C_BOARDS, bevel=0.15 if min(w, d) > 1.5 else 0))
+    for k, (cx, cy, w, d, h) in enumerate(spec.get("back_chips", ())):
+        objs.append(rbox(name + " IC", cx - w / 2, cy - d / 2, PCB_TOP, cx + w / 2, cy + d / 2, PCB_TOP + h, detail.package(spec, "back_refs", k, M), C_BOARDS, bevel=0.15 if min(w, d) > 1.5 else 0))
     for (cx, cy, w, d, h) in spec.get("cans", ()):
         objs.append(rbox(name + " can", cx - w / 2, cy - d / 2, PCB_Z0 - h, cx + w / 2, cy + d / 2, PCB_Z0, M["can"], C_BOARDS, bevel=0.2))
     ob = join(objs, name)
@@ -462,7 +465,7 @@ for spec in BOARDS:
     board(spec)
     notches = []
     if spec["name"].startswith("Dock board"):
-        notches = [(spec["rect"][0] - 1, yc - USBC["w"] / 2 - 0.5, spec["rect"][0] + 4, yc + USBC["w"] / 2 + 0.5)
+        notches = [(spec["rect"][0] - 1, yc - 6.6, spec["rect"][0] + 4, yc + 6.6)       # the socket and its shell tabs, soldered through the board
                    for _, yc in USBC_PORTS]
     pocket_wall(spec["name"], *spec["rect"], board_holes(spec), notches=notches)
 
@@ -501,17 +504,14 @@ bmesh.ops.triangulate(bm_, faces=[f for f in bm_.faces if len(f.verts) > 4])
 bm_.to_mesh(base.data)
 bm_.free()
 
-# Radio silence: slide switch and LED on a tab soldered to the dock board, reached through the front wall
+# Radio silence: slide switch and LED under the dock board's tongue, reached through the front wall
 SI = SILENCE
 bw, bd, bh = SI["body"]
-dock_y = next(s for s in BOARDS if s["name"].startswith("Dock board"))["rect"][1]
-tab_y = WALL_T + 0.1 + bd
-rbox("Radio silence tab", SI["tab"][0], tab_y, PCB_Z0, SI["tab"][1], dock_y, PCB_TOP, M["pcb"], C_BOARDS)
-sw = rbox("Radio silence switch", SI["x"] - bw / 2, WALL_T + 0.1, SI["z"] - bh / 2, SI["x"] + bw / 2, tab_y, SI["z"] + bh / 2, M["can"], C_BOARDS, bevel=0.15)
+sw = rbox("Radio silence switch", SI["x"] - bw / 2, SI["y"] - bd / 2, PCB_Z0 - bh, SI["x"] + bw / 2, SI["y"] + bd / 2, PCB_Z0 - 0.02, M["can"], C_BOARDS, bevel=0.15)
 lw, lh = SI["lever"]
-lever = rbox("lever", SI["x"] - 1.0 - lw / 2, -SI["proud"], SI["z"] - lh / 2, SI["x"] - 1.0 + lw / 2, WALL_T + 0.2, SI["z"] + lh / 2, M["pom"], C_BOARDS, bevel=0.2)
+lever = rbox("lever", SI["x"] - 1.0 - lw / 2, -SI["proud"], SI["z"] - lh / 2, SI["x"] - 1.0 + lw / 2, SI["y"], SI["z"] + lh / 2, M["pom"], C_BOARDS, bevel=0.2)
 join([sw, lever], "Radio silence switch")
-led = cyl("Radio silence light pipe", SI["led_x"], tab_y / 2, PCB_Z0 + PCB_T / 2, 0.75, tab_y, M["window"], C_BOARDS, axis="Y", verts=24)
+cyl("Radio silence light pipe", SI["led"][0], SI["pipe"] / 2, SI["led_z"], 0.75, SI["pipe"], M["window"], C_BOARDS, axis="Y", verts=24)
 
 # Jack for the true-heading unit, between two of the KrakenSDR's jacks
 HJ = HEADING_JACK

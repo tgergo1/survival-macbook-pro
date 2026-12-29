@@ -1,0 +1,112 @@
+[
+ {
+  "net": "VCHG",
+  "what": "Charger socket to its gate",
+  "amps": 5.0,
+  "drop_mv": 6.6,
+  "loss_mw": 33,
+  "a_per_mm": 6.6,
+  "via_a": 0.0,
+  "vias": 11
+ },
+ {
+  "net": "VSYS",
+  "what": "48 V rail: charger gate to both converters",
+  "amps": 5.0,
+  "drop_mv": 14.8,
+  "loss_mw": 61,
+  "a_per_mm": 2.2,
+  "via_a": 1.14,
+  "vias": 41
+ },
+ {
+  "net": "VSYS",
+  "what": "48 V rail on 5 V from the Mac's data port",
+  "amps": 2.9,
+  "drop_mv": 10.4,
+  "loss_mw": 30,
+  "a_per_mm": 2.4,
+  "via_a": 0.37,
+  "vias": 41
+ },
+ {
+  "net": "CM_OUT",
+  "what": "Mac converter to its output shunt",
+  "amps": 5.0,
+  "drop_mv": 5.9,
+  "loss_mw": 30,
+  "a_per_mm": 1.6,
+  "via_a": 0.0,
+  "vias": 3
+ },
+ {
+  "net": "VMAC",
+  "what": "Mac's voltage: shunt to the port's gate",
+  "amps": 5.0,
+  "drop_mv": 106.8,
+  "loss_mw": 534,
+  "a_per_mm": 6.6,
+  "via_a": 0.69,
+  "vias": 37
+ },
+ {
+  "net": "VMACC",
+  "what": "Gate to the Mac's charging socket",
+  "amps": 5.0,
+  "drop_mv": 4.9,
+  "loss_mw": 25,
+  "a_per_mm": 4.8,
+  "via_a": 0.0,
+  "vias": 5
+ },
+ {
+  "net": "CM_L",
+  "what": "Mac converter: shunt to coil",
+  "amps": 6.0,
+  "drop_mv": 5.5,
+  "loss_mw": 33,
+  "a_per_mm": 4.6,
+  "via_a": 0.0,
+  "vias": 0
+ },
+ {
+  "net": "CM_SW2",
+  "what": "Mac converter: coil to output switch",
+  "amps": 6.0,
+  "drop_mv": 2.6,
+  "loss_mw": 15,
+  "a_per_mm": 3.4,
+  "via_a": 0.0,
+  "vias": 0
+ },
+ {
+  "net": "C5_L",
+  "what": "5 V converter: shunt to coil",
+  "amps": 9.0,
+  "drop_mv": 10.3,
+  "loss_mw": 92,
+  "a_per_mm": 7.7,
+  "via_a": 0.0,
+  "vias": 1
+ },
+ {
+  "net": "C5_SW2",
+  "what": "5 V converter: coil to output switch",
+  "amps": 9.0,
+  "drop_mv": 4.2,
+  "loss_mw": 38,
+  "a_per_mm": 4.9,
+  "via_a": 0.0,
+  "vias": 0
+ },
+ {
+  "net": "+5V2",
+  "what": "5 V converter to the four load switches",
+  "amps": 8.0,
+  "drop_mv": 43.0,
+  "loss_mw": 264,
+  "a_per_mm": 12.0,
+  "via_a": 2.12,
+  "vias": 32
+ }
+]

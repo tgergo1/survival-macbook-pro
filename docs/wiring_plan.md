@@ -119,11 +119,11 @@ Route (centre line): (35, 25.5) → (35, 67). Width 11.5 mm. 480 Mbit/s pairs: 9
 |---|---|---|
 | 1 to 4 | 22 to 19 | 5V |
 | 5 to 9 | 18 to 14 | GND |
-| 10 | 13 | USB_LINUX_N |
-| 11 | 12 | USB_LINUX_P |
+| 10 | 13 | USB_KRAKEN_LX_N |
+| 11 | 12 | USB_KRAKEN_LX_P |
 | 12 | 11 | GND |
-| 13 | 10 | USB_KRAKEN_LX_N |
-| 14 | 9 | USB_KRAKEN_LX_P |
+| 13 | 10 | USB_LINUX_N |
+| 14 | 9 | USB_LINUX_P |
 | 15 | 8 | GND |
 | 16 | 7 | USB_WIFI_LX_N |
 | 17 | 6 | USB_WIFI_LX_P |
@@ -141,11 +141,11 @@ Route (centre line): (65, 25.5) → (65, 106.1) → (191.2, 106.1) → (191.2, 1
 |---|---|---|
 | 1 to 8 | 30 to 23 | 5V |
 | 9 to 17 | 22 to 14 | GND |
-| 18 | 13 | USB_HUB_N |
-| 19 | 12 | USB_HUB_P |
+| 18 | 13 | USB_WIFI_LX_N |
+| 19 | 12 | USB_WIFI_LX_P |
 | 20 | 11 | GND |
-| 21 | 10 | USB_WIFI_LX_N |
-| 22 | 9 | USB_WIFI_LX_P |
+| 21 | 10 | USB_HUB_N |
+| 22 | 9 | USB_HUB_P |
 | 23 | 8 | GND |
 | 24 | 7 | I2C_SDA: dock microcontroller to the hub's load switches, blower controller and the HackRF front end |
 | 25 | 6 | I2C_SCL: clock of the same bus |
@@ -296,7 +296,7 @@ Without the marker chip (Hynetek HUSB332) the Mac would charge at 20 V and 3 A a
 
 Heading jack, 3.5 mm 4 pole: tip 5 V, ring 1 HDG_TX, ring 2 HDG_RX, sleeve ground. The plug shorts neighbouring contacts as it slides in, so its 5 V has a 0.5 A current limit of its own on the hub. Plug it in with the sled switched off.
 
-The radio silence switch and its LED sit on a tab soldered to the dock board, so they have no cable.
+The radio silence switch and its LED sit on a tongue of the dock board, so they have no cable.
 
 ## Before you order
 

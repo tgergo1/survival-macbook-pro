@@ -272,7 +272,8 @@ def mhf4_plug(name, x, y, z, direction, c, materials):
 # USB Type-C receptacle (mid-mount) and plug, from the USB-IF Type-C spec:
 # receptacle shell 8.94 x 3.26 outside, 8.34 x 2.56 opening; tongue 6.69 x 0.70;
 # plug shell 8.25 x 2.40.
-USBC_RCP = dict(w=8.94, h=3.26, wi=8.34, hi=2.56, len=7.35, tongue_w=6.69, tongue_t=0.70, tongue_len=4.45)
+USBC_RCP = dict(w=8.94, h=3.26, wi=8.34, hi=2.56, len=6.6, back=0.3,       # GCT USB4500-03: ends where the board's cut-out ends
+                 tongue_w=6.69, tongue_t=0.70, tongue_len=4.45)
 USBC_PLUG = dict(w=8.25, h=2.40, len=6.65, om_w=12.2, om_h=6.5, om_len=21.0, cable_r=2.1)
 
 
@@ -282,18 +283,18 @@ def usbc_receptacle(name, at, c, materials, stage):
     shell = prism(name + " shell", rounded_rect(-u["w"] / 2, -u["h"] / 2, u["w"] / 2, u["h"] / 2, u["h"] / 2 - 1e-3, 8),
                   0, u["len"], materials["steel"], c)
     boolean(shell, prism("cut", rounded_rect(-u["wi"] / 2, -u["hi"] / 2, u["wi"] / 2, u["hi"] / 2, u["hi"] / 2 - 1e-3, 8),
-                         -0.1, u["len"] - 0.6, None, stage))
-    tongue = rbox(name + " tongue", -u["tongue_w"] / 2, -u["tongue_t"] / 2, u["len"] - 0.6 - u["tongue_len"],
-                  u["tongue_w"] / 2, u["tongue_t"] / 2, u["len"] - 0.6, materials["chip"], c, bevel=0.1)
+                         -0.1, u["len"] - u["back"], None, stage))
+    tongue = rbox(name + " tongue", -u["tongue_w"] / 2, -u["tongue_t"] / 2, u["len"] - u["back"] - u["tongue_len"],
+                  u["tongue_w"] / 2, u["tongue_t"] / 2, u["len"] - u["back"], materials["chip"], c, bevel=0.1)
     pins = []
     for k in range(12):
         px = -u["tongue_w"] / 2 + 0.6 + k * 0.5
         for sgn in (-1, 1):
             pins.append(rbox("pin", px - 0.12, sgn * u["tongue_t"] / 2 - (0.02 if sgn > 0 else 0),
-                             u["len"] - 0.6 - u["tongue_len"] + 0.4, px + 0.12,
+                             u["len"] - u["back"] - u["tongue_len"] + 0.4, px + 0.12,
                              sgn * u["tongue_t"] / 2 + (0.0 if sgn > 0 else 0.02), u["len"] - 1.2, materials["gold"], c))
     # four solder tabs reach across the 0.15 mm the board's notch leaves on each side
-    tabs = [rbox("tab", x, -0.4, z, x + 0.25, 0.4, z + 1.0, materials["steel"], c) for x in (-u["w"] / 2 - 0.15, u["w"] / 2 - 0.1) for z in (4.4, 6.0)]
+    tabs = [rbox("tab", x, -0.4, z, x + 0.25, 0.4, z + 1.0, materials["steel"], c) for x in (-u["w"] / 2 - 0.15, u["w"] / 2 - 0.1) for z in (1.9, 5.5)]
     ob = join([shell, tongue] + tabs + pins, name)
     place(ob, at, "+X", spin=math.pi / 2)
     return ob

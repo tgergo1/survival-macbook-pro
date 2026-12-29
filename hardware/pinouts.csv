@@ -42,11 +42,11 @@ F03,Dock -> Linux,6,17,GND
 F03,Dock -> Linux,7,16,GND
 F03,Dock -> Linux,8,15,GND
 F03,Dock -> Linux,9,14,GND
-F03,Dock -> Linux,10,13,USB_LINUX_N
-F03,Dock -> Linux,11,12,USB_LINUX_P
+F03,Dock -> Linux,10,13,USB_KRAKEN_LX_N
+F03,Dock -> Linux,11,12,USB_KRAKEN_LX_P
 F03,Dock -> Linux,12,11,GND
-F03,Dock -> Linux,13,10,USB_KRAKEN_LX_N
-F03,Dock -> Linux,14,9,USB_KRAKEN_LX_P
+F03,Dock -> Linux,13,10,USB_LINUX_N
+F03,Dock -> Linux,14,9,USB_LINUX_P
 F03,Dock -> Linux,15,8,GND
 F03,Dock -> Linux,16,7,USB_WIFI_LX_N
 F03,Dock -> Linux,17,6,USB_WIFI_LX_P
@@ -72,11 +72,11 @@ F04,Dock -> USB hub,14,17,GND
 F04,Dock -> USB hub,15,16,GND
 F04,Dock -> USB hub,16,15,GND
 F04,Dock -> USB hub,17,14,GND
-F04,Dock -> USB hub,18,13,USB_HUB_N
-F04,Dock -> USB hub,19,12,USB_HUB_P
+F04,Dock -> USB hub,18,13,USB_WIFI_LX_N
+F04,Dock -> USB hub,19,12,USB_WIFI_LX_P
 F04,Dock -> USB hub,20,11,GND
-F04,Dock -> USB hub,21,10,USB_WIFI_LX_N
-F04,Dock -> USB hub,22,9,USB_WIFI_LX_P
+F04,Dock -> USB hub,21,10,USB_HUB_N
+F04,Dock -> USB hub,22,9,USB_HUB_P
 F04,Dock -> USB hub,23,8,GND
 F04,Dock -> USB hub,24,7,I2C_SDA
 F04,Dock -> USB hub,25,6,I2C_SCL

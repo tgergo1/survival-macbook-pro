@@ -25,9 +25,10 @@ MARKS = {
     "Proxmark3": ["XC2S30\nVQ100", "AT91SAM7\nS512"],
     "Flipper Zero": ["STM32\nWB55RG", "CC1101"],
     "BLE sniffer": ["nRF52840"],
-    "Dock board": ["TPS26750", "TPS26750", "TPS26750", "", "", "", "", "4.7 uH", "", "6.8 uH", "USB2514B", "22 63V", "22 63V", "22 63V", "LM5177", "LM5177", "MCU"] + [""] * 17,
     "HackRF front end": ["PE42442", "", "", "PE42442", "", "", "ADL5904", "HMC849A"],
 }
+# The dock's parts by their names in the circuit diagram
+DOCK_MARKS = {"U2": "TPS26750", "U6": "TPS26750", "U12": "TPS26750", "U15": "LM5177", "U17": "LM5177", "U20": "STM32\nG0B1", "U32": "USB2514B", "L1": "4.7 uH", "L2": "6.8 uH", "C14": "22 63V", "C96": "22 63V", "C97": "22 63V"}
 CANS = {"KrakenSDR": [f"CH{i}" for i in range(5)], "LTE + GNSS": ["QUECTEL\nEG25-G"], "LoRa": ["RAK4630"]}
 _LAYOUT, _M = {}, {}
 
@@ -44,6 +45,13 @@ def _mats():
     return _M
 
 
+def package(spec, key, k, M):
+    """Material of a board's k-th part: ceramic capacitors and resistors look unlike chips where the layout says which is which."""
+    ref = spec[key][k] if key in spec else "U"
+    small = {"C": "cap", "R": "res", "D": "res", "T": "res", "L": "ind", "Y": "xtal"}.get(ref[0])
+    return M["chip"] if not small or ref in ("C14", "C96", "C97") else _mats()[small]
+
+
 def _of(table, name):
     return next((v for k, v in table.items() if name.startswith(k)), [])
 
@@ -51,14 +59,14 @@ def _of(table, name):
 def layout(spec, holes, usbc_ports):
     """Places for the small parts on the chip side: [(kind, x, y, w, d, h, turned)], clear of chips, holes and the pocket wall."""
     name = spec["name"]
+    if "refs" in spec:                       # its small parts are in the list of chips, each at its real place
+        return []
     if name in _LAYOUT:
         return _LAYOUT[name]
     rnd = random.Random(name)
     x0, y0, x1, y1 = spec["rect"]
     taken = [(cx - w / 2 - 1.3, cy - d / 2 - 1.3, cx + w / 2 + 1.3, cy + d / 2 + 1.3) for cx, cy, w, d, _ in [*spec.get("chips", ()), *spec.get("cans", ())]]
     taken += [(hx - 3.4, hy - 3.4, hx + 3.4, hy + 3.4) for hx, hy in holes] + [tuple(v + s for v, s in zip(w, (-1, -1, 1, 1))) for w in spec.get("windows", ())]
-    if name.startswith("Dock board"):
-        taken += [(x0, y - 6, x0 + 10, y + 6) for _, y in usbc_ports]
     taken += [(min(e[0] for e in ends) - 0.7, min(e[1] for e in ends) - 0.7, max(e[0] for e in ends) + 0.7, max(e[1] for e in ends) + 0.7)   # coil leads come up here
               for q in LEADS if not q["conn"] for p, o in q["pts"][-1:] for ends in [[(p[0] + k * o[0], p[1] + k * o[1]) for k in range(q["n"])]]]
     if name.startswith("Kraken"):
@@ -218,10 +226,11 @@ def populate(board, spec, parts_, c, M, stage):
                     q("tin", -a / 2 + .5 + k * .95 - .2, s * (b / 2 - .12), -a / 2 + .5 + k * .95 + .2, s * (b / 2 + .45), Z - .2, Z)
         else:
             q(kind, -a / 2, -b / 2, a / 2, b / 2, Z - h, Z - .05)
-    marks = _of(MARKS, name)
+    refs, back = spec.get("refs"), spec.get("back_refs")
+    marks = [DOCK_MARKS.get(r, "") for r in refs] if refs else _of(MARKS, name)
     for i, (cx, cy, w, d, h) in enumerate(spec.get("chips", ())):
         quad = name.startswith("Proxmark3")                          # leaded quad flat packs: VQ100, LQFP-64
-        if w >= 3.4 and not (w == 10 and h == 3.0) and name[:4] + str(w) != "Dock10.7":
+        if w >= 3.4 and not (w == 10 and h == 3.0) and (not refs or refs[i][0] == "U"):
             pitch, out = 0.5, (1.0 if quad else .0)
             for along, across, turn in ((w, d, 0), (d, w, 1)):
                 n = int((along - (1.6 if quad else .9)) / pitch)
@@ -235,10 +244,15 @@ def populate(board, spec, parts_, c, M, stage):
         s = marks[i] if i < len(marks) else ""
         if s:
             new.append(text(s, cx, cy, Z - h, fit(s, w, d), c, m["ink"], True, f"Mark {s.split()[0]} ({name[:18]})"))
-        if w >= 3.4:                                                  # pin 1 dot
+        if w >= 3.4 and (not refs or refs[i][0] == "U"):              # pin 1 dot
             r = min(.35, w * .05)
             bag.box("ink", cx + w / 2 - .6 - r, cy + d / 2 - .6 - r, Z - h - .01, cx + w / 2 - .6 + r, cy + d / 2 - .6 + r, Z - h)
     for i, (cx, cy, w, d, h) in enumerate(spec.get("back_chips", ())):    # leaded quad flat pack, 0.5 mm pitch: LQFP-100
+        s = DOCK_MARKS.get(back[i], "") if back else marks[i]
+        if s:
+            new.append(text(s, cx, cy, PCB_TOP + h, fit(s, w, d), c, m["ink"], False, f"Mark {s.split()[0]} ({name[:18]})"))
+        if back and back[i] != "U20":
+            continue
         n = int((w - 1.6) / .5)
         for k in range(n + 1):
             t = -n * .25 + k * .5
@@ -246,7 +260,6 @@ def populate(board, spec, parts_, c, M, stage):
                 a0, a1 = s_ * (w / 2 - .05), s_ * (w / 2 + 1.0)
                 bag.box("tin", cx + t - .11, cy + a0, PCB_TOP, cx + t + .11, cy + a1, PCB_TOP + .2)
                 bag.box("tin", cx + a0, cy + t - .11, PCB_TOP, cx + a1, cy + t + .11, PCB_TOP + .2)
-        new.append(text(marks[i], cx, cy, PCB_TOP + h, fit(marks[i], w, d), c, m["ink"], False, f"Mark {marks[i]} ({name[:18]})"))
     for i, (cx, cy, w, d, h) in enumerate(spec.get("cans", ())):
         s = (_of(CANS, name) + [""] * 9)[i]
         if s:

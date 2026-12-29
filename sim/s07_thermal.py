@@ -39,9 +39,11 @@ def heat_sources(mac_w=140.0):
     s += [("Linux", x, y, w, d, POCKET - (C.LINUX_Z0 - h - C.BASE_T), share[n] * lx, f"Linux {n}") for n, x, y, w, d, h in LX["chips"] if n in share]
     s += [("HackRF front end", 291.5, 63.8, 4, 4, .9, .8 * W["HackRF front end (amplifier, filters)"], "HackRF amplifier")]
     s += [("USB 2.0 hub", 205, 124, 7, 7, .9, .62 * HUB_W, "USB hub chip"), ("USB 2.0 hub", 222, 119, 6, 6, 1.8, .38 * HUB_W, "USB hub board regulator")]
-    s += [("Dock", 92, 31, 6, 6, .9, .5, "Dock USB hub chip"), ("Dock", 84, 47.5, 7, 7, 1.0, W["Dock board (controllers, USB 2.0 hub)"] - .5 - HUB_W, "Dock controllers")]
-    s += [("Dock", 47, 31, 13.2, 12.9, 3.5, .35 * B5, "5 V converter inductor"), ("Dock", 34, 31, 8.5, 7.5, 1.0, .65 * B5, "5 V converter switches")]
-    s += [("Dock", 75, 31, 13.2, 12.9, 3.5, .35 * B28, "Mac converter inductor"), ("Dock", 62, 31, 8.5, 7.5, 1.0, .65 * B28, "Mac converter switches")]
+    at = lambda ref: ("Dock", *C.DOCK_AT[ref])                # where the board's layout has the part
+    s += [(*at("U32")[:5], 0.0, .5, "Dock USB hub chip"), (*at("U20")[:5], 0.0, W["Dock board (controllers, USB 2.0 hub)"] - .5 - HUB_W, "Dock controllers")]       # both on the board's back
+    for coil, switches, loss, what in (("L1", ("Q12", "Q13", "Q14", "Q15"), B5, "5 V converter"), ("L2", ("Q16", "Q17", "Q18", "Q19"), B28, "Mac converter")):
+        s += [(*at(coil), .35 * loss, f"{what} inductor")]
+        s += [(*at(q), .65 / 4 * loss, f"{what} switch {k + 1}") for k, q in enumerate(switches)]
     return s
 
 
@@ -173,10 +175,10 @@ def main():
     flow = ", ".join(f"{k.lower()} {v * 1000:.2f}" for k, v in q.items()) + " L/s"
     r.add("OK" if plate.max() - amb < C.THERMAL["max_rise"] else "RISK", "hottest point of the base plate, everything on, Mac charging at 140 W", f"{plate.max():.0f} C at {amb:.0f} C room, average {plate.mean():.0f} C",
           f"{amb + C.THERMAL['max_rise']:.0f} C", flow)
-    lim = {"Mac converter inductor": 110, "5 V converter inductor": 110, "Mac converter switches": 110, "5 V converter switches": 110, "LTE modem": 75, "Wi-Fi chip": 85, "Linux BCM2712": 80}
+    lim = {"Mac converter inductor": 110, "5 V converter inductor": 110, "Mac converter switch": 110, "5 V converter switch": 110, "LTE modem": 75, "Wi-Fi chip": 85, "Linux BCM2712": 80}
     top = sorted(pk, key=pk.get, reverse=True)[:5]
     for lab in top + [q for q in ("Linux BCM2712", "LTE modem") if q not in top]:
-        L = lim.get(lab, 85)
+        L = lim.get(lab.split(" switch ")[0] + " switch" if " switch " in lab else lab, 85)
         r.add("OK" if pk[lab] < L - 15 else ("RISK" if pk[lab] < L else "FAULT"), f"{lab}: board temperature under it", f"{pk[lab]:.0f} C", f"{L} C")
     tun = [pk[f"KrakenSDR tuner {i}"] for i in range(5)]
     r.add("OK" if np.ptp(tun) < 3 else "RISK", "spread between the five KrakenSDR tuners", f"{np.ptp(tun):.1f} K at {np.mean(tun):.0f} C", "3 K")
