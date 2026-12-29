@@ -353,7 +353,7 @@ scripts/export_web.py          The 3D model and a recorded run for the browser p
 scripts/check_model.py         Design-rule check: collisions, buried and loose parts, screws, Mac fit and insertion,
                                tolerances, keep-outs, heat pipes, cooling, USB and charger power,
                                Kraken phase matching, the bought antennas' sizes and distances, the antenna cover's half turn
-scripts/test_check.py          Breaks the model and the circuits in 125 ways and confirms the check catches each one
+scripts/test_check.py          Breaks the model and the circuits in 131 ways and confirms the check catches each one
 timeline/                      One searchable log and one map for all the radios (software, runs on macOS or Linux)
 radios/                        Small programs between the radios and the timeline
 firmware/dock/                 The dock's firmware (STM32G0B1)

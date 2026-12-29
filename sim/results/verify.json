@@ -12,8 +12,8 @@
   {
    "verdict": "OK",
    "what": "ngspice: converter coil ripple while it steps down",
-   "result": "2.604 A",
-   "limit": "2.466 A, +-10 %",
+   "result": "5.245 A",
+   "limit": "5.269 A, +-10 %",
    "note": ""
   },
   {
@@ -75,7 +75,7 @@
   {
    "verdict": "OK",
    "what": "heat model: heat out equals heat in",
-   "result": "39.41 W",
+   "result": "38.96 W",
    "limit": "39.53 W, +-2 %",
    "note": ""
   },

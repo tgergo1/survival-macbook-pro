@@ -82,7 +82,7 @@
   {
    "verdict": "OK",
    "what": "Who is USB host while charging",
-   "result": "the Mac sees the HackRF after 0.0 s",
+   "result": "the Mac is charging and sees the HackRF 6.0 s after the charger went in",
    "limit": "it answers within 10 s; the status line's hackrf_usb says 1 (direct) or 2 (through the hub)",
    "note": "a Mac that says no twice before it becomes the host"
   },
