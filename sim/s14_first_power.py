@@ -80,6 +80,7 @@ def running():
     from emulator.circuit import HACKRF, Board
     from emulator.test_firmware import Wire
     from radios.dock import Keeper
+    subprocess.run(["make", "-s", "-C", str(ROOT / "firmware/dock")], check=True)            # never an old or a missing program
     b = Board(seed=14)
     k = Keeper(Wire(b))
     said = -1.0

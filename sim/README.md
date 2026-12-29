@@ -5,7 +5,7 @@ Runs the whole sled on paper: power, USB, antennas, interference, receivers with
 **Results: [`results/summary.md`](results/summary.md)**, with one plot per topic beside it.
 
 ```bash
-apt install ngspice calculix-ccx rtl-433 dump1090-mutability multimon-ng gpsd-clients tshark
+apt install ngspice calculix-ccx rtl-433 dump1090-mutability multimon-ng gpsd-clients tshark make gcc-arm-none-eabi
 pip install -r sim/requirements.txt
 python sim/run_all.py          # about two minutes on four cores; "s04 s07" runs only those
 ```

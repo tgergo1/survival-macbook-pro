@@ -121,7 +121,7 @@ function draw() {
       const m = s.moves.length, f = Math.min(1, Math.max(0, frac * (1 + .7) - .7 * p.move / m));
       q = along(p.way, ease(f)); o.visible = p.way.length == 1 && !p.way[0].some(Boolean) || f > .01;
     }
-    if (cover && n <= ON) { const away = n < ON + 1 && s === steps[ON] ? 1 - ease(frac) : 0; e = [0, 190 * away, 60 * away]; }
+    if (cover && mode == 'build' && n == ON + 1) { const away = 1 - ease(frac); e = [0, 190 * away, 60 * away]; }        // the finished cover comes to the sled as a whole
     e[2] += (mode == 'build' && !bench ? lift(p.step) : 0) * ex;
     place(o, q, e);
   }
