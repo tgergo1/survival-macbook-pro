@@ -184,8 +184,9 @@ elif view == "cover_inside":
             o.hide_render = True
     box = rbox("Foam cut", 79, D, -10, W + 5, 540, 60, None, col("Stage"))
     box.hide_render = True
-    md = objs("Antenna cover", "Cover core")[0].modifiers.new("cut", "BOOLEAN")
-    md.operation, md.object = "DIFFERENCE", box
+    for o in objs("Antenna cover", "Cover core"):
+        md = o.modifiers.new("cut", "BOOLEAN")
+        md.operation, md.object = "DIFFERENCE", box
     camera((178, 690, 560), (178, 392, 0), lens=48, fstop=16)
 elif view == "cover_loop":
     # closed on the lid, the door in the outer face taken off: the YouLoop rolled up in its bay

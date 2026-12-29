@@ -228,7 +228,7 @@ cuts += [rbox("cut", -1, yc - USBC["w"] / 2 - 0.5, USBC_ZC - USBC["h"] / 2 - 0.5
               WALL_T + 1, yc + USBC["w"] / 2 + 0.5, USBC_ZC + USBC["h"] / 2 + 0.5, None, C_STAGE, r=1.2)
          for _, yc in USBC_PORTS]
 si, hj = SILENCE, HEADING_JACK                # slot for the radio silence switch with its light, hole for the heading unit's jack
-cuts.append(rbox("cut", si["x"] - si["slot"][0] / 2, -1, si["z"] - si["slot"][1] / 2, si["x"] + si["slot"][0] / 2, WALL_T + 1, si["z"] + si["slot"][1] / 2, None, C_STAGE))
+cuts.append(rbox("cut", si["x"] - si["slot"][0] / 2, -1, si["z"] - si["slot"][1] / 2, si["x"] + si["slot"][0] / 2, WALL_T + 1, TOP_Z0 + 1, None, C_STAGE))      # open at the top: the lever comes in from above (assemble.py)
 cuts.append(cyl("cut", si["led"][0], WALL_T / 2, si["led_z"], 0.8, WALL_T + 2, None, C_STAGE, axis="Y", verts=24))
 dx, dy0, dy1, dz0, dz1 = DOCK_WALL["left"]    # the dock board's wide left end and its tongue reach into the walls
 cuts.append(rbox("cut", dx, dy0, dz0, WALL_T + 1, dy1, dz1, None, C_STAGE))
@@ -295,8 +295,8 @@ def ribbon(pts, half, extra=0.0):
 
 for name, pts in HEAT_PIPES:
     path = rounded_path(pts)
-    prism(name, ribbon(path, HP_W / 2), BASE_T - HP_T, BASE_T, M["copper"], C_THERMAL)
-    grooves.append(prism("cut", ribbon(path, HP_W / 2 + HP_FIT[0], 0.3), BASE_T - HP_T - HP_FIT[1], BASE_T + 1, None, C_STAGE))
+    prism(name, ribbon(path, HP_W / 2), 0, HP_T, M["copper"], C_THERMAL)
+    grooves.append(prism("cut", ribbon(path, HP_W / 2 + HP_FIT[0], 0.3), -1, HP_T + HP_FIT[1], None, C_STAGE))
 grooves += [rbox("cut", x0, y0, BASE_T - d, x1, y1, BASE_T + 1, None, C_STAGE) for x0, y0, x1, y1, d in BULK_RELIEF]      # the dock's bulk capacitors dip in here
 cut_many(base, grooves)
 
