@@ -22,8 +22,13 @@ mkdir -p "$S"/{log,run,tools,src}
 step "programs from Homebrew"
 # --no-upgrade leaves programs that you have as they are. Homebrew may still renew libraries that they share with the new ones
 export HOMEBREW_NO_AUTO_UPDATE=${HOMEBREW_NO_AUTO_UPDATE:-} HOMEBREW_NO_ENV_HINTS=1
-brew bundle install --no-upgrade --file software/mac/Brewfile
-if [ "${1:-}" = --bench ]; then brew bundle install --no-upgrade --file software/mac/Brewfile.bench; fi
+before=$(brew list -1 | sort)
+failed=
+brew bundle install --no-upgrade --file software/mac/Brewfile || failed=1
+if [ -z "$failed" ] && [ "${1:-}" = --bench ]; then brew bundle install --no-upgrade --file software/mac/Brewfile.bench || failed=1; fi
+# what was not there before, for removing the sled's software later. Written down even if a package failed
+comm -13 <(echo "$before") <(brew list -1 | sort) >> "$S/homebrew-added"
+[ -z "$failed" ] || { echo "Homebrew could not install everything; see above. Run this again."; exit 1; }
 
 step "Python"
 py=$(brew --prefix python@3.13)/bin/python3.13

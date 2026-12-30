@@ -29,7 +29,16 @@ Settings are in `~/.sled/sled.toml`: the APRS frequency, how long reports are ke
 
 macOS asks once whether Python may reach devices on the local network. Say yes: the Linux computer is one. If you missed it, turn it on in System Settings, Privacy & Security, Local Network.
 
-To remove it: `sled stop`, then delete `~/.sled` and `/opt/homebrew/bin/sled`. The log of everything heard is in `~/.sled/timeline.db`.
+### Removing it
+
+```
+sled stop
+brew uninstall $(cat ~/.sled/homebrew-added)    # only what the installer added. Homebrew refuses if something else needs it by now
+rm /opt/homebrew/bin/sled
+rm -r ~/.sled                                   # with your settings, the key for the Linux computer and the log of everything heard (timeline.db)
+```
+
+If you do not use Nordic's `nrfutil` for anything else, also delete `~/.nrfutil` and the `nrf*` files in `~/.local/lib/wireshark/extcap`. To install again, run `software/mac/install.sh` as above. It makes a new key, so the Linux computer then needs the new one: repeat its steps from the start, or keep `~/.sled/ssh_key` and `~/.sled/ssh_key.pub` and put them back first.
 
 ## The Linux computer
 
