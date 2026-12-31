@@ -1,6 +1,7 @@
 """Command line: python -m timeline --help"""
 import argparse
 import os
+import signal
 import sys
 import threading
 import time
@@ -82,6 +83,9 @@ def main(argv=None):
                 last[0] = time.time()
                 print(when(time.time()), file=sys.stderr)
                 collect.report(srcs)
+        # both by hand: started in the background, Python would not hear SIGINT, and SIGTERM would leave the radios' programs running
+        for q in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(q, lambda *_: stop.set())
         try:
             collect.run(s, conf, stop, status, collect.Reload(a.settings))
         except KeyboardInterrupt:

@@ -1,6 +1,6 @@
 """What the log does not hold but a replay needs: the spectrum, the state of the hardware and the alerts, in replay.db beside the log.
 
-The spectrum is kept as one line of 512 levels per receiver every 5 s, some 45 MB a day with four bands. The oldest goes first when
+The spectrum is kept as one line of 512 levels per receiver every 5 s, some 60 MB a day while all receivers run. The oldest goes first when
 the file would grow past MOST. Deleting from the log (timeline forget) deletes here too."""
 import json
 import os

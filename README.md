@@ -145,6 +145,7 @@ Every dimension lives in [`scripts/sled_config.py`](scripts/sled_config.py). Whe
 - **Power.** One cable from one charger; see [One-cable power](#one-cable-power).
 - **One command to install and one to run.** [`software/`](software/README.md) has installers for the Mac and the Linux computer. `sled start` finds what is plugged in, starts the right programs, keeps them running and keeps the modem silent outside its windows.
 - **One timeline for all radios.** [`timeline/`](timeline/README.md) collects what every radio program reports into one log with one clock and the sled's position, and shows it on one map. It is tested on a [simulated week](sim/results/summary.md), not on hardware.
+- **One screen for everything.** [`app/`](app/README.md) shows the spectrum, the map, alerts and the controls of every radio live, and plays back earlier sessions. It has run on the virtual sled, not yet with real radios.
 - **A virtual sled.** [`emulator/`](emulator/README.md) runs the whole thing without hardware: the dock's [firmware](firmware/dock) on an emulated microcontroller wired as in the circuit diagram, the makers' own radio programs on emulated USB radios, the Linux computer, and the timeline at the end. Its README says which parts are real code and which are models.
 - **Everything runs headless.** The Flipper Zero and Proxmark run from the Mac: no screens, no batteries.
 
@@ -356,6 +357,7 @@ scripts/check_model.py         Design-rule check: collisions, buried and loose p
                                Kraken phase matching, the bought antennas' sizes and distances, the antenna cover's half turn
 scripts/test_check.py          Breaks the model and the circuits in 131 ways and confirms the check catches each one
 software/                      Installers for the Mac and the Linux computer, and the sled command that runs everything (README there)
+app/                           The one screen: spectrum, map, alerts, radio controls and replay (README there)
 timeline/                      One searchable log and one map for all the radios (software, runs on macOS or Linux)
 radios/                        Small programs between the radios and the timeline
 firmware/dock/                 The dock's firmware (STM32G0B1)

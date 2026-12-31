@@ -16,7 +16,7 @@ It needs Python 3.11 or later and nothing else, on the Mac or on Linux. Run it f
 ```bash
 cp timeline/timeline.example.toml timeline.toml     # then fill in the port names
 python -m timeline run                              # collects until Ctrl-C
-python -m timeline serve                            # map and timeline at http://127.0.0.1:8433/
+python -m timeline serve                            # map and timeline at http://127.0.0.1:8433/. Live, with everything else: the app, see app/README.md
 python -m timeline search VAN                       # by name, identity or kind (ble, wifi, aircraft, ...)
 python -m timeline repeats --days 7                 # near the sled's last position, or --near 47.5,19.05
 python -m timeline follows
@@ -57,7 +57,7 @@ The sled's position comes from the fixes before and after. Without reception the
 - Phones' Wi-Fi searches, the text of messages, and the codes of remote controls and keys are never stored.
 - Phones change their Bluetooth address every few minutes. Those addresses are logged but never count as "seen again", and the program does not try to link them.
 - The log and the pages it writes can be read only by your user account. The web page answers only to this computer and loads no map tiles, so no map server learns where you were.
-- Reports older than `keep_days` (30 in the example) are deleted. `forget` deletes one thing, or everything older than some days.
+- Reports older than `keep_days` (30 in the example) are deleted. `forget` deletes one thing, or everything older than some days, also from what the app recorded. While `run` collects, a change of the settings file starts only the sources again that it concerns.
 
 A log of devices around you is personal data in many countries, and rules on receiving differ too. It is meant for your own safety and equipment.
 

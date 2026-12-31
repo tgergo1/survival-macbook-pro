@@ -135,7 +135,7 @@ def show_band(receiver, path):
                 last[0] = time.monotonic()
                 band.add(np.asarray(x[0, :256 * spectrum.N], np.complex64))         # a part of the block is enough for a picture
                 new = path.with_suffix(".new")
-                new.write_text(spectrum.as_json(float(head.rf_center_freq) / 1e6, float(head.sampling_freq), band.take()))
+                new.write_text(spectrum.as_json(receiver.daq_center_freq / 1e6, float(head.sampling_freq), band.take()))
                 os.replace(new, path)
         except (AttributeError, OSError, TypeError, ValueError) as e:              # the picture must never cost a bearing
             print("spectrum:", e, flush=True)

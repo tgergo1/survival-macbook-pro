@@ -143,7 +143,7 @@ class Hub:
     # ------------------------------------------------------------ the Linux computer
     def linux(self):
         last, asked = None, 0.0
-        while not self.stop.wait(.25 if self.kraken is not None else 2):
+        while not self.stop.wait(.5 if self.kraken is not None else 2):
             if time.time() - asked > 2:
                 asked = time.time()
                 self.kraken = k = get(self.kraken_url + "/sled.json", 3)

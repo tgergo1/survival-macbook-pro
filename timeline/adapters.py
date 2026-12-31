@@ -117,7 +117,7 @@ def aprs(line):
             lon = (int(p[5]) + mins(p[6]) / 60) * (1 if p[7] == "E" else -1)
             lat, lon = _place(lat, lon)
     what = "position" if lat is not None else {":": "message", ">": "status", "T": "telemetry"}.get(body[0], "packet")
-    return [Obs("aprs", call, call, lat=lat, lon=lon, mhz=144.8, info=dict(packet=what))]
+    return [Obs("aprs", call, call, lat=lat, lon=lon, info=dict(packet=what))]        # the frequency is a setting, and not in the text
 
 
 # ---------------------------------------------------------------- modem EG25-G: AT command answers

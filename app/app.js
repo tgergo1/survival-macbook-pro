@@ -505,7 +505,8 @@ function band(b, lines, c, W) {
     q.putImageData(im, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(o, left, top, pw, H);
     g.fillStyle = css("--soft"); g.textAlign = "right"; for (const p of [.5, 1]) g.fillText(W * p >= 120 ? `${Math.round(W * p / 60)} m` : `${Math.round(W * p)} s`, left - 4, top + H * p - (p === 1 ? 2 : -4));
   }
-  if (S.pick?.f && S.pick.f > f0 && S.pick.f < f1) { const q = fx(S.pick.f); g.strokeStyle = css("--heard"); g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(q, 0); g.lineTo(q, h); g.stroke(); g.setLineDash([]) }
+  const pf = S.pick?.k === "aprs" && b === "aprs" ? l.mhz : S.pick?.f;
+  if (pf > f0 && pf < f1) { const q = fx(pf); g.strokeStyle = css("--heard"); g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(q, 0); g.lineTo(q, h); g.stroke(); g.setLineDash([]) }
   B.at = (px, py) => { if (px < left) return null; const n = Math.min(511, Math.floor((px - left) / pw * 512)), f = f0 + (n + .5) / 512 * (f1 - f0); let u = l, t = null; if (py > top) { t = c - (py - top) / H * W; u = lines.findLast(q => q.t <= t + 5 && q.t >= t - 5); if (!u) return `${f.toFixed(3)} MHz\n${hms(t)}, not listening` } return `${f.toFixed(3)} MHz\n${t ? `${hms(u.t)}\n` : `average ${((u.a[n] - 255) / 2).toFixed(0)} dB\n`}highest ${((u.h[n] - 255) / 2).toFixed(0)} dB` };
 }
 const bandTip = (e, b) => tip(e, bandBox[b].at?.(e.offsetX, e.offsetY));
@@ -542,7 +543,7 @@ function stripEvents() {
 /* ---------------------------------------------------------------- the rest */
 function tip(e, text) { const o = $("tip"); o.hidden = !text; if (!text) return; o.textContent = text; o.style.left = `${Math.min(innerWidth - o.offsetWidth - 8, e.clientX + 14)}px`; o.style.top = `${Math.min(innerHeight - o.offsetHeight - 8, e.clientY + 14)}px` }
 const playPause = () => { if (S.live) { S.play = false; const t = wall(); goTo(t); S.play = false } else S.play = !S.play; render() };
-$("live").onclick = goLive; $("play").onclick = playPause; $("back").onclick = () => goTo(cursor() - 60);
+$("live").onclick = goLive; $("play").onclick = playPause; $("back").onclick = () => { if (S.live) { S.speed = 1; $("speed").value = "1" } goTo(cursor() - 60) };      /* any faster, and it would be live again at once */
 $("fwd").onclick = () => S.live ? null : S.t + 60 > wall() - 2 ? goLive() : goTo(S.t + 60);
 $("speed").onchange = e => { S.speed = +e.target.value; if (!S.live) load(true); render() };
 $("session").onchange = e => { if (e.target.value) { const t = +e.target.value, s = S.sessions.find(q => q[0] === t); S.range = [3600, 21600, 86400, 604800, 2592000].find(r => r >= Math.max(s[1] - t, 1800)) || 2592000;[...$("range").children].forEach((b, i) => b.setAttribute("aria-pressed", [3600, 21600, 86400, 604800, 2592000][i] === S.range)); goTo(t + 5); overview(true) } };
