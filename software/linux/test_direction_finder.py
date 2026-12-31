@@ -1,11 +1,13 @@
 """KrakenRF's real receiver chain and direction finder on an emulated KrakenSDR whose five whips stand in the antenna cover.
 
-    python software/linux/test_direction_finder.py --kraken DIR --environment DIR        about two minutes; needs root, Linux, gcc
+    python software/linux/test_direction_finder.py --kraken DIR --environment DIR        about three minutes; needs root, Linux, gcc
 
 DIR of --kraken holds heimdall_daq_fw (built) and krakensdr_doa. The receivers' USB plugs, registers and noise source are those of the emulator. What each whip
 hears comes from the cover's table, at a lid angle that lies between two of the tabulated ones. A steady transmitter stands in a few
-directions in turn; the bearings read from port 8081 must agree with them. Then the lid angle is withheld: bearings must stop."""
+directions in turn; the bearings read from port 8081 must agree with them. The picture of the band must show the transmitter. sled-tune changes the
+frequency and back again, after which the bearings must still be right. Then the lid angle is withheld: bearings must stop."""
 import argparse
+import base64
 import json
 import multiprocessing
 import os
@@ -98,7 +100,7 @@ def main():
     for i in range(5):
         multiprocessing.Process(target=receiver, args=(i, start, tmp / f"usb/kraken{i}.sock"), daemon=True).start()
     share = Path(a.kraken) / "krakensdr_doa/_share"
-    for f in ("settings.json", "DOA_value.html", "sled.json"):
+    for f in ("settings.json", "DOA_value.html", "sled.json", "spectrum.json"):
         (share / f).unlink(missing_ok=True)
     env = dict(os.environ, SLED_USB=str(tmp / "usb"), LD_LIBRARY_PATH=f"{tmp}:{os.environ.get('LD_LIBRARY_PATH', '')}", KRAKEN=a.kraken, ENVIRONMENT=a.environment, NO_USB_CHECK="1", MHZ=str(MHZ),
                NUMBA_CACHE_DIR=str(tmp / "numba"))
@@ -121,7 +123,28 @@ def main():
                 raise SystemExit(f"no bearing after {time.time() - t0:.0f} s; see {tmp / 'log'}")
             time.sleep(0.3)
         print(f"first bearing after {time.time() - t0:.0f} s")
-        for deg in (40, 135, 222, 310):
+        def tune(mhz):
+            subprocess.run([str(ROOT / "software/linux/sled-tune"), str(mhz)], env=env, check=True)
+            t = time.time()
+            while time.time() - t < 60:
+                s, ln = json.loads(read("spectrum.json") or "{}"), read("DOA_value.html").split(",")
+                if s.get("mhz") == mhz and len(ln) > 4 and abs(float(ln[4]) - mhz * 1e6) < 1:
+                    return time.time() - t
+                time.sleep(.3)
+
+        for deg in (40, 135, "picture", 868, 434, 222, 310):
+            if deg == "picture":
+                s = json.loads(read("spectrum.json"))
+                q = np.frombuffer(base64.b64decode(s["average"]), np.uint8)
+                good = s["mhz"] == MHZ and 1e6 < s["rate"] < 3e6 and time.time() - s["time"] < 3 and abs(int(q.argmax()) - 256) < 2 and int(q.max()) - int(np.median(q)) > 40
+                print(f"picture of the band: strongest at {s['mhz'] + (int(q.argmax()) - 256) / 512 * s['rate'] / 1e6:.3f} MHz, {(int(q.max()) - int(np.median(q))) / 2:.0f} dB above the rest" + ("" if good else "   WRONG"))
+                bad += [] if good else ["picture"]
+                continue
+            if deg in (868, 434):
+                took = tune(float(deg))
+                print(f"tuned to {deg} MHz" + (f" after {took:.0f} s" if took is not None else ": NOTHING HAPPENED"))
+                bad += [] if took is not None else [f"{deg} MHz"]
+                continue
             where.value = deg
             time.sleep(6)
             got = [float(ln.split(",")[1]) for ln in read("DOA_value.html").splitlines() if ln.strip()]

@@ -1,5 +1,6 @@
 """The sled on the Mac: finds what is plugged in and runs the programs for it.
 
+    sled app              opens the app: spectrum, map, alerts, controls and replay
     sled start            run everything in the background, now and after every login
     sled stop             stop it. The modem goes to flight mode first
     sled status           what runs, what was heard, what is missing
@@ -14,7 +15,8 @@
     sled setup mesh EU_868      sets the LoRa node's region and keeps it from passing on messages
     sled setup heading    sets the true-heading unit
 
-Settings: ~/.sled/sled.toml. The log: ~/.sled/timeline.db, map at http://127.0.0.1:8433. Standard library only."""
+Settings: ~/.sled/sled.toml. The log: ~/.sled/timeline.db. What you set in the app is in ~/.sled/app.json and goes before
+the settings. The app is at http://127.0.0.1:8433. Standard library only."""
 import argparse
 import json
 import os
@@ -40,7 +42,7 @@ RUN, LOG, DB = HOME / "run", HOME / "log", HOME / "timeline.db"
 LABEL = "local.sled"
 AGENT = Path.home() / f"Library/LaunchAgents/{LABEL}.plist"
 os.environ["PATH"] = f"{HOME / 'tools'}:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:{os.environ.get('PATH', '/usr/bin:/bin:/usr/sbin:/sbin')}"
-MAP, DOCK = 8433, 8434
+APP, DOCK = 8433, 8434
 
 # (vendor, product): what it is. The FT230X is asked, because the dock and the modem both use it
 USB = {(0x1D50, 0x6089): "hackrf", (0x03EB, 0x800C): "airspy", (0x9AC4, 0x4B8F): "proxmark", (0x0483, 0x5740): "flipper", (0x239A, 0x8029): "mesh", (0x1915, 0x522A): "sniffer",
@@ -56,7 +58,16 @@ def settings():
         s |= tomllib.loads((HOME / "sled.toml").read_text())
     except FileNotFoundError:
         pass
+    try:                                                        # what was set in the app
+        w = json.loads((HOME / "app.json").read_text())
+        s |= {k: w[k] for k in ("aprs_mhz", "aircraft_seconds", "sensors_seconds", "off") if k in w}
+    except (FileNotFoundError, ValueError, TypeError):
+        pass
     return s
+
+
+def changed_at():
+    return [f.stat().st_mtime_ns if f.exists() else 0 for f in (HOME / "sled.toml", HOME / "app.json")]
 
 
 # ---- what is plugged in
@@ -160,7 +171,7 @@ def timeline_settings(dev, s, py=sys.executable):
         if a:
             out["aircraft"] = dict(format="dump1090", tcp="127.0.0.1:30003")
     if "airspy" in dev:
-        out["aprs"] = dict(format="aprs", command=["/bin/sh", "-c", f"airspyhf_rx -f {float(s['aprs_mhz'])} -a 192000 -r stdout 2>/dev/null | '{py}' -m radios.fm_audio 192000 | multimon-ng -q -a AFSK1200 -A -t raw -"])
+        out["aprs"] = dict(format="aprs", command=["/bin/sh", "-c", f"airspyhf_rx -f {float(s['aprs_mhz'])} -a 192000 -r stdout 2>/dev/null | '{py}' -m radios.fm_audio 192000 {float(s['aprs_mhz'])} | multimon-ng -q -a AFSK1200 -A -t raw -"])
     if s["linux"]:
         out["bearings"] = dict(format="kraken", url=f"http://{s['linux']}:8081/DOA_value.html")
         out["wifi"] = dict(format="pcap", command=[*ssh, "sudo", "sled-wifi"])
@@ -193,9 +204,12 @@ def programs(dev, s, py=sys.executable):
         out["dock"] = c + (["--modem", dev["modem"], "--modem-for", str(RUN / "modem")] if "modem" in dev else [])
     if s["linux"] and sys.platform == "darwin":
         out["lid"] = [py, "-m", "radios.lid", s["linux"]]
-    if timeline_settings(dev, s, py):
-        out["timeline"] = [py, "-m", "timeline", "--db", str(DB), "run", str(RUN / "timeline.toml")]
-        out["map"] = [py, "-m", "timeline", "--db", str(DB), "serve", "--port", str(MAP)]
+    if timeline_settings(dev, s | {"off": []}, py):             # also while everything is switched off in the app
+        out["timeline"] = [py, "-m", "timeline", "--db", str(DB), "run", str(RUN / "timeline.toml"), "--state", str(RUN / "sources.json")]
+    c = [py, "-m", "app", "--db", str(DB), "--run", str(RUN), "--settings", str(HOME / "app.json"), "--port", str(APP), "--dock", f"http://127.0.0.1:{DOCK}"]
+    if s["linux"]:
+        c += ["--kraken", f"http://{s['linux']}:8081", "--tune", json.dumps(["ssh", "-F", str(HOME / "ssh_config"), "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "sled-linux", "sudo", "sled-tune"])]
+    out["app"] = c
     return out
 
 
@@ -286,11 +300,17 @@ def supervise():
     def halt(*_):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, halt)
+    os.environ["SLED_SPECTRUM"] = str(RUN / "spectrum")          # where the radio programs send what the app draws
     s, find, dev, keep = settings(), Finder(), {}, {}
     if sys.platform == "darwin":                                # no idle sleep while it runs; closing the lid still sleeps
         subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
     try:
         while True:
+            seen = changed_at()
+            try:
+                s = settings()
+            except tomllib.TOMLDecodeError as e:
+                print("sled.toml:", e, flush=True)
             try:
                 now_there = find()
             except (OSError, ValueError, subprocess.SubprocessError) as e:
@@ -307,22 +327,24 @@ def supervise():
             if changed:
                 f.write_text(text)
             want = programs(dev, s)
-            for name in [n for n in keep if want.get(n) != keep[n].cmd or changed and n == "timeline"]:
+            for name in [n for n in keep if want.get(n) != keep[n].cmd]:      # the timeline reads its new settings by itself
                 keep.pop(name).stop()
             for name, cmd in want.items():
-                if name == "map" and not DB.exists():
-                    continue
                 keep.setdefault(name, Keep(name, cmd)).step(time.monotonic())
-            state = dict(time=time.time(), devices={k: v for k, v in now_there.items()}, missing=[k for k in dev if k not in now_there],
+            state = dict(time=time.time(), devices={k: v for k, v in now_there.items()}, missing=[k for k in dev if k not in now_there], names=NAMES,
+                         settings={k: s[k] for k in ("aprs_mhz", "aircraft_seconds", "sensors_seconds", "off")}, possible=sorted(timeline_settings(dev, s | {"off": []})),
                          programs={n: dict(runs=k.p is not None and k.p.poll() is None, starts=k.starts, pid=k.p and k.p.pid, command=k.cmd) for n, k in keep.items()})
             (RUN / "state.new").write_text(json.dumps(state))
             (RUN / "state.new").replace(RUN / "state.json")
-            time.sleep(3)
+            for _ in range(12):
+                time.sleep(.25)
+                if changed_at() != seen:
+                    break
     except KeyboardInterrupt:
         pass
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
-        for n in ("timeline", "map", "lid", "dock"):             # the dock's program last: it silences the modem
+        for n in ("timeline", "app", "lid", "dock"):             # the dock's program last: it silences the modem
             if n in keep:
                 keep[n].stop()
         pid.unlink(missing_ok=True)
@@ -354,7 +376,7 @@ def start():
     r = launchctl("bootstrap", dom, str(AGENT))
     if r.returncode:
         raise SystemExit(r.stderr.strip() or "launchd did not take it")
-    print(f"started. Map: http://127.0.0.1:{MAP}   state: sled status")
+    print(f"started. The app: sled app, or http://127.0.0.1:{APP}")
 
 
 def stop(forget=True):
@@ -402,7 +424,7 @@ def status():
         import sqlite3
         db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=5)
         n = db.execute("select kind, count(*) from entity group by kind").fetchall()
-        print("Heard:    ", ", ".join(f"{c} {k}" for k, c in n) or "nothing yet", f"  (http://127.0.0.1:{MAP})")
+        print("Heard:    ", ", ".join(f"{c} {k}" for k, c in n) or "nothing yet", f"  (http://127.0.0.1:{APP})")
     return 0
 
 
@@ -438,6 +460,12 @@ def doctor():
         say(None, "Linux computer", "answers" if k else "does not answer. Not set up yet? See software/README.md")
     print("all programs are there" if not bad else f"{bad} faults")
     return bool(bad)
+
+
+def app():
+    if not running():
+        raise SystemExit("the sled's programs do not run. Start them: sled start")
+    return subprocess.run(["open", f"http://127.0.0.1:{APP}"]).returncode
 
 
 def silent(on):
@@ -505,7 +533,7 @@ def setup(what, region):
 
 def main():
     p = argparse.ArgumentParser(prog="sled", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["start", "stop", "status", "doctor", "silent", "run", "linux", "linux-card", "setup", "bluetooth"], metavar="command")
+    p.add_argument("command", choices=["app", "start", "stop", "status", "doctor", "silent", "run", "linux", "linux-card", "setup", "bluetooth"], metavar="command")
     p.add_argument("more", nargs="*")
     a = p.parse_args()
     HOME.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -514,7 +542,7 @@ def main():
         p.error("see sled --help")
     if a.command == "linux":
         return subprocess.run(["bash", str(REPO / "software/linux/push.sh"), "sled-linux"], env=os.environ | {"SLED_SSH_CONFIG": str(HOME / "ssh_config")}).returncode
-    return {"start": start, "stop": stop, "status": status, "doctor": doctor, "run": supervise, "linux-card": linux_card, "silent": lambda: silent(m[0] == "on"),
+    return {"app": app, "start": start, "stop": stop, "status": status, "doctor": doctor, "run": supervise, "linux-card": linux_card, "silent": lambda: silent(m[0] == "on"),
             "bluetooth": lambda: bluetooth(m[0]), "setup": lambda: setup(m[0], m[1])}[a.command]()
 
 

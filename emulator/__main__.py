@@ -1,16 +1,14 @@
 """Run the virtual sled with a control page.
 
-    python -m emulator                 control page on http://127.0.0.1:8440, the timeline's map on http://127.0.0.1:8433
+    python -m emulator                 control page on http://127.0.0.1:8440, the sled's app on http://127.0.0.1:8433
     python -m emulator --no-linux      without the Linux computer: starts at once, but no bearings and no Wi-Fi"""
 import argparse
 import http.server
 import json
-import subprocess
-import sys
-import time
+import signal
 from pathlib import Path
 
-from .sled import ROOT, Sled
+from .sled import Sled
 
 
 def serve(sled, port):
@@ -55,20 +53,16 @@ def main():
     p.add_argument("--no-linux", action="store_true")
     p.add_argument("--port", type=int, default=8440)
     a = p.parse_args()
+    for q in (signal.SIGTERM, signal.SIGINT):                   # also when it was started in the background
+        signal.signal(q, signal.default_int_handler)
     s = Sled(linux=not a.no_linux)
     s.start()
-    m = None
     try:
-        while not (s.run / "timeline.db").exists():
-            time.sleep(.2)
-        m = subprocess.Popen([sys.executable, "-m", "timeline", "--db", str(s.run / "timeline.db"), "serve", "--days", "0.05"], cwd=ROOT, stdout=subprocess.DEVNULL)
-        print(f"control page: http://127.0.0.1:{a.port}    map and timeline: http://127.0.0.1:8433    Ctrl-C stops everything", flush=True)
+        print(f"control page: http://127.0.0.1:{a.port}    the app: http://127.0.0.1:8433    Ctrl-C stops everything", flush=True)
         serve(s, a.port).serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        if m:
-            m.terminate()
         s.close()
 
 

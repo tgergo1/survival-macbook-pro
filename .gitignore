@@ -9,3 +9,4 @@ timeline.toml
 firmware/dock/build/
 emulator/run/
 *.kicad_prl
+replay.db*

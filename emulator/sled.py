@@ -24,12 +24,25 @@ LONG = {v: k for k, v in G.SHORT.items()}
 AIRSPY, PM3, UM, FLIP, LORA, BLE, FRONT = (LONG[q] for q in ("AIRSPY_HF_DISCOVERY", "PROXMARK3_RDV4", "TRUE_HEADING_UNIT", "FLIPPER_ZERO", "LORA_NODE", "BLE_SNIFFER", "HACKRF_FRONT_END"))
 MAIN = {KRAKEN: "KrakenSDR", LINUX: "Linux computer", LTE: "LTE and GNSS modem", HACKRF: "HackRF", FRONT: "HackRF front end", WIFI: "Wi-Fi card", AIRSPY: "Airspy HF+", PM3: "Proxmark3",
         UM: "Heading unit", FLIP: "Sub-GHz and tag board", LORA: "LoRa node", BLE: "BLE sniffer"}
+USB = dict(hackrf=HACKRF, airspy=AIRSPY, proxmark=PM3, flipper=FLIP, mesh=LORA, sniffer=BLE, modem=LTE)
+APP = 8433
 NEEDS = ("qemu-system-aarch64", "arm-none-eabi-gcc", "hackrf_transfer", "airspyhf_rx", "dump1090-mutability", "rtl_433", "multimon-ng")
+
+
+def wishes(run):
+    """What was set in the app, over the usual."""
+    s = dict(aprs_mhz=144.8, aircraft_seconds=25, sensors_seconds=25, off=[])
+    try:
+        s |= json.loads((run / "app.json").read_text())
+    except (OSError, ValueError):
+        pass
+    return s
 
 
 def settings(run, linux):
     """The timeline's settings file for this sled: the same programs as in timeline.example.toml, at the virtual ports."""
-    py, q = sys.executable, json.dumps
+    py, q, w = sys.executable, json.dumps, wishes(run)
+    turns = [0 if n in w["off"] else w[f"{n}_seconds"] for n in ("aircraft", "sensors")]
     t = f"""keep_days = 30
 
 [source.aircraft]
@@ -38,7 +51,7 @@ tcp = "127.0.0.1:30003"
 
 [source.sensors]
 format = "rtl_433"
-command = {q([py, "-m", "radios.hackrf_share", "--aircraft", "25", "--sensors", "25"])}
+command = {q([py, "-m", "radios.hackrf_share", "--aircraft", str(turns[0]), "--sensors", str(turns[1])])}
 
 [source.modem]
 format = "modem"
@@ -48,7 +61,7 @@ ask = {{ "AT+QGPSLOC=2" = 1.07, "AT+QENG=\\"servingcell\\"" = 5 }}
 
 [source.aprs]
 format = "aprs"
-command = ["sh", "-c", {q(f"airspyhf_rx -f 144.8 -a 192000 -r stdout 2>/dev/null | {py} -m radios.fm_audio 192000 | multimon-ng -q -a AFSK1200 -A -t raw -")}]
+command = ["sh", "-c", {q(f"airspyhf_rx -f {w['aprs_mhz']} -a 192000 -r stdout 2>/dev/null | {py} -m radios.fm_audio 192000 {w['aprs_mhz']} | multimon-ng -q -a AFSK1200 -A -t raw -")}]
 
 [source.mesh]
 format = "meshtastic"
@@ -77,7 +90,9 @@ url = "http://127.0.0.1:{linuxbox.WEB}/DOA_value.html"
 format = "pcap"
 command = {q([py, "-c", f"from emulator.modules import pipe; pipe({str(run / 'wifi.sock')!r})"])}
 """
-    return t
+    parts = t.split("\n[source.")
+    off = set(w["off"]) - ({"sensors"} if turns[0] else set())           # the HackRF's program serves the aircraft too
+    return "\n[source.".join([parts[0], *(p for p in parts[1:] if p.split("]")[0] not in off)])
 
 
 class Sled:
@@ -90,7 +105,7 @@ class Sled:
             raise SystemExit("the Linux computer is not installed yet: python -m emulator.linuxbox build (or start with --no-linux)")
         for d in ("tty", "usb", "lib"):
             (self.run / d).mkdir(parents=True, exist_ok=True)
-        for f in [*(self.run / "usb").iterdir(), *(self.run / "tty").iterdir(), *self.run.glob("timeline.db*"), *self.run.glob("*.sock*"), *self.run.glob("redir*")]:
+        for f in [*(self.run / "usb").iterdir(), *(self.run / "tty").iterdir(), *self.run.glob("timeline.db*"), *self.run.glob("replay.db*"), *self.run.glob("app.json"), *self.run.glob("*.sock*"), *self.run.glob("redir*")]:
             f.unlink()
         shim = self.run / "lib/libusb-1.0.so.0"
         if not shim.exists() or shim.stat().st_mtime < (ROOT / "emulator/usb/libusb_shim.c").stat().st_mtime:
@@ -100,7 +115,7 @@ class Sled:
         self.world = World(time.time() + 2, seed)
         self.world.bursts
         self.state.write(start=self.world.start, seed=seed, usb={}, amplifier=False, path=None, stop=False)
-        self.env = dict(os.environ, SLED_USB=str(self.run / "usb"), LD_LIBRARY_PATH=str(self.run / "lib"), PYTHONPATH=str(ROOT))
+        self.env = dict(os.environ, SLED_USB=str(self.run / "usb"), LD_LIBRARY_PATH=str(self.run / "lib"), PYTHONPATH=str(ROOT), SLED_SPECTRUM=str(self.run / "spectrum"))
         self.lock, self.stop, self.procs, self.vm, self.vm_at = threading.RLock(), False, {}, None, None
         self.notes, self.slow, self.power_log, self.thrown = [], 0.0, [], []         # thrown: the silence switch on the dock's own clock
         b = self.board = Board()
@@ -156,9 +171,22 @@ class Sled:
             self.spawn("usb_" + d, sys.executable, "-m", "emulator.usb.devices", d, "--state", str(self.run / "state.json"), "--usb", str(self.run / "usb"), *(["--qemu", str(self.run / "redir")] if d == "kraken" else []))
         self.spawn("dock", sys.executable, "-m", "radios.dock", str(self.run / "tty/dock"), "--modem", str(self.run / "tty/modem_usb"))
         (self.run / "timeline.toml").write_text(settings(self.run, self.linux))
-        self.spawn("timeline", sys.executable, "-m", "timeline", "--db", str(self.run / "timeline.db"), "run", str(self.run / "timeline.toml"))
+        self.spawn("timeline", sys.executable, "-m", "timeline", "--db", str(self.run / "timeline.db"), "run", str(self.run / "timeline.toml"), "--state", str(self.run / "sources.json"))
+        self.spawn("app", sys.executable, "-m", "app", "--db", str(self.run / "timeline.db"), "--run", str(self.run), "--plan", str(self.run / "plan.json"), "--settings", str(self.run / "app.json"),
+                   "--port", str(APP), "--dock", "http://127.0.0.1:8434", *(["--kraken", f"http://127.0.0.1:{linuxbox.WEB}"] if self.linux else []))
         self.thread = threading.Thread(target=self._loop, daemon=True)
         self.thread.start()
+
+    def _supervise(self):
+        """What software/mac/sled.py does on the real sled, as far as the app needs it: takes its wishes and says what is plugged in."""
+        text = settings(self.run, self.linux)
+        if text != (self.run / "timeline.toml").read_text():
+            (self.run / "timeline.toml").write_text(text)
+        there = {k for k, n in USB.items() if n in self.board.powered}
+        plan = dict(time=time.time(), devices={k: True for k in there}, missing=[k for k in USB if k not in there], names={k: MAIN.get(n, n) for k, n in USB.items()}, programs={},
+                    settings=wishes(self.run), possible=["aircraft", "sensors", "modem", "aprs", "mesh", "remotes", "tags", "bluetooth", *(["bearings", "wifi"] if self.linux else [])])
+        (self.run / "plan.new").write_text(json.dumps(plan))
+        (self.run / "plan.new").replace(self.run / "plan.json")
 
     def _loop(self):
         """The dock in real time: 200 ticks a second, each with the firmware's own instructions."""
@@ -192,6 +220,7 @@ class Sled:
                 if t - slow > 1:
                     slow = t
                     self._sync()
+                    self._supervise()
             time.sleep(.004)
 
     # ---- what a person can do to it

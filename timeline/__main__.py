@@ -1,6 +1,7 @@
 """Command line: python -m timeline --help"""
 import argparse
 import os
+import signal
 import sys
 import threading
 import time
@@ -23,6 +24,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     q = sub.add_parser("run", help="collect from the radios in a settings file until Ctrl-C")
     q.add_argument("settings", nargs="?", default="timeline.toml")
+    q.add_argument("--state", metavar="FILE", help="write there every few seconds what each radio does")
     q = sub.add_parser("import", help="add a recorded file")
     q.add_argument("file")
     q.add_argument("--as", dest="fmt", required=True, choices=["pcap", "rtl_433", "kraken", "modem"], help="formats whose reports carry their own time")
@@ -59,7 +61,7 @@ def main(argv=None):
             return view.serve(a.db, a.days, a.port)
         except KeyboardInterrupt:
             return
-    conf = collect.load(a.settings) if a.cmd == "run" else None
+    conf = collect.load(a.settings, empty=True) if a.cmd == "run" else None
     s = Store(a.db)
     now = time.time()
     since = now - getattr(a, "days", 0) * 86400
@@ -72,15 +74,22 @@ def main(argv=None):
         return r[0]
 
     if a.cmd == "run":
+        if not conf["source"]:
+            print(f"{a.settings}: no sources, waiting for some", file=sys.stderr)       # everything is switched off in the app
         stop, last = threading.Event(), [0.0]
 
         def status(srcs):
+            if a.state:
+                collect.write_state(srcs, a.state)
             if time.time() - last[0] > 60:
                 last[0] = time.time()
                 print(when(time.time()), file=sys.stderr)
                 collect.report(srcs)
+        # both by hand: started in the background, Python would not hear SIGINT, and SIGTERM would leave the radios' programs running
+        for q in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(q, lambda *_: stop.set())
         try:
-            collect.run(s, conf, stop, status)
+            collect.run(s, conf, stop, status, collect.Reload(a.settings))
         except KeyboardInterrupt:
             pass
     elif a.cmd == "import":
@@ -123,6 +132,8 @@ def main(argv=None):
     elif a.cmd == "mine":
         s.db.execute("update entity set mine=1, label=? where id=?", (a.label, entity(a.id)))
     elif a.cmd == "forget":
+        from app.replay import forget                           # the spectrum, states and alerts that the app keeps beside the log
+        forget(a.db, now - a.older * 86400 if a.older is not None else None, entity(a.id) if a.id else None)
         print(f"{s.forget(now - a.older * 86400) if a.older is not None else s.forget(entity=entity(a.id))} reports deleted")
     s.close()
 

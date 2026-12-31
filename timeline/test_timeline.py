@@ -2,8 +2,10 @@
 import json
 import os
 import pty
+import signal
 import socket
 import struct
+import subprocess
 import sys
 import tempfile
 import threading
@@ -143,6 +145,15 @@ class Log(unittest.TestCase):
     def gps(self, ses, m, wrong):
         ses.take("g", "modem", m + .1, time.strftime("+QGPSLOC: %H%M%S.00,47.5,19.05,1.0,1,3,0,0,0,%d%m%y,09", time.gmtime(1.7e9 + m)).encode(), 1.7e9 + m + wrong)
 
+    def test_a_bearing_without_north_stays_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            s = Store(Path(tmp) / "l.db")
+            for i, true in enumerate([None, None, 39.0, 40.0, None]):         # one second apart, so within one row's time
+                s.add("k", "kraken", A.Obs("bearing", "446.006 MHz", "x", False, mhz=446.006, bearing=true, info=dict(confidence=300 - i)), "b", 100.0 + i, 1.7e9 + i)
+            s.flush()
+            self.assertEqual([tuple(q) for q in s.db.execute("select bearing, n from obs order by id")], [(None, 2), (39.0, 2), (None, 1)])
+            s.close()
+
     def test_retention_does_not_trust_a_wrong_clock(self):
         ahead = 90 * 86400.
         self.ble("old", 1.7e9 - 10 * 86400)
@@ -255,6 +266,43 @@ class Log(unittest.TestCase):
 
 
 class Live(unittest.TestCase):
+    def test_starts_with_everything_switched_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db, conf, mark = Path(tmp) / "l.db", Path(tmp) / "t.toml", Path(tmp) / "mark"
+            conf.write_text("keep_days = 30\n")
+            p = subprocess.Popen([sys.executable, "-m", "timeline", "--db", str(db), "run", str(conf), "--state", str(mark)], stderr=subprocess.DEVNULL)
+            try:
+                time.sleep(2)
+                self.assertIsNone(p.poll())
+                conf.write_text('[source.a]\nformat = "rtl_433"\ncommand = ["sleep", "60"]\n')       # one is switched on again
+                for _ in range(80):
+                    if mark.exists() and "a" in json.loads(mark.read_text())["sources"]:
+                        break
+                    time.sleep(.1)
+                self.assertIn("a", json.loads(mark.read_text())["sources"])
+            finally:
+                p.terminate()
+                p.wait(10)
+
+    def test_stopping_leaves_no_program_behind(self):
+        for how in (signal.SIGINT, signal.SIGTERM):
+            with self.subTest(how), tempfile.TemporaryDirectory() as tmp:
+                pid, conf = Path(tmp) / "pid", Path(tmp) / "t.toml"
+                conf.write_text(f'[source.a]\nformat = "rtl_433"\ncommand = ["sh", "-c", "echo $$ > {pid}; sleep 60 | cat"]\n')
+                # as in the background, where SIGINT is ignored from the start
+                p = subprocess.Popen([sys.executable, "-m", "timeline", "--db", str(Path(tmp) / "l.db"), "run", str(conf)], preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_IGN), stderr=subprocess.DEVNULL)
+                try:
+                    for _ in range(100):
+                        if pid.exists() and pid.read_text().strip():
+                            break
+                        time.sleep(.1)
+                    p.send_signal(how)
+                    p.wait(10)
+                finally:
+                    p.kill()
+                    p.wait()
+                left = [q.split() for q in subprocess.run(["ps", "-A", "-o", "pgid=,stat="], capture_output=True, text=True).stdout.splitlines()]
+                self.assertEqual([st for g, st in left if g == pid.read_text().strip() and st[0] != "Z"], [])       # the whole group has ended
     """The collector with real processes, a TCP server, a web server and a serial port (pseudo-terminal)."""
 
     def test_all_ways(self):

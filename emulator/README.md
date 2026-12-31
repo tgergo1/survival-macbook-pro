@@ -6,7 +6,7 @@ in real time, in an invented radio world with aircraft, sensors, a walkie-talkie
 
 ```bash
 python -m emulator.linuxbox build     # once, about 6 minutes: installs the sled's Linux computer
-python -m emulator                    # control page on http://127.0.0.1:8440, the map on http://127.0.0.1:8433
+python -m emulator                    # control page on http://127.0.0.1:8440, the sled's app on http://127.0.0.1:8433
 python -m emulator --no-linux         # starts at once, but without bearings and Wi-Fi
 ```
 
@@ -39,7 +39,7 @@ pip install numpy unicorn pyelftools meshtastic
 | LTE modem, LoRa node | Models of their serial ports. The LoRa side is read by the **real** Meshtastic library and `timeline/mesh_bridge.py` |
 | Sub-GHz and tag board | Model of the Flipper Zero's command line. The board is the sled's own; whether the Flipper's firmware runs on it is untried |
 | Bluetooth sniffer, Proxmark3 | Stand-ins that write what tshark and `pm3` write |
-| Timeline, `radios/` | **Real code** |
+| Timeline, `radios/`, [the app](../app/README.md) | **Real code**. Its direction finder cannot be tuned here |
 
 ## What only hardware can show
 

@@ -227,8 +227,8 @@ class Keeper:
     def show(self, now):
         s = self.state
         if s is None or now - self.heard > SILENT_FOR:
-            return dict(answers=False)
-        return dict(s, answers=True, on=names(s["on"]), want=names(s["want"]), hot=names(s["hot"]), tx_ok=names(s["tx_ok"]), off=sorted(self.off), hackrf_path=PATHS[s["hackrf_path"]], modem_transmits=bool(self.radio))
+            return dict(answers=False, off=sorted(self.off), modem_silenced=not self.share[0])
+        return dict(s, answers=True, on=names(s["on"]), want=names(s["want"]), hot=names(s["hot"]), tx_ok=names(s["tx_ok"]), off=sorted(self.off), hackrf_path=PATHS[s["hackrf_path"]], modem_transmits=bool(self.radio), modem_silenced=not self.share[0])
 
 
 def main():

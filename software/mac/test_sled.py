@@ -10,6 +10,7 @@ import tempfile
 import time
 import tomllib
 import unittest
+import urllib.request
 from pathlib import Path
 
 from emulator.modules import Modem, SubGhz
@@ -53,7 +54,21 @@ class TestDevices(unittest.TestCase):
         self.assertNotIn("aircraft", sled.timeline_settings(dev, s | {"off": ["aircraft"]}))
         self.assertNotIn("sensors", sled.timeline_settings(dev, s | {"off": ["aircraft", "sensors"]}))
         self.assertNotIn("tags", sled.timeline_settings(dev, sled.settings()))
-        self.assertEqual(sled.programs({}, s | {"linux": ""}), {})
+        self.assertEqual(set(sled.programs({}, s | {"linux": ""})), {"app"})                    # it can show the log without any device
+
+    def test_what_is_set_in_the_app(self):
+        with tempfile.TemporaryDirectory() as t:
+            home, sled.HOME = sled.HOME, Path(t)
+            self.addCleanup(setattr, sled, "HOME", home)
+            (sled.HOME / "sled.toml").write_text('aprs_mhz = 144.39\noff = ["tags"]\n')
+            (sled.HOME / "app.json").write_text('{"off": ["wifi", "aircraft", "sensors"], "linux": "elsewhere"}')
+            s = sled.settings()
+            self.assertEqual((s["aprs_mhz"], s["off"], s["linux"]), (144.39, ["wifi", "aircraft", "sensors"], "sled-linux.local"))      # the address is not the app's to change
+            dev = dict(hackrf=True)
+            self.assertEqual(set(sled.timeline_settings(dev, s)), {"bearings"})
+            self.assertIn("timeline", sled.programs(dev, s | {"linux": ""}))                      # everything is switched off, and can be switched on again
+            (sled.HOME / "app.json").write_text("{")
+            self.assertEqual(sled.settings()["off"], ["tags"])
 
     def test_the_example_settings(self):
         self.assertEqual(set(tomllib.loads((sled.REPO / "software/mac/sled.toml").read_text())), set(sled.settings()))
@@ -93,6 +108,17 @@ class TestRun(unittest.TestCase):
         for word in ("dock, ", "LTE and GNSS modem", "Flipper Zero", "Modem:", "°C"):
             self.assertIn(word, s)
         self.assertNotIn("does not run", s)
+        with urllib.request.urlopen("http://127.0.0.1:8433/", timeout=3) as r:
+            self.assertIn(b"<title>Sled</title>", r.read())
+
+        # a radio is switched off in the app: the others go on as they were
+        sources = lambda: json.loads((home / "run/sources.json").read_text())["sources"]
+        self.assertTrue(until(lambda: set(sources()) == {"modem", "remotes"}, 8))
+        began = sources()["modem"]["began"]
+        q = urllib.request.Request("http://127.0.0.1:8433/api/do", json.dumps(dict(what="source", value=dict(name="remotes", on=False))).encode(), {"Content-Type": "application/json"})
+        urllib.request.urlopen(q, timeout=3).close()
+        self.assertTrue(until(lambda: set(sources()) == {"modem"}, 12))
+        self.assertEqual(sources()["modem"]["began"], began)
         twice = subprocess.run([*cmd, "run"], env=env, capture_output=True, text=True)
         self.assertIn("running already", twice.stderr)
 

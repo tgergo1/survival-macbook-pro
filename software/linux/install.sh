@@ -70,7 +70,7 @@ if from $K/krakensdr_doa krakensdr_doa 2e1c4e6a918f649f62c1b7a5c4c98a8b1bdc7e59;
 
 step "settings and services"
 [ -e /etc/sled.conf ] || install -m 644 $R/sled.conf /etc/sled.conf
-install -m 755 $R/sled-wifi /usr/local/bin/sled-wifi
+install -m 755 $R/sled-wifi $R/sled-tune /usr/local/bin/
 install -m 644 $R/sled-doa.service $R/sled-gpsd.service $R/sled-heading.service /etc/systemd/system/
 # the kernel's TV driver would take the KrakenSDR's receivers
 echo "blacklist dvb_usb_rtl28xxu" > /etc/modprobe.d/sled.conf

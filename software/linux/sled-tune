@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+"""Sets the direction finder's frequency:  sudo sled-tune 868        The app on the Mac runs this through ssh.
+KrakenRF's program looks at its settings file twice a second and takes the new frequency from there."""
+import json
+import os
+import sys
+from pathlib import Path
+
+FILE = Path(os.environ.get("KRAKEN", "/opt/sled/krakensdr")) / "krakensdr_doa/_share/settings.json"
+
+
+def main():
+    try:
+        mhz = float(sys.argv[1])
+    except (IndexError, ValueError):
+        raise SystemExit("sled-tune MHz") from None
+    if not 24 <= mhz <= 1766:
+        raise SystemExit("the KrakenSDR hears 24 to 1766 MHz")
+    s = json.loads(FILE.read_text())
+    s |= dict(center_freq=mhz, vfo_freq_0=mhz * 1e6)
+    new = FILE.with_suffix(".new")
+    new.write_text(json.dumps(s, indent=2))
+    os.replace(new, FILE)
+
+
+if __name__ == "__main__":
+    main()

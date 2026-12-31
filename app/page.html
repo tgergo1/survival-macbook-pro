@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sled</title>
+<link rel="icon" href="/icon.svg">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Sled</h1>
+  <span id="mode" class="pill">Starting</span>
+  <strong id="clock"></strong>
+  <span id="where" class="soft"></span>
+  <span class="grow"></span>
+  <dl id="supply"></dl>
+</header>
+<div id="lost" role="alert" hidden>The app's program does not answer. This page shows the last it knew. Is the sled's software running?</div>
+<main>
+  <section id="radios" aria-label="Radio controls">
+    <h2>Radios</h2>
+    <p id="locked" class="soft" hidden></p>
+    <div id="rows"></div>
+    <h2>Power of the boards</h2>
+    <div id="boards"></div>
+    <button id="defaults" class="link" hidden>Back to the settings file</button>
+  </section>
+  <section id="mapbox" aria-label="Map">
+    <div class="bar">
+      <h2>Map</h2>
+      <span class="key"><span><i class="says"></i>where it says it is</span><span><i class="heard"></i>heard from here</span><span><i class="ray"></i>bearing</span><span><i class="path"></i>the sled's way</span></span>
+      <span class="grow"></span>
+      <button id="fit" title="Fit everything, and follow">Fit</button><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button>
+    </div>
+    <canvas id="map" tabindex="0" aria-label="Map of what was heard. The list of things holds the same."></canvas>
+  </section>
+  <section id="spectrum" aria-label="Spectrum">
+    <div class="bar"><h2>Spectrum</h2><span class="soft" id="bandnote"></span></div>
+    <div id="bands"></div>
+  </section>
+  <div class="right">
+  <section id="alertbox" aria-label="Alerts">
+    <div class="bar"><h2>Alerts</h2><span class="soft" id="alertcount"></span></div>
+    <div id="alerts" aria-live="polite"></div>
+  </section>
+  <section id="thingbox" aria-label="Things heard">
+    <div class="bar"><h2>Heard</h2><span class="soft" id="count"></span><span class="grow"></span>
+      <label class="soft">in the last <select id="span"><option value="300">5 min</option><option value="1800" selected>30 min</option><option value="7200">2 h</option><option value="43200">12 h</option></select></label></div>
+    <div id="kinds"></div>
+    <input id="q" type="search" placeholder="Name or identity" aria-label="Search the things heard">
+    <div id="detail" hidden></div>
+    <div id="things"></div>
+  </section>
+  </div>
+  <section id="timebox" aria-label="Time and replay">
+    <div class="bar">
+      <button id="live" aria-pressed="true">Live</button>
+      <button id="back" title="Back one minute">−1 min</button>
+      <button id="play" title="Space">Pause</button>
+      <button id="fwd" title="Forward one minute">+1 min</button>
+      <label class="soft">Speed <select id="speed"><option value="1">1×</option><option value="5">5×</option><option value="20" selected>20×</option><option value="60">60×</option><option value="300">300×</option></select></label>
+      <label class="soft">Session <select id="session"><option value="">choose…</option></select></label>
+      <span class="soft" id="hint">Click in the strip to replay from there</span>
+      <span class="grow"></span>
+      <span id="range" role="group" aria-label="Length of the strip"></span>
+    </div>
+    <canvas id="strip" tabindex="0" role="slider" aria-label="Time" aria-valuemin="0" aria-valuemax="100"></canvas>
+  </section>
+</main>
+<div id="tip" hidden></div>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

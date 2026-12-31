@@ -4,7 +4,7 @@ One command on the Mac, `sled`, finds what is plugged in and runs the right prog
 
 | Where | What runs | Installed by |
 |---|---|---|
-| Mac | The dock's program (with the modem's transmit lock), the [timeline](../timeline/README.md) with its map, one program per radio, the lid angle | `software/mac/install.sh` |
+| Mac | The dock's program (with the modem's transmit lock), the [timeline](../timeline/README.md) with its map, one program per radio, [the app](../app/README.md) that shows it all, the lid angle | `software/mac/install.sh` |
 | Linux computer (Raspberry Pi CM5) | KrakenRF's receiver chain and direction finder, gpsd with the true heading, Wi-Fi capture | `sled linux` |
 
 ## The Mac
@@ -17,15 +17,16 @@ sled doctor                             # checks everything and lists the device
 sled start                              # runs in the background, now and after every login
 ```
 
-Everything goes into Homebrew, `~/.sled` and Nordic's own folder `~/.nrfutil`. Programs that you already have from Homebrew are not upgraded for the sled, but Homebrew may renew libraries that they share with the new ones, and then also the programs that need them. To see what it would do first: `brew install --dry-run airspyhf dump1090-fa hackrf rtl_433 wireshark`. The map is at http://127.0.0.1:8433.
+Everything goes into Homebrew, `~/.sled` and Nordic's own folder `~/.nrfutil`. Programs that you already have from Homebrew are not upgraded for the sled, but Homebrew may renew libraries that they share with the new ones, and then also the programs that need them. To see what it would do first: `brew install --dry-run airspyhf dump1090-fa hackrf rtl_433 wireshark`. 
 
 | Command | |
 |---|---|
+| `sled app` | Opens [the app](../app/README.md): spectrum, map, alerts, controls and replay on one screen, http://127.0.0.1:8433 |
 | `sled status` | What runs, what is connected, power, bearings, what was heard |
 | `sled silent on` | Keeps the modem in flight mode. `off` gives it its short windows back |
 | `sled stop` | Stops everything. The modem goes to flight mode first |
 
-Settings are in `~/.sled/sled.toml`: the APRS frequency, how long reports are kept, how the HackRF divides its time, and which sources stay off. The Proxmark3 is off at first, because it would transmit its field all the time. `sled start` reads the settings again.
+Settings are in `~/.sled/sled.toml`: the APRS frequency, how long reports are kept, how the HackRF divides its time, and which sources stay off. The Proxmark3 is off at first, because it would transmit its field all the time. Changes count within seconds. What you set in the app goes before this file, until you press *Back to the settings file* there.
 
 macOS asks once whether Python may reach devices on the local network. Say yes: the Linux computer is one. If you missed it, turn it on in System Settings, Privacy & Security, Local Network.
 
@@ -35,7 +36,7 @@ macOS asks once whether Python may reach devices on the local network. Say yes: 
 sled stop
 brew uninstall $(cat ~/.sled/homebrew-added)    # only what the installer added. Homebrew refuses if something else needs it by now
 rm /opt/homebrew/bin/sled
-rm -r ~/.sled                                   # with your settings, the key for the Linux computer and the log of everything heard (timeline.db)
+rm -r ~/.sled                                   # with your settings, the key for the Linux computer and the log of everything heard (timeline.db, replay.db)
 ```
 
 If you do not use Nordic's `nrfutil` for anything else, also delete `~/.nrfutil` and the `nrf*` files in `~/.local/lib/wireshark/extcap`. To install again, run `software/mac/install.sh` as above. It makes a new key, so the Linux computer then needs the new one: repeat its steps from the start, or keep `~/.sled/ssh_key` and `~/.sled/ssh_key.pub` and put them back first.
@@ -52,7 +53,7 @@ Once, before the sled is closed:
 
 After a change in this repository run `sled linux` again. It keeps your settings, which are in `/etc/sled.conf` there.
 
-- **Direction finder:** its web page is http://sled-linux.local:8080. Set the frequency there.
+- **Direction finder:** its web page is http://sled-linux.local:8080. Set the frequency there or in the app.
 - **Bearings need the lid angle.** The antenna cover changes the angles by 17 to 59 degrees, so the sled uses the cover's own table, and that depends on how far the lid is open. The Mac sends the angle every second. Without it, while the five receivers are still being aligned, away from 434, 868 and 1090 MHz (2 %), or with the lid outside the table's 100 to 114 degrees, there is no bearing rather than a wrong one. `sled status` says why.
 - **With five antennas in a free circle** instead of the cover, set `ARRAY=ideal`.
 

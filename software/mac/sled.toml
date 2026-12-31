@@ -1,4 +1,4 @@
-# Your settings for the sled. `sled start` reads them again.
+# Your settings for the sled. Changes count within seconds. What you set in the app goes before them.
 
 linux = "sled-linux.local"      # the Linux computer in the sled. "" if it is not set up yet
 aprs_mhz = 144.8                # 144.8 in Europe, 144.39 in North America

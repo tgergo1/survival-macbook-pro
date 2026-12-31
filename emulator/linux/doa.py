@@ -8,10 +8,15 @@ import ctypes as C
 import http.server
 import json
 import socket
+import sys
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "radios"))
+import spectrum  # noqa: E402
 
 RATE, N, KEEP = 250000, 1 << 15, 1 << 20
 RADIUS = 0.35 / (2 * np.sin(np.pi / 5))                    # wavelengths: neighbours 0.35 apart
@@ -115,15 +120,26 @@ class Heading(threading.Thread):
             time.sleep(1)
 
 
-PAGE = {"text": b""}
+PAGE = {"text": b"", "samples": None, "spectrum": b"{}"}
+
+
+def picture():
+    """Worked out only when asked for, and once for each piece of samples: this processor has little to spare."""
+    new, PAGE["samples"] = PAGE["samples"], None
+    if new:
+        band = spectrum.Sum()
+        band.add((new[1] / 128).astype(np.complex64))
+        PAGE["spectrum"] = spectrum.as_json(new[0], RATE, band.take()).encode()
+    return PAGE["spectrum"]
 
 
 class Web(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        b = picture() if self.path == "/spectrum.json" else b'{"problem":null,"lid":null}' if self.path == "/sled.json" else PAGE["text"]
         self.send_response(200)
-        self.send_header("Content-Length", str(len(PAGE["text"])))
+        self.send_header("Content-Length", str(len(b)))
         self.end_headers()
-        self.wfile.write(PAGE["text"])
+        self.wfile.write(b)
 
     def log_message(self, *a):
         pass
@@ -150,6 +166,7 @@ def main():
         first = arr.ch[0].n - N // 2
         t = time.time()
         x = arr.collect([first + q for q in arr.lag], N)
+        PAGE["samples"] = (hz - 25e3) / 1e6, x[0]
         s = (np.fft.fft(x * win) / N)[:, keep] * arr.fix[:, None]
         rest = np.median(np.abs(np.fft.fft(x[0] * win) / N) ** 2) * keep.sum()
         db = 10 * np.log10(np.sum(np.abs(s[0]) ** 2) / rest)

@@ -20,6 +20,7 @@ create table if not exists obs(id integer primary key autoincrement, entity int 
   own_lat real, own_lon real,                    -- where the thing says it was
   mhz real, rssi real, bearing real, info text not null default '{}');
 create index if not exists obs_t on obs(t0);
+create index if not exists obs_t1 on obs(t1);
 create index if not exists obs_e on obs(entity, t0);
 create index if not exists obs_b on obs(boot, m0);
 create table if not exists fix(t real primary key, lat real not null, lon real not null, err real not null) without rowid;
@@ -75,7 +76,8 @@ class Store:
         at = m if m is not None else rec.stamp
         key = source, e, boot
         q = self.open.get(key)
-        if q and 0 <= at - q["at"] < MERGE.get(rec.kind, MERGE_S) and (q["here"] is None or self.here is None or metres(*q["here"], *self.here[1:]) < MERGE_M):
+        lost = q and rec.kind == "bearing" and (rec.bearing is None) != (q["bearing"] is None)      # true north came or went: one row must not say both
+        if q and not lost and 0 <= at - q["at"] < MERGE.get(rec.kind, MERGE_S) and (q["here"] is None or self.here is None or metres(*q["here"], *self.here[1:]) < MERGE_M):
             q.update(m1=m, s1=rec.stamp, n=q["n"] + 1)
             if rec.rssi is not None and (q["rssi"] is None or rec.rssi > q["rssi"]):
                 q["rssi"] = rec.rssi
@@ -83,7 +85,7 @@ class Store:
                 q["own_lat"], q["own_lon"] = rec.lat, rec.lon
             better = rec.kind == "bearing" and rec.info.get("confidence", 0) > q["info"].get("confidence", 0)
             q["info"] = q["info"] | rec.info if better or rec.kind != "bearing" else q["info"]
-            if better or q["bearing"] is None:
+            if better:
                 q["bearing"] = rec.bearing
         else:
             if q:
