@@ -1,0 +1,13 @@
+[Unit]
+Description=True heading from the UM982 to gpsd
+After=sled-gpsd.service
+StartLimitIntervalSec=0
+[Service]
+EnvironmentFile=/etc/sled.conf
+ExecStart=/usr/bin/python3 -I /opt/sled/repo/scripts/heading_bridge.py --serial ${HEADING_PORT} --offset ${OFFSET}
+Restart=always
+RestartSec=2
+DynamicUser=yes
+SupplementaryGroups=dialout
+[Install]
+WantedBy=multi-user.target

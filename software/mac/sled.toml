@@ -1,0 +1,12 @@
+# Your settings for the sled. `sled start` reads them again.
+
+linux = "sled-linux.local"      # the Linux computer in the sled. "" if it is not set up yet
+aprs_mhz = 144.8                # 144.8 in Europe, 144.39 in North America
+keep_days = 30                  # older reports are deleted
+modem_share = "12/60"           # the modem may transmit 12 s out of every 60; "0/60" never
+aircraft_seconds = 40           # the HackRF takes turns between aircraft ...
+sensors_seconds = 20            # ... and sensors on 433 MHz
+
+# Left out although connected: aircraft, sensors, aprs, bearings, wifi, bluetooth, mesh, modem, remotes, tags
+# tags: the Proxmark3 then transmits its field all the time, so it is off until you want it
+off = ["tags"]

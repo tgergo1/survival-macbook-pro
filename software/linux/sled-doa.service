@@ -1,0 +1,19 @@
+[Unit]
+Description=Direction finder on the KrakenSDR (web page: port 8080, bearings: port 8081)
+After=network.target sled-gpsd.service
+StartLimitIntervalSec=0
+[Service]
+EnvironmentFile=/etc/sled.conf
+CacheDirectory=sled
+ExecStart=/bin/bash /opt/sled/repo/software/linux/direction_finder.sh
+Restart=always
+RestartSec=5
+# KrakenRF's scripts need root: real-time priority, the noise source's switch, the kernel's USB memory limit
+LimitRTPRIO=99
+LimitMEMLOCK=infinity
+ProtectSystem=strict
+ReadWritePaths=/opt/sled/krakensdr
+ProtectHome=yes
+PrivateTmp=yes
+[Install]
+WantedBy=multi-user.target

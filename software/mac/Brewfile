@@ -1,0 +1,17 @@
+# Everything the sled needs from Homebrew. install.sh runs: brew bundle --file software/mac/Brewfile
+brew "python@3.13"
+# radios
+brew "hackrf"           # HackRF Pro: hackrf_transfer, hackrf_info, firmware updates
+brew "airspyhf"         # Airspy HF+ Discovery: airspyhf_rx
+brew "rtl_433"          # sensors on 433 MHz
+brew "dump1090-fa"      # aircraft on 1090 MHz
+brew "wireshark"        # tshark reads the Bluetooth sniffer
+cask "nrfutil"          # Nordic's tool: the Bluetooth sniffer's plug-in and firmware
+# building multimon-ng (APRS), which Homebrew does not have
+brew "cmake"
+brew "pkgconf"
+# the sled's own boards and the Linux computer
+brew "stlink"           # writes the dock's firmware through an ST-LINK
+brew "dfu-util"         # firmware of the Flipper Zero and the HackRF in rescue mode
+brew "rpiboot"          # shows the Linux computer's storage to the Mac
+brew "tio"              # a serial terminal

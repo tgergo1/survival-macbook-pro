@@ -9,6 +9,7 @@ Aircraft come out of dump1090 on TCP port 30003 as usual, sensors as rtl_433's J
 no clock with these samples, so its time field is dropped and the timeline takes the time of arrival."""
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import threading
@@ -74,12 +75,20 @@ def quiet(sink, seconds):
     sink.flush()
 
 
+def dump1090():
+    """Debian has dump1090-mutability; Homebrew has dump1090-fa, whose program is called dump1090. Both take the same arguments."""
+    for name in ("dump1090-mutability", "dump1090-fa", "dump1090"):
+        if shutil.which(name):
+            return name
+    raise SystemExit("dump1090 is not installed")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--aircraft", type=float, default=40)
     p.add_argument("--sensors", type=float, default=20)
     a = p.parse_args()
-    d = subprocess.Popen(["dump1090-mutability", "--ifile", "-", "--net", "--net-bind-address", "127.0.0.1", "--quiet"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    d = subprocess.Popen([dump1090(), "--ifile", "-", "--net", "--net-bind-address", "127.0.0.1", "--quiet"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     r = subprocess.Popen(["rtl_433", "-r", "cs8:-", "-s", "250000", "-Y", "autolevel", "-F", "json", "-M", "level"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 
     def out():

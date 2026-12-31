@@ -143,6 +143,7 @@ Every dimension lives in [`scripts/sled_config.py`](scripts/sled_config.py). Whe
 
   This is plain USB 2.0, which needs no driver. An earlier version had a Thunderbolt controller and two USB controllers on the dock; no shop sells that controller (Intel JHL7440). What has to be tried on a real Mac: it must stay the USB host on the port that charges it (a USB PD data role swap). If it does not, the dock moves the HackRF to the hub on the other port by itself, and the KrakenSDR then has to run on the Linux computer.
 - **Power.** One cable from one charger; see [One-cable power](#one-cable-power).
+- **One command to install and one to run.** [`software/`](software/README.md) has installers for the Mac and the Linux computer. `sled start` finds what is plugged in, starts the right programs, keeps them running and keeps the modem silent outside its windows.
 - **One timeline for all radios.** [`timeline/`](timeline/README.md) collects what every radio program reports into one log with one clock and the sled's position, and shows it on one map. It is tested on a [simulated week](sim/results/summary.md), not on hardware.
 - **A virtual sled.** [`emulator/`](emulator/README.md) runs the whole thing without hardware: the dock's [firmware](firmware/dock) on an emulated microcontroller wired as in the circuit diagram, the makers' own radio programs on emulated USB radios, the Linux computer, and the timeline at the end. Its README says which parts are real code and which are models.
 - **Everything runs headless.** The Flipper Zero and Proxmark run from the Mac: no screens, no batteries.
@@ -190,7 +191,7 @@ The height counts from the elbow. The simulation includes the antenna board as t
 
 What it takes, and what it costs:
 
-- **Measure the table.** The one in the repository is calculated. Turn the sled once round in front of a steady transmitter for each band and lid angle. The KrakenSDR's own software only knows ideal arrays, so feeding it this method is still to be done.
+- **Measure the table.** The one in the repository is calculated. Turn the sled once round in front of a steady transmitter for each band and lid angle. The KrakenSDR's own software only knows ideal arrays; [`software/linux/direction_finder.py`](software/linux/direction_finder.py) puts the table into it.
 - **Lean the lid back 10 to 24° past upright.** Further back, a fully drawn whip touches it, and at 45° the bearings at 1090 MHz are useless.
 - **Fold the HackRF's whip and pause the modem while taking bearings.** That whip raises the error to 10° at 434 MHz and 5 to 7° higher up, and the modem's transmitter deafens the KrakenSDR.
 - **Keep the modem out of 2G.** Its 2G bursts would reach the KrakenSDR at 9 dBm, only 1 dB below damage. The dock sets the modem to LTE only at start-up, and that setting is the only protection: check that the modem accepts it.
@@ -354,6 +355,7 @@ scripts/check_model.py         Design-rule check: collisions, buried and loose p
                                tolerances, keep-outs, heat pipes, cooling, USB and charger power,
                                Kraken phase matching, the bought antennas' sizes and distances, the antenna cover's half turn
 scripts/test_check.py          Breaks the model and the circuits in 131 ways and confirms the check catches each one
+software/                      Installers for the Mac and the Linux computer, and the sled command that runs everything (README there)
 timeline/                      One searchable log and one map for all the radios (software, runs on macOS or Linux)
 radios/                        Small programs between the radios and the timeline
 firmware/dock/                 The dock's firmware (STM32G0B1)
@@ -439,7 +441,7 @@ The order in which the sled goes together is in [docs/build_steps.md](docs/build
 - **15 W from both left Mac ports at once is unconfirmed.** Everything about running from the Mac's battery depends on it.
 - **A pulled charger restarts the KrakenSDR**, which then has to calibrate again.
 - **The plate gets warm.** With the Linux computer and everything else on, about 4 in 10 plausible cases pass the 25 K comfort limit until the dock slows the Mac's charging.
-- **The KrakenSDR software on the built-in Linux computer is untried**, and so is the LTE modem's data connection on macOS. The modem's position and AT commands work natively through its USB-serial bridge.
+- **The KrakenSDR software on the built-in Linux computer is untried.** It runs, calibrates and finds directions on [five emulated receivers](software/README.md), but not yet on this computer at its 5 W. Also untried is the LTE modem's data connection on macOS. The modem's position and AT commands work natively through its USB-serial bridge.
 - **The BLE sniffer misses packets while the Wi-Fi adapter transmits**: 26 dB between them, 30 dB wanted. Use 5 GHz Wi-Fi while sniffing.
 - **Order the five KrakenSDR pigtails and their five cables in the cover as matched sets.** Cables cut to ± 5 mm put 2 to 4° of error on the bearing.
 - **The bearing table is calculated, not measured,** and the modem must pause while you take bearings: see [the antenna cover](#the-antenna-cover).
