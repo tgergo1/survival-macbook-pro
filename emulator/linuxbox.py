@@ -98,7 +98,7 @@ def install():
     p = qemu(net=f",hostfwd=tcp:127.0.0.1:{SSH}-:22", log="install.log")
     try:
         ready()
-        tar = subprocess.run(["tar", "-C", str(HERE.parent), "-czf", "-", "emulator/linux", "scripts/heading_bridge.py"], stdout=subprocess.PIPE, check=True).stdout
+        tar = subprocess.run(["tar", "-C", str(HERE.parent), "-czf", "-", "emulator/linux", "scripts/heading_bridge.py", "radios/spectrum.py"], stdout=subprocess.PIPE, check=True).stdout
         subprocess.run(["ssh", *SSH_OPTS, "-p", str(SSH), "root@127.0.0.1", "mkdir -p sled && tar -C sled -xzf -"], input=tar, check=True)
         with open(VM / "vmlinuz", "wb") as out:              # started directly, which saves the 18 s of firmware and boot menu
             subprocess.run(["ssh", *SSH_OPTS, "-p", str(SSH), "root@127.0.0.1", "cat /boot/vmlinuz"], stdout=out, check=True)

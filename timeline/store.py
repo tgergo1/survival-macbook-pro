@@ -20,6 +20,7 @@ create table if not exists obs(id integer primary key autoincrement, entity int 
   own_lat real, own_lon real,                    -- where the thing says it was
   mhz real, rssi real, bearing real, info text not null default '{}');
 create index if not exists obs_t on obs(t0);
+create index if not exists obs_t1 on obs(t1);
 create index if not exists obs_e on obs(entity, t0);
 create index if not exists obs_b on obs(boot, m0);
 create table if not exists fix(t real primary key, lat real not null, lon real not null, err real not null) without rowid;

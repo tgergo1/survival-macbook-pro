@@ -1,9 +1,13 @@
 """FM audio for multimon-ng from an Airspy HF+: complex floats on standard input, 16-bit mono at 22050 Hz on standard output.
 
-    airspyhf_rx -f 144.8 -a 192000 -r stdout | python -m radios.fm_audio 192000 | multimon-ng -q -a AFSK1200 -A -t raw -"""
+    airspyhf_rx -f 144.8 -a 192000 -r stdout | python -m radios.fm_audio 192000 144.8 | multimon-ng -q -a AFSK1200 -A -t raw -
+
+The frequency is only for the app's picture of the band and may be left out."""
 import sys
 
 import numpy as np
+
+from .spectrum import Tap
 
 
 class Demod:
@@ -39,12 +43,15 @@ class Demod:
 
 def main():
     d, rest = Demod(float(sys.argv[1])), b""
+    tap = Tap("aprs", float(sys.argv[2]), float(sys.argv[1])) if len(sys.argv) > 2 else lambda x: None
     while q := sys.stdin.buffer.read1(1 << 16):
         q = rest + q
         n = len(q) // 8 * 8
         rest = q[n:]
-        sys.stdout.buffer.write(d(np.frombuffer(q[:n], np.complex64)))
+        x = np.frombuffer(q[:n], np.complex64)
+        sys.stdout.buffer.write(d(x))
         sys.stdout.buffer.flush()
+        tap(x)
 
 
 if __name__ == "__main__":

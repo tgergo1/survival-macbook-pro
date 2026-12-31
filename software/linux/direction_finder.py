@@ -6,7 +6,7 @@
   bearing. sled.json beside the bearings says why.
 - **No bearing before the receivers are aligned.** The original gives wrong ones during the first seconds.
 - **Heading from the start.** The original only asks gpsd once somebody has opened its web page.
-- **The bearings on port 8081**, without PHP and Node.js, and read-only.
+- **The bearings on port 8081**, without PHP and Node.js, and read-only. Beside them spectrum.json, the band for the app's picture.
 
 The original's files are not changed. Settings: /etc/sled.conf (ARRAY, LID, TABLE). The Mac sends its lid angle to UDP port 2951.
 
@@ -24,8 +24,9 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / "scripts"))
+sys.path[:0] = [str(HERE.parents[1] / "scripts"), str(HERE.parents[1] / "radios")]
 import cover_bearing  # noqa: E402
+import spectrum  # noqa: E402
 
 NEAR = 0.02                 # how far from a table's frequency it is still used, as a part of that frequency
 OLD = 20.0                  # s after which the last lid angle no longer counts
@@ -120,6 +121,28 @@ class Note:
         os.replace(new, self.path)
 
 
+def show_band(receiver, path):
+    """spectrum.json: what the first receiver hears. Written as often as KrakenRF's program fetches samples, but at most four times a second."""
+    original, last = receiver.get_iq_online, [0.0]
+    band = spectrum.Sum()
+
+    @functools.wraps(original)
+    def get_iq_online(*a, **k):
+        out = original(*a, **k)
+        try:
+            x, head = receiver.iq_samples, receiver.iq_header
+            if time.monotonic() - last[0] >= spectrum.EVERY and not head.noise_source_state and getattr(x, "ndim", 0) == 2 and x.shape[1] >= spectrum.N:
+                last[0] = time.monotonic()
+                band.add(np.asarray(x[0, :256 * spectrum.N], np.complex64))         # a part of the block is enough for a picture
+                new = path.with_suffix(".new")
+                new.write_text(spectrum.as_json(float(head.rf_center_freq) / 1e6, float(head.sampling_freq), band.take()))
+                os.replace(new, path)
+        except (AttributeError, OSError, TypeError, ValueError) as e:              # the picture must never cost a bearing
+            print("spectrum:", e, flush=True)
+        return out
+    receiver.get_iq_online = get_iq_online
+
+
 def settings(path, first):
     """The original's settings file, made once. Later changes belong to its web page."""
     if not path.exists():
@@ -163,6 +186,7 @@ def main():
     maindash.app.layout = page.layout
     from callbacks import display_page, main, update_daq_params  # noqa: F401  its order: callbacks after the layout
     w = maindash.web_interface
+    show_band(w.module_receiver, share / "spectrum.json")
     if w.location_source == "gpsd":
         threading.Thread(target=heading, args=(w.module_signal_processor,), daemon=True).start()
     maindash.app.run_server(debug=False, host="0.0.0.0", port=8080)

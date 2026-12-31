@@ -3,6 +3,7 @@
 One thread per radio reads its output and notes the arrival time at once; one loop parses and writes. A program that
 ends, or a USB device that disappears, is started again after a pause. Damaged lines are counted and dropped."""
 import hashlib
+import json
 import os
 import queue
 import select
@@ -26,7 +27,7 @@ STDERR = subprocess.DEVNULL
 WAYS = ("command", "tcp", "url", "serial")
 
 
-def load(path):
+def load(path, empty=False):
     with open(path, "rb") as f:
         c = tomllib.load(f)
     for name, s in c.get("source", {}).items():
@@ -36,7 +37,7 @@ def load(path):
             raise SystemExit(f"{path}: source {name}: give exactly one of {', '.join(WAYS)}")
         if s["format"] == "pcap" and "command" not in s:
             raise SystemExit(f"{path}: source {name}: captured frames can only come from a command")
-    if not c.get("source"):
+    if not c.setdefault("source", {}) and not empty:
         raise SystemExit(f"{path}: no sources")
     return c
 
@@ -53,6 +54,7 @@ class Source(threading.Thread):
     def __init__(self, name, conf, out, stop):
         super().__init__(daemon=True, name=name)
         self.conf, self.out, self.halt = conf, out, stop
+        self.began = time.time()
         self.parser, self.proc = conf["format"], None
         self.good = self.bad = self.starts = 0
         self.state, self.heard = "starting", None
@@ -198,15 +200,42 @@ class Session:
         return True
 
 
-def run(store, conf, stop=None, status=None):
-    """Collect until `stop` is set. status(sources) is called at every write."""
+def halt(srcs):
+    """Ends these sources and their programs: politely, and for good after two seconds."""
+    for s in srcs:
+        s.halt.set()
+        if p := s.proc:
+            end(p, signal.SIGTERM)
+    for s in srcs:
+        s.join(2)
+        if s.is_alive() and (p := s.proc):
+            end(p, signal.SIGKILL)
+            s.join(2)
+
+
+def run(store, conf, stop=None, status=None, reload=None):
+    """Collect until `stop` is set. status(sources) is called at every write. reload() is asked twice a second for new settings, or
+    None: only the sources that they change are started again, and the others do not notice."""
     stop, out = stop or threading.Event(), queue.Queue(maxsize=100000)
     ses = Session(store, boot_id(), conf.get("keep_days"))
-    srcs = [Source(n, s, out, stop) for n, s in conf["source"].items()]
-    for s in srcs:
-        s.start()
+    srcs, asked = [], mono()
+
+    def add(conf, names):
+        new = [Source(n, conf["source"][n], out, threading.Event()) for n in names]
+        srcs.extend(new)
+        for s in new:
+            s.start()
+    add(conf, conf["source"])
     try:
         while not stop.is_set():
+            if reload and mono() - asked > .5:
+                asked = mono()
+                if new := reload():
+                    ses.keep = new.get("keep_days")
+                    gone = [s for s in srcs if new["source"].get(s.name) != s.conf]
+                    halt(gone)
+                    srcs[:] = [s for s in srcs if s not in gone]
+                    add(new, [n for n in new["source"] if n not in {s.name for s in srcs}])
             try:
                 s, m, item = out.get(timeout=.5)
             except queue.Empty:
@@ -222,12 +251,7 @@ def run(store, conf, stop=None, status=None):
                 status(srcs)
     finally:
         stop.set()
-        for s in srcs:
-            p = s.proc
-            if p:
-                end(p, signal.SIGTERM)
-        for s in srcs:
-            s.join(2)
+        halt(srcs)
         ses.beat(mono(), time.time(), last=True)
     return srcs
 
@@ -256,6 +280,40 @@ def import_file(store, path, fmt):
     store.place([(q[0], q[1]) for q in store.db.execute("select id,t0 from obs where lat is null")])
     store.db.commit()
     return good, bad
+
+
+class Reload:
+    """The settings file, when it has changed. A damaged one is ignored until it is whole again."""
+
+    def __init__(self, path):
+        self.path, self.seen = path, self.stamp(path)
+
+    @staticmethod
+    def stamp(path):
+        try:
+            q = os.stat(path)
+            return q.st_mtime_ns, q.st_size, q.st_ino
+        except FileNotFoundError:
+            return None
+
+    def __call__(self):
+        now = self.stamp(self.path)
+        if now is None or now == self.seen:
+            return None
+        self.seen = now
+        try:
+            return load(self.path, empty=True)               # all switched off for now
+        except (SystemExit, tomllib.TOMLDecodeError, OSError) as e:
+            print(e, file=sys.stderr)
+            return None
+
+
+def write_state(srcs, path):
+    """What every source does, for the app."""
+    new = f"{path}.new"
+    with open(os.open(new, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(dict(time=time.time(), sources={s.name: dict(state=s.state, good=s.good, bad=s.bad, heard=s.heard, starts=s.starts, began=s.began) for s in srcs}), f)
+    os.replace(new, path)
 
 
 def report(srcs, to=sys.stderr):

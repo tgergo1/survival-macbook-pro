@@ -17,7 +17,7 @@ until go -o ConnectTimeout=5 "$to" true 2>/dev/null; do
 done
 # it has no battery for its clock, and downloads fail with a wrong date
 go "$to" "sudo date -u -s @$(date +%s) >/dev/null; sudo mkdir -p /opt/sled/repo"
-COPYFILE_DISABLE=1 tar -czf - software/linux scripts/cover_bearing.py scripts/heading_bridge.py sim/results/cover_table.npz |
+COPYFILE_DISABLE=1 tar -czf - software/linux scripts/cover_bearing.py scripts/heading_bridge.py radios/spectrum.py sim/results/cover_table.npz |
     go "$to" "sudo tar -C /opt/sled/repo --no-same-owner -xzf -"
 p=${SLED_PROXY:-socks5h://127.0.0.1:1080}
 go -o ExitOnForwardFailure=yes -R "${SLED_FORWARD:-1080}" "$to" "sudo env ALL_PROXY=$p all_proxy=$p HTTPS_PROXY=$p https_proxy=$p HTTP_PROXY=$p http_proxy=$p bash /opt/sled/repo/software/linux/install.sh"

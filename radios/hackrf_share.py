@@ -18,6 +18,8 @@ import urllib.request
 
 import numpy as np
 
+from .spectrum import Tap, eight_bit
+
 FLIP = bytes(i ^ 0x80 for i in range(256))          # signed bytes to the unsigned ones that dump1090 reads
 
 
@@ -51,6 +53,7 @@ def listen(job, seconds, sink):
     """hackrf_transfer for some seconds into a decoder. False if the HackRF was not there."""
     hz, rate, lna, vga, change = JOBS[job]
     front_end(PATH[job])
+    tap = Tap(job, hz / 1e6, rate, eight_bit)
     p = subprocess.Popen(["hackrf_transfer", "-r", "-", "-f", str(hz), "-s", str(rate), "-l", str(lna), "-g", str(vga), "-n", str(int(seconds * rate))], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     n, guard = 0, threading.Timer(seconds + 5, p.kill)     # a HackRF that is pulled can leave hackrf_transfer waiting for ever
     guard.start()
@@ -59,6 +62,7 @@ def listen(job, seconds, sink):
             n += len(q)
             sink.write(change(q))
             sink.flush()
+            tap(q)
     finally:
         guard.cancel()
         p.kill()
