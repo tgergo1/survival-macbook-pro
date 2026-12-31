@@ -12,17 +12,20 @@ def _r(x, n):
 
 
 def scene(s: Store, t0, t1):
-    """Things with their reports [from, to, count, sled lat, lon, level, bearing, own lat, own lon] between t0 and t1, newest things first."""
+    """Things with their reports [from, to, count, sled lat, lon, level, bearing, own lat, own lon, which] between t0 and t1,
+    newest things first. `which` is the place in the thing's list v of [MHz, details]: what was known then, and not what came later."""
     q = s.db.execute("select o.*, e.kind, e.key, e.name, e.label, e.stable, e.mine from obs o join entity e on e.id=o.entity where o.t1>=? and o.t0<? order by o.t0", (t0, t1)).fetchall()
     out = {}
     for r in q[-ROWS:]:
         e = out.get(r["entity"])
         if e is None:
-            e = out[r["entity"]] = dict(e=r["entity"], k=r["kind"], i=r["key"], n=r["label"] or r["name"], s=r["stable"], m=r["mine"], r=radio(r["source"]), f=None, x={}, o=[])
-        e["o"].append([round(r["t0"], 1), round(r["t1"], 1), r["n"], _r(r["lat"], 6), _r(r["lon"], 6), r["rssi"], _r(r["bearing"], 1), _r(r["own_lat"], 6), _r(r["own_lon"], 6)])
-        e["f"], e["x"] = r["mhz"] or e["f"], r["info"]
+            e = out[r["entity"]] = dict(e=r["entity"], k=r["kind"], i=r["key"], n=r["label"] or r["name"], s=r["stable"], m=r["mine"], r=radio(r["source"]), v=[], o=[])
+        say = [r["mhz"] or (e["v"][-1][0] if e["v"] else None), r["info"]]
+        if not e["v"] or e["v"][-1] != say:
+            e["v"].append(say)
+        e["o"].append([round(r["t0"], 1), round(r["t1"], 1), r["n"], _r(r["lat"], 6), _r(r["lon"], 6), r["rssi"], _r(r["bearing"], 1), _r(r["own_lat"], 6), _r(r["own_lon"], 6), len(e["v"]) - 1])
     for e in out.values():
-        e["x"] = {k: v for k, v in json.loads(e["x"]).items() if isinstance(v, (int, float, str))} if e["x"] else {}
+        e["v"] = [[f, {k: v for k, v in json.loads(x or "{}").items() if isinstance(v, (int, float, str))}] for f, x in e["v"]]
     things = sorted(out.values(), key=lambda e: -max(o[1] for o in e["o"]))
     path = []
     before = s.db.execute("select t,lat,lon from fix where t<? order by t desc limit 1", (t0,)).fetchall()       # where it stood when this begins

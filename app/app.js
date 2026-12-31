@@ -150,6 +150,7 @@ function look() {
   shown = []; counts = {};
   for (const e of S.scene?.things || []) {
     const o = e.o.filter(r => r[0] <= c && r[1] >= lo);
+    [e.f, e.x] = e.v[(o.at(-1) || e.o[0])[9]];          /* as known at this moment: later reports may be loaded already */
     if (!o.length || q && !`${e.n} ${e.i}`.toLowerCase().includes(q)) continue;
     counts[e.k] = (counts[e.k] || 0) + 1;
     if (!S.hide.has(e.k) || e === S.pick) shown.push({ e, o, t: Math.min(c, Math.max(...o.map(r => r[1]))) });
@@ -332,7 +333,7 @@ let detailSig = "";
 function detail() {
   const e = S.pick, box = $("detail"), s = e && shown.find(q => q.e === e);
   box.hidden = !e; if (!e) { detailSig = ""; return }
-  const o = s?.o || [], c = cursor(), l = o[o.length - 1], sig = JSON.stringify([e.e, e.m, o.length, s && ago(c - s.t), S.live, box.clientWidth]);
+  const o = s?.o || [], c = cursor(), l = o[o.length - 1], sig = JSON.stringify([e.e, e.m, o.length, l?.[0], s && ago(c - s.t), S.live, box.clientWidth]);
   if (sig === detailSig) return; detailSig = sig;
   const tb = el("table"), row = (a, b) => { if (b == null || b === "" || b === false) return; const r = el("tr"); r.append(el("td", a), el("td", b)); tb.append(r) };
   row("What", `${ONE[e.k]}, by the ${e.r}`); row("Identity", e.i + (e.s ? "" : " (changes, or is shared)"));

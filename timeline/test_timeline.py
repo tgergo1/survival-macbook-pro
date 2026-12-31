@@ -266,6 +266,24 @@ class Log(unittest.TestCase):
 
 
 class Live(unittest.TestCase):
+    def test_starts_with_everything_switched_off(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db, conf, mark = Path(tmp) / "l.db", Path(tmp) / "t.toml", Path(tmp) / "mark"
+            conf.write_text("keep_days = 30\n")
+            p = subprocess.Popen([sys.executable, "-m", "timeline", "--db", str(db), "run", str(conf), "--state", str(mark)], stderr=subprocess.DEVNULL)
+            try:
+                time.sleep(2)
+                self.assertIsNone(p.poll())
+                conf.write_text('[source.a]\nformat = "rtl_433"\ncommand = ["sleep", "60"]\n')       # one is switched on again
+                for _ in range(80):
+                    if mark.exists() and "a" in json.loads(mark.read_text())["sources"]:
+                        break
+                    time.sleep(.1)
+                self.assertIn("a", json.loads(mark.read_text())["sources"])
+            finally:
+                p.terminate()
+                p.wait(10)
+
     def test_stopping_leaves_no_program_behind(self):
         for how in (signal.SIGINT, signal.SIGTERM):
             with self.subTest(how), tempfile.TemporaryDirectory() as tmp:

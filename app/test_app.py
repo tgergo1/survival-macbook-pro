@@ -115,6 +115,17 @@ class TestRecord(unittest.TestCase):
         self.assertEqual([a["key"] for a in r.alerts(0, 100)], ["hot"])
         r.close()
 
+    def test_replay_does_not_know_what_came_later(self):
+        s, now = Store(self.db), 1.7e9
+        s.system_clock("b", 1000.0, now)
+        for at, ft in ((0, 1000), (100, 1000), (200, 30000)):
+            s.add("aircraft", "dump1090", Obs("aircraft", "ABC", "SIM1", mhz=1090.0, info=dict(altitude_ft=ft)), "b", 1000.0 + at, now + at)
+        s.flush("b")
+        e, = scene(s, now - 10, now + 300)["things"]
+        self.assertEqual([e["v"][o[9]] for o in e["o"]], [[1090.0, dict(altitude_ft=q)] for q in (1000, 1000, 30000)])
+        self.assertEqual(len(e["v"]), 2, "what stays the same is said once")
+        s.db.close()
+
     def test_scene(self):
         s, m0, now = Store(self.db), 1000.0, 1.7e9
         s.system_clock("b", m0, now)
@@ -128,7 +139,7 @@ class TestRecord(unittest.TestCase):
         q = scene(s, now + 500, now + 700)
         self.assertEqual({e["n"] for e in q["things"]}, {"Net", "SIM1"}, "what began before the window counts too")
         plane = next(e for e in q["things"] if e["k"] == "aircraft")
-        self.assertEqual((plane["o"][0][3:5], plane["o"][0][7:]), ([47.5, 19.0], [47.6, 19.1]))
+        self.assertEqual((plane["o"][0][3:5], plane["o"][0][7:9]), ([47.5, 19.0], [47.6, 19.1]))
         self.assertEqual(q["sled"][0][1:], [47.5, 19.0], "where it stood before the window")
         self.assertEqual(scene(s, now - 900, now - 500)["things"], [])
         o = overview(s, now, now + 600, 10)

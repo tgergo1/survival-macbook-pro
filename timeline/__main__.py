@@ -61,7 +61,7 @@ def main(argv=None):
             return view.serve(a.db, a.days, a.port)
         except KeyboardInterrupt:
             return
-    conf = collect.load(a.settings) if a.cmd == "run" else None
+    conf = collect.load(a.settings, empty=True) if a.cmd == "run" else None
     s = Store(a.db)
     now = time.time()
     since = now - getattr(a, "days", 0) * 86400
@@ -74,6 +74,8 @@ def main(argv=None):
         return r[0]
 
     if a.cmd == "run":
+        if not conf["source"]:
+            print(f"{a.settings}: no sources, waiting for some", file=sys.stderr)       # everything is switched off in the app
         stop, last = threading.Event(), [0.0]
 
         def status(srcs):
